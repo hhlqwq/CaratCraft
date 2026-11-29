@@ -29,16 +29,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', default='/source')
     parser.add_argument('--output', required=True)
+    parser.add_argument('--display-output')
     parser.add_argument('--key', required=True)
     parser.add_argument('--deployment-project')
     args = parser.parse_args()
     root = Path(args.root)
     destination = Path(args.output)
-    if destination.exists():
+    output_directory = destination.is_dir()
+    if not output_directory and (destination.exists() or destination.is_symlink()):
         raise ValueError('目标发行包已存在, 不会覆盖')
     release = json.loads((root / 'release.json').read_text())
     if not re.fullmatch(r'\d+\.\d+\.\d+', release['version']):
         raise ValueError('请先完成发行版本确认')
+    print('[发行] 软件版本 ' + release['version'], flush=True)
+    print('[发行] 发行说明 ' + str(release.get('notes', '未填写')), flush=True)
     contract = json.loads((root / 'deploy/deployment-contract.json').read_text())
     current_compose = hashlib.sha256((root / 'deploy/docker-compose.yml').read_bytes().replace(b'\r\n', b'\n')).hexdigest()
     if current_compose != contract['composeSha256']:
@@ -49,6 +53,7 @@ def main():
     deployment = {}
     architecture = None
     built_at = []
+    print('[发行] 核对实际构建镜像及CPU架构...', flush=True)
     for component, name in IMAGES.items():
         image = json.loads(subprocess.check_output(['docker', 'image', 'inspect', name]))[0]
         if image['Os'] != 'linux' or (architecture is not None and architecture != image['Architecture']):
@@ -61,6 +66,15 @@ def main():
         if not re.fullmatch('[a-f0-9]{64}', source):
             raise ValueError('镜像缺少标准构建输入摘要')
         deployment[component] = {'id': image['Id'], 'sourceDigest': source}
+    print('[发行] 实际镜像架构 linux/' + architecture, flush=True)
+    display_output = args.display_output or str(destination.absolute())
+    if output_directory:
+        name = 'CaratCraft-' + release['version'] + '-linux-' + architecture + '.zip'
+        destination = destination / name
+        separator = '\\' if re.match(r'^(?:[A-Za-z]:|\\\\)', display_output) else '/'
+        display_output = display_output.rstrip('/\\') + separator + name
+        if destination.exists() or destination.is_symlink():
+            raise ValueError('目标发行包已存在, 请保留原文件，路径为 ' + display_output)
     with tempfile.TemporaryDirectory(prefix='cc-release-') as folder:
         staging = Path(folder)
         print('正在导出三项应用镜像, 只导出ID且不改动本地镜像标签...', flush=True)
@@ -86,21 +100,27 @@ def main():
             manifest['deploymentProject'] = args.deployment_project
         content = json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
         (staging / 'manifest.json').write_bytes(content)
+        print('[发行] 使用既有私钥签名...', flush=True)
         subprocess.run(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', args.key,
                         '-in', str(staging / 'manifest.json'), '-out', str(staging / 'manifest.sig')], check=True)
         print('正在写入签名发行包...', flush=True)
+        # 排他创建成功后才负责清理本次半成品, 并发出现同名文件时保留已有文件.
+        output = destination.open('xb')
         try:
-            with zipfile.ZipFile(destination, 'x', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
-                archive.write(staging / 'manifest.json', 'manifest.json')
-                archive.write(staging / 'manifest.sig', 'manifest.sig')
-                for name, file in sorted(files.items()):
-                    archive.write(file, name)
+            with output:
+                with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
+                    archive.write(staging / 'manifest.json', 'manifest.json')
+                    archive.write(staging / 'manifest.sig', 'manifest.sig')
+                    for name, file in sorted(files.items()):
+                        archive.write(file, name)
             if destination.stat().st_size > 4 * 1024**3:
                 raise ValueError('发行包超过当前4 GiB上传限制')
         except BaseException:
             destination.unlink(missing_ok=True)
             raise
-        print('发行包已生成, SHA256=' + digest(destination), flush=True)
+        print('[发行] 最终文件 ' + display_output, flush=True)
+        print('[发行] 文件大小 ' + str(destination.stat().st_size) + ' 字节', flush=True)
+        print('[发行] SHA256=' + digest(destination), flush=True)
 
 
 if __name__ == '__main__':

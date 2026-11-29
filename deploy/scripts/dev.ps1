@@ -766,10 +766,16 @@ if ($Action -eq 'build') {
             $Key = Join-Path $ProjectRoot '.private/release-signing.pem'
             if (!(Test-Path -LiteralPath $Key -PathType Leaf)) { throw '缺少本机发行签名私钥, 请恢复安全备份。' }
             $OutputPath = [IO.Path]::GetFullPath($PackageOutput)
-            $OutputDirectory = [IO.Path]::GetDirectoryName($OutputPath)
+            if (Test-Path -LiteralPath $OutputPath -PathType Container) {
+                $OutputDirectory = $OutputPath
+                $ContainerOutput = '/output'
+            } else {
+                $OutputDirectory = [IO.Path]::GetDirectoryName($OutputPath)
+                $ContainerOutput = "/output/$([IO.Path]::GetFileName($OutputPath))"
+            }
             & docker run --rm --network none --mount 'type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock' `
                 --mount "type=bind,source=$ProjectRoot,target=/source,readonly" --mount "type=bind,source=$OutputDirectory,target=/output" `
-                carat-craft-maintenance:local python /source/tools/delivery/package-release.py --output "/output/$([IO.Path]::GetFileName($OutputPath))" --key /source/.private/release-signing.pem
+                carat-craft-maintenance:local python /source/tools/delivery/package-release.py --output $ContainerOutput --display-output $OutputPath --key /source/.private/release-signing.pem
             if ($LASTEXITCODE -ne 0) { throw '签名发行包生成失败。' }
         }
     $OperationSucceeded = $true

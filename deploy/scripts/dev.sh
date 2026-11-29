@@ -587,11 +587,20 @@ if [[ "$ACTION" == build ]]; then
     build_local_environment
     if [[ -n "$PACKAGE_OUTPUT" ]]; then
         [[ -f "$ROOT_DIR/.private/release-signing.pem" ]] || { echo '缺少本机发行签名私钥, 请从安全备份恢复。' >&2; exit 1; }
-        package_dir="$(cd "$(dirname "$PACKAGE_OUTPUT")" && pwd)"
+        if [[ -d "$PACKAGE_OUTPUT" ]]; then
+            package_dir="$(cd "$PACKAGE_OUTPUT" && pwd)"
+            package_target=/output
+            package_display="$package_dir"
+        else
+            package_dir="$(cd "$(dirname "$PACKAGE_OUTPUT")" && pwd)"
+            package_target="/output/$(basename "$PACKAGE_OUTPUT")"
+            package_display="$package_dir/$(basename "$PACKAGE_OUTPUT")"
+        fi
         docker run --rm --network none --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
             --mount "type=bind,source=$ROOT_DIR,target=/source,readonly" \
             --mount "type=bind,source=$package_dir,target=/output" carat-craft-maintenance:local \
-            python /source/tools/delivery/package-release.py --output "/output/$(basename "$PACKAGE_OUTPUT")" --key /source/.private/release-signing.pem
+            python /source/tools/delivery/package-release.py --output "$package_target" \
+            --display-output "$package_display" --key /source/.private/release-signing.pem
     fi
     exit
 fi
