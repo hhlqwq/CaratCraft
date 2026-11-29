@@ -946,7 +946,8 @@
             ],
             "originalMaintenanceImage": "carat-craft-maintenance:0.1.0-acceptance",
             "packagePayload": "真实0.1.1发行镜像及迁移, 从原0.1.0验签并实际升级",
-            "recovery": "只在随机项目中中断工作容器、破坏测试备份并显式恢复, 未重启宿主机"
+            "recovery": "只在随机项目中中断工作容器、破坏测试备份并显式恢复, 未重启宿主机",
+            "testedCandidateSha256": "10179defb71fb2afa9574419f2a030ea85b48e7e7a59d47cc76160706efbe4a6"
         },
         "browser": {
             "runId": "caratcraft-platform-test-77c26c7aef",
@@ -975,12 +976,13 @@
             "finalMaintenanceIncrementalSeconds": 4,
             "withSigningAndExportSeconds": 39,
             "unchangedSeconds": 4,
-            "existingAcceptanceStartExecuted": false
+            "existingAcceptanceStartExecuted": false,
+            "finalCleanSigningAndExportSeconds": 28
         },
         "releasePackage": {
             "path": "/Users/he/code/github/CaratCraft/.private/releases/CaratCraft-0.1.1-linux-arm64.zip",
             "bytes": 1063022676,
-            "sha256": "10179defb71fb2afa9574419f2a030ea85b48e7e7a59d47cc76160706efbe4a6",
+            "sha256": "4a591e83251b1ab7dfd764d4f98236fea67af5ce8ab729648a52f81bbb98b6cf",
             "architecture": "arm64",
             "minimumVersion": "0.1.0",
             "deploymentContract": {
@@ -994,7 +996,9 @@
                     "nginx",
                     "maintenance"
                 ]
-            }
+            },
+            "sourceCommit": "9d00f7a",
+            "exportedFromCleanCommit": true
         },
         "preservation": {
             "services": {
@@ -1103,6 +1107,21 @@
             "真实支付与微信平台"
         ],
         "transitionBoundary": "原0.1.0仅验证旧格式与签名; 本次保持既有Compose, 新部署契约与全程互斥在0.1.1生效, 首次人工升级期间避免旧入口并发操作",
-        "releaseTagCreated": false
+        "releaseTagCreated": false,
+        "implementationCommits": [
+            "5019b71",
+            "9d00f7a"
+        ],
+        "finalPackageVerification": {
+            "runId": "caratcraft-platform-test-97f1801c92",
+            "command": "python3 tests/integration/test-platform-release.py --package <最终文件绝对路径>",
+            "passed": 46,
+            "durationSeconds": 138.35,
+            "exitCode": 0,
+            "original010SignatureAndFormat": true,
+            "actual010To011Upgrade": true,
+            "immutableImagesAndSqlSameAsRecoveryCandidate": true,
+            "sourceOfNewZipSha256": "干净提交重新导出, Docker镜像tar索引顺序变化; 已针对最终文件重新实际升级验证"
+        }
     }
 }
