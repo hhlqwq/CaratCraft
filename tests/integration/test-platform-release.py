@@ -58,6 +58,7 @@ def archive_checks(base, token):
         ('keep-security',1,190,'身份认证','LOGIN','FAILED','登录失败',False),
         ('keep-account',1,300,'账户与权限','CHANGE','SUCCESS','账号变更',False),
         ('keep-unknown',1,500,None,None,None,'历史操作',False),
+        ('keep-legacy-account',1,500,None,None,None,'修改密码',False),
         ('keep-recent',1,170,'系统操作','CHANGE','SUCCESS','业务样本',False)]
     def literal(value):
         """隔离夹具中的文字采用十六进制SQL值, 不拼接不受控参数."""

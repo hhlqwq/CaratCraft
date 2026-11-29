@@ -24,12 +24,12 @@ DEFAULT_POLICY = {'timezone': 'Asia/Shanghai', 'hour': 3, 'archiveDays': 365,
                                  'ACCOUNT': 365, 'CONFIG': 365, 'MAINTENANCE': 1095, 'UNKNOWN': 1095}}
 BATCH_SIZE = 500
 CATEGORY_SQL = """CASE
+ WHEN result IS NULL OR result NOT IN ('SUCCESS','FAILED') OR module IS NULL THEN 'UNKNOWN'
  WHEN module IN ('系统维护','日志管理') OR operation_type IN ('UPDATE','ARCHIVE','POLICY') THEN 'MAINTENANCE'
  WHEN operation_type='SECURITY' OR error_code IN ('401','403')
       OR (operation_type='LOGIN' AND result='FAILED') THEN 'SECURITY'
  WHEN module='账户与权限' OR OPERATION REGEXP '密码|权限|角色|岗位|账号|账户' THEN 'ACCOUNT'
  WHEN module='系统配置' OR OPERATION REGEXP '配置|设置' THEN 'CONFIG'
- WHEN result IS NULL OR result NOT IN ('SUCCESS','FAILED') OR module IS NULL THEN 'UNKNOWN'
  WHEN operation_type='LOGIN' OR OPERATION REGEXP '登录|退出' THEN 'LOGIN'
  ELSE 'BUSINESS' END"""
 FIELDS = {'id': 'ID', 'userName': 'USER_NAME', 'operation': 'OPERATION', 'time': 'TIME',
