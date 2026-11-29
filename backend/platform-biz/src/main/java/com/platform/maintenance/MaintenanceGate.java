@@ -25,7 +25,7 @@ public class MaintenanceGate extends OncePerRequestFilter {
 
     /** 供退款补偿和Quartz复用同一个停写判断. */
     public static boolean active() {
-        return Files.exists(MARKER);
+        return Files.exists(MARKER) || Files.exists(MARKER.resolveSibling("source-maintenance"));
     }
 
     /** 维护期间只保留内部健康及平台管理认证入口, 业务查询和写入均暂缓. */

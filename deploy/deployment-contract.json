@@ -1,0 +1,14 @@
+{
+    "format": 1,
+    "composeSha256": "948b1621f9b01b0be79b5a8bf2d5458863765d6960e94884d3c75129d5c3f05f",
+    "services": [
+        "mysql",
+        "redis",
+        "platform-admin",
+        "platform-api",
+        "nginx",
+        "maintenance"
+    ],
+    "transitionVersion": "0.1.1",
+    "minimumVersion": "0.1.0"
+}

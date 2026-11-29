@@ -16,6 +16,71 @@ $ComposeFile = Join-Path $ProjectRoot 'deploy/docker-compose.yml'
 $EnvFile = Join-Path $ProjectRoot 'deploy\.env'
 $EnvExample = Join-Path $ProjectRoot 'deploy\.env.example'
 
+$script:LocalOperation = ''
+$script:OperationProcess = $null
+
+# 使用Docker中持续持有的文件锁覆盖整个标准入口, 不按固定超时释放活跃操作.
+function Begin-LocalOperation {
+    if ($script:LocalOperation) { return }
+    $Image = 'python:3.13.11-slim-bookworm'
+    $Existing = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)
+    if ($Existing.ExitCode -ne 0) {
+        & docker pull $Image
+        if ($LASTEXITCODE -ne 0) { throw '维护锁运行镜像不可用。' }
+    }
+    foreach ($Kind in @('maintenance-data', 'maintenance-control')) {
+        $Name = "platform-wxshop_$Kind"
+        $Volume = Invoke-DockerMetadata -Arguments @('volume', 'inspect', '--format', '{{index .Labels "com.docker.compose.project"}}', $Name)
+        if ($Volume.ExitCode -eq 0) {
+            if (($Volume.Output -join '') -cne 'platform-wxshop') { throw "维护卷 $Kind 归属异常。" }
+        } else {
+            & docker volume create --label 'com.docker.compose.project=platform-wxshop' --label "com.docker.compose.volume=$Kind" $Name | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "无法准备维护卷 $Kind。" }
+        }
+    }
+    $script:LocalOperation = [guid]::NewGuid().ToString()
+    $Arguments = @('run', '--rm', '--interactive', '--network', 'none',
+        '--mount', 'type=volume,source=platform-wxshop_maintenance-data,target=/state',
+        '--mount', 'type=volume,source=platform-wxshop_maintenance-control,target=/control',
+        '--mount', "type=bind,source=$ProjectRoot/deploy/maintenance/operation_lock.py,target=/operation_lock.py,readonly",
+        $Image, 'python', '/operation_lock.py', $script:LocalOperation, $Action)
+    $Start = [Diagnostics.ProcessStartInfo]::new()
+    $Start.FileName = (Get-Command docker).Source
+    $Start.UseShellExecute = $false
+    $Start.RedirectStandardInput = $true
+    $Start.RedirectStandardOutput = $true
+    $Start.RedirectStandardError = $true
+    $Start.Arguments = ($Arguments | ForEach-Object { '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }) -join ' '
+    $Process = [Diagnostics.Process]::new()
+    $Process.StartInfo = $Start
+    [void]$Process.Start()
+    $script:OperationProcess = $Process
+    $Ready = $Process.StandardOutput.ReadLineAsync()
+    if (!$Ready.Wait(20000) -or $Ready.Result -cne 'READY') {
+        if ($Process.HasExited) { throw ('无法取得维护锁: ' + $Process.StandardError.ReadToEnd()) }
+        throw '等待完整维护锁超时, 标准操作已停止。'
+    }
+    Write-Host '已取得完整构建/启动事务维护锁。'
+}
+
+# 主进程结束时关闭输入管道, 中断启动保留停写状态, 下次标准Start再核对恢复.
+function End-LocalOperation {
+    param([bool]$Succeeded)
+    $Process = $script:OperationProcess
+    if (!$Process) { return }
+    try {
+        if (!$Process.HasExited) {
+            $Process.StandardInput.WriteLine($(if ($Succeeded) { 'SUCCESS' } else { 'FAILED' }))
+            $Process.StandardInput.Close()
+            if (!$Process.WaitForExit(10000)) { Write-Warning '维护锁进程尚未退出, 请保留现场核对。' }
+        }
+    } finally {
+        $Process.Dispose()
+        $script:OperationProcess = $null
+        $script:LocalOperation = ''
+    }
+}
+
 # 校验 Docker Desktop 和 Compose / Validates Docker Desktop and Compose.
 function Assert-DockerReady {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
@@ -297,6 +362,9 @@ function Reset-TestDataVolumes {
 function Invoke-Compose {
     param([Parameter(Mandatory = $true)][string[]]$Arguments)
 
+    if ($script:LocalOperation -and $Arguments[0] -in @('exec', 'run')) {
+        $Arguments = @($Arguments[0], '--env', "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)") + $Arguments[1..($Arguments.Count - 1)]
+    }
     & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "Docker Compose 执行失败：$($Arguments -join ' ')"
@@ -576,9 +644,10 @@ function Start-LocalEnvironment {
             Remove-Item Env:CARATCRAFT_BACKEND_IMAGE,Env:CARATCRAFT_ADMIN_UI_IMAGE,Env:CARATCRAFT_MAINTENANCE_IMAGE -ErrorAction SilentlyContinue
             $script:OfflineInstall = $false
             Set-BuildRevisions
+            Begin-LocalOperation
         }
         $ExistingMaintenance = Invoke-DockerMetadata -Arguments @('container', 'inspect', 'platform-maintenance')
-        if ($ExistingMaintenance.ExitCode -eq 0) { Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--pull', 'never', 'maintenance', 'python', '/app/server.py', 'guard') }
+        if ($ExistingMaintenance.ExitCode -eq 0) { Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--pull', 'never', 'maintenance', 'python', '/deployment/maintenance/server.py', 'guard') }
         if (!$NoBuild) { Build-LocalEnvironment }
         Assert-LocalImages
         Invoke-EnvironmentTool -Command 'provision-maintenance'
@@ -682,6 +751,9 @@ if ($Action -in @('miniapp', 'diagnose', 'check-config', 'repair-config')) {
 
 Assert-DockerReady
 Clear-ComposeOverrides
+$OperationSucceeded = $false
+try {
+if ($Action -eq 'build' -or ($Action -in @('start', 'restart') -and !$RecoverFailedTask)) { Begin-LocalOperation }
 if ($Action -eq 'build') {
     $EnvFile = $EnvExample
     $Watch = [Diagnostics.Stopwatch]::StartNew()
@@ -700,6 +772,7 @@ if ($Action -eq 'build') {
                 carat-craft-maintenance:local python /source/tools/delivery/package-release.py --output "/output/$([IO.Path]::GetFileName($OutputPath))" --key /source/.private/release-signing.pem
             if ($LASTEXITCODE -ne 0) { throw '签名发行包生成失败。' }
         }
+    $OperationSucceeded = $true
     } finally { Write-Host ('构建耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
     return
 }
@@ -722,3 +795,6 @@ switch ($Action) {
         } finally { Write-Host ('启动及验收耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
     }
 }
+
+$OperationSucceeded = $true
+} finally { End-LocalOperation -Succeeded $OperationSucceeded }

@@ -13,8 +13,25 @@ import zipfile
 import docker_api
 
 PUBLIC_KEY = Path(os.environ.get("CARATCRAFT_RELEASE_PUBLIC_KEY", "/app/trust/release.pem"))
+COMPOSE_FILE = Path('/deployment/docker-compose.yml')
 MAX_PACKAGE = 4 * 1024**3
 MAX_EXPANDED = 8 * 1024**3
+
+
+def validate_deployment_contract(manifest):
+    """新维护器仅接受固定六服务部署契约, 拓扑或配置文件变更必须在停机前拒绝."""
+    contract = manifest.get('deploymentContract')
+    if not isinstance(contract, dict) or set(contract) != {'format', 'composeSha256', 'services'}:
+        raise ValueError('发行包缺少受支持的部署契约')
+    if contract['format'] != 1 or set(contract['services']) != set(docker_api.NAMES):
+        raise ValueError('发行包要求的部署拓扑不受支持')
+    compose = COMPOSE_FILE
+    expected = contract['composeSha256']
+    if not re.fullmatch('[a-f0-9]{64}', str(expected)) or not compose.is_file():
+        raise ValueError('无法核对当前部署文件')
+    current = hashlib.sha256(compose.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+    if current != expected:
+        raise ValueError('发行包与当前部署文件不兼容, 未执行停机、迁移或镜像替换')
 
 
 def digest(path):
@@ -86,6 +103,7 @@ def validate(package, destination, architecture):
             raise ValueError("发行包格式或CPU架构不兼容")
         if manifest.get("deploymentProject") not in (None, docker_api.PROJECT):
             raise ValueError("发行包限定的部署项目与当前环境不一致")
+        validate_deployment_contract(manifest)
         files = manifest.get("files")
         if not isinstance(files, dict) or set(names) != {"manifest.json", "manifest.sig", *files}:
             raise ValueError("发行清单与实际文件不一致")

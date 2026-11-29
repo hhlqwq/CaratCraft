@@ -13,6 +13,54 @@ ACTION="start"
 NO_BUILD="false"
 PACKAGE_OUTPUT=""
 RECOVERY_TASK=""
+LOCAL_OPERATION=""
+LOCAL_LOCK_PID=""
+
+# Docker内持续持有同一个文件锁, 标准输入随宿主进程退出关闭, 不使用过期租约放开写入.
+acquire_local_operation() {
+    [[ -z "$LOCAL_OPERATION" ]] || return 0
+    local image=python:3.13.11-slim-bookworm random folder attempt kind owner
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" || return 1
+    for kind in maintenance-data maintenance-control; do
+        if owner="$(docker volume inspect --format '{{index .Labels "com.docker.compose.project"}}' "platform-wxshop_$kind" 2>/dev/null)"; then
+            [[ "$owner" == platform-wxshop ]] || { echo "维护卷 $kind 归属异常。" >&2; return 1; }
+        else
+            docker volume create --label com.docker.compose.project=platform-wxshop \
+                --label "com.docker.compose.volume=$kind" "platform-wxshop_$kind" >/dev/null || return 1
+        fi
+    done
+    random="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+    LOCAL_OPERATION="${random:0:8}-${random:8:4}-${random:12:4}-${random:16:4}-${random:20:12}"
+    folder="/tmp/hailongcodex/$(date +%F)/operation-$LOCAL_OPERATION"
+    mkdir -p "$folder"
+    mkfifo "$folder/input"
+    docker run --rm --interactive --network none \
+        --mount type=volume,source=platform-wxshop_maintenance-data,target=/state \
+        --mount type=volume,source=platform-wxshop_maintenance-control,target=/control \
+        --mount "type=bind,source=$ROOT_DIR/deploy/maintenance/operation_lock.py,target=/operation_lock.py,readonly" \
+        "$image" python /operation_lock.py "$LOCAL_OPERATION" "$ACTION" < "$folder/input" > "$folder/result" 2>&1 &
+    LOCAL_LOCK_PID=$!
+    exec 9>"$folder/input"
+    for attempt in {1..100}; do
+        if grep -Fxq READY "$folder/result" 2>/dev/null; then echo '已取得完整构建/启动事务维护锁。'; return 0; fi
+        if ! kill -0 "$LOCAL_LOCK_PID" 2>/dev/null; then cat "$folder/result" >&2; return 1; fi
+        sleep 0.1
+    done
+    echo '等待维护锁超时, 已停止标准操作。' >&2
+    return 1
+}
+
+# 在整个标准操作结束后释放锁, 失败启动保留停写标记供同一Start安全续跑.
+finish_local_operation() {
+    local result=$?
+    if [[ -n "$LOCAL_LOCK_PID" ]]; then
+        if [[ "$result" == 0 ]]; then printf 'SUCCESS\n' >&9 || true; else printf 'FAILED\n' >&9 || true; fi
+        exec 9>&-
+        wait "$LOCAL_LOCK_PID" || true
+    fi
+    printf '操作耗时：%s 秒\n' "$SECONDS"
+    return "$result"
+}
 
 # 输出脚本使用方式 / Prints script usage.
 usage() {
@@ -225,6 +273,13 @@ reset_test_data_volumes() {
 
 # 执行统一的 Compose 命令 / Runs a unified Compose command.
 compose() {
+    if [[ -n "$LOCAL_OPERATION" && ( "$1" == exec || "$1" == run ) ]]; then
+        local command="$1"
+        shift
+        docker compose -p platform-wxshop --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$command" \
+            --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" "$@"
+        return $?
+    fi
     docker compose -p platform-wxshop --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
 }
 
@@ -388,9 +443,10 @@ start_local_environment() {
         unset CARATCRAFT_BACKEND_IMAGE CARATCRAFT_ADMIN_UI_IMAGE CARATCRAFT_MAINTENANCE_IMAGE
         OFFLINE_INSTALL=false
         set_build_revisions || return 1
+        acquire_local_operation || return 1
     fi
     if docker container inspect platform-maintenance >/dev/null 2>&1; then
-        compose run --rm --no-deps --pull never maintenance python /app/server.py guard || return 1
+        compose run --rm --no-deps --pull never maintenance python /deployment/maintenance/server.py guard || return 1
     fi
     if [[ "$NO_BUILD" != true ]]; then build_local_environment || return $?; fi
     assert_local_images || return $?
@@ -516,10 +572,13 @@ if [[ "$ACTION" == build && "$NO_BUILD" == true ]]; then
 fi
 if [[ "$ACTION" == build || "$ACTION" == start || "$ACTION" == restart ]]; then
     SECONDS=0
-    trap 'printf "操作耗时：%s 秒\\n" "$SECONDS"' EXIT
+    trap finish_local_operation EXIT
 fi
 assert_docker_ready
 clear_compose_overrides
+if [[ "$ACTION" == build || ( ( "$ACTION" == start || "$ACTION" == restart ) && -z "$RECOVERY_TASK" ) ]]; then
+    acquire_local_operation
+fi
 if [[ "$ACTION" == build ]]; then
     ENV_FILE="$ENV_EXAMPLE"
     assert_host_disk

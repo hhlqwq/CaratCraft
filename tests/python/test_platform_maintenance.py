@@ -31,6 +31,10 @@ class MaintenanceTests(unittest.TestCase):
         subprocess.run(['openssl', 'pkey', '-in', str(self.key), '-pubout', '-out', str(self.public)], check=True, capture_output=True)
         self.trust = patch.object(packages, 'PUBLIC_KEY', self.public)
         self.trust.start()
+        self.compose_file = self.root / 'docker-compose.yml'
+        self.compose_file.write_text('isolated unit contract')
+        self.compose = patch.object(packages, 'COMPOSE_FILE', self.compose_file)
+        self.compose.start()
         self.state = patch.object(upgrades, 'STATE', self.root / 'state')
         self.state.start()
         self.control = patch.object(upgrades, 'CONTROL', self.root / 'control')
@@ -41,6 +45,7 @@ class MaintenanceTests(unittest.TestCase):
         self.control.stop()
         self.state.stop()
         self.trust.stop()
+        self.compose.stop()
         self.folder.cleanup()
 
     def package(self, *, architecture='arm64', version='0.1.1', extra=None, corrupt=False):
@@ -54,7 +59,7 @@ class MaintenanceTests(unittest.TestCase):
             files.update(extra)
         import hashlib
         manifest = {'format': 1, 'version': version, 'minimumVersion': '0.1.0', 'builtAt': '2026-11-28T00:00:00Z',
-                    'architecture': architecture, 'files': {name: hashlib.sha256(value).hexdigest() for name, value in files.items()}}
+                    'architecture': architecture, 'deploymentContract': {'format':1, 'composeSha256':__import__('hashlib').sha256(self.compose_file.read_bytes()).hexdigest(), 'services':list(packages.docker_api.NAMES)}, 'files': {name: hashlib.sha256(value).hexdigest() for name, value in files.items()}}
         content = json.dumps(manifest).encode()
         unsigned = self.root / 'manifest.json'
         signed = self.root / 'manifest.sig'
@@ -69,7 +74,7 @@ class MaintenanceTests(unittest.TestCase):
         return package
 
     def test_bash_migration_fingerprints(self):
-        """实际Bash迁移库对两项正式SQL生成与独立SHA256计算一致的指纹."""
+        """实际Bash迁移库对全部显式SQL生成与独立SHA256计算一致的指纹."""
         import hashlib
         import re
         command = 'source "$1/deploy/scripts/migrations.sh"; ROOT_DIR="$1"; migration_batch "" preflight'
@@ -101,6 +106,14 @@ class MaintenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '架构'):
             packages.validate(self.package(architecture='amd64'), self.root / 'output', 'arm64')
 
+    def test_deployment_change_rejected_before_extract(self):
+        """签名有效但Compose契约不符时在解压、加载镜像和数据库迁移前拒绝."""
+        package = self.package()
+        self.compose_file.write_text('changed deployment topology')
+        with self.assertRaisesRegex(ValueError, '部署文件不兼容'):
+            packages.validate(package, self.root / 'output', 'arm64')
+        self.assertFalse((self.root / 'output').exists())
+
     def test_path_traversal_and_executable(self):
         """签名也不能放开越界路径或包内任意可执行脚本."""
         for name in ('../escape', '/absolute', 'database/upgrade/run.sh', 'C:/escape', 'folder\\escape'):
@@ -124,7 +137,7 @@ class MaintenanceTests(unittest.TestCase):
     def test_task_lock_and_maintenance_guard(self):
         """独立文件句柄不能重入维护锁, 维护标记禁止源码部署."""
         with upgrades.task_lock():
-            with self.assertRaisesRegex(ValueError, '维护任务'):
+            with self.assertRaisesRegex(ValueError, '正在执行'):
                 with upgrades.task_lock():
                     self.fail('互斥锁失效')
         upgrades.maintenance(True, str(uuid.uuid4()))

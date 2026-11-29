@@ -30,3 +30,4 @@ maintenance deploy/scripts/migrations.sh
 maintenance release.json
 maintenance legal
 maintenance deploy/maintenance/trust/release.pem
+maintenance deploy/deployment-contract.json

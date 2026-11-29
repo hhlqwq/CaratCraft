@@ -2,7 +2,6 @@
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -16,6 +15,7 @@ import uuid
 
 import docker_api
 import packages
+import operation_lock
 
 STATE = Path(os.environ.get("CARATCRAFT_MAINTENANCE_STATE", "/state"))
 DEPLOY = Path("/deployment")
@@ -39,21 +39,18 @@ def atomic(path, value, mode=0o600):
         output.flush()
         os.fsync(output.fileno())
     temporary.replace(path)
+    directory = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 @contextmanager
 def task_lock(blocking=False):
     """跨HTTP服务及工作容器互斥, 进程退出后内核自动释放锁."""
-    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with open(STATE / "task.lock", "a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
-        except BlockingIOError as error:
-            raise ValueError("已有维护任务正在执行") from error
-        try:
-            yield
-        finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
+    with operation_lock.locked(STATE, blocking):
+        yield
 
 
 def job_path(identifier):
@@ -82,7 +79,9 @@ def jobs():
     for path in (STATE / "jobs").glob("*/job.json"):
         try:
             job = json.loads(path.read_text())
-            job["recoverable"] = job.get("status") == "FAILED" and (CONTROL / "maintenance").exists()
+            marker = CONTROL / "maintenance"
+            job["recoverable"] = (job.get("status") == "FAILED" and marker.is_file()
+                                  and marker.read_text() == job.get("id"))
             records.append({key: job.get(key) for key in ("id", "version", "status", "stage", "createdAt", "updatedAt", "events", "actor", "backupComplete", "recoverable", "failureReason")})
         except (OSError, ValueError):
             continue
@@ -91,7 +90,10 @@ def jobs():
 
 def assert_idle():
     """未完成任务或维护标记存在时禁止并发更新及本地源码部署."""
-    if (CONTROL / "maintenance").exists() or any(job["status"] not in TERMINAL | {"VALIDATED"} for job in jobs()):
+    operation_lock.assert_source_idle(STATE, CONTROL)
+    if (CONTROL / "maintenance").exists() or any(
+            json.loads(path.read_text()).get("status") not in TERMINAL | {"VALIDATED"}
+            for path in (STATE / "jobs").glob("*/job.json")):
         raise ValueError("系统正在维护或存在待恢复任务, 请先完成恢复")
 
 
@@ -176,7 +178,12 @@ def start_worker(identifier, recovery=False):
     with task_lock():
         job = load_job(identifier)
         if recovery:
-            if job["status"] != "FAILED" or not (CONTROL / "maintenance").exists():
+            marker = CONTROL / "maintenance"
+            installed = current_release()
+            same_installation = (installed.get("deployment") == job["original"].get("deployment")
+                                 or installed.get("jobId") == identifier)
+            if (job["status"] != "FAILED" or not marker.is_file() or marker.read_text() != identifier
+                    or not same_installation):
                 raise ValueError("仅可恢复仍保持停写的失败任务")
         else:
             assert_idle()
@@ -232,6 +239,8 @@ def backup(directory):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
                 raise ValueError("上传卷含链接或特殊文件, 停止备份和升级")
             archive.add(path, arcname=path.relative_to(UPLOADS).as_posix(), recursive=False)
+    with open(directory / "uploads.tar", "rb") as persisted:
+        os.fsync(persisted.fileno())
     records = {name: packages.digest(directory / name) for name in ("database.sql", "uploads.tar")}
     atomic(directory / "checksums.json", records)
 
@@ -317,14 +326,7 @@ def restore(job):
     compose(["stop", "nginx", "platform-admin", "platform-api"], original["deployment"])
     assert_applications_stopped()
     # 所有应用停写且维护标记有效后, 清除当前表并按备份恢复, 保留数据库及账号权限.
-    tables = docker_api.database("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE';").splitlines()
-    statements = ["SET FOREIGN_KEY_CHECKS=0;"]
-    for table in tables:
-        if not re.fullmatch(r"[A-Za-z0-9_]+", table):
-            raise ValueError("数据库表名异常, 保持维护状态")
-        statements.append("DROP TABLE `" + table + "`;")
-    statements.append("SET FOREIGN_KEY_CHECKS=1;")
-    docker_api.database("\n".join(statements))
+    # 同一数据库连接持有迁移锁直到清表及导入结束, 避免中断后残留的SQL连接并发执行.
     docker_api.database(restore=directory / "database.sql")
     for path in UPLOADS.iterdir():
         if path.is_symlink() or path.is_file():
@@ -441,7 +443,8 @@ def reconcile_workers():
             with task_lock():
                 wait_healthy(installed["deployment"])
                 maintenance(False, identifier)
-    for visible in jobs():
+    for path in (STATE / "jobs").glob("*/job.json"):
+        visible = json.loads(path.read_text())
         if visible["status"] in TERMINAL | {"VALIDATED"}:
             continue
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(visible["updatedAt"])).total_seconds()
@@ -462,6 +465,9 @@ def reconcile_workers():
 
 def preflight(root):
     """停机前检查已登记指纹、待执行迁移兼容性和一致备份所需空间."""
+    manifest = root.parent / 'job.json'
+    if manifest.is_file():
+        packages.validate_deployment_contract(json.loads(manifest.read_text())['manifest'])
     migrate(root, preflight=True)
     sizes = docker_api.database("SELECT COALESCE(SUM(DATA_LENGTH+INDEX_LENGTH),0) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE();").strip()
     database_size = int(sizes)

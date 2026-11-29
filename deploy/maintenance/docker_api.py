@@ -3,13 +3,14 @@
 import http.client
 import json
 import os
+import re
 import socket
 import subprocess
 from urllib.parse import quote
 
 PROJECT = os.environ.get("CARATCRAFT_COMPOSE_PROJECT", "platform-wxshop")
 NAMES = {"mysql": "platform-mysql", "redis": "platform-redis", "platform-admin": "platform-admin",
-         "platform-api": "platform-api", "nginx": "platform-nginx"}
+         "platform-api": "platform-api", "nginx": "platform-nginx", "maintenance": "platform-maintenance"}
 if PROJECT != "platform-wxshop":
     # 隔离验收使用独立项目及独立名称, 此配置只来自容器启动环境.
     if not PROJECT.startswith("caratcraft-platform-test-"):
@@ -63,7 +64,9 @@ def run(arguments, *, input_data=None, output=None, timeout=300):
     result = subprocess.run(arguments, input=input_data, stdout=output or subprocess.PIPE,
                             stderr=subprocess.PIPE, timeout=timeout, check=False)
     if result.returncode:
-        raise RuntimeError("维护子操作失败, 退出码 " + str(result.returncode))
+        diagnostic = re.search(rb'ERROR ([0-9]+) \(([A-Z0-9]+)\)', result.stderr or b'')
+        suffix = (' MySQL=' + diagnostic.group(1).decode() + '/' + diagnostic.group(2).decode()) if diagnostic else ''
+        raise RuntimeError("维护子操作失败, 退出码 " + str(result.returncode) + suffix)
     return result.stdout
 
 
@@ -73,13 +76,41 @@ def database(sql=None, output=None, restore=None):
     if output is not None:
         command = 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --default-character-set=utf8mb4 --single-transaction --routines --triggers --no-tablespaces --set-gtid-purged=OFF "$MYSQL_DATABASE"'
     else:
-        command = 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot --default-character-set=utf8mb4 --batch --skip-column-names "$MYSQL_DATABASE"'
+        command = 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot --default-character-set=utf8mb4 --batch --raw --skip-column-names "$MYSQL_DATABASE"'
     if restore is not None:
-        with open(restore, "rb") as source:
-            process = subprocess.run(["docker", "exec", "-i", NAMES["mysql"], "sh", "-c", command],
-                                     stdin=source, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+        prefix = """SET @cc_restore_lock=CONCAT('cc_migrations_',LEFT(SHA2(DATABASE(),256),32));
+CREATE TEMPORARY TABLE cc_restore_lock_check(ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO cc_restore_lock_check VALUES(COALESCE(GET_LOCK(@cc_restore_lock,15),0));
+SET SESSION group_concat_max_len=1048576;
+SET FOREIGN_KEY_CHECKS=0;
+SELECT GROUP_CONCAT(CONCAT('`',REPLACE(TABLE_NAME,'`','``'),'`')) INTO @cc_restore_tables
+FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE';
+CREATE TEMPORARY TABLE cc_restore_names_check(ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO cc_restore_names_check SELECT IF(COALESCE(SUM(OCTET_LENGTH(REPLACE(TABLE_NAME,'`','``'))+3),0)<=1048576,1,0)
+FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE';
+SET @cc_restore_drop=IF(@cc_restore_tables IS NULL,'DO 0',CONCAT('DROP TABLE ',@cc_restore_tables));
+PREPARE cc_restore_stmt FROM @cc_restore_drop;
+EXECUTE cc_restore_stmt;
+DEALLOCATE PREPARE cc_restore_stmt;
+SET FOREIGN_KEY_CHECKS=1;
+"""
+        process = subprocess.Popen(["docker", "exec", "-i", NAMES["mysql"], "sh", "-c", command],
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            process.stdin.write(prefix.encode())
+            with open(restore, "rb") as source:
+                for block in iter(lambda: source.read(1024 * 1024), b''):
+                    process.stdin.write(block)
+            process.stdin.write(b'\nSELECT RELEASE_LOCK(@cc_restore_lock);\n')
+            process.stdin.close()
+            process.stdin = None
+            process.communicate(timeout=600)
+        except (OSError, subprocess.TimeoutExpired):
+            process.kill()
+            process.communicate()
+            raise RuntimeError("数据库备份恢复未完成, 应用保持维护状态") from None
         if process.returncode:
-            raise RuntimeError("数据库备份恢复失败, 应用保持维护状态")
+            raise RuntimeError("数据库备份恢复失败或迁移连接尚未结束, 应用保持维护状态")
         return ""
     data = run(["docker", "exec", "-i", NAMES["mysql"], "sh", "-c", command],
                input_data=sql.encode() if sql else None, output=output, timeout=600)

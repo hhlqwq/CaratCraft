@@ -8,6 +8,7 @@ WORKDIR /app
 COPY deploy/maintenance/ /app/
 COPY deploy/scripts/migrations.sh /app/migrations.sh
 COPY release.json /app/release.json
+COPY deploy/deployment-contract.json /app/deployment-contract.json
 COPY legal/ /app/legal/
 ARG BUILD_VERSION=0.1.0
 LABEL org.opencontainers.image.version=${BUILD_VERSION}

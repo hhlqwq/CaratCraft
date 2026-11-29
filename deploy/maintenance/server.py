@@ -10,10 +10,13 @@ import sys
 import threading
 import uuid
 import zipfile
+from urllib.parse import urlsplit, parse_qs
 
 import metrics
 import packages
 import upgrades
+import audit_archives
+import operation_lock
 
 TOKEN = Path('/run/maintenance/token')
 
@@ -55,8 +58,29 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == '/jobs':
                 upgrades.reconcile_workers()
                 self.reply(200, upgrades.jobs())
+            elif urlsplit(self.path).path == '/log-status':
+                params = parse_qs(urlsplit(self.path).query)
+                if set(params) - {'page','size','category','month'} or any(len(items) != 1 for items in params.values()):
+                    raise ValueError('日志查询参数无效')
+                self.reply(200, audit_archives.status(int(params.get('page',['1'])[0]), int(params.get('size',['20'])[0]),
+                    params.get('category',[None])[0], params.get('month',[None])[0]))
+            elif self.path.startswith('/log-archives/'):
+                identifier = self.path.removeprefix('/log-archives/')
+                source, length = audit_archives.open_download(identifier)
+                with source:
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/gzip')
+                    self.send_header('Content-Length', str(length))
+                    self.send_header('Content-Disposition', 'attachment; filename="audit-' + identifier + '.jsonl.gz"')
+                    self.send_header('Cache-Control', 'no-store')
+                    self.end_headers()
+                    shutil.copyfileobj(source, self.wfile, 1024 * 1024)
             else:
                 self.reply(404, {'message': '维护操作不存在'})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except ValueError as error:
+            self.reply(400, {'message': str(error)})
         except Exception:
             self.reply(503, {'message': '维护状态暂不可用, 请检查维护服务日志'})
 
@@ -85,6 +109,10 @@ class Handler(BaseHTTPRequestHandler):
                         output.write(block)
                         remaining -= len(block)
                 self.reply(200, upgrades.validate_upload(temporary, '1'))
+            elif self.path == '/log-policy':
+                if length <= 0 or length > 4096:
+                    raise ValueError('日志策略请求大小异常')
+                self.reply(200, audit_archives.save_policy(json.loads(self.rfile.read(length))))
             elif self.path in ('/confirm', '/restore'):
                 if length < 0 or length > 512:
                     raise ValueError('维护请求格式无效')
@@ -200,6 +228,7 @@ def main():
     elif command == 'serve':
         upgrades.STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
         threading.Thread(target=metrics.collect_loop, daemon=True).start()
+        threading.Thread(target=audit_archives.schedule_loop, daemon=True).start()
         server = ThreadingHTTPServer(('0.0.0.0', 8090), Handler)
         server.timeout = 30
         server.serve_forever()
@@ -209,7 +238,11 @@ def main():
 
 if __name__ == '__main__':
     try:
-        main()
+        if len(sys.argv) > 1 and sys.argv[1] != 'serve':
+            with operation_lock.borrow(upgrades.STATE, os.environ.get('CARATCRAFT_LOCAL_OPERATION')):
+                main()
+        else:
+            main()
     except Exception as error:
         print('维护操作停止: ' + (str(error) if isinstance(error, ValueError) else type(error).__name__), file=sys.stderr, flush=True)
         sys.exit(1)

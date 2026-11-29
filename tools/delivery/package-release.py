@@ -39,6 +39,13 @@ def main():
     release = json.loads((root / 'release.json').read_text())
     if not re.fullmatch(r'\d+\.\d+\.\d+', release['version']):
         raise ValueError('请先完成发行版本确认')
+    contract = json.loads((root / 'deploy/deployment-contract.json').read_text())
+    current_compose = hashlib.sha256((root / 'deploy/docker-compose.yml').read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+    if current_compose != contract['composeSha256']:
+        raise ValueError('部署文件超出已支持契约, 本次发行格式无法自动变更部署拓扑或挂载')
+    minimum = release.get('minimumVersion', '0.1.1')
+    if minimum == '0.1.0' and release['version'] != contract['transitionVersion']:
+        raise ValueError('只有已核对部署契约的0.1.1过渡包允许从0.1.0升级')
     deployment = {}
     architecture = None
     built_at = []
@@ -71,8 +78,9 @@ def main():
             for name in ('check.sql', 'apply.sql'):
                 relative = 'database/upgrade/' + directory + '/' + name
                 files[relative] = root / relative
-        manifest = {'format': 1, 'version': release['version'], 'minimumVersion': '0.1.0',
+        manifest = {'format': 1, 'version': release['version'], 'minimumVersion': minimum,
                     'architecture': architecture, 'builtAt': max(built_at),
+                    'deploymentContract': {key: contract[key] for key in ('format', 'composeSha256', 'services')},
                     'files': {name: digest(file) for name, file in sorted(files.items())}}
         if args.deployment_project:
             manifest['deploymentProject'] = args.deployment_project
