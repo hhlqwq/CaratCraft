@@ -977,12 +977,12 @@
             "withSigningAndExportSeconds": 39,
             "unchangedSeconds": 4,
             "existingAcceptanceStartExecuted": false,
-            "finalCleanSigningAndExportSeconds": 28
+            "finalCleanSigningAndExportSeconds": 36
         },
         "releasePackage": {
             "path": "/Users/he/code/github/CaratCraft/.private/releases/CaratCraft-0.1.1-linux-arm64.zip",
             "bytes": 1063022676,
-            "sha256": "4a591e83251b1ab7dfd764d4f98236fea67af5ce8ab729648a52f81bbb98b6cf",
+            "sha256": "f12d5fa2d2e0210d396d5deaff9178f3a3bb6394a6f83ec422e007820096450b",
             "architecture": "arm64",
             "minimumVersion": "0.1.0",
             "deploymentContract": {
@@ -997,7 +997,7 @@
                     "maintenance"
                 ]
             },
-            "sourceCommit": "9d00f7a",
+            "sourceCommit": "c66e107",
             "exportedFromCleanCommit": true
         },
         "preservation": {
@@ -1110,9 +1110,21 @@
         "releaseTagCreated": false,
         "implementationCommits": [
             "5019b71",
-            "9d00f7a"
+            "9d00f7a",
+            "c66e107"
         ],
         "finalPackageVerification": {
+            "runId": "caratcraft-platform-test-de77c0deda",
+            "command": "python3 tests/integration/test-platform-release.py --package <最终文件绝对路径>",
+            "passed": 46,
+            "durationSeconds": 135.19,
+            "exitCode": 0,
+            "original010SignatureAndFormat": true,
+            "actual010To011Upgrade": true,
+            "legacyUnclassifiedPasswordLogRetainedAfter500Days": true,
+            "maintenanceDeltaAfterRecoveryRun": "仅调整未分类历史日志的分类优先级; 后端、UI、恢复逻辑及SQL保持不变"
+        },
+        "previousPackageVerification": {
             "runId": "caratcraft-platform-test-97f1801c92",
             "command": "python3 tests/integration/test-platform-release.py --package <最终文件绝对路径>",
             "passed": 46,
