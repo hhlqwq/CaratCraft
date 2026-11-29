@@ -42,3 +42,7 @@ deploy/backups/
 
 # 发行验签公钥公开提交, 签名私钥仅保留在.private.
 !deploy/maintenance/trust/release.pem
+
+
+# macOS 系统文件
+.DS_Store
