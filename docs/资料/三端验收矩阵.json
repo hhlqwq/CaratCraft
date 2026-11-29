@@ -855,5 +855,254 @@
         "errors": [],
         "validationScope": "当前后端发布JAR、实际前端构建图、许可原文、对应源码及素材哈希",
         "currentBuildVerified": true
+    },
+    "platformRelease011Round": {
+        "date": "2026-11-29",
+        "softwareVersion": "0.1.1",
+        "environment": "macOS Apple Silicon / Docker Desktop Linux ARM64",
+        "maintenanceUnit": {
+            "command": "docker run --rm --network none -v \"$PWD:/source:ro\" -w /source carat-craft-maintenance:local python -m unittest discover -s tests/python -p 'test_platform_*.py'",
+            "passed": 23,
+            "exitCode": 0
+        },
+        "startupSchema": {
+            "command": "CARATCRAFT_BASH=/bin/bash python3 -m unittest discover -s tests/python -p test_startup_schema.py",
+            "passed": 2,
+            "type": "真实Bash与Docker元数据替身, 不等同Start实际部署"
+        },
+        "isolatedRelease": {
+            "runId": "caratcraft-platform-test-d06b1382ab",
+            "command": "python3 tests/integration/test-platform-release.py --package <签名包绝对路径> --browser --recovery",
+            "passed": 66,
+            "exitCode": 0,
+            "durationSeconds": 268.52,
+            "checks": [
+                "隔离基线使用真实v0.1.0镜像",
+                "真实发行包通过原0.1.0验签及格式校验",
+                "升级任务结果=SUCCEEDED",
+                "真实0.1.0执行器升级到0.1.1且业务表保留",
+                "六服务均有真实监控且明确来源",
+                "全部日志查询索引已通过增量登记",
+                "日志管理来自真实在线数量和MySQL估算空间",
+                "日志每页条数实际生效",
+                "历史未分类查询不篡改原结果",
+                "真实分级保留及超过500条分批归档",
+                "安全、账号和未知历史记录按各自期限保留",
+                "私有归档按类别与月份登记",
+                "归档授权下载及校验 UNKNOWN",
+                "归档仅含安全投影 UNKNOWN",
+                "归档授权下载及校验 BUSINESS",
+                "归档仅含安全投影 BUSINESS",
+                "归档授权下载及校验 MAINTENANCE",
+                "归档仅含安全投影 MAINTENANCE",
+                "归档授权下载及校验 BUSINESS",
+                "归档仅含安全投影 BUSINESS",
+                "归档授权下载及校验 ACCOUNT",
+                "归档仅含安全投影 ACCOUNT",
+                "归档授权下载及校验 LOGIN",
+                "归档仅含安全投影 LOGIN",
+                "归档授权下载及校验 SECURITY",
+                "归档仅含安全投影 SECURITY",
+                "归档授权下载及校验 CONFIG",
+                "归档仅含安全投影 CONFIG",
+                "全部归档日志ID无丢失或重复",
+                "重复执行不重复归档",
+                "数据库恢复重现日志时复用已有归档",
+                "归档损坏告警且不删除对应在线记录",
+                "策略修改保存并进入统一审计",
+                "拒绝缩短未知历史到非保守期限",
+                "归档月份和分类实际过滤",
+                "商家拒绝platform/logs/management",
+                "商家拒绝platform/logs/archives/ac5a12b5-3c64-5289-a2cf-8e0c9ae23045",
+                "商家拒绝platform/logs/policy",
+                "员工拒绝platform/logs/management",
+                "员工拒绝platform/logs/archives/ac5a12b5-3c64-5289-a2cf-8e0c9ae23045",
+                "员工拒绝platform/logs/policy",
+                "匿名归档接口拒绝",
+                "私有归档不在公开上传路径",
+                "维护服务停止时总览保留独立账号统计",
+                "维护服务停止时JVM仍可查询",
+                "现有商家日志权限隔离保留",
+                "升级真实工作进程持锁期间归档被拒绝",
+                "工作容器中断被标记失败且完整备份保留",
+                "中断后保持停写且业务应用未自动开放",
+                "待恢复任务阻止普通启动和日志归档",
+                "维护服务重启保留中断任务及停写状态",
+                "备份摘要不符时显式恢复拒绝且保持停写",
+                "显式恢复真实数据库及上传内容",
+                "恢复移除部分DDL且六服务全部健康",
+                "已恢复旧任务禁止再次覆盖新业务数据",
+                "无界面浏览器真实页面 平台总览",
+                "无界面浏览器真实页面 商家管理员",
+                "无界面浏览器真实页面 系统监控",
+                "无界面浏览器真实页面 版本与更新",
+                "无界面浏览器真实页面 系统日志",
+                "日志详情展示身份及安全摘要",
+                "日志管理真实统计与保留策略正常展示",
+                "改密三个密码框默认隐藏",
+                "正常输入事件更新三个密码框",
+                "Element Plus密码显示切换真实生效",
+                "从正常账号菜单提交改密并重新登录"
+            ],
+            "originalMaintenanceImage": "carat-craft-maintenance:0.1.0-acceptance",
+            "packagePayload": "真实0.1.1发行镜像及迁移, 从原0.1.0验签并实际升级",
+            "recovery": "只在随机项目中中断工作容器、破坏测试备份并显式恢复, 未重启宿主机"
+        },
+        "browser": {
+            "runId": "caratcraft-platform-test-77c26c7aef",
+            "command": "python3 tests/integration/test-platform-console.py --browser-only",
+            "passed": 16,
+            "exitCode": 0,
+            "durationSeconds": 67.84,
+            "mode": "独立无界面Chrome, 不控制用户桌面",
+            "screenshots": [
+                "docs/资料/平台验收/platform-overview.png",
+                "docs/资料/平台验收/platform-monitor.png",
+                "docs/资料/平台验收/platform-logs.png",
+                "docs/资料/平台验收/platform-merchant-accounts.png",
+                "docs/资料/平台验收/platform-releases.png",
+                "docs/资料/平台验收/platform-log-detail.png"
+            ]
+        },
+        "format": {
+            "javaAospFiles": 5,
+            "javaExitCode": 0,
+            "uiEslintExitCode": 0,
+            "bashSyntaxExitCode": 0
+        },
+        "build": {
+            "standardEntry": "bash deploy/scripts/build-local-test.sh",
+            "finalMaintenanceIncrementalSeconds": 4,
+            "withSigningAndExportSeconds": 39,
+            "unchangedSeconds": 4,
+            "existingAcceptanceStartExecuted": false
+        },
+        "releasePackage": {
+            "path": "/Users/he/code/github/CaratCraft/.private/releases/CaratCraft-0.1.1-linux-arm64.zip",
+            "bytes": 1063022676,
+            "sha256": "10179defb71fb2afa9574419f2a030ea85b48e7e7a59d47cc76160706efbe4a6",
+            "architecture": "arm64",
+            "minimumVersion": "0.1.0",
+            "deploymentContract": {
+                "composeSha256": "948b1621f9b01b0be79b5a8bf2d5458863765d6960e94884d3c75129d5c3f05f",
+                "format": 1,
+                "services": [
+                    "mysql",
+                    "redis",
+                    "platform-admin",
+                    "platform-api",
+                    "nginx",
+                    "maintenance"
+                ]
+            }
+        },
+        "preservation": {
+            "services": {
+                "platform-mysql": {
+                    "sameIdentity": true,
+                    "sameImage": true,
+                    "sameStartedAt": true,
+                    "health": "healthy"
+                },
+                "platform-redis": {
+                    "sameIdentity": true,
+                    "sameImage": true,
+                    "sameStartedAt": true,
+                    "health": "healthy"
+                },
+                "platform-admin": {
+                    "sameIdentity": true,
+                    "sameImage": true,
+                    "sameStartedAt": true,
+                    "health": "healthy"
+                },
+                "platform-api": {
+                    "sameIdentity": true,
+                    "sameImage": true,
+                    "sameStartedAt": true,
+                    "health": "healthy"
+                },
+                "platform-nginx": {
+                    "sameIdentity": true,
+                    "sameImage": true,
+                    "sameStartedAt": true,
+                    "health": "healthy"
+                },
+                "platform-maintenance": {
+                    "sameIdentity": true,
+                    "sameImage": true,
+                    "sameStartedAt": true,
+                    "health": "healthy"
+                }
+            },
+            "sameEnvironment": true,
+            "sameInstalledRecord": true,
+            "runningVersion": "0.1.0"
+        },
+        "existingDatabase": {
+            "migrationIds": [
+                "0001-goods-questions",
+                "0002-platform-console"
+            ],
+            "newMigrationApplied": false,
+            "ownershipChanged": false,
+            "unownedGoods": [
+                {
+                    "id": 1999105,
+                    "name": "演示 · 珍珠项链 DIY",
+                    "skus": 1,
+                    "stock": 100,
+                    "gallery": 1
+                },
+                {
+                    "id": 1999106,
+                    "name": "演示 · 珍珠耳饰 DIY",
+                    "skus": 1,
+                    "stock": 100,
+                    "gallery": 1
+                },
+                {
+                    "id": 1999107,
+                    "name": "演示 · 淡水珍珠手链",
+                    "skus": 1,
+                    "stock": 80,
+                    "gallery": 1
+                },
+                {
+                    "id": 1999108,
+                    "name": "演示 · Akoya 珍珠戒指",
+                    "skus": 1,
+                    "stock": 25,
+                    "gallery": 1
+                },
+                {
+                    "id": 1999109,
+                    "name": "演示 · Akoya 海水珍珠项链",
+                    "skus": 1,
+                    "stock": 18,
+                    "gallery": 1
+                }
+            ],
+            "proposal": "确认商品及图片应归属CC0001后, 单独授权既有assign-ownership.sql精确回填五个商品ID; 本轮不执行"
+        },
+        "migration": "0003-audit-log-indexes仅补齐五类索引, 原0001/0002脚本未改",
+        "priorAttempts": [
+            "归档SQL比较出现排序规则不一致, 已显式utf8mb4_bin修复并通过真实MySQL复验",
+            "公开目录拒绝断言改为实际Nginx的403/404",
+            "恢复会替换维护容器, 测试等待改为独立临时容器",
+            "补拍截图等待加载及过渡结束, 未重复业务升级测试"
+        ],
+        "unverified": [
+            "Windows实际入口",
+            "独立Linux宿主与AMD64",
+            "真实Linux GPU及CPU温度硬件",
+            "真实宿主机断电重启",
+            "自然03点跨日调度, 已验证时区计算和补跑逻辑",
+            "当前人工环境通过后台上传升级",
+            "当前人工环境0.1.1标准Start端到端, 本轮禁止更新该环境",
+            "真实支付与微信平台"
+        ],
+        "transitionBoundary": "原0.1.0仅验证旧格式与签名; 本次保持既有Compose, 新部署契约与全程互斥在0.1.1生效, 首次人工升级期间避免旧入口并发操作",
+        "releaseTagCreated": false
     }
 }

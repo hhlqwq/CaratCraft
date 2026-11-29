@@ -140,16 +140,19 @@ public class Oauth2Filter extends AuthenticatingFilter {
         return switch (method) {
             case "GET" ->
                     java.util.Set.of(
-                                    "/platform/merchant/list",
-                                    "/sys/menu/nav",
-                                    "/sys/user/info",
-                                    "/platform/overview",
-                                    "/platform/workspace",
-                                    "/platform/monitor",
-                                    "/platform/release",
-                                    "/platform/jobs",
-                                    "/platform/logs")
-                            .contains(path);
+                                            "/platform/merchant/list",
+                                            "/sys/menu/nav",
+                                            "/sys/user/info",
+                                            "/platform/overview",
+                                            "/platform/workspace",
+                                            "/platform/monitor",
+                                            "/platform/release",
+                                            "/platform/jobs",
+                                            "/platform/logs",
+                                            "/platform/logs/management")
+                                    .contains(path)
+                            || path.matches(
+                                    "/platform/logs/archives/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
             case "POST" ->
                     java.util.Set.of(
                                     "/platform/merchant/create",
@@ -160,6 +163,7 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                     "/platform/packages",
                                     "/platform/confirm",
                                     "/platform/restore",
+                                    "/platform/logs/policy",
                                     "/sys/user/password",
                                     "/sys/logout")
                             .contains(path);

@@ -1,7 +1,17 @@
 <template>
-    <main>
+    <main class="platform-console">
+        <div class="platform-toolbar">
+            <span class="platform-muted">最近刷新 {{ time(updatedAt) }} · 每15秒采样</span
+            ><el-button :loading="loading" @click="load">刷新状态</el-button>
+        </div>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
-        <p>每15秒采集。仅保留实际样本，首次采样的CPU占用暂不显示。</p>
+        <el-alert
+            v-if="data?.status === 'UNAVAILABLE'"
+            title="维护监控服务不可用"
+            :description="data.stale ? '保留上次成功采样数据，当前JVM信息独立获取。' : data.message"
+            type="error"
+            :closable="false"
+        />
         <template v-if="data?.host">
             <el-alert
                 :title="data.host.originLabel"
@@ -9,108 +19,264 @@
                 type="info"
                 :closable="false"
             />
-            <el-descriptions :column="2" border>
-                <el-descriptions-item label="处理器"
-                    >{{
-                        typeof data.host.cpuModel === 'string' ? data.host.cpuModel : '型号未公开'
+            <section class="platform-panel" style="margin-top: 0">
+                <div class="platform-section-heading">
+                    <h2>资源概况</h2>
+                    <span class="platform-muted">采样 {{ time(data.sampledAt) }}</span>
+                </div>
+                <div class="platform-resource-grid">
+                    <div v-for="item in resources" :key="item.name">
+                        <div class="platform-resource-label">
+                            <span>{{ item.name }}</span
+                            ><strong>{{ percent(item.value) }}</strong>
+                        </div>
+                        <el-progress
+                            :percentage="Math.min(100, item.value || 0)"
+                            :show-text="false"
+                            :color="item.value >= 90 ? '#bc4c45' : '#27654f'"
+                        />
+                        <p class="platform-muted">{{ item.note }}</p>
+                    </div>
+                </div>
+                <div class="platform-muted">
+                    {{ data.host.os }} · {{ data.host.architecture }} ·
+                    {{
+                        typeof data.host.cpuModel === 'string'
+                            ? data.host.cpuModel
+                            : 'CPU型号未公开'
                     }}
-                    · {{ data.host.cores }} 核</el-descriptions-item
-                >
-                <el-descriptions-item label="系统及架构"
-                    >{{ data.host.os }} · {{ data.host.architecture }}</el-descriptions-item
-                >
-                <el-descriptions-item label="CPU占用"
-                    >{{ data.host.cpuPercent ?? '待采样' }}%</el-descriptions-item
-                >
-                <el-descriptions-item label="内存"
-                    >{{ bytes(data.host.memoryUsed) }} /
-                    {{ bytes(data.host.memoryTotal) }}</el-descriptions-item
-                >
-                <el-descriptions-item label="存储"
-                    >{{ bytes(data.host.storage.available) }} 可用 /
-                    {{ bytes(data.host.storage.total) }} ·
-                    {{ data.host.storage.origin }}</el-descriptions-item
-                >
-                <el-descriptions-item label="磁盘I/O">{{
-                    data.host.storage.io.reason
-                }}</el-descriptions-item>
-                <el-descriptions-item label="GPU">{{ data.host.gpu.reason }}</el-descriptions-item>
-                <el-descriptions-item label="温度">{{
-                    data.host.temperature.supported
-                        ? data.host.temperature.readingsCelsius.join(' / ') + '℃'
-                        : data.host.temperature.reason
-                }}</el-descriptions-item>
-                <el-descriptions-item label="内核运行时间"
-                    >{{
-                        Math.floor((data.host.uptimeSeconds || 0) / 3600)
-                    }}
-                    小时</el-descriptions-item
-                >
-                <el-descriptions-item label="采样时间">{{
-                    time(data.sampledAt)
-                }}</el-descriptions-item>
-            </el-descriptions>
-            <h2>核心容器</h2>
-            <el-table :data="data.services">
-                <el-table-column prop="name" label="服务" min-width="170" />
-                <el-table-column prop="health" label="健康" />
-                <el-table-column prop="status" label="运行状态" />
-                <el-table-column label="CPU"
+                    · {{ data.host.cores }}核 · 内核运行
+                    {{ duration(data.host.uptimeSeconds * 1000) }}
+                </div>
+            </section>
+            <section class="platform-panel">
+                <div class="platform-section-heading">
+                    <h2>最近一小时资源趋势</h2>
+                    <el-select v-model="selected" style="width: 240px"
+                        ><el-option label="Docker宿主内核" value="host" /><el-option
+                            v-for="service in data.services"
+                            :key="service.service"
+                            :label="service.name"
+                            :value="service.service"
+                    /></el-select>
+                </div>
+                <platform-trend :samples="trend" />
+            </section>
+        </template>
+        <section v-if="data?.services?.length" class="platform-panel">
+            <div class="platform-section-heading">
+                <h2>六项服务</h2>
+                <span class="platform-muted">CPU按容器实际多核用量显示</span>
+            </div>
+            <el-table :data="data.services"
+                ><el-table-column
+                    prop="name"
+                    label="服务"
+                    min-width="175"
+                    show-overflow-tooltip
+                /><el-table-column label="运行状态" width="105"
                     ><template #default="{row}"
-                        >{{ row.cpuPercent ?? '待采样' }}%</template
+                        ><el-tag :type="tone(row.status)">{{ label(row.status) }}</el-tag></template
                     ></el-table-column
-                >
-                <el-table-column label="内存"
+                ><el-table-column label="健康" width="95"
+                    ><template #default="{row}"
+                        ><el-tag :type="tone(row.health)">{{ label(row.health) }}</el-tag></template
+                    ></el-table-column
+                ><el-table-column label="CPU" width="95"
+                    ><template #default="{row}">{{
+                        percent(row.cpuPercent)
+                    }}</template></el-table-column
+                ><el-table-column label="内存" width="110"
                     ><template #default="{row}">{{
                         bytes(row.memoryUsed)
                     }}</template></el-table-column
-                >
-                <el-table-column label="实际运行镜像" min-width="230" show-overflow-tooltip
+                ><el-table-column label="镜像及版本" min-width="240" show-overflow-tooltip
                     ><template #default="{row}"
-                        >{{ row.image }} · {{ row.version || '镜像自身版本' }} ·
+                        >{{ row.image }} · {{ row.version || '基础镜像版本' }} ·
                         {{ row.imageId }}</template
                     ></el-table-column
-                >
-                <el-table-column prop="restartCount" label="重启次数" />
-                <el-table-column label="启动时间" min-width="170"
+                ><el-table-column prop="restartCount" label="重启" width="65" /><el-table-column
+                    label="启动时间"
+                    width="180"
+                    class-name="platform-nowrap"
                     ><template #default="{row}">{{
                         time(row.startedAt)
                     }}</template></el-table-column
+                ></el-table
+            >
+        </section>
+        <section v-if="data?.jvm" class="platform-panel">
+            <div class="platform-section-heading">
+                <h2>管理服务JVM</h2>
+                <span class="platform-muted">{{ data.jvm.origin }}</span>
+            </div>
+            <el-descriptions :column="3"
+                ><el-descriptions-item label="Java版本">{{
+                    data.jvm.metrics.jdkVersion
+                }}</el-descriptions-item
+                ><el-descriptions-item label="内存"
+                    >{{ data.jvm.metrics.usedMemory }} /
+                    {{ data.jvm.metrics.maxMemory }}</el-descriptions-item
+                ><el-descriptions-item label="运行时间">{{
+                    duration(data.jvm.metrics.uptime)
+                }}</el-descriptions-item></el-descriptions
+            >
+        </section>
+        <template v-if="data?.host">
+            <section class="platform-panel">
+                <div class="platform-section-heading">
+                    <h2>主要活动网络接口</h2>
+                    <span class="platform-muted">{{ data.host.originLabel }}</span>
+                </div>
+                <el-table :data="primaryNetworks" empty-text="暂无可识别的主要活动接口"
+                    ><el-table-column
+                        prop="name"
+                        label="接口"
+                        min-width="160"
+                        class-name="platform-nowrap"
+                    /><el-table-column label="累计接收"
+                        ><template #default="{row}">{{
+                            bytes(row.receivedBytes)
+                        }}</template></el-table-column
+                    ><el-table-column label="累计发送"
+                        ><template #default="{row}">{{
+                            bytes(row.sentBytes)
+                        }}</template></el-table-column
+                    ><el-table-column label="接收速率"
+                        ><template #default="{row}">{{
+                            rate(row.receiveBytesPerSecond)
+                        }}</template></el-table-column
+                    ><el-table-column label="发送速率"
+                        ><template #default="{row}">{{
+                            rate(row.sendBytesPerSecond)
+                        }}</template></el-table-column
+                    ></el-table
+                ><el-collapse style="margin-top: 16px"
+                    ><el-collapse-item
+                        :title="'全部原始接口信息（' + (data.host.networks?.length || 0) + '）'"
+                        name="all"
+                        ><el-table :data="data.host.networks || []"
+                            ><el-table-column
+                                prop="name"
+                                label="接口"
+                                min-width="180"
+                            /><el-table-column
+                                prop="receivedBytes"
+                                label="接收字节"
+                                min-width="130"
+                            /><el-table-column
+                                prop="sentBytes"
+                                label="发送字节"
+                                min-width="130"
+                            /><el-table-column label="接收速率"
+                                ><template #default="{row}">{{
+                                    rate(row.receiveBytesPerSecond)
+                                }}</template></el-table-column
+                            ><el-table-column label="发送速率"
+                                ><template #default="{row}">{{
+                                    rate(row.sendBytesPerSecond)
+                                }}</template></el-table-column
+                            ></el-table
+                        ></el-collapse-item
+                    ></el-collapse
                 >
-            </el-table>
-            <h2 v-if="data.jvm">{{ data.jvm.origin }}</h2>
-            <p v-if="data.jvm">
-                JVM {{ data.jvm.metrics.jdkVersion }} · 已用 {{ data.jvm.metrics.usedMemory }} /
-                上限 {{ data.jvm.metrics.maxMemory }} · 运行
-                {{ Math.floor(data.jvm.metrics.uptime / 60000) }} 分钟
-            </p>
-            <h2>网络累计与速率</h2>
-            <el-table :data="data.host.networks || []" empty-text="当前环境无法读取宿主网络">
-                <el-table-column prop="name" label="接口" />
-                <el-table-column prop="receivedBytes" label="接收字节" />
-                <el-table-column prop="sentBytes" label="发送字节" />
-                <el-table-column label="接收速率"
-                    ><template #default="{row}">{{
-                        row.receiveBytesPerSecond == null
-                            ? '待采样'
-                            : Math.round(row.receiveBytesPerSecond) + ' B/s'
-                    }}</template></el-table-column
-                >
-            </el-table>
-            <h2>最近实际采样</h2>
-            <el-table :data="data.history.slice(-20).reverse()" max-height="340">
-                <el-table-column label="时间"
-                    ><template #default="{row}">{{ time(row.time) }}</template></el-table-column
-                >
-                <el-table-column prop="cpuPercent" label="宿主CPU占用(%)" />
-                <el-table-column prop="memoryPercent" label="宿主内存占用(%)" />
-            </el-table>
+            </section>
+            <section class="platform-panel">
+                <div class="platform-section-heading"><h2>硬件支持边界</h2></div>
+                <el-descriptions :column="1"
+                    ><el-descriptions-item label="温度">{{
+                        data.host.temperature.supported
+                            ? data.host.temperature.readingsCelsius.join(' / ') +
+                              '℃（已有内核传感器）'
+                            : data.host.temperature.reason
+                    }}</el-descriptions-item
+                    ><el-descriptions-item label="磁盘I/O">{{
+                        data.host.storage.io.reason
+                    }}</el-descriptions-item
+                    ><el-descriptions-item label="GPU">{{
+                        data.host.gpu.supported
+                            ? '仅显示现有只读接口提供的指标'
+                            : data.host.gpu.reason
+                    }}</el-descriptions-item></el-descriptions
+                ><el-table v-if="data.host.gpu.devices?.length" :data="data.host.gpu.devices"
+                    ><el-table-column prop="name" label="设备" min-width="190" /><el-table-column
+                        label="显存"
+                        ><template #default="{row}"
+                            >{{ bytes(row.memoryUsed) }} / {{ bytes(row.memoryTotal) }}</template
+                        ></el-table-column
+                    ><el-table-column label="占用率"
+                        ><template #default="{row}">{{
+                            percent(row.utilizationPercent)
+                        }}</template></el-table-column
+                    ><el-table-column label="温度"
+                        ><template #default="{row}">{{
+                            row.temperature == null ? '未获取' : row.temperature + '℃'
+                        }}</template></el-table-column
+                    ><el-table-column prop="missingReason" label="缺失指标原因" min-width="220"
+                /></el-table>
+            </section>
         </template>
-        <el-empty v-else :description="data?.message || '等待首个真实样本'" />
-        <el-button :loading="loading" @click="load">刷新状态</el-button>
+        <el-empty v-if="!data" description="等待首个真实样本" />
     </main>
 </template>
 <script setup>
-import {usePlatformSnapshot, bytes, time} from '@/utils/platform-console';
-const {data, error, loading, load} = usePlatformSnapshot('monitor', 15000);
+import {computed, ref} from 'vue';
+import {ElCollapse, ElCollapseItem} from 'element-plus';
+import PlatformTrend from '@/components/platform-trend.vue';
+import {
+    usePlatformSnapshot,
+    bytes,
+    time,
+    percent,
+    duration,
+    label,
+    tone,
+} from '@/utils/platform-console';
+const {data, error, loading, load, updatedAt} = usePlatformSnapshot('monitor', 15000);
+const selected = ref('host');
+const resources = computed(() => {
+    const host = data.value?.host;
+    return [
+        {name: 'CPU占用', value: host?.cpuPercent, note: host?.cores + '核'},
+        {
+            name: '内存',
+            value: host?.memoryPercent,
+            note: bytes(host?.memoryUsed) + ' / ' + bytes(host?.memoryTotal),
+        },
+        {
+            name: '磁盘',
+            value: host?.storage?.percent,
+            note: bytes(host?.storage?.available) + '可用 · 维护卷文件系统',
+        },
+    ];
+});
+const trend = computed(() =>
+    (data.value?.history || []).map((sample) => {
+        if (selected.value === 'host') {
+            return sample;
+        }
+        const service = sample.services?.find(
+            (item) =>
+                item.service === selected.value ||
+                item.name ===
+                    data.value.services.find((row) => row.service === selected.value)?.name
+        );
+        return {
+            time: sample.time,
+            cpuPercent: service?.cpuPercent,
+            memoryPercent: service?.memoryPercent,
+        };
+    })
+);
+const primaryNetworks = computed(() =>
+    (data.value?.host?.networks || []).filter(
+        (item) =>
+            !/^(lo$|veth|br-|docker|virbr|tun|tap)/.test(item.name) &&
+            (item.receivedBytes > 0 || item.sentBytes > 0)
+    )
+);
+/** 网络速率与累计容量使用同一单位换算, 缺失速率保留待采样. */
+function rate(value) {
+    return Number.isFinite(value) ? bytes(value) + '/s' : '待采样';
+}
 </script>

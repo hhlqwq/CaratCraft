@@ -483,7 +483,12 @@ CREATE TABLE `SYS_LOG` (
     `summary` varchar(1000) DEFAULT NULL,
     `error_code` varchar(40) DEFAULT NULL,
     PRIMARY KEY (`ID`),
-    KEY `ix_log_scope_org` (`SCOPE_ORG_NO`)
+    KEY `ix_log_scope_org` (`SCOPE_ORG_NO`),
+    KEY `ix_log_time_id` (`CREATE_TIME`,`ID`),
+    KEY `ix_log_actor_time` (`USER_NAME`,`CREATE_TIME`),
+    KEY `ix_log_module_time` (`module`,`CREATE_TIME`),
+    KEY `ix_log_result_time` (`result`,`CREATE_TIME`),
+    KEY `ix_log_scope_time` (`SCOPE_ORG_NO`,`CREATE_TIME`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统日志';
 CREATE TABLE `SYS_MENU` (
     `MENU_ID` varchar(8) NOT NULL,

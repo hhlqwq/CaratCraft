@@ -1,0 +1,22 @@
+SET NAMES utf8mb4;
+-- DDL隐式提交, 每条独立检查, 中断后复用统一迁移机制续跑.
+SET @cc_sql = IF(@cc_need_apply AND NOT @cc_log_index_0_ok, 'ALTER TABLE SYS_LOG ADD INDEX ix_log_time_id (CREATE_TIME,ID)', 'DO 0');
+PREPARE cc_stmt FROM @cc_sql;
+EXECUTE cc_stmt;
+DEALLOCATE PREPARE cc_stmt;
+SET @cc_sql = IF(@cc_need_apply AND NOT @cc_log_index_1_ok, 'ALTER TABLE SYS_LOG ADD INDEX ix_log_actor_time (USER_NAME,CREATE_TIME)', 'DO 0');
+PREPARE cc_stmt FROM @cc_sql;
+EXECUTE cc_stmt;
+DEALLOCATE PREPARE cc_stmt;
+SET @cc_sql = IF(@cc_need_apply AND NOT @cc_log_index_2_ok, 'ALTER TABLE SYS_LOG ADD INDEX ix_log_module_time (module,CREATE_TIME)', 'DO 0');
+PREPARE cc_stmt FROM @cc_sql;
+EXECUTE cc_stmt;
+DEALLOCATE PREPARE cc_stmt;
+SET @cc_sql = IF(@cc_need_apply AND NOT @cc_log_index_3_ok, 'ALTER TABLE SYS_LOG ADD INDEX ix_log_result_time (result,CREATE_TIME)', 'DO 0');
+PREPARE cc_stmt FROM @cc_sql;
+EXECUTE cc_stmt;
+DEALLOCATE PREPARE cc_stmt;
+SET @cc_sql = IF(@cc_need_apply AND NOT @cc_log_index_4_ok, 'ALTER TABLE SYS_LOG ADD INDEX ix_log_scope_time (SCOPE_ORG_NO,CREATE_TIME)', 'DO 0');
+PREPARE cc_stmt FROM @cc_sql;
+EXECUTE cc_stmt;
+DEALLOCATE PREPARE cc_stmt;

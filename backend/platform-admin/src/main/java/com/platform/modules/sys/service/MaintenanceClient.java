@@ -38,10 +38,76 @@ public class MaintenanceClient {
 
     /** 获取固定的非敏感状态, 不接受客户端传入的URL. */
     public JsonNode read(String resource) {
-        if (!java.util.Set.of("monitor", "release", "jobs").contains(resource)) {
+        if (!java.util.Set.of("monitor", "release", "jobs", "log-status").contains(resource)) {
             throw new IllegalArgumentException("无效维护查询");
         }
         return send(resource, HttpRequest.BodyPublishers.noBody(), false);
+    }
+
+    /** 策略仅发送至固定维护入口, 不接受客户端URL或命令. */
+    public JsonNode policy(JsonNode policy) {
+        try {
+            return send(
+                    "log-policy",
+                    HttpRequest.BodyPublishers.ofString(json.writeValueAsString(policy)),
+                    true);
+        } catch (java.io.IOException error) {
+            throw new IllegalArgumentException("日志策略编码失败");
+        }
+    }
+
+    /** 用固定参数分页查询私有归档索引, 不接受任意查询串或路径. */
+    public JsonNode logStatus(int page, int size, String category, String month) {
+        if (page < 1 || page > 100000 || !java.util.Set.of(10, 20, 50, 100).contains(size)) {
+            throw new IllegalArgumentException("归档分页参数无效");
+        }
+        String resource = "log-status?page=" + page + "&size=" + size;
+        if (category != null && !category.isBlank()) {
+            if (!java.util.Set.of(
+                            "BUSINESS",
+                            "LOGIN",
+                            "SECURITY",
+                            "ACCOUNT",
+                            "CONFIG",
+                            "MAINTENANCE",
+                            "UNKNOWN")
+                    .contains(category)) {
+                throw new IllegalArgumentException("归档分类无效");
+            }
+            resource += "&category=" + category;
+        }
+        if (month != null && !month.isBlank()) {
+            if (!month.matches("[0-9]{4}-[0-9]{2}")) throw new IllegalArgumentException("归档月份无效");
+            java.time.YearMonth.parse(month);
+            resource += "&month=" + month;
+        }
+        return send(resource, HttpRequest.BodyPublishers.noBody(), false);
+    }
+
+    /** 使用专用认证打开归档流, 错误不回传维护器原始响应或凭据. */
+    public HttpResponse<InputStream> download(String id) {
+        java.util.UUID.fromString(id);
+        try {
+            var request =
+                    HttpRequest.newBuilder(base.resolve("/log-archives/" + id))
+                            .timeout(Duration.ofSeconds(30))
+                            .header(
+                                    "Authorization",
+                                    "Bearer " + Files.readString(tokenFile).strip())
+                            .GET()
+                            .build();
+            var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            if (response.statusCode() != 200) {
+                response.body().close();
+                throw new IllegalArgumentException("归档不可下载, 请核对状态和完整性");
+            }
+            return response;
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("归档下载已中断");
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException("维护服务暂不可用");
+        }
     }
 
     /** 只提交任务标识, 由维护服务核对任务状态及原安装身份. */

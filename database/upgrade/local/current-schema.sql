@@ -48,3 +48,21 @@ SELECT @cc_question_ok AND @cc_reply_ok AND EXISTS(
 -- 当前平台审计契约, 不重检历史迁移的旧结构.
 CREATE TEMPORARY TABLE cc_platform_schema_check (ok TINYINT NOT NULL CHECK (ok=1));
 INSERT INTO cc_platform_schema_check SELECT (EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='actor_id' AND COLUMN_TYPE='varchar(32)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='actor_type' AND COLUMN_TYPE='varchar(16)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='module' AND COLUMN_TYPE='varchar(50)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='operation_type' AND COLUMN_TYPE='varchar(32)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='target_id' AND COLUMN_TYPE='varchar(128)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='result' AND COLUMN_TYPE='varchar(16)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='summary' AND COLUMN_TYPE='varchar(1000)' AND IS_NULLABLE='YES') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND COLUMN_NAME='error_code' AND COLUMN_TYPE='varchar(40)' AND IS_NULLABLE='YES'));
+
+-- 当前日志查询及归档所需索引.
+SET NAMES utf8mb4;
+-- 新增查询及批量归档索引, 同名异构索引必须停止.
+SET @cc_log_index_0 = (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND INDEX_NAME='ix_log_time_id');
+SET @cc_log_index_0_ok = COALESCE(@cc_log_index_0='CREATE_TIME,ID',0);
+SET @cc_log_index_1 = (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND INDEX_NAME='ix_log_actor_time');
+SET @cc_log_index_1_ok = COALESCE(@cc_log_index_1='USER_NAME,CREATE_TIME',0);
+SET @cc_log_index_2 = (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND INDEX_NAME='ix_log_module_time');
+SET @cc_log_index_2_ok = COALESCE(@cc_log_index_2='module,CREATE_TIME',0);
+SET @cc_log_index_3 = (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND INDEX_NAME='ix_log_result_time');
+SET @cc_log_index_3_ok = COALESCE(@cc_log_index_3='result,CREATE_TIME',0);
+SET @cc_log_index_4 = (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='SYS_LOG' AND INDEX_NAME='ix_log_scope_time');
+SET @cc_log_index_4_ok = COALESCE(@cc_log_index_4='SCOPE_ORG_NO,CREATE_TIME',0);
+SET @cc_compatible = (@cc_log_index_0 IS NULL OR @cc_log_index_0_ok) AND (@cc_log_index_1 IS NULL OR @cc_log_index_1_ok) AND (@cc_log_index_2 IS NULL OR @cc_log_index_2_ok) AND (@cc_log_index_3 IS NULL OR @cc_log_index_3_ok) AND (@cc_log_index_4 IS NULL OR @cc_log_index_4_ok);
+SET @cc_complete = @cc_log_index_0_ok AND @cc_log_index_1_ok AND @cc_log_index_2_ok AND @cc_log_index_3_ok AND @cc_log_index_4_ok;
+CREATE TEMPORARY TABLE cc_log_indexes_check (ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO cc_log_indexes_check VALUES(@cc_complete);

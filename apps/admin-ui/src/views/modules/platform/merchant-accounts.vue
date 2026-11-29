@@ -1,5 +1,5 @@
 <template>
-    <main>
+    <main class="platform-console">
         <el-tabs v-model="tab">
             <el-tab-pane label="商家管理员" name="accounts">
                 <el-form inline @submit.prevent="search">
@@ -30,9 +30,11 @@
                         show-overflow-tooltip
                     />
                     <el-table-column label="状态"
-                        ><template #default="{row}">{{
-                            row.status === 1 ? '已启用' : '已停用'
-                        }}</template></el-table-column
+                        ><template #default="{row}"
+                            ><el-tag :type="row.status === 1 ? 'success' : 'info'">{{
+                                row.status === 1 ? '已启用' : '已停用'
+                            }}</el-tag></template
+                        ></el-table-column
                     >
                     <el-table-column label="创建时间" min-width="175"
                         ><template #default="{row}">{{

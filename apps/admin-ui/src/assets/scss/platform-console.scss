@@ -1,0 +1,201 @@
+.platform-console {
+    color: #273b36;
+    --platform-border: #e1e8e5;
+    .platform-toolbar,
+    .platform-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    .platform-muted {
+        color: #70817b;
+        font-size: 13px;
+    }
+    h2 {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0;
+    }
+    .platform-panel {
+        border: 1px solid var(--platform-border);
+        border-radius: 6px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+    .platform-metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+    .platform-metric {
+        border: 1px solid var(--platform-border);
+        padding: 18px;
+        border-radius: 6px;
+    }
+    .platform-metric-label {
+        font-size: 13px;
+        color: #64766f;
+        margin-bottom: 10px;
+    }
+    .platform-metric-value {
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+    .platform-metric-note {
+        margin-top: 8px;
+        font-size: 13px;
+        color: #70817b;
+    }
+    .platform-resource-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 26px;
+    }
+    .platform-resource-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-size: 13px;
+    }
+    .platform-service-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .platform-service {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        background: #f7f9f8;
+        border-radius: 4px;
+    }
+    .platform-service-name {
+        white-space: nowrap;
+        font-size: 13px;
+    }
+    .platform-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    .platform-events {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .platform-events li {
+        padding: 12px 0;
+        border-bottom: 1px solid #edf1ef;
+    }
+    .platform-events li:last-child {
+        border-bottom: 0;
+    }
+    .platform-event-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-content: space-between;
+    }
+    .platform-events small {
+        display: block;
+        margin-top: 5px;
+        color: #70817b;
+    }
+    .el-alert {
+        margin-bottom: 16px;
+    }
+    .el-table .cell {
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+    .platform-nowrap,
+    .platform-nowrap .cell {
+        white-space: nowrap;
+    }
+    .el-pagination {
+        margin-top: 18px;
+        justify-content: flex-end;
+    }
+    .el-form--inline .el-form-item {
+        margin-right: 16px;
+    }
+    .platform-trend svg {
+        width: 100%;
+        display: block;
+        max-height: 250px;
+    }
+    .platform-trend text {
+        font-size: 11px;
+        fill: #718079;
+    }
+    .platform-trend .trend-grid line {
+        stroke: #e8eeeb;
+        stroke-width: 1;
+    }
+    .platform-trend path {
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+    }
+    .platform-trend .cpuPercent {
+        stroke: #235f4d;
+        fill: #235f4d;
+    }
+    .platform-trend .memoryPercent {
+        stroke: #8398a8;
+        fill: #8398a8;
+    }
+    .platform-trend-legend {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        margin: 12px 0;
+        font-size: 13px;
+    }
+    .platform-trend-legend small {
+        margin-left: auto;
+        color: #70817b;
+    }
+    .platform-trend-legend i {
+        display: inline-block;
+        width: 14px;
+        height: 3px;
+        margin: 0 7px 3px 0;
+    }
+    .cpu-mark {
+        background: #235f4d;
+    }
+    .memory-mark {
+        background: #8398a8;
+    }
+    .platform-policy-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 24px;
+    }
+    .platform-detail {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 1100px) {
+        .platform-metrics {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .platform-columns {
+            grid-template-columns: 1fr;
+        }
+    }
+    @media (max-width: 760px) {
+        .platform-resource-grid,
+        .platform-service-grid,
+        .platform-policy-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+}

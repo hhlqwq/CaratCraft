@@ -45,16 +45,52 @@ public class PlatformConsole {
                         "SELECT COUNT(*) AS total, COALESCE(SUM(STATUS=1),0) AS active,"
                                 + " COALESCE(SUM(STATUS<>1),0) AS disabled FROM SYS_USER WHERE"
                                 + " ACCOUNT_TYPE='MERCHANT_ADMIN'"));
-        value.put("release", maintenance.read("release"));
-        value.put("monitor", maintenance.read("monitor"));
-        value.put("jobs", jobs());
+        JsonNode monitor = maintenanceState("monitor");
+        value.put("monitor", monitor);
+        try {
+            if ("UNAVAILABLE".equals(monitor.path("status").asText())) {
+                throw new IllegalStateException("维护服务不可用");
+            }
+            value.put("release", maintenanceState("release"));
+            value.put("jobs", jobs());
+            value.put("jobsAvailable", true);
+        } catch (RuntimeException error) {
+            value.put(
+                    "release",
+                    Map.of(
+                            "version",
+                            java.util.Objects.requireNonNullElse(
+                                    System.getenv("BUILD_VERSION"), "未获取"),
+                            "status",
+                            "UNAVAILABLE"));
+            value.put("jobs", java.util.List.of());
+            value.put("jobsAvailable", false);
+        }
         value.put(
                 "events",
                 jdbc.queryForList(
                         "SELECT USER_NAME AS actor, OPERATION AS operation, result, CREATE_TIME AS"
-                                + " time FROM SYS_LOG WHERE actor_type='PLATFORM_ADMIN' OR"
-                                + " module='系统维护' ORDER BY CREATE_TIME DESC LIMIT 8"));
+                                + " time FROM SYS_LOG WHERE module IN"
+                                + " ('账户与权限','系统配置','系统维护','日志管理') OR result='FAILED'"
+                                + " OR operation_type='SECURITY' ORDER BY CASE WHEN result='FAILED'"
+                                + " OR operation_type='SECURITY' THEN 0 ELSE 1 END,"
+                                + " CREATE_TIME DESC LIMIT 5"));
         return value;
+    }
+
+    /** 维护服务故障时返回明确缺失状态, 保留独立的账号统计和JVM查询. */
+    public JsonNode maintenanceState(String resource) {
+        requirePlatform();
+        try {
+            return maintenance.read(resource);
+        } catch (RuntimeException error) {
+            var missing = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+            missing.put("status", "UNAVAILABLE");
+            missing.put("message", "维护监控服务不可用, 请检查维护容器状态");
+            missing.putArray("services");
+            missing.putArray("history");
+            return missing;
+        }
     }
 
     /** 将持久维护任务的重要结果去重同步到同一个SYS_LOG, 不建立第二套审计表. */
@@ -109,6 +145,7 @@ public class PlatformConsole {
     /** 使用绑定参数和固定筛选项只读取安全审计字段, 不返回历史参数原文. */
     public Map<String, Object> logs(
             int page,
+            int pageSize,
             String account,
             String module,
             String result,
@@ -116,8 +153,8 @@ public class PlatformConsole {
             String start,
             String end) {
         requirePlatform();
-        if (page < 1 || page > 100000) {
-            throw new IllegalArgumentException("页码须为1到100000");
+        if (page < 1 || page > 100000 || !java.util.Set.of(10, 20, 50, 100).contains(pageSize)) {
+            throw new IllegalArgumentException("日志分页参数无效");
         }
         var values = new java.util.ArrayList<Object>();
         StringBuilder where = new StringBuilder(" WHERE 1=1");
@@ -128,8 +165,12 @@ public class PlatformConsole {
                         new String[] {"result", result},
                         new String[] {"operation_type", type})) {
             if (filter[1] != null && !filter[1].isBlank()) {
-                where.append(" AND ").append(filter[0]).append("=?");
-                values.add(filter[1]);
+                if ("result".equals(filter[0]) && "UNKNOWN".equals(filter[1])) {
+                    where.append(" AND (result IS NULL OR result NOT IN ('SUCCESS','FAILED'))");
+                } else {
+                    where.append(" AND ").append(filter[0]).append("=?");
+                    values.add(filter[1]);
+                }
             }
         }
         if (start != null && !start.isBlank()) {
@@ -143,7 +184,8 @@ public class PlatformConsole {
         long total =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM SYS_LOG" + where, Long.class, values.toArray());
-        values.add(Math.max(0, page - 1) * 20);
+        values.add(pageSize);
+        values.add(Math.max(0, page - 1) * pageSize);
         var records =
                 jdbc.queryForList(
                         "SELECT ID AS id,USER_NAME AS userName,OPERATION AS operation,CREATE_TIME"
@@ -151,7 +193,7 @@ public class PlatformConsole {
                                 + " scopeOrgNo,module,operation_type AS operationType,target_id AS"
                                 + " targetId,result,summary,error_code AS errorCode FROM SYS_LOG"
                                 + where
-                                + " ORDER BY CREATE_TIME DESC LIMIT 20 OFFSET ?",
+                                + " ORDER BY CREATE_TIME DESC,ID DESC LIMIT ? OFFSET ?",
                         values.toArray());
         return Map.of("total", total, "records", records);
     }

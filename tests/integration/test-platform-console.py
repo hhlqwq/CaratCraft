@@ -246,13 +246,13 @@ def account_checks(base, bootstrap):
     checked('平台总览使用真实账号数据', int(overview['merchants']['total']) == 2)
     for attempt in range(20):
         monitor = api(base, 'platform/monitor', token=token)
-        if len(monitor.get('services', [])) == 5 and all(item.get('health') == 'healthy' for item in monitor['services']):
+        if len(monitor.get('services', [])) == 6 and all(item.get('health') == 'healthy' for item in monitor['services']):
             break
         if attempt % 5 == 0:
             print('等待下一个15秒真实监控采样...', flush=True)
         time.sleep(2)
     (TEMP / 'monitor.json').write_text(json.dumps(monitor, ensure_ascii=False))
-    checked('五核心服务真实健康及监控来源', len(monitor.get('services', [])) == 5 and all(item.get('health') == 'healthy' for item in monitor['services']) and monitor['host']['origin'] in ('DOCKER_VM', 'DOCKER_HOST_KERNEL'))
+    checked('六服务真实健康及监控来源', len(monitor.get('services', [])) == 6 and all(item.get('health') == 'healthy' for item in monitor['services']) and monitor['host']['origin'] in ('DOCKER_VM', 'DOCKER_HOST_KERNEL'))
     records = api(base, 'platform/logs', token=token)['records']
     checked('统一审计无密码及令牌原文', records and all('params' not in item and 'password' not in json.dumps(item).lower() and '654321' not in json.dumps(item) for item in records))
     (TEMP / 'audit-counts.txt').write_text(database("SELECT OPERATION,result,COUNT(*) FROM SYS_LOG GROUP BY OPERATION,result;"))
@@ -286,8 +286,14 @@ def release_fixture(version, previous=None, fail=False):
         shutil.copytree(source / relative, folder / relative)
     release = {'version': version, 'notes': '仅限' + PROJECT + '隔离验收的签名夹具'}
     (folder / 'release.json').write_text(json.dumps(release))
+    (folder / 'deploy').mkdir()
+    shutil.copyfile(TEMP / 'docker-compose.yml', folder / 'deploy/docker-compose.yml')
+    contract = json.loads((ROOT / 'deploy/deployment-contract.json').read_text())
+    contract['composeSha256'] = hashlib.sha256((TEMP / 'docker-compose.yml').read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+    (folder / 'deploy/deployment-contract.json').write_text(json.dumps(contract))
     name = 'test-failure' if fail else 'test-evolution'
-    number = '0004' if fail else '0003'
+    existing = (folder / 'database/upgrade/local/manifest.txt').read_text().splitlines()
+    number = str(int(existing[-1].split(' ')[0]) + 1).zfill(4)
     migration = folder / 'database/upgrade' / name
     migration.mkdir()
     column = 'failed_marker' if fail else 'version_marker'
@@ -344,19 +350,19 @@ def upgrade_checks(base, token):
     """验证真实独立工作容器、结构演进及半迁移失败后的三项一致恢复."""
     database("CREATE TABLE CC_PLATFORM_TEST_SENTINEL(id INT PRIMARY KEY,marker VARCHAR(64)); INSERT INTO CC_PLATFORM_TEST_SENTINEL VALUES(1,'original');")
     compose('exec', '-T', 'maintenance', 'python', '-c', 'from pathlib import Path; Path("/uploads/platform-test.png").write_bytes(b"original-upload")')
-    first = release_fixture('0.1.1')
+    first = release_fixture('0.1.2')
     job = upload_package(base, token, first / 'package.zip')
     checked('真实HTTP签名镜像包校验且未立即执行', job['status'] == 'VALIDATED')
     api(base, 'platform/confirm', {'id': job['id']}, token)
     wait_job(base, token, job['id'], 'SUCCEEDED')
-    checked('实际安装版本升级且数据库数据保留', api(base, 'platform/release', token=token)['version'] == '0.1.1' and database('SELECT marker FROM CC_PLATFORM_TEST_SENTINEL WHERE id=1;') == 'original')
+    checked('实际安装版本升级且数据库数据保留', api(base, 'platform/release', token=token)['version'] == '0.1.2' and database('SELECT marker FROM CC_PLATFORM_TEST_SENTINEL WHERE id=1;') == 'original')
     checked('成功升级上传文件保持', compose('exec', '-T', 'maintenance', 'python', '-c', 'from pathlib import Path; print(Path("/uploads/platform-test.png").read_text())') == 'original-upload')
     failure_upgrade_checks(base, token, first)
 
 
 def failure_upgrade_checks(base, token, first):
     """独立验证半迁移失败恢复, 复用已成功升级的同一隔离项目."""
-    second = release_fixture('0.1.2', previous=first, fail=True)
+    second = release_fixture('0.1.3', previous=first, fail=True)
     failed = upload_package(base, token, second / 'package.zip')
     api(base, 'platform/confirm', {'id': failed['id']}, token)
     injected = False
@@ -374,7 +380,7 @@ def failure_upgrade_checks(base, token, first):
     else:
         raise TimeoutError('失败恢复任务超时')
     checked('失败后恢复原版本、原数据库与原上传内容',
-            api(base, 'platform/release', token=token)['version'] == '0.1.1'
+            api(base, 'platform/release', token=token)['version'] == '0.1.2'
             and database('SELECT marker FROM CC_PLATFORM_TEST_SENTINEL WHERE id=1;') == 'original'
             and database("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CC_PLATFORM_TEST_SENTINEL' AND COLUMN_NAME='failed_marker';") == '0'
             and compose('exec', '-T', 'maintenance', 'python', '-c', 'from pathlib import Path; print(Path("/uploads/platform-test.png").read_text())') == 'original-upload')
@@ -403,7 +409,7 @@ def main():
             token = login(base, 'admin', '123456')
         else:
             token = account_checks(base, bootstrap)
-        checked('软件版本来自实际安装登记', api(base, 'platform/release', token=token)['version'] == '0.1.0')
+        checked('软件版本来自实际安装登记', api(base, 'platform/release', token=token)['version'] == json.loads((ROOT / 'release.json').read_text())['version'])
         if '--upgrades' in sys.argv:
             upgrade_checks(base, token)
         if '--browser' in sys.argv or '--browser-only' in sys.argv:

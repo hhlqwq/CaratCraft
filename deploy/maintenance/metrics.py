@@ -1,8 +1,8 @@
-"""采集有明确来源的Docker宿主及五服务指标, 历史只保留实际采样."""
+"""采集有明确来源的Docker宿主及六服务指标, 历史只保留实际采样."""
 
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -17,6 +17,69 @@ LOCK = threading.Lock()
 SNAPSHOT = {"status": "COLLECTING", "message": "正在采集首个真实样本", "history": []}
 PREVIOUS = {}
 HISTORY = deque(maxlen=240)
+
+
+def optional_number(path):
+    """只读内核现成数值文件, 缺失或权限不足保持未知."""
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def hardware_snapshot(sys_root):
+    """复用Linux已有hwmon及DRM只读接口, 不安装驱动或挂载设备节点."""
+    temperatures = []
+    for folder in (sys_root / 'class/hwmon').glob('hwmon*'):
+        try:
+            name = (folder / 'name').read_text().strip()
+        except OSError:
+            continue
+        if name not in ('coretemp', 'k10temp', 'cpu_thermal', 'soc_thermal'):
+            continue
+        for path in folder.glob('temp*_input'):
+            number = optional_number(path)
+            if number is not None and -20000 < number < 150000:
+                temperatures.append({'name': name + ' / ' + path.stem, 'celsius': number / 1000})
+    graphics = []
+    for folder in (sys_root / 'class/drm').glob('card[0-9]*'):
+        if not folder.name.removeprefix('card').isdigit():
+            continue
+        device = folder / 'device'
+        try:
+            vendor = (device / 'vendor').read_text().strip()
+            identifier = (device / 'device').read_text().strip()
+        except OSError:
+            continue
+        values = {'name': {'0x1002': 'AMD', '0x10de': 'NVIDIA', '0x8086': 'Intel'}.get(vendor, '显示设备')
+                          + ' / PCI ' + identifier, 'modelReason': '内核未公开完整商品型号',
+                  'origin': 'Linux DRM/sysfs只读接口',
+                  'memoryTotal': optional_number(device / 'mem_info_vram_total'),
+                  'memoryUsed': optional_number(device / 'mem_info_vram_used'),
+                  'utilizationPercent': optional_number(device / 'gpu_busy_percent'),
+                  'temperature': None}
+        for sensor in (device / 'hwmon').glob('hwmon*/temp1_input'):
+            number = optional_number(sensor)
+            if number is not None and -20000 < number < 150000:
+                values['temperature'] = number / 1000
+                break
+        values['missingReason'] = '缺失指标未由当前驱动以可读sysfs文件公开'
+        graphics.append(values)
+    return temperatures, graphics
+
+
+def recent_history(records, now):
+    """只保留最近一小时已经发生的样本, 停机缺口保持缺失."""
+    cutoff = now - timedelta(hours=1)
+    result = []
+    for record in records:
+        try:
+            sampled = datetime.fromisoformat(record['time'])
+            if cutoff <= sampled <= now:
+                result.append(record)
+        except (ValueError, TypeError, KeyError):
+            continue
+    return result[-240:]
 
 
 def unavailable(reason="当前环境无法读取"):
@@ -112,6 +175,12 @@ def host_snapshot(info):
             result["temperature"] = {"supported": True, "readingsCelsius": temperatures}
     except (OSError, ValueError, KeyError):
         result["kernelDetails"] = unavailable("只读宿主内核挂载不可用")
+    temperatures, graphics = hardware_snapshot(Path('/host/sys'))
+    if temperatures:
+        result['temperature'] = {'supported': True, 'readingsCelsius': [item['celsius'] for item in temperatures],
+                                 'sensors': temperatures, 'origin': 'Linux已有CPU hwmon只读接口'}
+    if graphics:
+        result['gpu'] = {'supported': True, 'devices': graphics, 'origin': 'Linux已有DRM只读接口'}
     disk = os.statvfs(STATE)
     result["storage"] = {"origin": "维护持久卷所在文件系统", "total": disk.f_blocks * disk.f_frsize,
                          "available": disk.f_bavail * disk.f_frsize,
@@ -127,7 +196,7 @@ def collect_loop():
     path = STATE / "metrics-history.json"
     try:
         records = json.loads(path.read_text())
-        HISTORY.extend(records[-240:])
+        HISTORY.extend(recent_history(records, datetime.now(timezone.utc)))
     except (OSError, ValueError, TypeError):
         pass
     while True:
@@ -135,11 +204,14 @@ def collect_loop():
         try:
             info = docker_api.request("/info")
             host = host_snapshot(info)
-            with ThreadPoolExecutor(max_workers=5) as executor:
+            with ThreadPoolExecutor(max_workers=6) as executor:
                 services = list(executor.map(service_snapshot, docker_api.NAMES))
             sampled = datetime.now(timezone.utc).isoformat()
             HISTORY.append({"time": sampled, "cpuPercent": host.get("cpuPercent"), "memoryPercent": host.get("memoryPercent"),
-                            "services": [{key: item.get(key) for key in ("name", "cpuPercent", "memoryUsed", "status")} for item in services]})
+                            "services": [{key: item.get(key) for key in ("service", "name", "cpuPercent", "memoryUsed", "memoryPercent", "status")} for item in services]})
+            recent = recent_history(HISTORY, datetime.now(timezone.utc))
+            HISTORY.clear()
+            HISTORY.extend(recent)
             snapshot = {"status": "OK", "sampledAt": sampled, "intervalSeconds": 15, "host": host,
                         "services": services, "history": list(HISTORY)}
             temporary = path.with_suffix(".tmp")

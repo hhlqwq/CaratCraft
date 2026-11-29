@@ -61,7 +61,9 @@ public class PlatformController {
     @RequiresPermissions(BackOfficePermissions.PLATFORM_MONITOR)
     public RestResponse<?> monitor() {
         console.requirePlatform();
-        var result = (com.fasterxml.jackson.databind.node.ObjectNode) maintenance.read("monitor");
+        var result =
+                (com.fasterxml.jackson.databind.node.ObjectNode)
+                        console.maintenanceState("monitor");
         result.set("jvm", json.valueToTree(hostMonitor.currentJvm()));
         return RestResponse.ok(result);
     }
@@ -114,13 +116,57 @@ public class PlatformController {
     @RequiresPermissions(BackOfficePermissions.PLATFORM_AUDIT)
     public RestResponse<?> logs(
             @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String account,
             @RequestParam(required = false) String module,
             @RequestParam(required = false) String result,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String start,
             @RequestParam(required = false) String end) {
-        return RestResponse.ok(console.logs(page, account, module, result, type, start, end));
+        return RestResponse.ok(
+                console.logs(page, pageSize, account, module, result, type, start, end));
+    }
+
+    /** 日志管理只向唯一超管开放, 归档文件保存在维护私有持久卷. */
+    @GetMapping("/logs/management")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_AUDIT)
+    public RestResponse<?> logManagement(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int pageSize,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String month) {
+        console.requirePlatform();
+        return RestResponse.ok(maintenance.logStatus(page, pageSize, category, month));
+    }
+
+    /** 更新受校验的生命周期策略, 成功审计由维护服务统一记录. */
+    @PostMapping("/logs/policy")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_AUDIT)
+    public RestResponse<?> logPolicy(@RequestBody com.fasterxml.jackson.databind.JsonNode policy) {
+        console.requirePlatform();
+        return RestResponse.ok(maintenance.policy(policy));
+    }
+
+    /** 授权后流式下载已经校验的安全审计归档, 不接受文件路径. */
+    @GetMapping("/logs/archives/{id}")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_AUDIT)
+    public org.springframework.http.ResponseEntity<
+                    org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody>
+            archive(@PathVariable String id) {
+        console.requirePlatform();
+        java.util.UUID.fromString(id);
+        var source = maintenance.download(id);
+        org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody body =
+                output -> {
+                    try (var input = source.body()) {
+                        input.transferTo(output);
+                    }
+                };
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .header("Content-Disposition", "attachment; filename=\"audit-" + id + ".jsonl.gz\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/gzip"))
+                .body(body);
     }
 
     /** 任务标识不携带容器名或执行参数. */

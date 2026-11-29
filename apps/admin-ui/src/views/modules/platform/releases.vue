@@ -1,5 +1,5 @@
 <template>
-    <main>
+    <main class="platform-console">
         <el-alert
             v-if="error || message"
             :title="error || message"
@@ -20,7 +20,7 @@
                 time(release.updatedAt)
             }}</el-descriptions-item>
         </el-descriptions>
-        <h2>离线升级</h2>
+        <h2 style="margin-top: 24px">离线升级</h2>
         <p>
             仅接受与本机架构匹配、由预置信任公钥签名的发行包。升级会短暂停止应用，任务在独立维护服务中持续执行。
         </p>
@@ -43,11 +43,17 @@
             @click="confirm(validated.id)"
             >确认升级至 {{ validated.version }}</el-button
         >
-        <h2>持久任务记录</h2>
+        <h2 style="margin: 24px 0 16px">升级与恢复记录</h2>
         <el-table :data="jobs || []" empty-text="尚无升级记录">
             <el-table-column prop="version" label="目标版本" />
-            <el-table-column prop="status" label="状态" min-width="155" />
-            <el-table-column prop="stage" label="阶段" min-width="170" />
+            <el-table-column label="状态" min-width="155"
+                ><template #default="{row}"
+                    ><el-tag :type="tone(row.status)">{{ label(row.status) }}</el-tag></template
+                ></el-table-column
+            >
+            <el-table-column label="阶段" min-width="170"
+                ><template #default="{row}">{{ label(row.stage) }}</template></el-table-column
+            >
             <el-table-column label="最近变化" min-width="175"
                 ><template #default="{row}">{{ time(row.updatedAt) }}</template></el-table-column
             >
@@ -72,7 +78,12 @@
                     v-for="(event, index) in selected?.events || []"
                     :key="index"
                     :timestamp="time(event.time)"
-                    >{{ event.stage }} · {{ event.message }}</el-timeline-item
+                    >{{ label(event.stage) }} ·
+                    {{
+                        event.message === event.stage
+                            ? label(event.stage)
+                            : readableMessage(event.message)
+                    }}</el-timeline-item
                 ></el-timeline
             >
         </el-dialog>
@@ -81,7 +92,7 @@
 <script setup>
 import {ref, computed} from 'vue';
 import {ElMessageBox} from 'element-plus';
-import {platformRequest, usePlatformSnapshot, time} from '@/utils/platform-console';
+import {platformRequest, usePlatformSnapshot, time, label, tone} from '@/utils/platform-console';
 const {data: jobs, error, load} = usePlatformSnapshot('jobs', 5000);
 const {data: release, load: loadRelease} = usePlatformSnapshot('release', 15000);
 const file = ref(null);
@@ -90,6 +101,12 @@ const busy = ref(false);
 const progress = ref(0);
 const message = ref('');
 const selectedId = ref(null);
+/** 持久任务中的已知阶段编码统一中文, 其他真实诊断信息按原文保留. */
+function readableMessage(message) {
+    return String(message || '').replace(/[A-Z][A-Z_]{2,}/g, (value) =>
+        label(value) === '未分类' ? value : label(value)
+    );
+}
 const selected = computed({
     /** 当前任务从轮询的持久状态中读取. */
     get() {
