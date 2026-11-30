@@ -1,17 +1,17 @@
 <template>
     <nav class="site-navbar">
         <div class="site-navbar__header">
-            <h1 class="site-navbar__brand">
-                <router-link class="site-navbar__brand-lg" :to="brandDestination"
-                    >CaratCraft</router-link
-                >
+            <div class="site-navbar__brand">
+                <router-link class="site-navbar__brand-lg" :to="brandDestination">{{
+                    brandLabel
+                }}</router-link>
                 <router-link
                     class="site-navbar__brand-mini"
                     :to="brandDestination"
-                    aria-label="CaratCraft"
-                    >C</router-link
+                    :aria-label="brandLabel"
+                    >{{ isPlatform ? 'C' : '珍' }}</router-link
                 >
-            </h1>
+            </div>
         </div>
         <div class="site-navbar__body clearfix">
             <el-menu class="site-navbar__menu" mode="horizontal" :ellipsis="false">
@@ -36,9 +36,7 @@
                     </svg>
                 </el-menu-item>
             </el-menu>
-            <span class="platform-identity">{{
-                isAuth('platform:merchant:manage') ? '平台管理' : '商家工作台'
-            }}</span>
+            <span v-if="isPlatform" class="platform-identity">平台管理</span>
             <el-menu
                 class="site-navbar__menu site-navbar__menu--right"
                 mode="horizontal"
@@ -69,6 +67,7 @@
 <script>
 import UpdatePassword from './main-navbar-update-password';
 import {clearLoginInfo} from '@/utils';
+import {merchantWorkspaceName} from '@/router/workspace-navigation';
 
 export default {
     /** 初始化当前组件的响应式界面和表单状态. */
@@ -81,9 +80,17 @@ export default {
         UpdatePassword,
     },
     computed: {
+        /** 平台身份沿用当前系统授权. */
+        isPlatform() {
+            return this.isAuth('platform:merchant:manage');
+        },
+        /** 登录后根据当前身份展示对应品牌. */
+        brandLabel() {
+            return this.isPlatform ? 'CaratCraft' : merchantWorkspaceName;
+        },
         /** 品牌链接指向当前账号的主入口. */
         brandDestination() {
-            return {name: this.isAuth('platform:merchant:manage') ? 'platform-overview' : 'home'};
+            return {name: this.isPlatform ? 'platform-overview' : 'home'};
         },
         sidebarFold: {
             /** 读取当前控件或页面的响应式绑定值. */
@@ -134,31 +141,6 @@ export default {
     },
 };
 </script>
-
-<style lang="scss" scoped>
-.site-navbar__brand-lg {
-    align-items: flex-start;
-    display: inline-flex;
-    flex-direction: column;
-    justify-content: center;
-    line-height: 1.15;
-    text-align: left;
-}
-
-.brand-en {
-    color: #c9a86b;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 2.5px;
-}
-
-.brand-cn {
-    color: #fff;
-    font-size: 15px;
-    font-weight: 500;
-    margin-top: 4px;
-}
-</style>
 
 <style scoped>
 .platform-identity {

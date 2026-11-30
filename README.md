@@ -1,6 +1,6 @@
-# CaratCraft · 克拉匠造
+# CaratCraft · 珍会玩
 
-面向珠宝3D DIY个性化定制的微信小程序和商家工作台. 成品商城为辅助, 社区用于分享和发现作品. 支持商城、DIY、社区、我的, 以及材料配置、设计快照、订单、工单和售后. 当前技术为Java21/Spring Boot、MySQL/Redis、原生Vue3/Element Plus/Vite及原生微信小程序.
+CaratCraft 提供「珍会玩」微信小程序和「珍会玩 · 商家工作台」. 小程序设有商城、DIY、灵感和我的四个入口. 商家按岗位使用商品、材料、订单、灵感审核及系统设置等已授权功能, 经营功能按[第三阶段计划](docs/项目开发文档.md#第三阶段经营功能与分批验收)逐批上线. 当前技术栈为 Java 21、Spring Boot、MySQL、Redis、Vue 3、Element Plus、Vite 和原生微信小程序 WebGL.
 
 ## 项目文档
 

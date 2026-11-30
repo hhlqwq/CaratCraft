@@ -9,7 +9,7 @@ import {createRouter, createWebHashHistory} from 'vue-router';
 import http from '@/utils/httpRequest';
 import {isURL} from '@/utils/validate';
 import {clearLoginInfo} from '@/utils';
-import {authorizedPages, pagePresentation} from './workspace-navigation';
+import {authorizedPages, merchantWorkspaceName, pagePresentation} from './workspace-navigation';
 
 const pages = import.meta.glob(['../views/**/*.vue', '!../views/modules/oss/oss-upload.vue']);
 /** 只允许加载构建时存在的页面, 不执行服务端提供的任意路径. */
@@ -255,6 +255,18 @@ router.beforeEach(async (to) => {
         return {name: 'platform-overview', replace: true};
     }
     return to.matched.length > 0 || {name: '404'};
+});
+
+/** 标签页标题与当前业务页面及身份一致. */
+router.afterEach((to, _from, failure) => {
+    if (failure) {
+        return;
+    }
+    const workspace = to.name?.toString().startsWith('platform-')
+        ? 'CaratCraft · 平台管理'
+        : merchantWorkspaceName;
+    document.title =
+        to.meta.title && to.name !== 'home' ? `${to.meta.title} | ${workspace}` : workspace;
 });
 
 export default router;

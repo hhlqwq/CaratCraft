@@ -1,10 +1,12 @@
 <template>
-    <aside class="site-sidebar">
+    <aside class="site-sidebar" aria-label="主导航">
         <div class="site-sidebar__inner">
             <el-menu
                 :default-active="$route.meta.menuName || $route.name"
+                :default-openeds="$route.meta.group ? [$route.meta.group] : []"
                 :collapse="$store.state.common.sidebarFold"
                 :collapse-transition="false"
+                unique-opened
                 class="site-sidebar__menu"
                 router
             >

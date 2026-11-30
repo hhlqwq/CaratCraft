@@ -21,7 +21,7 @@ function request(path, data, method, json) {
         )
         .then(function (res) {
             if (res.code !== 0) {
-                throw new Error(res.msg || '社区请求失败');
+                throw new Error(res.msg || '灵感内容加载失败');
             }
             return res.data;
         });

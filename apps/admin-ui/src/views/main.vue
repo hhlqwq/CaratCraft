@@ -1,9 +1,12 @@
 <template>
     <div
         class="site-wrapper"
-        :class="{'site-sidebar--fold': sidebarFold}"
+        :class="{
+            'site-sidebar--fold': sidebarFold,
+            'site-wrapper--merchant': !isAuth('platform:merchant:manage'),
+        }"
         v-loading.fullscreen.lock="loading"
-        element-loading-text="拼命加载中"
+        element-loading-text="正在加载"
     >
         <template v-if="!loading">
             <main-navbar />

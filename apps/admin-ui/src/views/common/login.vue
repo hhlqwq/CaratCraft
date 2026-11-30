@@ -3,7 +3,7 @@
         <div class="site-content__wrapper">
             <div class="site-content">
                 <div class="login-main">
-                    <p class="login-brand">CaratCraft</p>
+                    <p class="login-brand">{{ workspaceName }}</p>
                     <h1 class="login-title">管理员登录</h1>
                     <el-form
                         :model="dataForm"
@@ -76,7 +76,6 @@
                         </el-form-item>
                     </el-form>
                 </div>
-
             </div>
         </div>
     </div>
@@ -86,11 +85,13 @@
 import {getUUID} from '@/utils';
 import {Encrypt} from '@/utils/AESUtils';
 import {isNavigationFailure} from 'vue-router';
+import {merchantWorkspaceName} from '@/router/workspace-navigation';
 
 export default {
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
+            workspaceName: merchantWorkspaceName,
             dataForm: {
                 userName: '',
                 password: '',
@@ -239,6 +240,7 @@ export default {
         padding: 20px;
         display: grid;
         place-items: center;
+        background: #f5f5f0;
     }
 
     .site-content {
@@ -252,19 +254,20 @@ export default {
         background: var(--studio-surface);
         border: 1px solid var(--studio-edge);
         border-radius: 8px;
+        border-top: 3px solid var(--studio-brand);
     }
 
     .login-brand {
-        margin: 0 0 5px;
+        margin: 0 0 12px;
         color: var(--studio-brand);
-        font-size: 21px;
+        font-size: 17px;
         font-weight: 650;
     }
 
     .login-title {
         margin: 0 0 25px;
-        font-size: 17px;
-        font-weight: 550;
+        font-size: 24px;
+        font-weight: 650;
     }
 
     .el-input__wrapper,

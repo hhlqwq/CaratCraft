@@ -1,8 +1,10 @@
 <template>
     <el-dialog
         v-model="visible"
+        class="studio-scroll-dialog"
         :title="role.id ? '编辑岗位' : '新增岗位'"
         :close-on-click-modal="false"
+        align-center
         width="min(760px, calc(100vw - 32px))"
     >
         <el-form v-loading="loading" :model="role" label-width="90px" @submit.prevent="save">
@@ -48,24 +50,21 @@
                         <strong>已选权限（{{ selectedCount }} 项）</strong>
                         <p v-if="!selectedCount">暂未勾选</p>
                         <p v-for="group in selectedGroups" :key="group.title">
-                            {{ group.title }} · {{ group.selected.map((item) => item.label).join('、') }}
+                            {{ group.title }} ·
+                            {{ group.selected.map((item) => item.label).join('、') }}
                         </p>
                         <p v-if="retainedCount">另保留 {{ retainedCount }} 项已有授权</p>
                     </div>
                 </div>
             </el-form-item>
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
-            <div class="studio-form-actions">
-                <el-button @click="visible = false">取消</el-button>
-                <el-button
-                    native-type="submit"
-                    type="primary"
-                    :loading="saving"
-                    :disabled="loading || !ready"
-                    >保存</el-button
-                >
-            </div>
         </el-form>
+        <template #footer>
+            <el-button @click="visible = false">取消</el-button>
+            <el-button type="primary" :loading="saving" :disabled="loading || !ready" @click="save"
+                >保存</el-button
+            >
+        </template>
     </el-dialog>
 </template>
 
@@ -192,11 +191,6 @@ export default {
     width: 100%;
 }
 
-.role-permission-picker__groups {
-    max-height: min(44vh, 380px);
-    overflow-y: auto;
-}
-
 .role-permission-picker__count {
     margin-inline-start: 12px;
     color: var(--el-text-color-secondary);
@@ -216,8 +210,6 @@ export default {
 }
 
 .role-permission-picker__summary {
-    max-height: 112px;
-    overflow-y: auto;
     margin-block-start: 12px;
     padding: 10px 12px;
     background: var(--el-fill-color-light);

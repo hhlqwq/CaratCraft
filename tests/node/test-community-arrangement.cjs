@@ -218,13 +218,16 @@ test('社区设计按作品身份选中并分别校验公开授权', () => {
     assert.equal(page.data.consent, false);
 });
 
-/** 社区导航替换后购物车仍可从个人中心和商品页普通导航打开. */
+/** 品牌重命名后保留DIY、灵感和购物车的实际路由. */
 test('四板块导航和购物车路由保持一致', () => {
     const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     assert.deepEqual(
         app.tabBar.list.map((item) => item.text),
-        ['商城', 'DIY', '社区', '我的']
+        ['商城', 'DIY', '灵感', '我的']
     );
+    assert.equal(app.window.navigationBarTitleText, '珍会玩');
+    assert.equal(app.tabBar.list[1].pagePath, 'pages/designer/designer');
+    assert.equal(app.tabBar.list[2].pagePath, 'pages/community/index');
     assert.ok(app.pages.includes('pages/cart/cart'));
     assert.ok(
         fs

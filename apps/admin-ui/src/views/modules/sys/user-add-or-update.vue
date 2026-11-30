@@ -76,12 +76,18 @@
                     filterable
                     placeholder="选择额外功能"
                 >
-                    <el-option
-                        v-for="item in permissionList"
-                        :key="item.menuId"
-                        :label="item.label"
-                        :value="item.menuId"
-                    />
+                    <el-option-group
+                        v-for="group in permissionGroups"
+                        :key="group.title"
+                        :label="group.title"
+                    >
+                        <el-option
+                            v-for="item in group.items"
+                            :key="item.menuId"
+                            :label="item.label"
+                            :value="item.menuId"
+                        />
+                    </el-option-group>
                 </el-select>
             </el-form-item>
         </el-form>
@@ -110,7 +116,7 @@ export default {
             error: '',
             original: '',
             roleList: [],
-            permissionList: [],
+            permissionGroups: [],
             dataForm: {
                 id: this.$route.params.id || '',
                 userName: '',
@@ -207,9 +213,7 @@ export default {
                     throw new Error(detail?.data?.msg || roles.data?.msg || '员工资料加载失败');
                 }
                 this.roleList = roles.data.data || [];
-                this.permissionList = rolePermissionGroups(permissions.data.data || []).flatMap(
-                    ({items}) => items
-                );
+                this.permissionGroups = rolePermissionGroups(permissions.data.data || []);
                 if (detail) {
                     const employee = detail.data.data;
                     this.dataForm = {

@@ -1,41 +1,58 @@
 <template>
-    <main class="merchant-home">
+    <div class="merchant-home" :aria-busy="loading">
         <header class="workbench-heading">
-            <div>
-                <h1>商家工作台</h1>
-            </div>
+            <h1>工作台</h1>
             <div class="heading-actions">
                 <el-button
                     v-if="isAuth('sys:monitor:server')"
                     @click="monitorVisible = !monitorVisible"
                     >{{ monitorVisible ? '返回业务待办' : '系统监控' }}</el-button
                 >
-                <el-button v-if="!monitorVisible && (visibleCards.length || loading || error)" :loading="loading" @click="load"
-                    >刷新待办</el-button
-                >
+                <el-button v-if="!monitorVisible" :loading="loading" @click="load">刷新</el-button>
             </div>
         </header>
         <server-monitor v-if="monitorVisible" />
-        <section v-else>
+        <template v-else>
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
-            <div class="task-grid">
-                <button
-                    v-for="card in visibleCards"
-                    :key="card.key"
-                    class="task-card"
-                    @click="go(card)"
-                >
-                    <span>{{ card.label }}</span>
-                    <strong v-if="typeof summary[card.key] === 'number'">{{
-                        summary[card.key]
-                    }}</strong>
-                </button>
+            <div
+                v-else-if="taskCards.length || shortcuts.length"
+                class="workbench-grid"
+                :class="{'workbench-grid--paired': taskCards.length && shortcuts.length}"
+            >
+                <section v-if="taskCards.length" class="workbench-panel">
+                    <h2>业务待办</h2>
+                    <div class="task-grid">
+                        <button
+                            v-for="card in taskCards"
+                            :key="card.key"
+                            type="button"
+                            class="task-card"
+                            @click="go(card)"
+                        >
+                            <span>{{ card.label }}</span>
+                            <strong>{{ summary[card.key] }}</strong>
+                        </button>
+                    </div>
+                </section>
+                <section v-if="shortcuts.length" class="workbench-panel">
+                    <h2>快捷入口</h2>
+                    <router-link
+                        v-for="card in shortcuts"
+                        :key="card.key"
+                        :to="{name: card.route}"
+                        class="shortcut"
+                    >
+                        <icon-svg v-if="card.icon" :name="card.icon" aria-hidden="true" />
+                        {{ card.label }}
+                    </router-link>
+                </section>
             </div>
-            <p v-if="!loading && !error && !visibleCards.length" class="empty-note">
+            <p v-else-if="loading" class="workbench-panel" role="status">正在加载工作台…</p>
+            <p v-else class="workbench-panel" role="status">
                 当前账号没有可查看的工作台待办。可从左侧进入已授权的功能。
             </p>
-        </section>
-    </main>
+        </template>
+    </div>
 </template>
 
 <script>
@@ -51,14 +68,14 @@ export default {
             error: '',
             monitorVisible: false,
             cards: [
-                {key: 'goods', label: '商品管理', route: 'mall-goods'},
+                {key: 'goods', label: '商品列表', route: 'mall-goods'},
                 {
                     key: 'stockOut',
                     label: '库存异常',
                     route: 'custom-component-stock',
                     todo: 'stockOut',
                 },
-                {key: 'diy', label: '定制材料维护', route: 'custom-configuration'},
+                {key: 'diy', label: '定制配置', route: 'custom-configuration'},
                 {
                     key: 'workReview',
                     label: '待处理工单',
@@ -112,22 +129,34 @@ export default {
                 },
                 {
                     key: 'communityReview',
-                    label: '待审核社区内容',
+                    label: '待审核灵感内容',
                     route: 'community-posts',
                     todo: 'communityReview',
                 },
-                {key: 'employees', label: '员工账号管理', route: 'sys-user'},
-                {key: 'roles', label: '角色管理', route: 'sys-role'},
-                {key: 'audit', label: '系统审计', route: 'sys-log'},
+                {key: 'employees', label: '员工账号', route: 'sys-user'},
+                {key: 'roles', label: '岗位与权限', route: 'sys-role'},
+                {key: 'audit', label: '操作日志', route: 'sys-log'},
             ],
         };
     },
     computed: {
-        /** 只呈现服务端按当前权限返回的指标. */
-        visibleCards() {
-            return this.cards.filter((card) =>
-                Object.prototype.hasOwnProperty.call(this.summary, card.key)
+        /** 待办必须同时有可进入的路由及服务端返回的数量, 保留真实零值. */
+        taskCards() {
+            return this.cards.filter(
+                ({key, route}) =>
+                    this.$router.hasRoute(route) && typeof this.summary[key] === 'number'
             );
+        },
+        /** 快捷入口仅取服务端明确启用并已注册的页面. */
+        shortcuts() {
+            return this.cards
+                .filter(
+                    ({key, route}) => this.summary[key] === true && this.$router.hasRoute(route)
+                )
+                .map((card) => ({
+                    ...card,
+                    icon: this.$router.resolve({name: card.route}).meta.icon,
+                }));
         },
     },
     /** 每次进入读取最新数据, 不创建后台定时器. */
@@ -167,89 +196,98 @@ export default {
 
 <style scoped>
 .merchant-home {
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 12px;
-    color: #283e32;
+    color: var(--studio-text);
 }
 .workbench-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 20px;
-    padding: 0 0 16px;
+    gap: 12px;
+    margin-bottom: 20px;
 }
 h1 {
-    margin: 10px 0;
-    font-size: 22px;
-}
-p {
-    color: #67766c;
-    line-height: 1.8;
+    margin: 0;
+    font-size: 26px;
+    font-weight: 650;
 }
 .heading-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
 }
+.workbench-grid {
+    display: grid;
+    align-items: start;
+    gap: 16px;
+}
+.workbench-grid--paired {
+    grid-template-columns: minmax(0, 3fr) minmax(210px, 1fr);
+}
+.workbench-panel {
+    margin: 0;
+    padding: 20px;
+    background: var(--studio-surface);
+    border: 1px solid var(--studio-edge);
+    border-radius: 8px;
+}
+.workbench-panel h2 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 650;
+}
 .task-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 146px), 1fr));
+    gap: 10px;
 }
 .task-card {
     min-width: 0;
-    min-height: 108px;
-    padding: 16px;
+    min-height: 82px;
+    padding: 12px 14px;
     text-align: left;
-    border: 1px solid #e0e6de;
+    border: 1px solid var(--studio-edge);
     border-radius: 6px;
-    background: #fff;
-    color: #344d3e;
+    background: #f8faf8;
+    color: var(--studio-text);
     cursor: pointer;
-    transition:
-        box-shadow 0.2s,
-        transform 0.2s;
 }
-.task-card:hover {
+.task-card:hover,
+.shortcut:hover {
     border-color: var(--el-color-primary-light-5);
-    background: #f8fbf9;
+    background: var(--el-color-primary-light-9);
 }
-.task-card:focus-visible {
-    outline: 3px solid #9fb6a2;
-    outline-offset: 3px;
-}
-.task-card span,
-.task-card small {
-    display: block;
-    overflow-wrap: anywhere;
+.task-card:focus-visible,
+.shortcut:focus-visible {
+    outline: 2px solid var(--studio-brand);
+    outline-offset: 2px;
 }
 .task-card strong {
     display: block;
-    font-size: 29px;
-    margin: 6px 0 0;
+    margin-top: 4px;
+    color: var(--studio-brand);
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
     font-weight: 600;
 }
-.task-card small {
-    color: #738174;
+.shortcut {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--studio-text);
 }
-.workbench-guide {
-    margin-top: 28px;
-    padding: 8px 0;
+.shortcut .icon-svg {
+    width: 18px;
+    height: 18px;
+    color: var(--studio-brand);
 }
-h2 {
-    font-size: 18px;
-}
-@media (max-width: 600px) {
-    .merchant-home {
-        padding: 0;
-    }
-    .task-grid {
-        gap: 12px;
-    }
-    .task-card {
-        padding: 20px;
+@media (max-width: 860px) {
+    .workbench-grid--paired {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 </style>

@@ -1,8 +1,8 @@
 import {pagePresentation, workspaceGroups} from '@/router/workspace-navigation';
 
 const subjects = {
+    'mall/goods': '商品',
     'mall/order': '订单',
-    'mall/specification': '规格名称',
     'mall/goods-recycle': '商品回收站',
     'mall/refund': '退款',
     'mall/aftersale': '售后',
@@ -10,7 +10,7 @@ const subjects = {
     'merchant/contact': '客服资料',
     'mall/specification': '商品规格',
     'custom/component-stock': '材料库存',
-    'community/posts': '社区内容',
+    'community/posts': '灵感内容',
     'oss/oss': '上传文件',
 };
 
@@ -24,10 +24,13 @@ const actionNames = {
 const permissionNames = {
     'mall:goods:recycle:delete': '永久删除商品',
     'mall:order:ship': '订单发货',
+    'mall:refund:review': '审核退款',
+    'mall:refund:execute': '执行退款',
+    'mall:refund:retry': '重试退款',
     'mall:refund:reconcile': '对账并更新退款状态',
     'custom:work-order:update': '更新生产工单状态',
     'custom:stock:update': '编辑材料库存',
-    'community:post:moderate': '审核与下架社区内容',
+    'community:post:moderate': '审核与下架灵感内容',
 };
 
 const retiredActions = new Set(['mall:order:save', 'mall:order:update', 'mall:order:delete']);
@@ -66,5 +69,7 @@ export function rolePermissionGroups(catalog) {
             });
         }
     }
-    return Array.from(groups, ([title, items]) => ({title, items})).filter(({items}) => items.length);
+    return Array.from(groups, ([title, items]) => ({title, items})).filter(
+        ({items}) => items.length
+    );
 }

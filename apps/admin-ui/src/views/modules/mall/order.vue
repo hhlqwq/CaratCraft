@@ -18,7 +18,6 @@
             </el-form-item>
             <el-form-item>
                 <el-button @click="getDataList(1)">查询</el-button>
-                <el-tag type="info">交易记录保留用于对账, 不支持手工新增或删除</el-tag>
             </el-form-item>
         </el-form>
 
@@ -31,13 +30,6 @@
             <el-button @click="getDataList(requestedPage)">重新查询</el-button>
         </el-alert>
         <el-table v-loading="loading" :data="dataList" border style="width: 100%">
-            <el-table-column
-                prop="id"
-                header-align="center"
-                align="center"
-                label="ID"
-                width="80"
-            ></el-table-column>
             <el-table-column
                 prop="orderSn"
                 header-align="center"
@@ -111,7 +103,7 @@
                 <template #default="scope">
                     <el-button
                         v-if="scope.row.canReadDetails && isAuth('mall:order:info')"
-                        type="text"
+                        plain
                         size="small"
                         @click="showDetails(scope.row.id)"
                         >查看
@@ -122,7 +114,7 @@
                             isAuth('mall:order:price:update') &&
                             canAdjustPrice(scope.row)
                         "
-                        type="text"
+                        plain
                         size="small"
                         :disabled="writing || loading || needsReload || Boolean(listError)"
                         @click="adjustPrice(scope.row)"
@@ -130,7 +122,7 @@
                     </el-button>
                     <el-button
                         v-if="scope.row.canShip && isAuth('mall:order:ship') && canShip(scope.row)"
-                        type="text"
+                        type="primary"
                         size="small"
                         :disabled="writing || loading || needsReload || Boolean(listError)"
                         @click="shipOrder(scope.row)"

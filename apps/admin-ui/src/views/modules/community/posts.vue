@@ -1,7 +1,7 @@
 <template>
     <div class="community-admin">
         <el-alert
-            title="所有分享默认待审核。请核对文字、图片与公开设计材料, 确认适合公开后再通过; 社区不开放评论或好友。"
+            title="分享提交后进入待审核。发布前请核对文字、图片和公开设计材料。"
             type="info"
             :closable="false"
         />
@@ -153,7 +153,7 @@
             layout="total, prev, pager, next"
             @current-change="changePage"
         />
-        <el-dialog v-model="logsVisible" title="社区操作记录" width="min(94vw, 900px)"
+        <el-dialog v-model="logsVisible" title="灵感操作记录" width="min(94vw, 900px)"
             ><el-table :data="logs"
                 ><el-table-column prop="createTime" label="时间" min-width="155" /><el-table-column
                     prop="operatorName"
@@ -228,7 +228,7 @@ export default {
                     },
                 });
                 if (!data || data.code !== 0) {
-                    throw new Error((data && data.msg) || '社区列表加载失败');
+                    throw new Error((data && data.msg) || '灵感内容加载失败');
                 }
                 if (seq !== this._seq) {
                     return;
@@ -255,7 +255,7 @@ export default {
             try {
                 const {value} = await this.$prompt(
                     `确认将此分享设为“${this.statuses[status === 'RESTORE' ? 'PENDING' : status]}”, 请填写审核原因`,
-                    '社区审核',
+                    '灵感审核',
                     {
                         inputType: 'textarea',
                         inputValidator: (value) =>

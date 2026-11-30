@@ -44,14 +44,14 @@
     "window": {
         "backgroundTextStyle": "dark",
         "navigationBarBackgroundColor": "#fff",
-        "navigationBarTitleText": "克拉匠造",
+        "navigationBarTitleText": "珍会玩",
         "navigationBarTextStyle": "black",
         "enablePullDownRefresh": true
     },
     "tabBar": {
         "backgroundColor": "#fafafa",
         "borderStyle": "white",
-        "selectedColor": "#4d345b",
+        "selectedColor": "#215747",
         "color": "#666",
         "list": [
             {
@@ -70,7 +70,7 @@
                 "pagePath": "pages/community/index",
                 "iconPath": "static/images/ic_menu_topic_nor.png",
                 "selectedIconPath": "static/images/ic_menu_topic_pressed.png",
-                "text": "社区"
+                "text": "灵感"
             },
             {
                 "pagePath": "pages/ucenter/index/index",

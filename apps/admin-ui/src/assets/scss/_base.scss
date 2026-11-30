@@ -698,7 +698,97 @@ body,
     overflow-x: auto;
     justify-content: flex-end;
 }
+
+/* 商家界面统一留白和浏览层级, 平台页面继续使用现有布局. */
+.site-wrapper--merchant {
+    --studio-bg: #f6f6f2;
+    --studio-edge: #e0e6df;
+    --studio-text: #23352d;
+    --studio-muted: #53655c;
+
+    .site-navbar__header,
+    .site-navbar__brand {
+        border-right: 0;
+    }
+
+    .site-navbar__brand {
+        padding-inline-start: 18px;
+        font-size: 16px;
+    }
+
+    .site-navbar__switch {
+        border-left: 1px solid var(--studio-edge);
+    }
+
+    .site-sidebar {
+        background: #fcfcf9;
+    }
+
+    .site-sidebar__inner {
+        padding-block: 16px;
+    }
+
+    .site-sidebar__menu.el-menu {
+        .el-menu-item,
+        .el-sub-menu__title {
+            height: 40px;
+            line-height: 40px;
+        }
+
+        .el-sub-menu__title {
+            color: var(--studio-text);
+        }
+
+        .el-sub-menu .el-menu-item {
+            height: 36px;
+            line-height: 36px;
+        }
+
+        .el-menu-item.is-active {
+            box-shadow: inset 2px 0 var(--studio-brand);
+        }
+    }
+
+    .studio-content {
+        padding: 24px 28px 32px;
+
+        > .el-card:not(.studio-workbench-frame) {
+            background: var(--studio-surface);
+        }
+
+        .el-table .el-table__cell {
+            padding-block: 10px;
+        }
+
+        .el-form--inline .el-form-item__label {
+            font-weight: 500;
+        }
+    }
+}
+
+/* 长表单让内容区独立滚动, 保持标题和提交操作可用. */
+.studio-scroll-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+    margin-block: 0;
+
+    .el-dialog__body {
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .el-dialog__header,
+    .el-dialog__footer {
+        flex: none;
+    }
+}
+
 @media (max-width: 700px) {
+    .site-wrapper--merchant .studio-content {
+        padding: 16px;
+    }
+
     .site-content {
         padding: 10px;
     }

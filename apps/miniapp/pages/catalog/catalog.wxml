@@ -1,7 +1,7 @@
 <view class="catalog-page">
     <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
     <view class="intro" wx:if="{{isStoreHome}}">
-        <text class="title">CaratCraft</text>
+        <text class="title">珍会玩</text>
         <navigator class="search" url="/pages/search/search">搜索珠宝</navigator>
     </view>
     <swiper wx:if="{{promotions.length}}" class="promotion" indicator-dots="{{promotions.length > 1}}" circular="{{promotions.length > 1}}">
