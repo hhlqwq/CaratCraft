@@ -45,6 +45,20 @@ public class MerchantDashboardController {
                 "mall:order:ship",
                 "o.scope_org_no",
                 "mall_order o WHERE o.order_status=201 AND o.pay_status=2 AND o.shipping_status=0");
+        count(
+                data,
+                "customReview",
+                "custom:request:list",
+                "custom:request:review",
+                "r.scope_org_no",
+                "CC_CUSTOM_REQUEST r WHERE r.status='SUBMITTED'");
+        count(
+                data,
+                "customQuote",
+                "custom:request:list",
+                "custom:request:quote",
+                "r.scope_org_no",
+                "CC_CUSTOM_REQUEST r WHERE r.status IN ('SUBMITTED','DECLINED')");
         String work =
                 "CC_PRODUCTION_WORK_ORDER w JOIN mall_order o ON w.order_id=o.id WHERE w.status=";
         count(

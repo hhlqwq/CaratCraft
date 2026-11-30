@@ -30,7 +30,7 @@ const merchantSections = [
         ],
     },
     {title: 'DIY材料管理', icon: 'studio-box', urls: ['custom/component-stock']},
-    {title: 'DIY定制管理', icon: 'diamond', urls: ['custom/configuration']},
+    {title: 'DIY定制管理', icon: 'diamond', urls: ['custom/requests', 'custom/configuration']},
     {
         title: '订单与制作',
         icon: 'studio-order',

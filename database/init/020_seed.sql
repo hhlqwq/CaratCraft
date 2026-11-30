@@ -619,3 +619,9 @@ INSERT INTO SYS_MENU (MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALU
 ('961001','9610','维护会员等级',NULL,'mall:customer-tier:save',2,NULL,1),
 ('9620','0','经营概览','mall/merchant-insights','mall:dashboard:metrics',1,'studio-home',50)
 ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;
+
+INSERT INTO SYS_MENU(MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUES
+('9630','0','定制申请与报价','custom/requests','custom:request:list',1,'diamond',51),
+('963001','9630','审核定制申请',NULL,'custom:request:review',2,NULL,1),
+('963002','9630','发布正式报价',NULL,'custom:request:quote',2,NULL,2)
+ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;

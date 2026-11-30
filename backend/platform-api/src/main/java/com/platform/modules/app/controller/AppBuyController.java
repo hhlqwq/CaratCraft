@@ -47,7 +47,13 @@ public class AppBuyController extends AppBaseController {
         Long designSnapshotId = request.getDesignSnapshotId();
         try {
             checkoutPricing.requireProduct(productId, goodsId, number);
+            if (designSnapshotId == null && customDesignService.isTemplate(goodsId)) {
+                return RestResponse.fail("定制款式需先提交设计并确认商家报价");
+            }
             if (designSnapshotId != null) {
+                if (number != 1) {
+                    return RestResponse.fail("每个定制设计只能购买一件");
+                }
                 CustomDesignSnapshotEntity snapshot =
                         customDesignService.getOwned(designSnapshotId, loginUser.getId());
                 if (!goodsId.equals(snapshot.getGoodsId())) {
@@ -56,6 +62,7 @@ public class AppBuyController extends AppBaseController {
                 if (!"DRAFT".equals(snapshot.getStatus())) {
                     return RestResponse.fail("该设计正在结算或已提交订单");
                 }
+                customDesignService.quoteOwned(designSnapshotId, loginUser.getId());
             }
         } catch (IllegalArgumentException e) {
             return RestResponse.fail(e.getMessage());

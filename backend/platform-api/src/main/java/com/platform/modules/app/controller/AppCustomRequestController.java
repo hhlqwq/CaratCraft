@@ -1,0 +1,59 @@
+package com.platform.modules.app.controller;
+
+import com.platform.annotation.LoginUser;
+import com.platform.common.utils.RestResponse;
+import com.platform.modules.custom.service.FormalCustomization;
+import com.platform.modules.wx.entity.WxUserEntity;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+/** 定制申请、商家报价及顾客确认仅对本人可见. */
+@RestController
+@RequestMapping("/app/customization/requests")
+@RequiredArgsConstructor
+public class AppCustomRequestController {
+    private final FormalCustomization requests;
+
+    /** 顾客主动提交所选草稿. */
+    public record Submission(long snapshotId) {}
+
+    /** 查看本人最近的定制申请. */
+    @GetMapping
+    public RestResponse<List<FormalCustomization.Request>> list(@LoginUser WxUserEntity user) {
+        return RestResponse.ok(requests.mine(user.getId()));
+    }
+
+    /** 复制提交时的设计配置, 该操作不建单也不扣库存. */
+    @PostMapping
+    public RestResponse<FormalCustomization.Request> submit(
+            @LoginUser WxUserEntity user, @RequestBody Submission body) {
+        return RestResponse.ok(requests.submit(body.snapshotId(), user.getId()));
+    }
+
+    /** 查看本人申请、报价和处理记录. */
+    @GetMapping("/{id}")
+    public RestResponse<Map<String, Object>> detail(
+            @LoginUser WxUserEntity user, @PathVariable long id) {
+        return RestResponse.ok(requests.customerDetail(id, user.getId()));
+    }
+
+    /** 确认或拒绝浏览到的明确报价版本. */
+    @PostMapping("/{id}/decision")
+    public RestResponse<Void> decide(
+            @LoginUser WxUserEntity user,
+            @PathVariable long id,
+            @RequestBody FormalCustomization.Decision body) {
+        requests.decide(id, user.getId(), body);
+        return RestResponse.ok();
+    }
+}

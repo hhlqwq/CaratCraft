@@ -20,6 +20,7 @@ Page({
             {title: '我的订单', url: '/pages/ucenter/order/order', badge: '单'},
             {title: '售后中心', url: '/pages/ucenter/aftersales/index', badge: '售'},
             {title: '我的设计', url: '/pages/ucenter/design/design', badge: '设'},
+            {title: '定制申请', url: '/pages/ucenter/customRequests/index', badge: '定'},
             {title: '优惠券', url: '/pages/ucenter/coupon/coupon', badge: '券'},
             {title: '我的收藏', url: '/pages/ucenter/collect/collect', badge: '藏'},
             {title: '我的足迹', url: '/pages/ucenter/footprint/footprint', badge: '迹'},

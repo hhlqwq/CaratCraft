@@ -54,7 +54,8 @@ class MaterialHistoryTest {
                         quotes,
                         stock,
                         org.mockito.Mockito.mock(
-                                com.platform.modules.custom.dao.WorkOrderLogDao.class));
+                                com.platform.modules.custom.dao.WorkOrderLogDao.class),
+                        org.mockito.Mockito.mock(FormalCustomization.class));
         draft = new CustomDesignSnapshotEntity();
         draft.setId(88L);
         draft.setVersion(1L);

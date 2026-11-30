@@ -79,6 +79,18 @@ export default {
                 },
                 {key: 'diy', label: '定制配置', route: 'custom-configuration'},
                 {
+                    key: 'customReview',
+                    label: '待审核定制',
+                    route: 'custom-requests',
+                    todo: 'SUBMITTED',
+                },
+                {
+                    key: 'customQuote',
+                    label: '待报价定制',
+                    route: 'custom-requests',
+                    todo: 'TO_QUOTE',
+                },
+                {
                     key: 'workReview',
                     label: '待处理工单',
                     route: 'custom-work-order',

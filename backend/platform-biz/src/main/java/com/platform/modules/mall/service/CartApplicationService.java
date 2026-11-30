@@ -202,6 +202,9 @@ public class CartApplicationService {
         if (goodsId == null || productId == null || number == null || number < 1 || number > 9999) {
             return RestResponse.fail(400, "商品、规格和数量无效, 数量须为1到9999");
         }
+        if (customDesignService.isTemplate(goodsId)) {
+            return RestResponse.fail(400, "定制款式需先提交设计并确认商家报价");
+        }
         // 判断商品是否可以购买
         MallGoodsEntity goodsInfo = goodsService.getById(goodsId);
         if (null == goodsInfo || goodsInfo.getIsDelete() == 1 || goodsInfo.getIsOnSale() != 1) {
@@ -423,6 +426,9 @@ public class CartApplicationService {
                     cartService.queryList(Map.of("userId", loginUser.getId()));
             for (MallCartEntity cartEntity : cartItems) {
                 if (cartEntity.getChecked() == 1) {
+                    if (customDesignService.isTemplate(cartEntity.getGoodsId())) {
+                        throw new IllegalArgumentException("请移除购物车中的定制款式并单独提交申请");
+                    }
                     MallProductEntity current =
                             checkoutPricing.requireProduct(
                                     cartEntity.getProductId(),
@@ -444,6 +450,10 @@ public class CartApplicationService {
             if (goodsVO == null) {
                 return RestResponse.fail("购买信息已失效，请重新选择商品");
             }
+            if (goodsVO.getDesignSnapshotId() == null
+                    && customDesignService.isTemplate(goodsVO.getGoodsId())) {
+                throw new IllegalArgumentException("定制款式需先提交设计并确认商家报价");
+            }
             MallProductEntity productInfo =
                     checkoutPricing.requireProduct(
                             goodsVO.getProductId(), goodsVO.getGoodsId(), goodsVO.getNumber());
@@ -464,6 +474,9 @@ public class CartApplicationService {
         }
 
         if (resultObj.get("designSnapshotId") != null) {
+            if (couponId != null && couponId != 0) {
+                throw new IllegalArgumentException("正式报价已包含约定优惠");
+            }
             Map<String, Object> quote =
                     customDesignService.quoteOwned(
                             ((Number) resultObj.get("designSnapshotId")).longValue(),

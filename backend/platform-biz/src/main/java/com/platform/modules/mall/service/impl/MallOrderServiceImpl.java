@@ -237,6 +237,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
             // 统计商品总价
             goodsTotalPrice = new BigDecimal(0.00);
             for (MallCartEntity cartItem : checkedGoodsList) {
+                if (customDesignService.isTemplate(cartItem.getGoodsId())) {
+                    throw new IllegalArgumentException("请移除购物车中的定制款式并单独提交申请");
+                }
                 MallProductEntity currentProduct =
                         validateProduct(
                                 cartItem.getProductId(),
@@ -257,14 +260,13 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
             }
             Long contextDesignSnapshotId = goodsVo.getDesignSnapshotId();
             if (requestedDesignSnapshotId != null
-                    && contextDesignSnapshotId != null
                     && !requestedDesignSnapshotId.equals(contextDesignSnapshotId)) {
                 throw new IllegalArgumentException("定制设计与当前结算信息不一致，请重新结算");
             }
-            designSnapshotId =
-                    contextDesignSnapshotId != null
-                            ? contextDesignSnapshotId
-                            : requestedDesignSnapshotId;
+            designSnapshotId = contextDesignSnapshotId;
+            if (designSnapshotId == null && customDesignService.isTemplate(goodsVo.getGoodsId())) {
+                throw new IllegalArgumentException("定制款式需先提交设计并确认商家报价");
+            }
             MallProductEntity productInfo =
                     validateProduct(
                             goodsVo.getProductId(), goodsVo.getGoodsId(), goodsVo.getNumber());
@@ -273,6 +275,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
             goodsTotalPrice =
                     productInfo.getRetailPrice().multiply(BigDecimal.valueOf(goodsVo.getNumber()));
             if (designSnapshotId != null) {
+                if (couponId != null && couponId != 0) {
+                    throw new IllegalArgumentException("正式报价已包含约定优惠");
+                }
                 if (goodsVo.getNumber() != 1) {
                     throw new IllegalArgumentException("每个定制设计只能购买一件");
                 }

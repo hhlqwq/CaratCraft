@@ -1060,7 +1060,7 @@ Page({
         this.persistDesign(false).catch(function () {});
     },
 
-    /** 保存设计，可选进入结算 / Saves a design and optionally starts checkout. */
+    /** 保存私人草稿, 或在校验通过后另行提交商家. */
     persistDesign(startCheckout) {
         if (this.data.saving) {
             return Promise.reject(new Error('正在保存'));
@@ -1072,7 +1072,7 @@ Page({
             startCheckout &&
             (this.data.quoting || this.data.quoteError || !this.data.quote.totalPrice)
         ) {
-            return Promise.reject(new Error('请等待有效报价后再结算'));
+            return Promise.reject(new Error('请等待材料估价后再提交申请'));
         }
         if (startCheckout && (this.data.quote.checkoutReady !== true || !this.data.pearlCount)) {
             wx.showToast({title: '请先完成成品长度校验', icon: 'none'});
@@ -1138,29 +1138,20 @@ Page({
                 }
                 return util
                     .request(
-                        api.BuyAdd,
-                        {
-                            goodsId: this.data.goodsId,
-                            number: 1,
-                            productId: this.data.primaryProductId,
-                            designSnapshotId: res.data.snapshotId,
-                        },
+                        api.CustomRequests,
+                        {snapshotId: res.data.snapshotId},
                         'POST',
                         'application/json'
                     )
-                    .then(function (buyRes) {
+                    .then(function (application) {
                         if (!current()) {
                             return;
                         }
-                        if (buyRes.code !== 0) {
-                            throw new Error(buyRes.msg || '创建购买信息失败');
+                        if (application.code !== 0) {
+                            throw new Error(application.msg || '提交申请失败');
                         }
                         wx.navigateTo({
-                            url:
-                                '/pages/shopping/checkout/checkout?isBuy=true&checkoutId=' +
-                                encodeURIComponent(buyRes.data.checkoutId) +
-                                '&designSnapshotId=' +
-                                res.data.snapshotId,
+                            url: '/pages/ucenter/customRequests/index?id=' + application.data.id,
                         });
                         return res.data.snapshotId;
                     });
@@ -1179,7 +1170,7 @@ Page({
             });
     },
 
-    /** 确认设计并进入结算 / Confirms a design and starts checkout. */
+    /** 向商家提交当前设计申请. */
     submitDesign() {
         if (!this.data.primaryProductId) {
             wx.showToast({title: '商品规格未配置', icon: 'none'});

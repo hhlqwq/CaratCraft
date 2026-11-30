@@ -171,6 +171,6 @@
                         disabled="{{saving}}">保存草稿</button>
         <button class="secondary" bindtap="shareDesign" disabled="{{saving || quoting || !pearlCount || quoteError || quote.referencePreview}}">分享作品</button>
         <button class="primary" bindtap="submitDesign" loading="{{saving}}"
-                        disabled="{{quoting || quoteError || !pearlCount || !quote.totalPrice || quote.checkoutReady !== true || saving}}">下一步</button>
+                        disabled="{{quoting || quoteError || !pearlCount || !quote.totalPrice || quote.checkoutReady !== true || saving}}">提交定制申请</button>
     </view>
 </view>

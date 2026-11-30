@@ -8,6 +8,9 @@ import java.util.Map;
 
 /** 定制设计服务 / Custom design service. */
 public interface CustomDesignService {
+    /** 有定制模板的款式必须通过已确认的正式报价购买. */
+    boolean isTemplate(Integer goodsId);
+
     /** 保存设计草稿 / Saves a design draft. */
     Map<String, Object> saveDraft(Long userId, CustomQuoteRequest request);
 
@@ -20,7 +23,7 @@ public interface CustomDesignService {
     /** 查询带订单关联的设计列表 / Lists owned designs with related orders. */
     Map<String, Object> listOwnedWithOrders(Long userId, int page, int limit);
 
-    /** 获取设计的最新服务端报价 / Gets the latest server quote for a design. */
+    /** 读取顾客已确认且仍有效的正式报价. */
     Map<String, Object> quoteOwned(Long snapshotId, Long userId);
 
     /** 重新报价并锁定设计 / Requotes and locks a design. */

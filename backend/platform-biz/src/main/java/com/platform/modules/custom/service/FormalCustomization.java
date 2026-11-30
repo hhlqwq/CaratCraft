@@ -1,0 +1,618 @@
+package com.platform.modules.custom.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.platform.common.utils.JsonContract;
+import com.platform.modules.custom.dao.CustomDesignSnapshotDao;
+import com.platform.modules.custom.dto.CustomQuoteRequest;
+import com.platform.modules.custom.entity.CustomDesignSnapshotEntity;
+import com.platform.modules.sys.service.BusinessOrganization;
+import com.platform.modules.sys.service.OrgActionScope;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** 定制申请、提交版本、商家正式报价及顾客确认共用一条状态链. */
+@Service
+@RequiredArgsConstructor
+public class FormalCustomization {
+    private final JdbcTemplate jdbc;
+    private final CustomDesignSnapshotDao designs;
+    private final CustomQuoteService estimates;
+    private final BusinessOrganization organizations;
+
+    /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
+    public record Request(
+            long id,
+            long snapshotId,
+            long userId,
+            int goodsId,
+            String organization,
+            String status,
+            int revision,
+            int designRevision,
+            int quoteVersion,
+            Integer orderId) {}
+
+    /** 店铺报价人填写的材料实际单价, 配套费用用十进制金额. */
+    public record Item(long optionId, BigDecimal unitPrice) {}
+
+    /** 保存新报价时提交申请版本, 防止同时报价或覆盖他人建议. */
+    public record QuoteForm(
+            int revision,
+            List<Item> items,
+            BigDecimal labor,
+            BigDecimal extra,
+            BigDecimal discount,
+            BigDecimal freight,
+            int validHours,
+            int productionDays,
+            String instructions) {}
+
+    /** 顾客确认明确的报价版本, 避免浏览过程中的金额变化. */
+    public record Decision(int version, boolean accepted) {}
+
+    /** 顾客明确提交后复制设计, 私人草稿及库存保持原样. */
+    @Transactional
+    public Request submit(long snapshotId, long userId) {
+        lockSnapshot(snapshotId, userId);
+        var snapshot = ownSnapshot(snapshotId, userId);
+        if (!"DRAFT".equals(snapshot.getStatus())) {
+            throw new IllegalArgumentException("请选择新的设计草稿");
+        }
+        String org = organizations.defaultOrganization();
+        if (org == null
+                || jdbc.queryForList(
+                                """
+                                SELECT g.id FROM mall_goods g JOIN CC_CUSTOM_PRODUCT p ON p.goods_id=g.id
+                                WHERE g.id=? AND g.scope_org_no=? AND g.is_delete=0 AND g.is_on_sale=1 AND p.enabled=1
+                                """,
+                                Integer.class,
+                                snapshot.getGoodsId(),
+                                org)
+                        .isEmpty()) {
+            throw new IllegalArgumentException("该款式尚未开放定制申请");
+        }
+        Request current = bySnapshot(snapshotId, userId, true);
+        if (current == null) {
+            jdbc.update(
+                    """
+                    INSERT INTO CC_CUSTOM_REQUEST(snapshot_id,user_id,goods_id,scope_org_no,status,revision,design_revision)
+                    VALUES (?,?,?,?,'SUBMITTED',1,1)
+                    """,
+                    snapshotId,
+                    userId,
+                    snapshot.getGoodsId(),
+                    org);
+            current = bySnapshot(snapshotId, userId, true);
+        } else {
+            if (!org.equals(current.organization()) || "ORDERED".equals(current.status())) {
+                throw new IllegalArgumentException("该申请已下单或不属于当前工作室");
+            }
+            long version = designVersion(current);
+            if (List.of("SUBMITTED", "QUOTED", "ACCEPTED").contains(current.status())
+                    && version == snapshot.getVersion()) {
+                return current;
+            }
+            if ("ACCEPTED".equals(current.status()) && !expired(current)) {
+                throw new IllegalArgumentException("请先取消已确认报价再提交新的设计");
+            }
+            if (version == snapshot.getVersion()) {
+                throw new IllegalArgumentException("请先修改并保存新的设计版本");
+            }
+            jdbc.update(
+                    """
+                    UPDATE CC_CUSTOM_REQUEST SET design_revision=design_revision+1,revision=revision+1,
+                      status='SUBMITTED',updated_at=NOW() WHERE id=?
+                    """,
+                    current.id());
+            current = get(current.id(), false);
+        }
+        estimates.quoteDraft(
+                JsonContract.read(snapshot.getConfigurationJson(), CustomQuoteRequest.class));
+        jdbc.update(
+                """
+                INSERT INTO CC_CUSTOM_REQUEST_DESIGN(request_id,revision,snapshot_version,configuration_json)
+                VALUES (?,?,?,?)
+                """,
+                current.id(),
+                current.designRevision(),
+                snapshot.getVersion(),
+                snapshot.getConfigurationJson());
+        event(current, "SUBMITTED", "");
+        return current;
+    }
+
+    /** 本人页面只返回自己的申请, 不需要运营权限. */
+    public List<Request> mine(long userId) {
+        return jdbc.query(
+                "SELECT * FROM CC_CUSTOM_REQUEST WHERE user_id=? ORDER BY id DESC LIMIT 50",
+                (row, index) -> request(row),
+                userId);
+    }
+
+    /** 工作室队列按授权机构分页及状态筛选. */
+    public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size) {
+        if (page < 1
+                || page > 10000
+                || size < 1
+                || size > 100
+                || state != null
+                        && !List.of(
+                                        "SUBMITTED",
+                                        "CHANGES",
+                                        "DECLINED",
+                                        "QUOTED",
+                                        "ACCEPTED",
+                                        "ORDERED",
+                                        "TO_QUOTE")
+                                .contains(state)) {
+            throw new IllegalArgumentException("分页或筛选条件无效");
+        }
+        var args = new ArrayList<Object>();
+        String where = " WHERE 1=1" + scope.andWhere("scope_org_no", args);
+        if ("TO_QUOTE".equals(state)) {
+            where += " AND status IN ('SUBMITTED','DECLINED')";
+        } else if (state != null) {
+            where += " AND status=?";
+            args.add(state);
+        }
+        Long total =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM CC_CUSTOM_REQUEST" + where,
+                        Long.class,
+                        args.toArray());
+        args.add(size);
+        args.add((page - 1) * size);
+        var records =
+                jdbc.query(
+                        "SELECT * FROM CC_CUSTOM_REQUEST"
+                                + where
+                                + " ORDER BY id DESC LIMIT ? OFFSET ?",
+                        (row, index) -> request(row),
+                        args.toArray());
+        return Map.of("records", records, "total", total == null ? 0 : total);
+    }
+
+    /** 顾客只能读取自己提交的副本, 包含正式报价的历史版本. */
+    public Map<String, Object> customerDetail(long id, long userId) {
+        Request row = get(id, false);
+        requireOwner(row, userId);
+        return detail(row);
+    }
+
+    /** 商家查看已提交副本和当下制作校验, 私人草稿不在此接口读取. */
+    public Map<String, Object> staffDetail(long id, OrgActionScope scope) {
+        Request row = get(id, false);
+        requireScope(row, scope);
+        var result = new java.util.LinkedHashMap<>(detail(row));
+        var configuration = configuration(row);
+        result.put("estimate", estimates.quoteDraft(configuration));
+        return result;
+    }
+
+    /** 商家建议修改后允许顾客按新设计版本再提交. */
+    @Transactional
+    public void advise(long id, int revision, String note, OrgActionScope scope) {
+        Request row = get(id, true);
+        requireScope(row, scope);
+        checkRevision(row, revision, "SUBMITTED", "DECLINED", "QUOTED");
+        if (note == null || note.isBlank() || note.length() > 500) {
+            throw new IllegalArgumentException("请填写 1 至 500 字修改建议");
+        }
+        transition(row, "CHANGES", note.trim());
+    }
+
+    /** 正式报价冻结实测工艺和材料用量, 支持实际单价和独立费用. */
+    @Transactional
+    public int publish(long id, QuoteForm form, OrgActionScope scope) {
+        Request row = get(id, true);
+        requireScope(row, scope);
+        if (expired(row) && "ACCEPTED".equals(row.status())) {
+            checkRevision(row, form.revision(), "ACCEPTED");
+        } else {
+            checkRevision(row, form.revision(), "SUBMITTED", "DECLINED", "QUOTED");
+        }
+        if (form.items() == null
+                || form.validHours() < 1
+                || form.validHours() > 720
+                || form.productionDays() < 1
+                || form.productionDays() > 365
+                || form.instructions() == null
+                || form.instructions().length() > 500) {
+            throw new IllegalArgumentException("请核对报价明细、有效期及制作周期");
+        }
+        ObjectNode body = productionQuote(row);
+        var components = body.path("components");
+        if (form.items().size() != components.size()) {
+            throw new IllegalArgumentException("正式报价须列出全部实际用料");
+        }
+        var rates = new java.util.HashMap<Long, BigDecimal>();
+        for (Item item : form.items()) {
+            if (item == null || rates.put(item.optionId(), amount(item.unitPrice())) != null) {
+                throw new IllegalArgumentException("报价材料不能重复");
+            }
+        }
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (JsonNode item : components) {
+            var line = (ObjectNode) item;
+            BigDecimal rate = rates.get(item.path("optionId").asLong());
+            if (rate == null) {
+                throw new IllegalArgumentException("报价材料与提交的定制设计不一致");
+            }
+            BigDecimal price = rate.multiply(BigDecimal.valueOf(item.path("quantity").asInt()));
+            line.put("unitPrice", rate);
+            line.put("linePrice", price);
+            subtotal = subtotal.add(price);
+        }
+        BigDecimal labor = amount(form.labor());
+        BigDecimal extra = amount(form.extra());
+        BigDecimal discount = amount(form.discount());
+        BigDecimal freight = amount(form.freight());
+        BigDecimal total = subtotal.add(labor).add(extra).add(freight).subtract(discount);
+        if (amount(total).compareTo(new BigDecimal("0.01")) < 0) {
+            throw new IllegalArgumentException("正式报价实付金额至少为 0.01 元");
+        }
+        body.put("formalQuoteVersion", row.quoteVersion() + 1);
+        body.put("totalPrice", total);
+        body.put("materialSubtotal", subtotal);
+        body.put("labor", labor);
+        body.put("extra", extra);
+        body.put("discount", discount);
+        body.put("freight", freight);
+        body.put("productionDays", form.productionDays());
+        body.put("instructions", form.instructions().trim());
+        int version = row.quoteVersion() + 1;
+        jdbc.update(
+                """
+                INSERT INTO CC_CUSTOM_FORMAL_QUOTE(request_id,version,design_revision,details_json,amount,expires_at)
+                VALUES (?,?,?,?,?,DATE_ADD(NOW(),INTERVAL ? HOUR))
+                """,
+                id,
+                version,
+                row.designRevision(),
+                body.toString(),
+                total,
+                form.validHours());
+        jdbc.update("UPDATE CC_CUSTOM_REQUEST SET quote_version=? WHERE id=?", version, id);
+        transition(row, "QUOTED", "");
+        return version;
+    }
+
+    /** 确认使用工作室已发布且未过期的精确报价版本. */
+    @Transactional
+    public void decide(long id, long userId, Decision decision) {
+        Request before = get(id, false);
+        requireOwner(before, userId);
+        lockSnapshot(before.snapshotId(), userId);
+        Request row = get(id, true);
+        requireOwner(row, userId);
+        if ("ACCEPTED".equals(row.status())
+                && decision.accepted()
+                && row.quoteVersion() == decision.version()) {
+            return;
+        }
+        if (!"QUOTED".equals(row.status())
+                        && !("ACCEPTED".equals(row.status()) && !decision.accepted())
+                || decision.version() != row.quoteVersion()) {
+            throw new IllegalArgumentException("报价已变更, 请刷新后重新确认");
+        }
+        if (decision.accepted()) {
+            var snapshot = ownSnapshot(row.snapshotId(), userId);
+            if (!"DRAFT".equals(snapshot.getStatus())
+                    || snapshot.getVersion() != designVersion(row)) {
+                throw new IllegalArgumentException("设计已修改, 请先重新提交申请");
+            }
+            quoted(row);
+        }
+        transition(row, decision.accepted() ? "ACCEPTED" : "DECLINED", "");
+    }
+
+    /** 读取或锁定本人的当前有效报价, 建单时复核实测参数及库存后仍使用确认金额. */
+    public ObjectNode forCheckout(long snapshotId, long userId, boolean lock) {
+        if (lock) {
+            lockSnapshot(snapshotId, userId);
+        }
+        Request row = bySnapshot(snapshotId, userId, lock);
+        if (row == null || !"ACCEPTED".equals(row.status())) {
+            throw new IllegalArgumentException("请先提交定制申请并确认商家正式报价");
+        }
+        var snapshot = ownSnapshot(snapshotId, userId);
+        if (!"DRAFT".equals(snapshot.getStatus()) || snapshot.getVersion() != designVersion(row)) {
+            throw new IllegalArgumentException("当前设计已修改, 请重新提交报价申请");
+        }
+        ObjectNode approved = quoted(row);
+        if (lock) {
+            ObjectNode current = productionQuote(row);
+            if (!geometry(approved).equals(geometry(current))) {
+                throw new IllegalArgumentException("材料或工艺已变更, 请联系商家重新报价");
+            }
+        }
+        return approved;
+    }
+
+    /** 已有订单绑定在同一个事务内标记消费, 失败会一起回滚. */
+    public void orderCreated(long snapshotId, long userId, int orderId) {
+        Request row = bySnapshot(snapshotId, userId, true);
+        if (row == null || !"ACCEPTED".equals(row.status())) {
+            throw new IllegalStateException("缺少当前订单的已确认报价");
+        }
+        jdbc.update("UPDATE CC_CUSTOM_REQUEST SET order_id=? WHERE id=?", orderId, row.id());
+        transition(row, "ORDERED", "");
+    }
+
+    /** 有 DIY 模板的商品全部走正式报价, 防止绕过设计直接按普通SKU下单. */
+    public boolean isTemplate(Integer goodsId) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM CC_CUSTOM_PRODUCT WHERE goods_id=?)",
+                        Boolean.class,
+                        goodsId));
+    }
+
+    /** 构建同一申请中的设计、报价版本与实际处理时间线. */
+    private Map<String, Object> detail(Request row) {
+        var quotations =
+                jdbc.query(
+                        """
+                        SELECT version,design_revision,details_json,expires_at,
+                          expires_at<=NOW() AS expired,created_at
+                        FROM CC_CUSTOM_FORMAL_QUOTE WHERE request_id=? ORDER BY version DESC LIMIT 50
+                        """,
+                        (record, index) ->
+                                Map.of(
+                                        "version",
+                                        record.getInt(1),
+                                        "designRevision",
+                                        record.getInt(2),
+                                        "details",
+                                        JsonContract.object(record.getString(3)),
+                                        "expiresAt",
+                                        record.getTimestamp(4),
+                                        "expired",
+                                        record.getBoolean(5),
+                                        "createdAt",
+                                        record.getTimestamp(6)),
+                        row.id());
+        var result =
+                new java.util.LinkedHashMap<String, Object>(
+                        Map.of(
+                                "request",
+                                row,
+                                "design",
+                                configuration(row),
+                                "quotes",
+                                quotations,
+                                "designVersions",
+                                jdbc.queryForList(
+                                        """
+                                        SELECT revision,snapshot_version AS snapshotVersion,created_at AS submittedAt
+                                        FROM CC_CUSTOM_REQUEST_DESIGN WHERE request_id=? ORDER BY revision DESC LIMIT 50
+                                        """,
+                                        row.id()),
+                                "events",
+                                jdbc.queryForList(
+                                        """
+                                        SELECT action,note,created_at AS time FROM CC_CUSTOM_REQUEST_EVENT
+                                        WHERE request_id=? AND customer_visible=1 ORDER BY revision DESC LIMIT 100
+                                        """,
+                                        row.id())));
+        result.put(
+                "primaryProductId",
+                jdbc
+                        .queryForList(
+                                "SELECT primary_product_id FROM mall_goods WHERE id=? AND"
+                                    + " is_delete=0 AND is_on_sale=1",
+                                Integer.class,
+                                row.goodsId())
+                        .stream()
+                        .filter(java.util.Objects::nonNull)
+                        .findFirst()
+                        .orElse(null));
+        return result;
+    }
+
+    /** 真实估价输出必须可制作, 冻结设计的原材料规则也一并保存. */
+    private ObjectNode productionQuote(Request row) {
+        var estimate = estimates.quote(configuration(row));
+        if (!Boolean.TRUE.equals(estimate.get("checkoutReady"))) {
+            throw new IllegalArgumentException("当前设计尚未通过可制作校验");
+        }
+        return (ObjectNode) JsonContract.object(JsonContract.write(estimate));
+    }
+
+    /** 从冻结报价中抽取材料尺寸及库存用量, 当前改价不会改变已确认价格. */
+    private List<JsonNode> geometry(ObjectNode quote) {
+        var result = new ArrayList<JsonNode>();
+        for (JsonNode material : quote.path("components")) {
+            ObjectNode row = material.deepCopy();
+            row.remove(List.of("unitPrice", "linePrice", "assetUrl", "name", "zIndex"));
+            result.add(row);
+        }
+        result.add(quote.path("sizing"));
+        return result;
+    }
+
+    /** 从不可变设计版本读取客户提交的配置. */
+    private CustomQuoteRequest configuration(Request row) {
+        return JsonContract.read(
+                jdbc.queryForObject(
+                        "SELECT configuration_json FROM CC_CUSTOM_REQUEST_DESIGN WHERE request_id=?"
+                            + " AND revision=?",
+                        String.class,
+                        row.id(),
+                        row.designRevision()),
+                CustomQuoteRequest.class);
+    }
+
+    /** 读取已提交快照修订用于防止提交后静默编辑. */
+    private long designVersion(Request row) {
+        return jdbc.queryForObject(
+                "SELECT snapshot_version FROM CC_CUSTOM_REQUEST_DESIGN WHERE request_id=? AND"
+                    + " revision=?",
+                Long.class,
+                row.id(),
+                row.designRevision());
+    }
+
+    /** 读取当前有效报价内容, 已过期时拒绝确认或下单. */
+    private ObjectNode quoted(Request row) {
+        return jdbc
+                .queryForList(
+                        """
+                        SELECT details_json FROM CC_CUSTOM_FORMAL_QUOTE
+                        WHERE request_id=? AND version=? AND design_revision=? AND expires_at>NOW()
+                        """,
+                        String.class,
+                        row.id(),
+                        row.quoteVersion(),
+                        row.designRevision())
+                .stream()
+                .findFirst()
+                .map(json -> (ObjectNode) JsonContract.object(json))
+                .orElseThrow(() -> new IllegalArgumentException("报价已过期, 请联系商家重新报价"));
+    }
+
+    /** 只有已确认报价到期后, 商家才可在相同申请发布新版本. */
+    private boolean expired(Request row) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        """
+                        SELECT EXISTS(SELECT 1 FROM CC_CUSTOM_FORMAL_QUOTE
+                          WHERE request_id=? AND version=? AND expires_at<=NOW())
+                        """,
+                        Boolean.class,
+                        row.id(),
+                        row.quoteVersion()));
+    }
+
+    /** 只读取本人的单个草稿, 商家详情使用已提交的版本副本. */
+    private CustomDesignSnapshotEntity ownSnapshot(long snapshotId, long userId) {
+        var snapshot = designs.selectById(snapshotId);
+        if (snapshot == null || !Long.valueOf(userId).equals(snapshot.getUserId())) {
+            throw new IllegalArgumentException("设计不存在或无权使用");
+        }
+        return snapshot;
+    }
+
+    /** 定制草稿锁与申请锁按固定顺序取得. */
+    private void lockSnapshot(long snapshotId, long userId) {
+        if (jdbc.queryForList(
+                        "SELECT id FROM CC_DESIGN_SNAPSHOT WHERE id=? AND user_id=? FOR UPDATE",
+                        Long.class,
+                        snapshotId,
+                        userId)
+                .isEmpty()) {
+            throw new IllegalArgumentException("设计不存在或无权使用");
+        }
+    }
+
+    /** 仅通过可信顾客编号定位申请. */
+    private Request bySnapshot(long snapshotId, long userId, boolean lock) {
+        return jdbc
+                .query(
+                        "SELECT * FROM CC_CUSTOM_REQUEST WHERE snapshot_id=? AND user_id=?"
+                                + (lock ? " FOR UPDATE" : ""),
+                        (row, index) -> request(row),
+                        snapshotId,
+                        userId)
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** 当前动作使用申请 ID 读取, 写路径持行锁. */
+    private Request get(long id, boolean lock) {
+        return jdbc
+                .query(
+                        "SELECT * FROM CC_CUSTOM_REQUEST WHERE id=?" + (lock ? " FOR UPDATE" : ""),
+                        (row, index) -> request(row),
+                        id)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("定制申请不存在"));
+    }
+
+    /** 映射用于权限检查及业务状态的明确字段. */
+    private static Request request(java.sql.ResultSet row) throws java.sql.SQLException {
+        return new Request(
+                row.getLong("id"),
+                row.getLong("snapshot_id"),
+                row.getLong("user_id"),
+                row.getInt("goods_id"),
+                row.getString("scope_org_no"),
+                row.getString("status"),
+                row.getInt("revision"),
+                row.getInt("design_revision"),
+                row.getInt("quote_version"),
+                row.getObject("order_id", Integer.class));
+    }
+
+    /** 版本比较和状态约束同时成立才执行变更. */
+    private static void checkRevision(Request row, int revision, String... statuses) {
+        if (row.revision() != revision || !Set.of(statuses).contains(row.status())) {
+            throw new IllegalArgumentException("定制申请状态已变更, 请刷新后操作");
+        }
+    }
+
+    /** 用户归属从登录后实际用户编号判断. */
+    private static void requireOwner(Request row, long userId) {
+        if (row.userId() != userId) {
+            throw new IllegalArgumentException("定制申请不存在");
+        }
+    }
+
+    /** 申请归属在任何商家查询或写操作之前校验. */
+    private static void requireScope(Request row, OrgActionScope scope) {
+        if (!scope.permits(row.organization())) {
+            throw new IllegalArgumentException("申请不在可办理的工作室范围内");
+        }
+    }
+
+    /** 保持状态与顾客可见时间线在同一事务提交. */
+    private void transition(Request row, String state, String note) {
+        jdbc.update(
+                "UPDATE CC_CUSTOM_REQUEST SET status=?,revision=revision+1,updated_at=NOW() WHERE"
+                    + " id=?",
+                state,
+                row.id());
+        jdbc.update(
+                "INSERT INTO CC_CUSTOM_REQUEST_EVENT(request_id,revision,action,note) VALUES"
+                    + " (?,?,?,?)",
+                row.id(),
+                row.revision() + 1,
+                state,
+                note);
+    }
+
+    /** 保存当前提交版本的事件. */
+    private void event(Request row, String state, String note) {
+        jdbc.update(
+                "INSERT INTO CC_CUSTOM_REQUEST_EVENT(request_id,revision,action,note) VALUES"
+                    + " (?,?,?,?)",
+                row.id(),
+                row.revision(),
+                state,
+                note);
+    }
+
+    /** 限定人民币金额精度和存储范围, 不用浮点计算. */
+    private static BigDecimal amount(BigDecimal value) {
+        if (value == null
+                || value.signum() < 0
+                || value.scale() > 2
+                || value.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("金额须为非负且最多两位小数");
+        }
+        return value;
+    }
+}

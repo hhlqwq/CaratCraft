@@ -167,45 +167,22 @@ Page({
         wx.switchTab({url: '/pages/designer/designer'});
     },
 
-    /** 使用已保存设计创建购买上下文并进入结算 / Creates a buy context from a saved design and opens checkout. */
-    payDesign(event) {
-        const goodsId = Number(event.currentTarget.dataset.goodsId || 0);
-        const snapshotId = Number(event.currentTarget.dataset.snapshotId || 0);
-        if (!goodsId || !snapshotId || this.data.payingSnapshotId) {
+    /** 通过设计编号提交申请或打开已有申请. */
+    submitRequest(event) {
+        const snapshotId = event.currentTarget.dataset.snapshotId;
+        if (!snapshotId || this.data.payingSnapshotId) {
             return;
         }
         this.setData({payingSnapshotId: snapshotId});
-        util.request(api.CustomizationConfig, {goodsId: goodsId}, 'GET')
-            .then(function (configRes) {
-                if (configRes.code !== 0 || !configRes.data || !configRes.data.primaryProductId) {
-                    throw new Error(configRes.msg || '商品规格未配置');
+        util.request(api.CustomRequests, {snapshotId}, 'POST', 'application/json')
+            .then(function (response) {
+                if (response.code !== 0) {
+                    throw new Error(response.msg || '提交申请失败');
                 }
-                return util.request(
-                    api.BuyAdd,
-                    {
-                        goodsId: goodsId,
-                        productId: configRes.data.primaryProductId,
-                        number: 1,
-                        designSnapshotId: snapshotId,
-                    },
-                    'POST',
-                    'application/json'
-                );
-            })
-            .then(function (buyRes) {
-                if (buyRes.code !== 0) {
-                    throw new Error(buyRes.msg || '创建结算信息失败');
-                }
-                wx.navigateTo({
-                    url:
-                        '/pages/shopping/checkout/checkout?isBuy=true&checkoutId=' +
-                        encodeURIComponent(buyRes.data.checkoutId) +
-                        '&designSnapshotId=' +
-                        snapshotId,
-                });
+                wx.navigateTo({url: '/pages/ucenter/customRequests/index?id=' + response.data.id});
             })
             .catch(function (error) {
-                wx.showToast({title: error.message || '无法进入结算', icon: 'none'});
+                wx.showToast({title: error.message || '提交申请失败', icon: 'none'});
             })
             .finally(() => {
                 this.setData({payingSnapshotId: 0});

@@ -46,6 +46,7 @@ class CustomDesignServiceImplTest {
     private CustomQuoteService quoteService;
     private ComponentStockDao stockDao;
     private CustomDesignServiceImpl service;
+    private FormalCustomization formal;
 
     /** 初始化设计服务依赖 / Initializes design service dependencies. */
     @BeforeEach
@@ -55,6 +56,7 @@ class CustomDesignServiceImplTest {
         workOrderDao = mock(ProductionWorkOrderDao.class);
         quoteService = mock(CustomQuoteService.class);
         stockDao = mock(ComponentStockDao.class);
+        formal = mock(FormalCustomization.class);
         service =
                 new CustomDesignServiceImpl(
                         snapshotDao,
@@ -63,7 +65,8 @@ class CustomDesignServiceImplTest {
                         quoteService,
                         stockDao,
                         org.mockito.Mockito.mock(
-                                com.platform.modules.custom.dao.WorkOrderLogDao.class));
+                                com.platform.modules.custom.dao.WorkOrderLogDao.class),
+                        formal);
         when(stockDao.restoreStock(any(), any(), any(), anyInt())).thenReturn(1);
         when(stockDao.deductStock(any(), any(), any(), anyInt())).thenReturn(1);
         when(stockDao.logMovement(any(), any(), any(), anyInt(), any(), any())).thenReturn(1);
@@ -127,6 +130,7 @@ class CustomDesignServiceImplTest {
         when(snapshotDao.selectById(88L)).thenReturn(snapshot);
         when(snapshotDao.update(any(), notNull())).thenReturn(1);
 
+        approve(snapshot);
         assertEquals(new BigDecimal("219.00"), service.lockAndGetPrice(88L, 7L));
         snapshot.setStatus("LOCKED");
         service.bindOrder(88L, 7L, 100, 101);
@@ -220,7 +224,8 @@ class CustomDesignServiceImplTest {
                         realQuoteService,
                         stockDao,
                         org.mockito.Mockito.mock(
-                                com.platform.modules.custom.dao.WorkOrderLogDao.class));
+                                com.platform.modules.custom.dao.WorkOrderLogDao.class),
+                        formal);
 
         CustomQuoteRequest request = new CustomQuoteRequest();
         request.setGoodsId(1999105);
@@ -245,6 +250,7 @@ class CustomDesignServiceImplTest {
         when(snapshotDao.update(any(), notNull())).thenReturn(1);
 
         assertEquals(88L, saved.get("snapshotId"));
+        approve(snapshot);
         assertEquals(new BigDecimal("1059.00"), workflowService.lockAndGetPrice(88L, 7L));
         snapshot.setStatus("LOCKED");
         workflowService.bindOrder(88L, 7L, 100, 101);
@@ -283,7 +289,8 @@ class CustomDesignServiceImplTest {
                         workOrderDao,
                         prices,
                         stockDao,
-                        mock(com.platform.modules.custom.dao.WorkOrderLogDao.class));
+                        mock(com.platform.modules.custom.dao.WorkOrderLogDao.class),
+                        formal);
         CustomQuoteRequest request = new CustomQuoteRequest();
         request.setGoodsId(10);
         request.setArrangementOptionIds(java.util.List.of(1L, 1L));
@@ -310,6 +317,7 @@ class CustomDesignServiceImplTest {
                                 CustomQuoteRequest.class)
                         .getArrangementOptionIds());
         when(snapshotDao.selectById(89L)).thenReturn(captured.getValue());
+        when(formal.forCheckout(89L, 7L, true)).thenThrow(new IllegalArgumentException("无有效报价"));
         org.junit.jupiter.api.Assertions.assertThrows(
                 IllegalArgumentException.class, () -> designs.lockAndGetPrice(89L, 7L));
         verify(snapshotDao, times(0)).update(any(), any());
@@ -477,5 +485,14 @@ class CustomDesignServiceImplTest {
         binding.setSnapshotId(88L);
         binding.setStatus("LOCKED");
         return binding;
+    }
+
+    /** 模拟已确认的报价, 保持同一份冻结用料供下单测试使用. */
+    private void approve(CustomDesignSnapshotEntity snapshot) {
+        when(formal.forCheckout(snapshot.getId(), snapshot.getUserId(), true))
+                .thenReturn(
+                        (com.fasterxml.jackson.databind.node.ObjectNode)
+                                com.platform.common.utils.JsonContract.object(
+                                        snapshot.getPriceBreakdownJson()));
     }
 }

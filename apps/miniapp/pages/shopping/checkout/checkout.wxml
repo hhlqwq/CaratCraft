@@ -4,7 +4,10 @@
     <view wx:if="{{designQuote}}" class="address-box" style="height:auto;padding:24rpx;box-sizing:border-box">
         <view>定制材料确认 · {{designQuote.arrangement.length || 0}}个实例</view>
         <view wx:for="{{designQuote.components}}" wx:key="optionId" style="font-size:24rpx;line-height:1.8">{{item.name}} × {{item.instances || 1}} / 用量{{item.quantity}}{{item.unit}} / ¥{{item.linePrice}}</view>
-        <view style="font-size:24rpx;line-height:1.8">{{designQuote.lengthComplete ? '估算长度: ' + designQuote.estimatedLengthMm + 'mm' : '尺寸未配置完整'}}。成品长度以商家确认为准。</view>
+        <view style="font-size:24rpx;line-height:1.8">{{designQuote.lengthComplete ? '制作长度: ' + designQuote.estimatedLengthMm + 'mm' : '工艺尺寸见定制报价'}}</view>
+        <view class="formal-total">正式报价（第{{designQuote.formalQuoteVersion}}版） ¥{{designQuote.totalPrice}}</view>
+        <view>材料 ¥{{designQuote.materialSubtotal}}　加工 ¥{{designQuote.labor}}　特别费用 ¥{{designQuote.extra}}</view>
+        <view>运费 ¥{{designQuote.freight}}　优惠 −¥{{designQuote.discount}}</view>
     </view>
     <view class="address-box">
         <view class="address-item" bindtap="selectAddress" wx:if="{{checkedAddress.id > 0}}">
@@ -30,7 +33,7 @@
         </view>
     </view>
 
-    <view class="coupon-box" bindtap='tapCoupon'>
+    <view wx:if="{{!designQuote}}" class="coupon-box" bindtap='tapCoupon'>
         <view class="coupon-item">
             <view class="l">
                 <text class="name">请选择优惠券</text>
@@ -42,7 +45,7 @@
         </view>
     </view>
 
-    <view class="order-box">
+    <view wx:if="{{!designQuote}}" class="order-box">
         <view class="order-item">
             <view class="l">
                 <text class="name">商品合计</text>

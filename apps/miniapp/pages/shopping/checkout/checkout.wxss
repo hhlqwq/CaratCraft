@@ -303,3 +303,8 @@ page {
     color: #fff;
     font-size: 30rpx;
 }
+
+.formal-total {
+    margin-top: 16rpx;
+    font-weight: 600;
+}

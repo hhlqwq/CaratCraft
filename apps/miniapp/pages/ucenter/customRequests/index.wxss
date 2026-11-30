@@ -1,0 +1,78 @@
+.requests {
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 38rpx 32rpx;
+    background: #f5f3ee;
+    color: #213a32;
+    font-size: 27rpx;
+}
+.summary,
+.quote,
+.timeline,
+.request-row {
+    padding: 28rpx;
+    background: #fff;
+    margin-bottom: 22rpx;
+}
+.title {
+    font-size: 32rpx;
+    font-weight: 600;
+    margin: 12rpx 0;
+}
+.state {
+    color: #346652;
+}
+.muted {
+    color: #68726c;
+    font-size: 24rpx;
+}
+.quote-header,
+.quote-line,
+.request-row,
+.actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 16rpx;
+    align-items: baseline;
+}
+.quote-header {
+    margin-bottom: 14rpx;
+    font-weight: 600;
+}
+.amount {
+    font-size: 34rpx;
+    white-space: nowrap;
+}
+.quote-line,
+.event {
+    padding: 17rpx 0;
+    border-bottom: 1rpx solid #e6e9e4;
+}
+.quote-line text:last-child {
+    white-space: nowrap;
+}
+.instructions {
+    white-space: pre-wrap;
+    margin: 14rpx 0;
+}
+.primary {
+    background: #245542;
+    color: #fff;
+}
+.actions,
+.timeline,
+.notice {
+    margin-top: 20rpx;
+}
+.actions button {
+    flex: 1;
+    font-size: 26rpx;
+}
+.page-note,
+.notice {
+    line-height: 1.8;
+    padding: 24rpx 0;
+}
+.notice {
+    color: #9a3828;
+}

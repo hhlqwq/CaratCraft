@@ -78,7 +78,8 @@ class CustomStockTransactionDatabaseTest {
                         null,
                         sessions.getMapper(ComponentStockDao.class),
                         org.mockito.Mockito.mock(
-                                com.platform.modules.custom.dao.WorkOrderLogDao.class));
+                                com.platform.modules.custom.dao.WorkOrderLogDao.class),
+                        org.mockito.Mockito.mock(FormalCustomization.class));
         var proxy = new ProxyFactory(target);
         proxy.addAdvice(
                 TransactionTestSupport.interceptor(new DataSourceTransactionManager(source)));

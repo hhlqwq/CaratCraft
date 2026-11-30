@@ -14,6 +14,7 @@ import com.platform.modules.custom.entity.CustomOrderCustomizationEntity;
 import com.platform.modules.custom.entity.ProductionWorkOrderEntity;
 import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.custom.service.CustomQuoteService;
+import com.platform.modules.custom.service.FormalCustomization;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,7 @@ public class CustomDesignServiceImpl implements CustomDesignService {
     private final ProductionWorkOrderDao workOrderDao;
     private final CustomQuoteService quoteService;
     private final ComponentStockDao componentStockDao;
+    private final FormalCustomization formal;
 
     private final com.platform.modules.custom.dao.WorkOrderLogDao workOrderLogDao;
 
@@ -46,13 +48,15 @@ public class CustomDesignServiceImpl implements CustomDesignService {
             ProductionWorkOrderDao workOrderDao,
             CustomQuoteService quoteService,
             ComponentStockDao componentStockDao,
-            com.platform.modules.custom.dao.WorkOrderLogDao workOrderLogDao) {
+            com.platform.modules.custom.dao.WorkOrderLogDao workOrderLogDao,
+            FormalCustomization formal) {
         this.snapshotDao = snapshotDao;
         this.orderCustomizationDao = orderCustomizationDao;
         this.workOrderDao = workOrderDao;
         this.quoteService = quoteService;
         this.componentStockDao = componentStockDao;
         this.workOrderLogDao = workOrderLogDao;
+        this.formal = formal;
     }
 
     /** 保存设计草稿，并固化当时的服务端报价 / Saves a draft and its server quote. */
@@ -222,15 +226,14 @@ public class CustomDesignServiceImpl implements CustomDesignService {
     /** 解析快照并返回最新报价 / Parses a snapshot and returns its latest quote. */
     @Override
     public Map<String, Object> quoteOwned(Long snapshotId, Long userId) {
-        CustomDesignSnapshotEntity snapshot = getOwned(snapshotId, userId);
-        CustomQuoteRequest request =
-                JsonContract.read(snapshot.getConfigurationJson(), CustomQuoteRequest.class);
-        Map<String, Object> quote = quoteService.quote(request);
-        requireFinishedLength(quote);
-        return quote;
+        var result = new java.util.LinkedHashMap<String, Object>();
+        formal.forCheckout(snapshotId, userId, false)
+                .fields()
+                .forEachRemaining(entry -> result.put(entry.getKey(), entry.getValue()));
+        return result;
     }
 
-    /** 按最新商品和选项价格重新报价并锁定 / Requotes with current prices and locks the design. */
+    /** 结算按已确认金额锁定, 材料和工艺由服务端重新核对. */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public BigDecimal lockAndGetPrice(Long snapshotId, Long userId) {
@@ -238,11 +241,11 @@ public class CustomDesignServiceImpl implements CustomDesignService {
         if (!"DRAFT".equals(snapshot.getStatus())) {
             throw new IllegalArgumentException("该设计正在结算或已提交订单");
         }
-        CustomQuoteRequest request =
-                JsonContract.read(snapshot.getConfigurationJson(), CustomQuoteRequest.class);
-        Map<String, Object> quote = quoteService.quote(request);
-        requireFinishedLength(quote);
-        BigDecimal totalPrice = new BigDecimal(String.valueOf(quote.get("totalPrice")));
+        var quote = formal.forCheckout(snapshotId, userId, true);
+        BigDecimal totalPrice =
+                quote.path("totalPrice")
+                        .decimalValue()
+                        .setScale(2, java.math.RoundingMode.UNNECESSARY);
         int updated =
                 snapshotDao.update(
                         null,
@@ -251,7 +254,7 @@ public class CustomDesignServiceImpl implements CustomDesignService {
                                 .eq("user_id", userId)
                                 .eq("status", "DRAFT")
                                 .eq("version", snapshot.getVersion())
-                                .set("price_breakdown_json", JsonContract.write(quote))
+                                .set("price_breakdown_json", quote.toString())
                                 .setSql("version=version+1")
                                 .set("status", "LOCKED")
                                 .set("update_time", new Date()));
@@ -279,16 +282,16 @@ public class CustomDesignServiceImpl implements CustomDesignService {
         binding.setCreateTime(new Date());
         binding.setUpdateTime(new Date());
         orderCustomizationDao.insert(binding);
+        formal.orderCreated(snapshotId, userId, orderId);
         snapshot.setStatus("ORDERED");
         snapshot.setUpdateTime(new Date());
         snapshotDao.updateById(snapshot);
     }
 
-    /** 未具备完整商家长度规则和实测输入时只允许保存草稿, 不进入新订单. */
-    private static void requireFinishedLength(Map<String, Object> quote) {
-        if (!Boolean.TRUE.equals(quote.get("checkoutReady"))) {
-            throw new IllegalArgumentException("成品长度尚未校验通过, 请补齐实测颈围、目标长度及商家工艺规则");
-        }
+    /** 常规订单入口用于判断该商品是否只能走定制工作流. */
+    @Override
+    public boolean isTemplate(Integer goodsId) {
+        return formal.isTemplate(goodsId);
     }
 
     /** 按报价冻结的稳定代码和实际用量扣减, 不依赖可变的选项配置. */
@@ -417,7 +420,11 @@ public class CustomDesignServiceImpl implements CustomDesignService {
         workOrder.setOrderId(orderId);
         workOrder.setOrderGoodsId(binding.getOrderGoodsId());
         workOrder.setSnapshotId(binding.getSnapshotId());
-        workOrder.setStatus("PENDING_REVIEW");
+        var craft = snapshot.getPriceBreakdownJson();
+        workOrder.setStatus(
+                craft != null && JsonContract.object(craft).path("formalQuoteVersion").asInt() > 0
+                        ? "REVIEWED"
+                        : "PENDING_REVIEW");
         workOrder.setCraftJson(snapshot.getPriceBreakdownJson());
         workOrder.setCreateTime(new Date());
         workOrder.setUpdateTime(new Date());

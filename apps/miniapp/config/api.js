@@ -53,6 +53,7 @@ module.exports = {
     CustomizationConfig: API_BASE_URL + 'customization/config', //获取定制器配置
     CustomizationReference: API_BASE_URL + 'customization/reference', //获取首版规则参考
     CustomizationQuote: API_BASE_URL + 'customization/quote', //服务端定制报价
+    CustomRequests: API_BASE_URL + 'customization/requests',
     CustomizationSave: API_BASE_URL + 'customization/save', //保存定制设计
     CustomizationArchive: API_BASE_URL + 'customization/archive', //归档本人草稿
     CustomizationList: API_BASE_URL + 'customization/list', //我的定制设计
