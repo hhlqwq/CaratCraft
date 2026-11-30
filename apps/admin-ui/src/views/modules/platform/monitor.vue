@@ -2,7 +2,10 @@
     <main class="platform-console">
         <div class="platform-toolbar">
             <span class="platform-muted">最近刷新 {{ time(updatedAt) }} · 每15秒采样</span
-            ><el-button :loading="loading" @click="load">刷新状态</el-button>
+            ><span>
+                <el-button @click="runtime = true">运行日志与诊断</el-button>
+                <el-button :loading="loading" @click="load">刷新状态</el-button>
+            </span>
         </div>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <el-alert
@@ -92,8 +95,14 @@
                     }}</template></el-table-column
                 ><el-table-column label="镜像及版本" min-width="240" show-overflow-tooltip
                     ><template #default="{row}"
-                        >{{ row.image }} · {{ row.version || '基础镜像版本' }} ·
-                        {{ row.imageId }}</template
+                        ><span>{{ row.version || row.image || '镜像未获取' }}</span>
+                        <el-button
+                            v-if="row.imageId"
+                            link
+                            :title="row.imageId"
+                            @click="copyImage(row.imageId)"
+                            >复制镜像 ID</el-button
+                        ></template
                     ></el-table-column
                 ><el-table-column prop="restartCount" label="重启" width="65" /><el-table-column
                     label="启动时间"
@@ -217,11 +226,13 @@
             </section>
         </template>
         <el-empty v-if="!data" description="等待首个真实样本" />
+        <platform-runtime-logs v-model="runtime" />
     </main>
 </template>
 <script setup>
 import {computed, ref} from 'vue';
-import {ElCollapse, ElCollapseItem} from 'element-plus';
+import {ElCollapse, ElCollapseItem, ElMessage} from 'element-plus';
+import PlatformRuntimeLogs from '@/components/platform-runtime-logs.vue';
 import PlatformTrend from '@/components/platform-trend.vue';
 import {
     usePlatformSnapshot,
@@ -234,6 +245,17 @@ import {
 } from '@/utils/platform-console';
 const {data, error, loading, load, updatedAt} = usePlatformSnapshot('monitor', 15000);
 const selected = ref('host');
+const runtime = ref(false);
+
+/** 通过用户主动操作复制完整镜像ID, 表格保留可读版本. */
+async function copyImage(value) {
+    try {
+        await navigator.clipboard.writeText(value);
+        ElMessage.success('已复制镜像 ID');
+    } catch {
+        ElMessage.warning('复制不可用，可查看完整镜像 ID 提示');
+    }
+}
 const resources = computed(() => {
     const host = data.value?.host;
     return [

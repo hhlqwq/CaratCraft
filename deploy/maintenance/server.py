@@ -2,12 +2,14 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hmac
+import fcntl
 import json
 import os
 import shutil
 from pathlib import Path
 import sys
 import threading
+import time
 import uuid
 import zipfile
 from urllib.parse import urlsplit, parse_qs
@@ -17,6 +19,9 @@ import packages
 import upgrades
 import audit_archives
 import operation_lock
+import progress
+import runtime_logs
+import diagnostics
 
 TOKEN = Path('/run/maintenance/token')
 
@@ -42,10 +47,30 @@ class Handler(BaseHTTPRequestHandler):
         """使用部署生成且仅后端与维护服务可读的独立令牌."""
         return TOKEN.is_file() and hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + TOKEN.read_text().strip())
 
+    def send_file(self, source, length, content_type):
+        """流式返回固定类型的已授权文件, 不公开内部文件路径."""
+        with source:
+            self.send_response(200)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Content-Length', str(length))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            shutil.copyfileobj(source, self.wfile, 1024 * 1024)
+
     def do_GET(self):
         """健康检查仅本容器回环免认证, 监控与任务必须认证."""
         if self.path == '/health' and self.client_address[0] == '127.0.0.1':
             self.reply(200, {'ready': True})
+            return
+        if self.path == '/visible-progress':
+            try:
+                self.reply(200, progress.read(TOKEN.read_bytes().strip(), self.headers.get('X-Progress-Ticket', '')))
+            except PermissionError:
+                self.reply(401, {'message': '请重新登录获取任务进度'})
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            except (OSError, ValueError):
+                self.reply(503, {'message': '任务状态暂不可用'})
             return
         if not self.authorized():
             self.reply(401, {'message': '维护认证失败'})
@@ -64,7 +89,19 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('日志查询参数无效')
                 self.reply(200, audit_archives.status(int(params.get('page',['1'])[0]), int(params.get('size',['20'])[0]),
                     params.get('category',[None])[0], params.get('month',[None])[0]))
+            elif urlsplit(self.path).path == '/runtime-logs':
+                params = parse_qs(urlsplit(self.path).query)
+                if set(params) - {'service', 'hours', 'level', 'keyword', 'trace', 'page'} or any(len(v) != 1 for v in params.values()):
+                    raise ValueError('日志查询参数无效')
+                self.reply(200, runtime_logs.query(
+                    params.get('service', [None])[0], int(params.get('hours', ['24'])[0]),
+                    params.get('level', [None])[0], params.get('keyword', [''])[0],
+                    params.get('trace', [''])[0], int(params.get('page', ['1'])[0])))
+            elif self.path.startswith('/diagnostics/'):
+                source, length = diagnostics.download(self.path.removeprefix('/diagnostics/'))
+                self.send_file(source, length, 'application/zip')
             elif self.path.startswith('/log-archives/'):
+
                 identifier = self.path.removeprefix('/log-archives/')
                 source, length = audit_archives.open_download(identifier)
                 with source:
@@ -81,7 +118,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         except ValueError as error:
             self.reply(400, {'message': str(error)})
-        except Exception:
+        except Exception as error:
+            diagnostics.report('ERROR', 'STATE_QUERY', error, trace=self.headers.get('X-Trace-Id', ''))
             self.reply(503, {'message': '维护状态暂不可用, 请检查维护服务日志'})
 
     def do_POST(self):
@@ -90,12 +128,23 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(401, {'message': '维护认证失败'})
             return
         temporary = None
+        validation = None
+        upload_lock = None
         try:
             length = int(self.headers.get('Content-Length', '-1'))
-            if self.path == '/packages':
+            if urlsplit(self.path).path == '/packages':
                 if length <= 0 or length > packages.MAX_PACKAGE:
                     raise ValueError('请选择不超过4 GiB的离线发行包')
                 upgrades.assert_idle()
+                upload_lock = (upgrades.STATE / 'upload.lock').open('a')
+                try:
+                    fcntl.flock(upload_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise ValueError('已有发行包正在上传或校验') from error
+                task = parse_qs(urlsplit(self.path).query).get('task', [None])[0]
+                if task:
+                    validation = progress.Validation(task)
+                    validation.report('RECEIVING', 0, length, status='UPLOADING')
                 upgrades.STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
                 if shutil.disk_usage(upgrades.STATE).free < length + 256 * 1024**2:
                     raise ValueError('剩余空间不足以接收发行包')
@@ -108,7 +157,19 @@ class Handler(BaseHTTPRequestHandler):
                             raise ValueError('上传被中断, 请重新上传')
                         output.write(block)
                         remaining -= len(block)
-                self.reply(200, upgrades.validate_upload(temporary, '1'))
+                        if validation:
+                            validation.report('RECEIVING', length - remaining, length, status='UPLOADING')
+                result = upgrades.validate_upload(temporary, '1', task,
+                    validation.report if validation else None, validation.data['events'] if validation else ())
+                self.reply(200, result)
+            elif self.path in ('/progress-ticket', '/diagnostics'):
+                if not 0 < length <= 2048:
+                    raise ValueError('维护请求大小异常')
+                data = json.loads(self.rfile.read(length))
+                if self.path == '/progress-ticket':
+                    self.reply(200, progress.issue(TOKEN.read_bytes().strip(), data.get('id')))
+                else:
+                    self.reply(200, diagnostics.create(data.get('hours', 24)))
             elif self.path == '/log-policy':
                 if length <= 0 or length > 4096:
                     raise ValueError('日志策略请求大小异常')
@@ -124,12 +185,23 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.reply(404, {'message': '维护操作不存在'})
         except (ValueError, KeyError, json.JSONDecodeError, zipfile.BadZipFile) as error:
-            self.reply(400, {'message': str(error) if isinstance(error, ValueError) else '维护请求格式无效'})
-        except Exception:
-            self.reply(503, {'message': '维护操作失败, 原有备份与任务记录已保留'})
+            message = str(error) if type(error) is ValueError else '维护请求或发行包格式无效'
+            if validation:
+                validation.stop(message)
+            self.reply(400, {'message': message})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except Exception as error:
+            diagnostics.report('ERROR', 'MAINTENANCE_REQUEST', error, trace=self.headers.get('X-Trace-Id', ''))
+            message = '维护操作失败, 原有备份与任务记录已保留'
+            if validation:
+                validation.stop(message)
+            self.reply(503, {'message': message})
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
+            if upload_lock is not None:
+                upload_lock.close()
 
 
 def repair_upload_permissions():
@@ -155,6 +227,23 @@ def repair_upload_permissions():
         print('上传卷原权限与内容已备份, UID/GID999权限已修复', flush=True)
     else:
         print('上传卷UID/GID999权限兼容, 无需修改', flush=True)
+
+
+def collect_runtime():
+    """轮询六服务并清理私有临时记录, 单项失联不会停止维护HTTP."""
+    while True:
+        try:
+            try:
+                upgrades.reconcile_workers()
+            except ValueError:
+                # 活跃工作进程持有维护锁时留待下一轮检查.
+                pass
+            runtime_logs.collect(report=diagnostics.report)
+            diagnostics.cleanup()
+            progress.cleanup()
+        except Exception as error:
+            diagnostics.report('ERROR', 'COLLECT_RUNTIME', error)
+        time.sleep(30)
 
 
 def main():
@@ -228,6 +317,7 @@ def main():
     elif command == 'serve':
         upgrades.STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
         threading.Thread(target=metrics.collect_loop, daemon=True).start()
+        threading.Thread(target=collect_runtime, daemon=True).start()
         threading.Thread(target=audit_archives.schedule_loop, daemon=True).start()
         server = ThreadingHTTPServer(('0.0.0.0', 8090), Handler)
         server.timeout = 30

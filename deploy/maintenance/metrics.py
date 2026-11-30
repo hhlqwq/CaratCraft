@@ -220,6 +220,7 @@ def collect_loop():
             with LOCK:
                 SNAPSHOT = snapshot
         except (OSError, ValueError, RuntimeError) as error:
+            print(f'CC_MAINT WARN MONITOR_COLLECTION {type(error).__name__}', flush=True)
             with LOCK:
                 SNAPSHOT = {"status": "UNAVAILABLE", "message": str(error), "history": list(HISTORY)}
         time.sleep(max(1, 15 - (time.monotonic()-start)))

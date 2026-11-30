@@ -178,8 +178,12 @@ public class SysLoginController extends AbstractController {
      */
     @Operation(summary = "退出系统", description = "退出系统")
     @PostMapping("/sys/logout")
-    public RestResponse<String> logout() {
+    public RestResponse<String> logout(HttpServletResponse response) {
         sysUserTokenService.logout(getUserId());
+        response.addHeader(
+                "Set-Cookie",
+                "cc_progress=; Max-Age=0; HttpOnly; SameSite=Strict;"
+                        + " Path=/maintenance-progress/status");
         return RestResponse.ok();
     }
 }

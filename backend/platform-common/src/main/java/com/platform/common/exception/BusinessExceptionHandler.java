@@ -130,7 +130,7 @@ public class BusinessExceptionHandler {
     /** 将未处理异常转换为统一错误响应, 不向客户端暴露堆栈. */
     @ExceptionHandler(Exception.class)
     public RestResponse<String> handleException(Exception e) {
-        log.error("未处理异常: ", e);
+        log.error("CC_UNHANDLED 未处理异常", e);
         return RestResponse.fail(500, "服务器内部错误，请稍后再试");
     }
 

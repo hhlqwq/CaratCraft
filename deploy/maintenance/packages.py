@@ -66,8 +66,10 @@ def verify_signature(content, signature):
             raise ValueError("升级包发行签名验证失败")
 
 
-def validate(package, destination, architecture):
+def validate(package, destination, architecture, report=None):
     """签名、架构、完整清单及路径均通过后才解压, 拒绝链接、重复文件和压缩炸弹."""
+    if report:
+        report("CHECK_FORMAT")
     if Path(package).stat().st_size > MAX_PACKAGE:
         raise ValueError("升级包超过4 GiB限制")
     with zipfile.ZipFile(package) as archive:
@@ -91,6 +93,8 @@ def validate(package, destination, architecture):
         if archive.getinfo("manifest.json").file_size > 256 * 1024 or archive.getinfo("manifest.sig").file_size != 64:
             raise ValueError("发行清单过大")
         content = archive.read("manifest.json")
+        if report:
+            report("CHECK_SIGNATURE")
         verify_signature(content, archive.read("manifest.sig"))
         manifest = json.loads(content)
         if not isinstance(manifest, dict):
@@ -99,10 +103,14 @@ def validate(package, destination, architecture):
         version_tuple(manifest.get("minimumVersion"))
         if version_tuple(manifest["minimumVersion"]) > version_tuple(manifest["version"]) or not isinstance(manifest.get("builtAt"), str):
             raise ValueError("发行升级范围或构建时间无效")
+        if report:
+            report("CHECK_ARCHITECTURE")
         if manifest.get("format") != 1 or manifest.get("architecture") != architecture:
             raise ValueError("发行包格式或CPU架构不兼容")
         if manifest.get("deploymentProject") not in (None, docker_api.PROJECT):
             raise ValueError("发行包限定的部署项目与当前环境不一致")
+        if report:
+            report("CHECK_CONTRACT")
         validate_deployment_contract(manifest)
         files = manifest.get("files")
         if not isinstance(files, dict) or set(names) != {"manifest.json", "manifest.sig", *files}:
@@ -116,8 +124,12 @@ def validate(package, destination, architecture):
             raise ValueError("发行包包含范围外资源")
         if shutil.disk_usage(destination.parent).free < total * 2 + 256 * 1024**2:
             raise ValueError("剩余空间不足以解压、加载并备份升级数据")
+        file_bytes = sum(archive.getinfo(name).file_size for name in files)
+        if report:
+            report("CHECK_INTEGRITY", 0, file_bytes)
         destination.mkdir(mode=0o700)
         try:
+            completed = 0
             for name, expected in files.items():
                 if not re.fullmatch(r"[a-f0-9]{64}", str(expected)):
                     raise ValueError("文件摘要格式无效")
@@ -128,6 +140,9 @@ def validate(package, destination, architecture):
                     for block in iter(lambda: source.read(1024 * 1024), b""):
                         hasher.update(block)
                         output.write(block)
+                        completed += len(block)
+                        if report:
+                            report("CHECK_INTEGRITY", completed, file_bytes)
                 if hasher.hexdigest() != expected:
                     raise ValueError("文件完整性校验失败: " + name)
             release = json.loads((destination / "release.json").read_text())

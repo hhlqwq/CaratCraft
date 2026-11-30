@@ -32,6 +32,7 @@ apps/miniapp/config/environment.local.js
 .private
 deploy/private
 deploy/backups
+releases
 
 # 仅公开发行验签公钥允许进入维护镜像.
 !deploy/maintenance/trust/release.pem

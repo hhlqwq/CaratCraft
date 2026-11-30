@@ -181,6 +181,7 @@ def status(page=1, size=20, category=None, month=None):
     return {'onlineCount': int(online[0]), 'onlineBytes': int(online[1]), 'onlineBytesEstimated': True,
             'archiveCount': totals[0], 'archiveBytes': totals[1], 'policy': value, 'lastRun': last,
             'policyAuditPending': (root() / 'policy-change.json').exists(),
+            'maintenanceActive': any((upgrades.CONTROL / name).exists() for name in ('maintenance', 'source-maintenance')),
             'nextRunAt': next_run, 'nextAttemptAt': scheduled.get('nextAttemptAt'), 'scheduleMessage': scheduled.get('message'),
             'catchUpPending': last.get('scheduledDate', '') < due,
             'archives': records, 'archiveTotal': total, 'archiveProjection': '只包含已公开的安全审计字段, 不包含历史请求参数及方法原文'}
@@ -329,6 +330,7 @@ def run_once(now=None, clock=None):
             audit('日志归档及清理', 'SUCCESS', '已归档并校验' + str(running['deletedRecords']) + '条, 清理过期归档' + str(running['expiredArchives']) + '份')
             running.update(status='SUCCESS', finishedAt=datetime.now(timezone.utc).isoformat())
         except Exception as error:
+            print(f'CC_MAINT ERROR AUDIT_ARCHIVE {type(error).__name__}', flush=True)
             running.update(status='FAILED', finishedAt=datetime.now(timezone.utc).isoformat(),
                            message=str(error) if isinstance(error, ValueError) else '归档执行失败, 已保留未清理的在线日志')
             if isinstance(error, OSError) and error.errno == 28:

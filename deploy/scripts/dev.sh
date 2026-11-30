@@ -255,7 +255,11 @@ build_local_environment() {
             compose build "$service" || return $?
         fi
     done < <(local_images)
-    echo "镜像构建完成, 请运行 ./deploy/scripts/dev.sh start。"
+    if [[ -n "$PACKAGE_OUTPUT" ]]; then
+        echo '发行镜像准备完成, 正在生成签名发行包。'
+    else
+        echo "镜像构建完成, 请运行 ./deploy/scripts/dev.sh start。"
+    fi
 }
 
 # 人工确认后只删除已核对归属的固定项目数据库和缓存卷.
@@ -601,6 +605,7 @@ if [[ "$ACTION" == build ]]; then
             --mount "type=bind,source=$package_dir,target=/output" carat-craft-maintenance:local \
             python /source/tools/delivery/package-release.py --output "$package_target" \
             --display-output "$package_display" --key /source/.private/release-signing.pem
+        echo '发行包生成成功。当前运行环境仍在使用原版本，请通过管理后台上传发行包完成升级。'
     fi
     exit
 fi

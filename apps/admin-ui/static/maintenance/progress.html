@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>CaratCraft 升级进度</title>
+    <style>
+        body { background: #f4f7f5; color: #20362e; font: 16px system-ui, sans-serif; margin: 0; }
+        main { max-width: 790px; margin: 36px auto; padding: 28px; background: white; border: 1px solid #dbe5df; border-radius: 8px; }
+        h1 { font-size: 24px; margin: 0 0 18px; }
+        a { color: #245d49; }
+        li { padding: 12px 0; border-bottom: 1px solid #edf1ef; }
+        small { color: #53675f; display: block; margin-top: 6px; }
+        progress { accent-color: #245d49; width: 100%; }
+    </style>
+    <script type="module" src="/static/maintenance/progress-page.js"></script>
+</head>
+<body>
+    <main>
+        <h1>CaratCraft 升级进度</h1>
+        <p id="state" role="status">正在连接维护服务…</p>
+        <p id="timing"></p>
+        <progress id="work" hidden></progress>
+        <ol id="events"></ol>
+        <p id="warnings"></p>
+        <a href="/?updated=1">重新加载管理后台</a>
+    </main>
+</body>
+</html>

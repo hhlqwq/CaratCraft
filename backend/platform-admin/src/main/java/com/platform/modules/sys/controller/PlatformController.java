@@ -12,7 +12,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 import org.apache.shiro.authz.annotation.RequiresPermissions;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.Map;
@@ -90,7 +96,35 @@ public class PlatformController {
     public RestResponse<?> upload(HttpServletRequest request) throws IOException {
         console.requirePlatform();
         return RestResponse.ok(
-                maintenance.upload(request.getInputStream(), request.getContentLengthLong()));
+                maintenance.upload(
+                        request.getInputStream(),
+                        request.getContentLengthLong(),
+                        request.getHeader("X-Upgrade-Task")));
+    }
+
+    /** 将限时只读凭证写入任务状态路径专用的HttpOnly Cookie. */
+    @PostMapping("/progress-ticket")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)
+    public RestResponse<?> progressTicket(
+            @RequestBody Task task,
+            HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        console.requirePlatform();
+        var grant = maintenance.progressTicket(task.id());
+        var cookie =
+                org.springframework.http.ResponseCookie.from(
+                                "cc_progress", grant.path("ticket").asText())
+                        .httpOnly(true)
+                        .sameSite("Strict")
+                        .path("/maintenance-progress/status")
+                        .secure(
+                                request.isSecure()
+                                        || "https".equals(request.getHeader("X-Forwarded-Proto")))
+                        .maxAge(grant.path("maxAge").asInt())
+                        .build();
+        response.addHeader("Set-Cookie", cookie.toString());
+        response.setHeader("Cache-Control", "no-store");
+        return RestResponse.ok(Map.of("id", grant.path("id").asText()));
     }
 
     /** 确认升级持久任务, 不在Web请求中执行部署. */
@@ -155,19 +189,69 @@ public class PlatformController {
             archive(@PathVariable String id) {
         console.requirePlatform();
         java.util.UUID.fromString(id);
-        var source = maintenance.download(id);
-        org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody body =
-                output -> {
-                    try (var input = source.body()) {
-                        input.transferTo(output);
-                    }
-                };
+        var body = stream(maintenance.download(id).body());
         return org.springframework.http.ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
                 .header("Content-Disposition", "attachment; filename=\"audit-" + id + ".jsonl.gz\"")
                 .contentType(org.springframework.http.MediaType.parseMediaType("application/gzip"))
                 .body(body);
     }
+
+    /** 唯一超管按服务、时段和受限条件查询程序运行日志. */
+    @GetMapping("/runtime-logs")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_MONITOR)
+    public RestResponse<?> runtimeLogs(
+            @RequestParam(defaultValue = "24") int hours,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) String service,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String trace) {
+        console.requirePlatform();
+        return RestResponse.ok(
+                maintenance.runtimeLogs(hours, page, service, level, keyword, trace));
+    }
+
+    /** 超管生成私有的限时诊断包, 操作进入系统审计. */
+    @PostMapping("/diagnostics")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_MONITOR)
+    @SysLog("导出故障诊断包")
+    public RestResponse<?> diagnostic(@RequestBody DiagnosticRequest request) {
+        console.requirePlatform();
+        return RestResponse.ok(maintenance.diagnostic(request.hours()));
+    }
+
+    /** 已授权超管可以流式下载有效诊断文件. */
+    @GetMapping("/diagnostics/{id}")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_MONITOR)
+    public org.springframework.http.ResponseEntity<
+                    org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody>
+            diagnosticDownload(@PathVariable String id) {
+        console.requirePlatform();
+        var body = stream(maintenance.diagnosticDownload(id).body());
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .header(
+                        "Content-Disposition",
+                        "attachment; filename=\"CaratCraft-diagnostic-" + id + ".zip\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/zip"))
+                .body(body);
+    }
+
+    /** 异步文件线程携带创建请求的追踪编号, 结束后清理线程上下文. */
+    private org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody stream(
+            java.io.InputStream input) {
+        String trace = org.slf4j.MDC.get("traceId");
+        return output -> {
+            try (input;
+                    var context = org.slf4j.MDC.putCloseable("traceId", trace)) {
+                input.transferTo(output);
+            }
+        };
+    }
+
+    /** 诊断包只接收时间窗口. */
+    public record DiagnosticRequest(int hours) {}
 
     /** 任务标识不携带容器名或执行参数. */
     public record Task(String id) {}

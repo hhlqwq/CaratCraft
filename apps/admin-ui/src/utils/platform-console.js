@@ -96,7 +96,7 @@ export function bytes(value) {
     if (!Number.isFinite(value) || value < 0) {
         return '未获取';
     }
-    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
     const index =
         value > 0 ? Math.max(0, Math.min(4, Math.floor(Math.log(value) / Math.log(1024)))) : 0;
     return (value / 1024 ** index).toFixed(index === 0 ? 0 : 2) + ' ' + units[index];

@@ -1,3 +1,5 @@
+import {h} from 'vue';
+import {recordClientDiagnostic} from './client-diagnostics';
 import cookie from '@/utils/cookie';
 import axios from 'axios';
 import router from '@/router';
@@ -104,6 +106,10 @@ axios.interceptors.response.use(
     (error) => {
         const config = error.config || {};
         closeLoading(config);
+        const trace = error.response?.headers?.['x-trace-id'] || error.response?.data?.traceId;
+        if (!error.response || error.response.status >= 500) {
+            recordClientDiagnostic('request-error', trace);
+        }
         if (error.response && error.response.status === 401) {
             const responseData = error.response.data || {};
             handleUnauthorized(config, responseData.msg);
@@ -115,12 +121,12 @@ axios.interceptors.response.use(
             status >= 400 && status < 500 && payload && typeof payload.code === 'number';
         if (!config.requestOptions || config.requestOptions.showError) {
             const message =
-                payload && typeof payload.msg === 'string'
+                status < 500 && payload && typeof payload.msg === 'string'
                     ? payload.msg.slice(0, 200)
                     : status
                       ? `请求失败（HTTP ${status}），请稍后重试`
                       : '无法连接后台服务，请检查网络配置';
-            Message({message, type: 'error', showClose: true, duration: 3000});
+            showRequestFailure(message, trace);
         }
         // 旧页面仍按code处理可恢复的业务错误, 真实网络/服务故障保持拒绝.
         if (businessFailure) {
@@ -129,6 +135,32 @@ axios.interceptors.response.use(
         return Promise.reject(error);
     }
 );
+
+/** 将安全错误说明与可复制追踪编号一起显示, 不渲染服务端HTML. */
+function showRequestFailure(message, trace) {
+    const valid = /^[0-9a-f]{32}$/.test(trace || '');
+    const content = valid
+        ? h('span', [
+              message + ' · 请求编号 ' + trace + ' ',
+              h(
+                  'button',
+                  {
+                      type: 'button',
+                      onClick: async () => {
+                          try {
+                              await navigator.clipboard.writeText(trace);
+                              Message.success('已复制请求编号');
+                          } catch {
+                              window.prompt('复制请求编号', trace);
+                          }
+                      },
+                  },
+                  '复制'
+              ),
+          ])
+        : message;
+    Message({message: content, type: 'error', showClose: true, duration: valid ? 8000 : 3000});
+}
 
 /**
  * 关闭当前请求的加载层 / Closes the loading overlay for the current request.

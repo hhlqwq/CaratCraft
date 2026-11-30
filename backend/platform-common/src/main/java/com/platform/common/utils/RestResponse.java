@@ -51,6 +51,11 @@ public class RestResponse<V> implements Serializable {
     @Schema(description = "状态信息", example = "操作成功")
     private String msg = "操作成功";
 
+    /** 请求异常追踪编号. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String traceId;
+
     /** 返回数据 */
     @Schema(description = "返回数据")
     private V data;

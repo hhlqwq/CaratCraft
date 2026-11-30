@@ -18,6 +18,7 @@ import '@/assets/scss/index.scss';
 // api: https://github.com/axios/axios
 import httpRequest from '@/utils/httpRequest';
 import clipboard from '@/utils/clipboard';
+import {registerClientDiagnostics} from '@/utils/client-diagnostics';
 import {watchBuildUpdates} from '@/utils/build-updates';
 
 import {
@@ -41,6 +42,7 @@ app.use(router);
 app.use(store);
 installElementComponents(app);
 watchBuildUpdates(ElMessageBox);
+registerClientDiagnostics(app);
 app.directive('clipboard', clipboard);
 app.component('icon-svg', IconSvg);
 icons.install();

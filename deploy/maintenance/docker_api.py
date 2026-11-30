@@ -115,3 +115,35 @@ SET FOREIGN_KEY_CHECKS=1;
     data = run(["docker", "exec", "-i", NAMES["mysql"], "sh", "-c", command],
                input_data=sql.encode() if sql else None, output=output, timeout=600)
     return data.decode("utf-8") if data is not None else ""
+
+
+def log_lines(container, query):
+    """读取已确认容器的Docker日志流, 限制报文长度且不访问Docker数据目录."""
+    if not re.fullmatch(r'[a-f0-9]{64}', container):
+        raise ValueError('容器标识无效')
+    connection = DockerConnection()
+    try:
+        connection.request('GET', '/v1.47/containers/' + container + '/logs?' + query)
+        response = connection.getresponse()
+        if response.status != 200:
+            raise RuntimeError('Docker日志不可读, HTTP ' + str(response.status))
+        maximum = 4 * 1024**2
+        data = response.read(maximum + 1)
+        truncated = len(data) > maximum
+        if data and data[0] in (1, 2):
+            streams = {1: bytearray(), 2: bytearray()}
+            offset = 0
+            while offset + 8 <= len(data):
+                stream = data[offset]
+                length = int.from_bytes(data[offset + 4:offset + 8], 'big')
+                end = offset + 8 + length
+                if stream not in streams or end > len(data):
+                    truncated = True
+                    break
+                streams[stream].extend(data[offset + 8:end])
+                offset = end
+            # 保留每个流内的原始顺序, 便于关联Java异常堆栈.
+            return [line for stream in streams.values() for line in stream.split(b'\n') if line], truncated
+        return data.split(b'\n'), truncated
+    finally:
+        connection.close()

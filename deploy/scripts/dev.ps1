@@ -777,6 +777,7 @@ if ($Action -eq 'build') {
                 --mount "type=bind,source=$ProjectRoot,target=/source,readonly" --mount "type=bind,source=$OutputDirectory,target=/output" `
                 carat-craft-maintenance:local python /source/tools/delivery/package-release.py --output $ContainerOutput --display-output $OutputPath --key /source/.private/release-signing.pem
             if ($LASTEXITCODE -ne 0) { throw '签名发行包生成失败。' }
+            Write-Host '发行包生成成功。当前运行环境仍在使用原版本，请通过管理后台上传发行包完成升级。'
         }
     $OperationSucceeded = $true
     } finally { Write-Host ('构建耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }

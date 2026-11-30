@@ -103,7 +103,8 @@
                     >{{ selected.userName || '未获取' }} ·
                     {{ label(selected.actorType) }}</el-descriptions-item
                 ><el-descriptions-item label="所属工作室">{{
-                    selected.scopeOrgNo || '平台或历史未分类'
+                    selected.scopeOrgNo ||
+                    (selected.actorType || selected.module ? '平台级' : '历史未分类')
                 }}</el-descriptions-item
                 ><el-descriptions-item label="模块及操作"
                     >{{ selected.module || '历史未分类' }} ·
@@ -121,12 +122,12 @@
                     }}</el-tag></el-descriptions-item
                 ><el-descriptions-item label="安全摘要"
                     ><div class="platform-detail">
-                        {{ selected.summary || '历史日志未记录安全摘要' }}
+                        {{ progressMessage(selected.summary) || '历史日志未记录安全摘要' }}
                     </div></el-descriptions-item
                 ><el-descriptions-item label="公开失败信息">{{
                     selected.result === 'FAILED'
                         ? (selected.errorCode ? '错误标识 ' + selected.errorCode + '，' : '') +
-                          (selected.summary || '请检查授权或系统诊断')
+                          (progressMessage(selected.summary) || '请检查授权或系统诊断')
                         : '无'
                 }}</el-descriptions-item
                 ><el-descriptions-item label="来源IP">{{
@@ -149,7 +150,7 @@
                 type="error"
                 :closable="false"
             />
-            <div v-loading="managementLoading">
+            <div v-loading="managementLoading" class="platform-dialog-scroll">
                 <template v-if="management">
                     <div class="platform-metrics">
                         <div class="platform-metric">
@@ -190,7 +191,12 @@
                             :closable="false"
                         />
                         <p v-if="management.nextAttemptAt" class="platform-muted">
-                            {{ management.scheduleMessage }} · 下次尝试
+                            {{
+                                management.maintenanceActive
+                                    ? management.scheduleMessage
+                                    : '上次计划延迟'
+                            }}
+                            · 下次尝试
                             {{ scheduleTime(management.nextAttemptAt) }}
                         </p>
                         <p v-if="management.catchUpPending" class="platform-muted">
@@ -338,6 +344,7 @@
 </template>
 <script setup>
 import {ref, reactive, onMounted} from 'vue';
+import {progressMessage} from '@/../static/maintenance/progress-model';
 import http from '@/utils/httpRequest';
 import {platformRequest, time, bytes, label, tone} from '@/utils/platform-console';
 const filters = reactive({account: '', module: '', result: '', type: ''});

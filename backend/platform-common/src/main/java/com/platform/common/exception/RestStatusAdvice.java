@@ -31,6 +31,14 @@ public class RestStatusAdvice implements ResponseBodyAdvice<Object> {
             ServerHttpRequest request,
             ServerHttpResponse response) {
         if (body instanceof RestResponse<?> result && result.getCode() != 0) {
+            String trace =
+                    response.getHeaders().getFirst(com.platform.config.RequestTraceFilter.HEADER);
+            if (trace == null) {
+                trace = org.slf4j.MDC.get("traceId");
+            }
+            if (trace != null) {
+                result.setTraceId(trace);
+            }
             int code = result.getCode();
             response.setStatusCode(HttpStatusCode.valueOf(code >= 400 && code <= 599 ? code : 400));
         }

@@ -277,7 +277,7 @@ def account_checks(base, bootstrap):
 
 
 
-def release_fixture(version, previous=None, fail=False):
+def release_fixture(version, previous=None, fail=False, *, images=None, signing_key=None, delay=0):
     """只构建带隔离标识的轻量镜像元数据层, 不重新编译应用或改正式版本."""
     folder = TEMP / ('release-' + version)
     folder.mkdir()
@@ -291,14 +291,16 @@ def release_fixture(version, previous=None, fail=False):
     contract = json.loads((ROOT / 'deploy/deployment-contract.json').read_text())
     contract['composeSha256'] = hashlib.sha256((TEMP / 'docker-compose.yml').read_bytes().replace(b'\r\n', b'\n')).hexdigest()
     (folder / 'deploy/deployment-contract.json').write_text(json.dumps(contract))
-    name = 'test-failure' if fail else 'test-evolution'
+    name = 'test-failure' if fail else ('test-progress' if delay else 'test-evolution')
     existing = (folder / 'database/upgrade/local/manifest.txt').read_text().splitlines()
     number = str(int(existing[-1].split(' ')[0]) + 1).zfill(4)
     migration = folder / 'database/upgrade' / name
     migration.mkdir()
-    column = 'failed_marker' if fail else 'version_marker'
+    column = 'failed_marker' if fail else ('next_marker' if delay else 'version_marker')
     (migration / 'check.sql').write_text("SET @cc_compatible=1; SET @cc_complete=EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CC_PLATFORM_TEST_SENTINEL' AND COLUMN_NAME='" + column + "');\n")
     sql = "SET @test_sql=IF(@cc_need_apply,'ALTER TABLE CC_PLATFORM_TEST_SENTINEL ADD COLUMN " + column + " INT NULL','DO 0'); PREPARE t FROM @test_sql; EXECUTE t; DEALLOCATE PREPARE t;\n"
+    if delay:
+        sql += "SELECT SLEEP(" + str(int(delay)) + ");\n"
     if fail:
         sql += "UPDATE CC_PLATFORM_TEST_SENTINEL SET marker='partially-migrated'; SELECT SLEEP(8); SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='isolated recovery verification';\n"
     (migration / 'apply.sql').write_text(sql)
@@ -309,6 +311,7 @@ def release_fixture(version, previous=None, fail=False):
              'maintenance': ('carat-craft-maintenance:local', '/app/release.json')}
     names = {}
     for component, (base, target) in files.items():
+        base = (images or {}).get(component, base)
         tag = PROJECT + '-' + component + ':' + version
         names[component] = tag
         digest = hashlib.sha256((PROJECT + component + version).encode()).hexdigest()
@@ -322,12 +325,12 @@ def release_fixture(version, previous=None, fail=False):
            '--mount', 'type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
            '--mount', 'type=bind,source=' + str(folder) + ',target=/fixture',
            '--mount', 'type=bind,source=' + str(ROOT / 'tools/delivery/package-release.py') + ',target=/tools/package-release.py,readonly',
-           '--mount', 'type=bind,source=' + str(ROOT / '.private/release-signing.pem') + ',target=/signing.pem,readonly',
-           'carat-craft-maintenance:local', 'python', '/fixture/create-package.py')
+           '--mount', 'type=bind,source=' + str(signing_key or ROOT / '.private/release-signing.pem') + ',target=/signing.pem,readonly',
+           (images or {}).get('maintenance', 'carat-craft-maintenance:local'), 'python', '/fixture/create-package.py')
     return folder
 
 
-def upload_package(base, token, path):
+def upload_package(base, token, path, task=None):
     """流式上传真实镜像包, 不在测试进程中一次读取整个归档."""
     import http.client
     from urllib.parse import urlsplit
@@ -335,8 +338,11 @@ def upload_package(base, token, path):
     connection = http.client.HTTPConnection(url.hostname, url.port, timeout=240, blocksize=1024 * 1024)
     try:
         with open(path, 'rb') as source:
-            connection.request('POST', '/platform-framework/platform/packages', source,
-                               {'Content-Type': 'application/octet-stream', 'Content-Length': str(path.stat().st_size), 'token': token})
+            headers = {'Content-Type': 'application/octet-stream',
+                       'Content-Length': str(path.stat().st_size), 'token': token}
+            if task:
+                headers['X-Upgrade-Task'] = task
+            connection.request('POST', '/platform-framework/platform/packages', source, headers)
             response = connection.getresponse()
             data = json.loads(response.read())
             if response.status != 200 or data.get('code') != 0:

@@ -1,3 +1,5 @@
+const clientDiagnostics = require('./utils/client-diagnostics.js');
+
 App({
     /** 在支持更新机制的微信客户端提示升级, 用户确认后应用新版. */
     onLaunch() {
@@ -34,6 +36,14 @@ App({
                 content: '当前微信版本过低，无法更好体验程序，请升级到最新微信版本后重试。',
             });
         }
+    },
+    /** 内部异常只上报固定分类, 不读取异常原文. */
+    onError() {
+        clientDiagnostics.record('js-error');
+    },
+    /** 未处理Promise仅上报分类, 不读取拒绝原因及用户内容. */
+    onUnhandledRejection() {
+        clientDiagnostics.record('promise-error');
     },
     globalData: {
         userInfo: {

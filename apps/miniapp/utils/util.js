@@ -1,4 +1,5 @@
 const api = require('../config/api.js');
+const clientDiagnostics = require('./client-diagnostics.js');
 
 /** 将日期格式化为本地年月日和时分秒文本. */
 function formatTime(date) {
@@ -141,6 +142,15 @@ function request(url, data = {}, method = 'POST', header = 'application/x-www-fo
                 method: method,
                 header: {'Content-Type': header, token: token},
                 success(res) {
+                    if (res.statusCode >= 500) {
+                        const key = Object.keys(res.header || {}).find(
+                            (name) => name.toLowerCase() === 'x-trace-id'
+                        );
+                        clientDiagnostics.record(
+                            'request-error',
+                            res.header?.[key] || res.data?.traceId || ''
+                        );
+                    }
                     if (token !== (wx.getStorageSync('token') || '')) {
                         reject(new Error('账号已切换, 请重新操作'));
                     } else if (res.statusCode === 428 || (res.data && res.data.code === 428)) {
@@ -158,6 +168,7 @@ function request(url, data = {}, method = 'POST', header = 'application/x-www-fo
                     }
                 },
                 fail(error) {
+                    clientDiagnostics.record('request-error');
                     reject(new Error(error.errMsg || '网络连接失败'));
                 },
                 complete: finish,

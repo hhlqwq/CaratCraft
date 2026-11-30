@@ -70,11 +70,9 @@ public class PlatformConsole {
                 "events",
                 jdbc.queryForList(
                         "SELECT USER_NAME AS actor, OPERATION AS operation, result, CREATE_TIME AS"
-                                + " time FROM SYS_LOG WHERE module IN"
-                                + " ('账户与权限','系统配置','系统维护','日志管理') OR result='FAILED'"
-                                + " OR operation_type='SECURITY' ORDER BY CASE WHEN result='FAILED'"
-                                + " OR operation_type='SECURITY' THEN 0 ELSE 1 END,"
-                                + " CREATE_TIME DESC LIMIT 5"));
+                            + " time FROM SYS_LOG WHERE module IN ('账户与权限','系统配置','系统维护','日志管理') OR"
+                            + " result='FAILED' OR operation_type='SECURITY' ORDER BY CREATE_TIME"
+                            + " DESC, ID DESC LIMIT 5"));
         return value;
     }
 

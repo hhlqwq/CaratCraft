@@ -90,9 +90,12 @@ public class SysLogAspect {
         }
         String code =
                 response instanceof RestResponse<?> value ? String.valueOf(value.getCode()) : "500";
+        if (!"403".equals(code)) {
+            return;
+        }
         try {
             audit.write(
-                    "403".equals(code) ? "权限校验失败" : "系统请求异常",
+                    "权限校验失败",
                     "系统操作",
                     "SECURITY",
                     null,

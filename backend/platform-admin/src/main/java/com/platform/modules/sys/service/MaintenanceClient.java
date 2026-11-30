@@ -86,10 +86,20 @@ public class MaintenanceClient {
 
     /** 使用专用认证打开归档流, 错误不回传维护器原始响应或凭据. */
     public HttpResponse<InputStream> download(String id) {
+        return download("log-archives", id);
+    }
+
+    /** 从固定维护路径下载诊断包. */
+    public HttpResponse<InputStream> diagnosticDownload(String id) {
+        return download("diagnostics", id);
+    }
+
+    /** 请求维护服务固定的归档或诊断包路径. */
+    private HttpResponse<InputStream> download(String resource, String id) {
         java.util.UUID.fromString(id);
         try {
             var request =
-                    HttpRequest.newBuilder(base.resolve("/log-archives/" + id))
+                    requestFor("/" + resource + "/" + id)
                             .timeout(Duration.ofSeconds(30))
                             .header(
                                     "Authorization",
@@ -127,15 +137,65 @@ public class MaintenanceClient {
     }
 
     /** 流式转发发行包且明确长度, 避免在Java堆中保存镜像文件. */
-    public JsonNode upload(InputStream input, long length) {
+    public JsonNode upload(InputStream input, long length, String task) {
         if (length <= 0 || length > 4L * 1024 * 1024 * 1024) {
             throw new IllegalArgumentException("请选择不超过4 GiB的离线发行包");
         }
         return send(
-                "packages",
+                task == null ? "packages" : "packages?task=" + java.util.UUID.fromString(task),
                 HttpRequest.BodyPublishers.fromPublisher(
                         HttpRequest.BodyPublishers.ofInputStream(() -> input), length),
                 true);
+    }
+
+    /** 由已鉴权的管理操作签发限单任务的只读进度凭证. */
+    public JsonNode progressTicket(String id) {
+        String body = id == null ? "{}" : "{\"id\":\"" + java.util.UUID.fromString(id) + "\"}";
+        return send("progress-ticket", HttpRequest.BodyPublishers.ofString(body), true);
+    }
+
+    /** 转发受限日志筛选条件, 编码后只能构造固定查询路径. */
+    public JsonNode runtimeLogs(
+            int hours, int page, String service, String level, String keyword, String trace) {
+        String resource =
+                "runtime-logs?hours="
+                        + hours
+                        + "&page="
+                        + page
+                        + "&service="
+                        + parameter(service)
+                        + "&level="
+                        + parameter(level)
+                        + "&keyword="
+                        + parameter(keyword)
+                        + "&trace="
+                        + parameter(trace);
+        return send(resource, HttpRequest.BodyPublishers.noBody(), false);
+    }
+
+    /** 对查询项编码并限制最大长度, 保留空筛选语义. */
+    private String parameter(String value) {
+        if (value == null) return "";
+        if (value.length() > 80) throw new IllegalArgumentException("日志筛选参数过长");
+        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** 创建限时诊断包, 仅请求固定时间范围. */
+    public JsonNode diagnostic(int hours) {
+        return send(
+                "diagnostics",
+                HttpRequest.BodyPublishers.ofString("{\"hours\":" + hours + "}"),
+                true);
+    }
+
+    /** 内部维护HTTP沿用调用方的请求追踪编号. */
+    private HttpRequest.Builder requestFor(String path) {
+        var request = HttpRequest.newBuilder(base.resolve(path));
+        String trace = org.slf4j.MDC.get("traceId");
+        if (trace != null) {
+            request.header("X-Trace-Id", trace);
+        }
+        return request;
     }
 
     /** 为固定目标添加内部认证, 失败只向业务界面返回受控摘要. */
@@ -146,7 +206,7 @@ public class MaintenanceClient {
                 throw new IllegalStateException("维护认证配置无效");
             }
             var request =
-                    HttpRequest.newBuilder(base.resolve("/" + resource))
+                    requestFor("/" + resource)
                             .timeout(post ? Duration.ofMinutes(15) : Duration.ofSeconds(10))
                             .header("Authorization", "Bearer " + token)
                             .header("Content-Type", "application/octet-stream")

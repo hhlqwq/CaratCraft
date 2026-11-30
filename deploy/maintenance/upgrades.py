@@ -67,7 +67,9 @@ def load_job(identifier):
 
 def update_job(job, stage, status="RUNNING", message=None):
     """记录真实已进入的阶段及非敏感说明, 不使用虚构的百分比."""
+    job.pop("work", None)
     job.update(stage=stage, status=status, updatedAt=timestamp())
+    print(f"CC_MAINT INFO {stage} TaskStage", flush=True)
     job.setdefault("events", []).append({"time": job["updatedAt"], "stage": stage, "status": status,
                                         "message": message or stage})
     atomic(job_path(job["id"]), job)
@@ -145,27 +147,32 @@ def record_install():
         return current_release()
 
 
-def validate_upload(package, actor):
+def validate_upload(package, actor, identifier=None, report=None, events=()):
     """串行校验签名发行包, 返回确认用的任务而非立即执行升级."""
     with task_lock():
         assert_idle()
-        identifier = str(uuid.uuid4())
+        identifier = identifier or str(uuid.uuid4())
         directory = job_path(identifier).parent
         directory.mkdir(mode=0o700, parents=True)
         try:
             architecture = {"aarch64": "arm64", "x86_64": "amd64"}.get(platform.machine(), platform.machine())
-            manifest = packages.validate(package, directory / "package", architecture)
-            preflight(directory / "package")
+            manifest = packages.validate(package, directory / "package", architecture, report)
+            if report:
+                report("CHECK_VERSION")
             installed = current_release()
             if packages.version_tuple(manifest["version"]) <= packages.version_tuple(installed.get("version")):
                 raise ValueError("目标版本必须高于已安装版本")
             if packages.version_tuple(installed["version"]) < packages.version_tuple(manifest["minimumVersion"]):
                 raise ValueError("当前版本不满足发行包最低升级条件")
+            if report:
+                report("CHECK_SERVICES")
             for service in docker_api.NAMES:
                 if docker_api.inspect(service)["State"].get("Health", {}).get("Status") != "healthy":
                     raise ValueError("核心服务异常, 请先恢复后升级")
+            preflight(directory / "package")
             job = {"id": identifier, "version": manifest["version"], "createdAt": timestamp(),
-                   "manifest": manifest, "actor": actor, "original": installed, "events": []}
+                   "manifest": manifest, "actor": actor, "original": installed,
+                   "events": list(events)}
             update_job(job, "VALIDATED", "VALIDATED", "签名、架构、完整性和服务检查通过, 等待确认升级")
             return {key: job[key] for key in ("id", "version", "status", "stage", "createdAt", "events")}
         except BaseException:
@@ -193,7 +200,8 @@ def start_worker(identifier, recovery=False):
         networks = list(data["NetworkSettings"]["Networks"])
         if len(networks) != 1:
             raise ValueError("维护网络配置异常")
-        update_job(job, "QUEUED", "QUEUED", "恢复已确认" if recovery else "升级已确认")
+        update_job(job, "RECOVERY_QUEUED" if recovery else "QUEUED", "QUEUED",
+                   "恢复已确认" if recovery else "升级已确认")
         arguments = ["docker", "run", "--detach", "--rm", "--name", docker_api.PROJECT + "-upgrade-" + identifier,
                      "--label", "io.caratcraft.maintenance-task=" + identifier,
                      "--label", "io.caratcraft.maintenance-project=" + docker_api.PROJECT,
@@ -227,18 +235,26 @@ def compose(arguments, deployment):
         raise RuntimeError("部署操作失败, 退出码 " + str(result.returncode))
 
 
-def backup(directory):
+def backup(directory, job=None):
     """停写后保存数据库及上传文件的一致备份, 每个文件完成后登记校验摘要."""
     directory.mkdir(mode=0o700, parents=True)
     with open(directory / "database.sql", "xb") as output:
         docker_api.database(output=output)
         output.flush()
         os.fsync(output.fileno())
+    if job is not None:
+        update_job(job, "BACKING_UP_UPLOADS")
+    paths = sorted(UPLOADS.rglob("*"))
+    next_update = 0
     with tarfile.open(directory / "uploads.tar", "w") as archive:
-        for path in sorted(UPLOADS.rglob("*")):
+        for index, path in enumerate(paths, start=1):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
                 raise ValueError("上传卷含链接或特殊文件, 停止备份和升级")
             archive.add(path, arcname=path.relative_to(UPLOADS).as_posix(), recursive=False)
+            if job is not None and (time.monotonic() >= next_update or index == len(paths)):
+                job["work"] = {"completed": index, "total": len(paths), "unit": "files"}
+                atomic(job_path(job["id"]), job)
+                next_update = time.monotonic() + 1
     with open(directory / "uploads.tar", "rb") as persisted:
         os.fsync(persisted.fileno())
     records = {name: packages.digest(directory / name) for name in ("database.sql", "uploads.tar")}
@@ -262,7 +278,7 @@ def backup_startup():
         print("迁移前数据库备份完成, 位于维护持久卷 " + str(folder.relative_to(STATE)), flush=True)
 
 
-def migrate(root, preflight=False):
+def migrate(root, preflight=False, job=None):
     """复用标准Bash迁移库及SQL模板, 核对历史指纹并验证当前版本结构."""
     snapshot = (root / "database/upgrade/local/snapshot.sql").read_text()
     completed = docker_api.database(snapshot).strip()
@@ -270,6 +286,12 @@ def migrate(root, preflight=False):
                              "migration", str(root), completed, "preflight" if preflight else ""], capture_output=True, text=True, timeout=30, check=False)
     if result.returncode:
         raise RuntimeError("生成数据库迁移批次失败")
+    if job is not None:
+        declared = (root / "database/upgrade/local/manifest.txt").read_text().splitlines()
+        total = len(set(line.replace(" ", "-", 1) for line in declared) - set(completed.splitlines()))
+        if total:
+            job["work"] = {"completed": 0, "total": total, "unit": "migrations"}
+            atomic(job_path(job["id"]), job)
     docker_api.database(result.stdout)
 
 
@@ -313,8 +335,20 @@ def verify_images(root, deployment, architecture, version):
             raise ValueError("导入镜像与签名发行清单不一致")
 
 
+def preserve_runtime(job, services):
+    """停机后和替换前尽力持久化现有容器日志, 日志故障作为任务警告."""
+    import diagnostics
+    import runtime_logs
+
+    results = runtime_logs.collect(services, diagnostics.report)
+    missing = [name for name, state in results.items() if state != '已采集']
+    if missing:
+        job.setdefault('warnings', []).append('运行日志暂不可采集: ' + '、'.join(missing))
+
+
 def restore(job):
     """仅对尚未恢复业务写入的失败任务, 同时恢复数据库、上传数据及原镜像."""
+    update_job(job, "CHECKING_RESTORE", message="核对停写状态及备份摘要")
     original = job["original"]
     directory = job_path(job["id"]).parent / "backup"
     records = json.loads((directory / "checksums.json").read_text())
@@ -323,11 +357,14 @@ def restore(job):
     if not (CONTROL / "maintenance").is_file() or (CONTROL / "maintenance").read_text() != job["id"]:
         raise ValueError("恢复所需的停写标记不匹配")
     update_job(job, "RESTORING")
-    compose(["stop", "nginx", "platform-admin", "platform-api"], original["deployment"])
+    compose(["stop", "platform-admin", "platform-api"], original["deployment"])
     assert_applications_stopped()
+    preserve_runtime(job, ["platform-admin", "platform-api", "nginx", "maintenance"])
     # 所有应用停写且维护标记有效后, 清除当前表并按备份恢复, 保留数据库及账号权限.
     # 同一数据库连接持有迁移锁直到清表及导入结束, 避免中断后残留的SQL连接并发执行.
+    update_job(job, "RESTORING_DATABASE")
     docker_api.database(restore=directory / "database.sql")
+    update_job(job, "RESTORING_UPLOADS")
     for path in UPLOADS.iterdir():
         if path.is_symlink() or path.is_file():
             path.unlink()
@@ -341,7 +378,9 @@ def restore(job):
             raise ValueError("上传备份包含不兼容文件类型, 保持维护")
         os.chown(path, 999, 999)
         path.chmod(0o755 if path.is_dir() else 0o644)
+    update_job(job, "RESTORING_SERVICES")
     compose(["up", "--detach", "--no-deps", "--no-build", "--pull", "never", "platform-admin", "platform-api", "nginx", "maintenance"], original["deployment"])
+    update_job(job, "VERIFYING_RESTORE")
     wait_healthy(original["deployment"])
     atomic(STATE / "installed.json", original)
     if original.get("mode") == "OFFLINE":
@@ -366,12 +405,15 @@ def run_job(identifier, recovery=False):
                     wait_healthy(job["original"]["deployment"])
                     maintenance(False, job["id"])
                 update_job(job, "RESTORED", "RESTORED", "原数据库、上传数据与应用已恢复")
-            except Exception:
+            except Exception as error:
+                import diagnostics
+                diagnostics.report("ERROR", "RESTORING", error, persist=True)
                 update_job(job, "RECOVERY_FAILED", "FAILED", "恢复未完成, 保持维护状态并保留备份")
             return
         root = job_path(identifier).parent / "package"
         stopped = False
         try:
+            update_job(job, "PREPARING")
             # 确认与执行分开后再次校验文件, 防止校验后内容被更换.
             for name, value in job["manifest"]["files"].items():
                 if packages.digest(root / name) != value:
@@ -382,15 +424,19 @@ def run_job(identifier, recovery=False):
             maintenance(True, identifier)
             update_job(job, "STOPPING_APPLICATIONS")
             stopped = True
-            compose(["stop", "nginx", "platform-admin", "platform-api"], job["original"]["deployment"])
+            compose(["stop", "platform-admin", "platform-api"], job["original"]["deployment"])
             assert_applications_stopped()
             update_job(job, "BACKING_UP")
-            backup(job_path(identifier).parent / "backup")
+            backup(job_path(identifier).parent / "backup", job)
             job["backupComplete"] = True
             update_job(job, "MIGRATING")
-            migrate(root)
+            migrate(root, job=job)
+            preserve_runtime(job, ["platform-admin", "platform-api", "nginx", "maintenance"])
             update_job(job, "DEPLOYING")
-            compose(["up", "--detach", "--no-deps", "--no-build", "--pull", "never", "platform-admin", "platform-api", "nginx", "maintenance"], job["manifest"]["deployment"])
+            services = ["platform-admin", "platform-api", "nginx", "maintenance"]
+            compose(["up", "--no-start", "--no-deps", "--no-build", "--pull", "never", *services], job["manifest"]["deployment"])
+            update_job(job, "STARTING_SERVICES")
+            compose(["start", *services], job["manifest"]["deployment"])
             update_job(job, "VERIFYING")
             wait_healthy(job["manifest"]["deployment"])
             release = json.loads((root / "release.json").read_text())
@@ -402,6 +448,8 @@ def run_job(identifier, recovery=False):
             update_job(job, "SUCCEEDED", "SUCCEEDED", "版本、结构、镜像与健康检查通过")
             maintenance(False, identifier)
         except Exception as error:
+            import diagnostics
+            diagnostics.report("ERROR", job["stage"], error, persist=True)
             failed_stage = job["stage"]
             job["failureReason"] = str(error)[:200] if isinstance(error, (ValueError, RuntimeError)) else type(error).__name__
             if job["status"] == "SUCCEEDED":
@@ -410,7 +458,8 @@ def run_job(identifier, recovery=False):
                 try:
                     restore(job)
                     update_job(job, "FAILED_RECOVERED", "FAILED_RECOVERED", "升级在" + failed_stage + "失败, 原数据库、上传数据及镜像已恢复")
-                except Exception:
+                except Exception as recovery_error:
+                    diagnostics.report("ERROR", "RESTORING", recovery_error, persist=True)
                     update_job(job, "RECOVERY_FAILED", "FAILED", "升级在" + failed_stage + "失败, 自动恢复未完成, 保持维护状态")
             elif stopped:
                 try:
@@ -427,7 +476,7 @@ def run_job(identifier, recovery=False):
 
 def assert_applications_stopped():
     """数据库及文件备份恢复前核对全部业务进程已停止, 不只相信命令退出码."""
-    for service in ("nginx", "platform-admin", "platform-api"):
+    for service in ("platform-admin", "platform-api"):
         if docker_api.inspect(service)["State"]["Running"]:
             raise ValueError("业务服务尚未全部停写, 禁止备份或恢复")
 

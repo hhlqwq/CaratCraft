@@ -149,10 +149,11 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                             "/platform/release",
                                             "/platform/jobs",
                                             "/platform/logs",
-                                            "/platform/logs/management")
+                                            "/platform/logs/management",
+                                            "/platform/runtime-logs")
                                     .contains(path)
                             || path.matches(
-                                    "/platform/logs/archives/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+                                    "/platform/(?:diagnostics|logs/archives)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
             case "POST" ->
                     java.util.Set.of(
                                     "/platform/merchant/create",
@@ -161,6 +162,9 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                     "/platform/merchant/update",
                                     "/platform/workspace",
                                     "/platform/packages",
+                                    "/platform/progress-ticket",
+                                    "/platform/diagnostics",
+                                    "/client-diagnostic",
                                     "/platform/confirm",
                                     "/platform/restore",
                                     "/platform/logs/policy",
