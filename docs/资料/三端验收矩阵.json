@@ -1135,5 +1135,75 @@
             "immutableImagesAndSqlSameAsRecoveryCandidate": true,
             "sourceOfNewZipSha256": "干净提交重新导出, Docker镜像tar索引顺序变化; 已针对最终文件重新实际升级验证"
         }
+    },
+    "platformRelease012Round": {
+        "date": "2026-11-30",
+        "baselineCommit": "ed4453a",
+        "candidateVersion": "0.1.2",
+        "environment": "macOS Apple Silicon / Docker Desktop Linux ARM64",
+        "checks": {
+            "maintenanceUnit": {
+                "passed": 29,
+                "command": "python3 -m unittest discover -s tests/python -p 'test_platform_*.py'"
+            },
+            "build": [
+                "Java Maven 双应用打包",
+                "Vue Vite 生产构建",
+                "维护镜像构建"
+            ],
+            "static": [
+                "Java AOSP",
+                "前端 Prettier 和 ESLint",
+                "小程序通用诊断 JS 语法",
+                "Bash 语法",
+                "项目约定"
+            ],
+            "legacyTransition": {
+                "runId": "caratcraft-platform-test-746774a48f",
+                "result": "原 v0.1.1 执行器验签并实际升级到 v0.1.2，通过且保留测试业务记录",
+                "fixture": "使用隔离项目绑定和临时测试信任根，未使用正式签名私钥",
+                "wholeRun": "升级及诊断通过，后续 Cookie 断言取到其他 Set-Cookie，已改为按 Cookie 名匹配并在新项目复验"
+            },
+            "runtimeAndProgress": {
+                "runId": "caratcraft-platform-test-5fb215cb14",
+                "command": "CARATCRAFT_TEST_012_TAG=final python3 tests/integration/test-platform-operations.py --from-source",
+                "passed": 20,
+                "result": "真实HTTP和签名夹具升级通过，Java停机期间可读取真实迁移事件，维护服务重启及Nginx替换后同一凭证恢复查询",
+                "covered": [
+                    "请求编号跨Nginx与Java匹配",
+                    "匿名及商家权限拒绝",
+                    "任务Cookie限定和防篡改",
+                    "脱敏及日志去重",
+                    "私有ZIP下载",
+                    "跨容器重建后可查询旧日志",
+                    "已完成任务禁止重复确认"
+                ]
+            }
+        },
+        "preservedEnvironment": {
+            "runningVersion": "0.1.1",
+            "composeContractChanged": false,
+            "databaseMigrationChanged": false,
+            "databaseOwnershipBackfilled": false,
+            "realReleaseExecuted": false,
+            "realUpgradeExecuted": false
+        },
+        "auditCatchUp": {
+            "observedTime": "2026-11-29T22:21:17+08:00",
+            "result": "SUCCESS",
+            "archived": 0,
+            "expiredArchives": 0,
+            "evidence": "私有归档状态及数据库SYS_LOG审计一致",
+            "naturalScheduledExecution": "未验证"
+        },
+        "unverified": [
+            "真实v0.1.2 Release及人工后台升级",
+            "微信开发者工具与真机",
+            "Windows脚本实跑",
+            "独立Linux与AMD64",
+            "新版故障恢复仅做受控专项，未对验收库执行恢复",
+            "自然03:00归档调度"
+        ],
+        "compatibility": "首次v0.1.1→v0.1.2受旧执行器限制，Nginx停机时进度不可查询，已删除旧容器的未采集日志不保证保留"
     }
 }
