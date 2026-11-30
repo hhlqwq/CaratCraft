@@ -10,6 +10,7 @@ import com.platform.modules.app.request.ApiUserSmsCodeRequest;
 import com.platform.modules.app.service.MobileVerificationService;
 import com.platform.modules.app.vo.LoginUserInfo;
 import com.platform.modules.mall.service.LegalDocumentService;
+import com.platform.modules.mall.service.MerchantCustomers;
 import com.platform.modules.sys.entity.SmsConfig;
 import com.platform.modules.wx.entity.WxUserEntity;
 import com.platform.modules.wx.service.MobileVerificationSmsService;
@@ -40,17 +41,20 @@ public class AppUserController extends AppBaseController {
     private final MobileVerificationSmsService sms;
     private final MobileVerificationService verification;
     private final LegalDocumentService legalDocuments;
+    private final MerchantCustomers customers;
 
     /** 注入本人资料、短信验证及当前协议检查, 不从客户端接收其他用户身份. */
     public AppUserController(
             WxUserService userService,
             MobileVerificationSmsService sms,
             MobileVerificationService verification,
-            LegalDocumentService legalDocuments) {
+            LegalDocumentService legalDocuments,
+            MerchantCustomers customers) {
         this.userService = userService;
         this.sms = sms;
         this.verification = verification;
         this.legalDocuments = legalDocuments;
+        this.customers = customers;
     }
 
     /** 发送短信验证码 */
@@ -84,10 +88,17 @@ public class AppUserController extends AppBaseController {
     @Operation(summary = "获取当前会员等级")
     @PostMapping("getUserLevel")
     public RestResponse<String> getUserLevel(@LoginUser WxUserEntity loginUser) {
-        return RestResponse.ok(
-                StringUtils.isNullOrEmpty(loginUser.getUserLevelId())
-                        ? "普通会员"
-                        : loginUser.getUserLevelId());
+        return RestResponse.ok("已读取会员等级", customers.memberName(loginUser.getId()));
+    }
+
+    /** 登录后实际进入小程序才记入日活, 不接受匿名或客户端传入的访客身份. */
+    @PostMapping("activity")
+    public RestResponse<Void> activity(@LoginUser WxUserEntity loginUser) {
+        legalDocuments.requireAccepted(loginUser.getId());
+        if (loginUser.getMaOpenid() != null) {
+            customers.visit(loginUser.getId(), false);
+        }
+        return RestResponse.ok();
     }
 
     /** 绑定手机 */

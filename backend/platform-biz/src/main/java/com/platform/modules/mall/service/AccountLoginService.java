@@ -24,13 +24,18 @@ public class AccountLoginService {
     private final JdbcTemplate jdbc;
     private final WxUserService users;
     private final LegalDocumentService documents;
+    private final MerchantCustomers customers;
 
     /** 微信网络交换由控制器完成, 此服务只处理身份持久化及确认记录. */
     public AccountLoginService(
-            JdbcTemplate jdbc, WxUserService users, LegalDocumentService documents) {
+            JdbcTemplate jdbc,
+            WxUserService users,
+            LegalDocumentService documents,
+            MerchantCustomers customers) {
         this.jdbc = jdbc;
         this.users = users;
         this.documents = documents;
+        this.customers = customers;
     }
 
     /** 标识仅接受服务端SDK的可信结果, 不接受客户端自报OpenID或个人资料覆盖. */
@@ -102,6 +107,9 @@ public class AccountLoginService {
         if (found == null) {
             grantWelcomeCoupon(userId);
         }
+        if (miniProgram) {
+            customers.visit(userId, found == null || found.get("MA_OPENID") == null);
+        }
         WxUserEntity user = users.getById(userId);
         if (user == null) {
             throw new IllegalStateException("登录账户状态发生变化");
@@ -122,7 +130,11 @@ public class AccountLoginService {
                   AND NOT EXISTS (SELECT 1 FROM mall_user_coupon u WHERE u.user_id = ? AND u.source_key = ?)
                 ORDER BY c.id DESC LIMIT 1
                 """,
-                userId, WelcomeCoupon.SOURCE, WelcomeCoupon.SEND_TYPE, userId, WelcomeCoupon.SOURCE);
+                userId,
+                WelcomeCoupon.SOURCE,
+                WelcomeCoupon.SEND_TYPE,
+                userId,
+                WelcomeCoupon.SOURCE);
     }
 
     /** 按已验证字段和入口别名解析唯一账户, 历史冲突不猜测归属. */

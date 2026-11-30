@@ -114,18 +114,24 @@ function expireSession(token) {
 }
 
 /** 统一请求、并发加载计数及失败收尾, 所有分支均返回可完成的Promise. */
-function request(url, data = {}, method = 'POST', header = 'application/x-www-form-urlencoded') {
+function request(
+    url,
+    data = {},
+    method = 'POST',
+    header = 'application/x-www-form-urlencoded',
+    background = false
+) {
     const token = wx.getStorageSync('token') || '';
-    if (token) {
+    if (token && !background) {
         authRedirecting = false;
     }
-    if (pendingRequests++ === 0) {
+    if (!background && pendingRequests++ === 0) {
         wx.showLoading({title: '加载中...'});
     }
     let completed = false;
     /** 每个请求仅释放一次加载计数. */
     function finish() {
-        if (completed) {
+        if (background || completed) {
             return;
         }
         completed = true;
@@ -154,10 +160,14 @@ function request(url, data = {}, method = 'POST', header = 'application/x-www-fo
                     if (token !== (wx.getStorageSync('token') || '')) {
                         reject(new Error('账号已切换, 请重新操作'));
                     } else if (res.statusCode === 428 || (res.data && res.data.code === 428)) {
-                        showLegalConfirmation();
+                        if (!background) {
+                            showLegalConfirmation();
+                        }
                         reject(new Error('请先阅读并确认更新后的协议, 然后返回重试'));
                     } else if (res.statusCode === 401 || (res.data && res.data.code === 401)) {
-                        expireSession(token);
+                        if (!background) {
+                            expireSession(token);
+                        }
                         reject(new Error('登录已失效, 请重新登录'));
                     } else if (res.data && typeof res.data.code !== 'undefined') {
                         resolve(normalizeAssetUrls(res.data));

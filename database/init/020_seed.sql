@@ -608,3 +608,14 @@ INSERT INTO SYS_CONFIG(ID,PARAM_KEY,PARAM_VALUE,STATUS,REMARK)
 SELECT 'cc-platform-default-workspace','caratcraft.business.org',MIN(ORG_NO),0,'平台默认工作室'
 FROM SYS_ORG WHERE STATUS=1
 HAVING COUNT(*)=1 AND NOT EXISTS(SELECT 1 FROM SYS_CONFIG WHERE PARAM_KEY='caratcraft.business.org');
+
+-- 新权限节点不写入角色和账号授权关系.
+INSERT INTO SYS_MENU (MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUES
+('9600','0','客户档案','mall/customers','mall:customer:list',1,'studio-user',48),
+('960001','9600','查看客户详情',NULL,'mall:customer:info',2,NULL,1),
+('960002','9600','编辑客户档案',NULL,'mall:customer:update',2,NULL,2),
+('960003','9600','发放会员优惠券',NULL,'mall:customer:coupon:issue',2,NULL,3),
+('9610','0','会员等级','mall/customer-tiers','mall:customer-tier:list',1,'studio-user',49),
+('961001','9610','维护会员等级',NULL,'mall:customer-tier:save',2,NULL,1),
+('9620','0','经营概览','mall/merchant-insights','mall:dashboard:metrics',1,'studio-home',50)
+ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;

@@ -1037,6 +1037,9 @@ CREATE TABLE `mall_order` (
     `request_digest` varchar(64) DEFAULT NULL,
     `scope_org_no` varchar(10) DEFAULT NULL,
     KEY `ix_order_scope_org` (`scope_org_no`),
+    KEY `ix_order_scope_paid` (`scope_org_no`,`pay_time`,`user_id`),
+    KEY `ix_order_scope_added` (`scope_org_no`,`add_time`,`user_id`),
+    KEY `ix_order_customer_paid` (`scope_org_no`,`user_id`,`pay_time`),
     PRIMARY KEY (`id`),
     UNIQUE KEY `order_sn` (`order_sn`),
     UNIQUE KEY `uk_order_request` (`user_id`,`request_key`),
@@ -1204,3 +1207,37 @@ CREATE TABLE IF NOT EXISTS CC_MATERIAL_VISUAL_REVISION (
     PRIMARY KEY (option_id, revision),
     CONSTRAINT fk_visual_revision_option FOREIGN KEY (option_id) REFERENCES CC_COMPONENT_OPTION(id)
 ) ENGINE=InnoDB;
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS CC_CUSTOMER_TIER (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    scope_org_no VARCHAR(10) NOT NULL,
+    name VARCHAR(48) NOT NULL,
+    benefits VARCHAR(600) NOT NULL DEFAULT '',
+    enabled TINYINT NOT NULL DEFAULT 1,
+    version INT UNSIGNED NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_customer_tier_name (scope_org_no,name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS CC_CUSTOMER_PROFILE (
+    scope_org_no VARCHAR(10) NOT NULL,
+    user_id MEDIUMINT UNSIGNED NOT NULL,
+    registered_at DATETIME NULL,
+    tier_id BIGINT NULL,
+    tags JSON NULL,
+    note VARCHAR(500) NOT NULL DEFAULT '',
+    version INT UNSIGNED NOT NULL DEFAULT 1,
+    PRIMARY KEY (scope_org_no,user_id),
+    KEY ix_customer_registration (scope_org_no,registered_at,user_id),
+    CONSTRAINT fk_customer_profile_user FOREIGN KEY (user_id) REFERENCES WX_USER(ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS CC_CUSTOMER_ACTIVE_DAY (
+    scope_org_no VARCHAR(10) NOT NULL,
+    activity_day DATE NOT NULL,
+    user_id MEDIUMINT UNSIGNED NOT NULL,
+    PRIMARY KEY (scope_org_no,activity_day,user_id),
+    CONSTRAINT fk_customer_active_user FOREIGN KEY (user_id) REFERENCES WX_USER(ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -112,6 +112,7 @@ module.exports = {
     SmsCode: API_BASE_URL + 'user/smscode', //发送短信
     BindMobile: API_BASE_URL + 'user/bindMobile', //绑定手机
     UserProfile: API_BASE_URL + 'user/profile', //获取个人资料
+    UserActivity: API_BASE_URL + 'user/activity',
     UpdateUserProfile: API_BASE_URL + 'user/profile/update', //更新个人资料
     UploadFile: API_BASE_URL + 'upload/upload', //上传个人头像
     Code: API_BASE_URL + 'auth/', //静默登录

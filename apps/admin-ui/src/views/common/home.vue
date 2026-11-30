@@ -13,6 +13,7 @@
         </header>
         <server-monitor v-if="monitorVisible" />
         <template v-else>
+            <merchant-insights v-if="$router.hasRoute('mall-merchant-insights')" compact />
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
             <div
                 v-else-if="taskCards.length || shortcuts.length"
@@ -57,9 +58,10 @@
 
 <script>
 import ServerMonitor from '../modules/sys/server-monitor';
+import MerchantInsights from '../modules/mall/merchant-insights';
 
 export default {
-    components: {ServerMonitor},
+    components: {ServerMonitor, MerchantInsights},
     /** 初始化只读业务统计, 不填充虚构经营数据. */
     data() {
         return {
@@ -136,6 +138,8 @@ export default {
                 {key: 'employees', label: '员工账号', route: 'sys-user'},
                 {key: 'roles', label: '岗位与权限', route: 'sys-role'},
                 {key: 'audit', label: '操作日志', route: 'sys-log'},
+                {key: 'customers', label: '客户列表', route: 'mall-customers'},
+                {key: 'metrics', label: '完整经营报表', route: 'mall-merchant-insights'},
             ],
         };
     },

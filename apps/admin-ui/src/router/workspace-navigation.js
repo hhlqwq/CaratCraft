@@ -36,7 +36,11 @@ const merchantSections = [
         icon: 'studio-order',
         urls: ['mall/order', 'custom/work-order', 'mall/shipping'],
     },
-    {title: '客户与会员', icon: 'studio-user', urls: ['mall/coupon']},
+    {
+        title: '客户与会员',
+        icon: 'studio-user',
+        urls: ['mall/merchant-insights', 'mall/customers', 'mall/customer-tiers', 'mall/coupon'],
+    },
     {
         title: '客户与售后',
         icon: 'studio-support',
@@ -70,6 +74,7 @@ const labels = {
     'mall/specification': '规格名称管理',
     'mall/comment': '商品评价',
     'mall/coupon': '优惠券与新人活动',
+    'mall/customers': '客户列表',
     'mall/feedback': '客户反馈',
     'custom/component-stock': '材料库存',
     'merchant/contact': '客服设置',

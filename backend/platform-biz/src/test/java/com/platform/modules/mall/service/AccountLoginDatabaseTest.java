@@ -152,8 +152,11 @@ class AccountLoginDatabaseTest {
             assertEquals(
                     1,
                     jdbc.queryForObject(
-                            "SELECT COUNT(*) FROM mall_user_coupon WHERE user_id=? AND source_key=?",
-                            Integer.class, userId, WelcomeCoupon.SOURCE));
+                            "SELECT COUNT(*) FROM mall_user_coupon WHERE user_id=? AND"
+                                + " source_key=?",
+                            Integer.class,
+                            userId,
+                            WelcomeCoupon.SOURCE));
             assertEquals(
                     1,
                     jdbc.queryForObject(
@@ -162,7 +165,10 @@ class AccountLoginDatabaseTest {
                             openid));
         } finally {
             // 仅删除本用例随机身份, 不影响其他隔离用例的数据.
-            jdbc.update("DELETE c FROM mall_user_coupon c JOIN WX_USER u ON c.user_id=u.id WHERE u.MA_OPENID=?", openid);
+            jdbc.update(
+                    "DELETE c FROM mall_user_coupon c JOIN WX_USER u ON c.user_id=u.id WHERE"
+                        + " u.MA_OPENID=?",
+                    openid);
             jdbc.update("DELETE FROM WX_USER WHERE MA_OPENID=?", openid);
             jdbc.update(
                     "DELETE FROM CC_LOGIN_IDENTITY_LOCK WHERE identity_hash=SHA2(?,256)",
@@ -236,7 +242,10 @@ class AccountLoginDatabaseTest {
 
     /** 为被测服务安装真实事务代理, 覆盖跨服务调用失败时的数据库回滚. */
     private AccountLoginService service(LegalDocumentService documents) {
-        var proxy = new ProxyFactory(new AccountLoginService(jdbc, users, documents));
+        var proxy =
+                new ProxyFactory(
+                        new AccountLoginService(
+                                jdbc, users, documents, mock(MerchantCustomers.class)));
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(TransactionTestSupport.interceptor(transactions));
         return (AccountLoginService) proxy.getProxy();

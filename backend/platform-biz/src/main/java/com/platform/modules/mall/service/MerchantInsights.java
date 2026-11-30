@@ -1,0 +1,162 @@
+package com.platform.modules.mall.service;
+
+import com.platform.modules.sys.service.OrgActionScope;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** 基于实付事件和同一客户身份计算真实经营指标, 所有聚合限定岗位数据范围. */
+@Service
+@RequiredArgsConstructor
+public class MerchantInsights {
+    private final JdbcTemplate jdbc;
+
+    /** 营收与客户按日统计, 时间边界使用数据库业务时区的自然日. */
+    public Map<String, Object> read(int days, OrgActionScope scope) {
+        if (!List.of(7, 30, 90).contains(days)) {
+            throw new IllegalArgumentException("请选择最近 7、30 或 90 天");
+        }
+        LocalDate end =
+                jdbc.queryForObject("SELECT CURRENT_DATE", Date.class).toLocalDate().plusDays(1);
+        LocalDate start = end.minusDays(days);
+        var placed = new ArrayList<Object>(List.of(start, end));
+        String placedScope = scope.andWhere("o.scope_org_no", placed);
+        var ordered =
+                jdbc.queryForMap(
+                        """
+                        SELECT COUNT(*) AS orders, COUNT(DISTINCT NULLIF(o.user_id,0)) AS placedCustomers
+                        FROM mall_order o WHERE o.add_time>=? AND o.add_time<?
+                        """
+                                + placedScope,
+                        placed.toArray());
+        var actual = new ArrayList<Object>(List.of(start, end));
+        String paymentScope = scope.andWhere("o.scope_org_no", actual);
+        var revenue =
+                jdbc.queryForMap(
+                        """
+                        SELECT COUNT(*) AS paidOrders,COUNT(DISTINCT NULLIF(o.user_id,0)) AS paidCustomers,
+                          COALESCE(SUM(o.actual_price),0) AS paidAmount,
+                          COALESCE(SUM(CASE WHEN c.order_id IS NOT NULL THEN o.actual_price ELSE 0 END),0) AS customAmount,
+                          COALESCE(SUM(CASE WHEN c.order_id IS NULL THEN o.actual_price ELSE 0 END),0) AS standardAmount
+                        FROM mall_order o LEFT JOIN CC_ORDER_CUSTOMIZATION c ON c.order_id=o.id
+                        WHERE o.pay_time>=? AND o.pay_time<?
+                        """
+                                + paymentScope,
+                        actual.toArray());
+        var payments =
+                jdbc.queryForList(
+                        """
+                        SELECT DATE(o.pay_time) AS day,COUNT(*) AS paidOrders, SUM(o.actual_price) AS amount,
+                          COUNT(DISTINCT NULLIF(o.user_id,0)) AS customers
+                        FROM mall_order o WHERE o.pay_time>=? AND o.pay_time<?
+                        """
+                                + paymentScope
+                                + " GROUP BY DATE(o.pay_time) ORDER BY day",
+                        actual.toArray());
+        var returning =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM (SELECT o.scope_org_no,o.user_id FROM mall_order o
+                        WHERE o.pay_time>=? AND o.pay_time<? AND o.user_id>0
+                        """
+                                + paymentScope
+                                + """
+                                  AND EXISTS(SELECT 1 FROM mall_order p WHERE p.scope_org_no=o.scope_org_no
+                                     AND p.user_id=o.user_id AND (p.pay_time<o.pay_time OR (p.pay_time=o.pay_time AND p.id<o.id)))
+                                GROUP BY o.scope_org_no,o.user_id) again
+                                """,
+                        Long.class,
+                        actual.toArray());
+        var profiles = new ArrayList<Object>(List.of(start, end));
+        String profileScope = scope.andWhere("p.scope_org_no", profiles);
+        var customers =
+                jdbc.queryForMap(
+                        """
+                        SELECT COUNT(DISTINCT CASE WHEN p.registered_at IS NOT NULL THEN p.user_id END) AS registered,
+                          COUNT(DISTINCT CASE WHEN p.registered_at>=? AND p.registered_at<? THEN p.user_id END) AS newRegistrations,
+                          COUNT(DISTINCT CASE WHEN t.id IS NOT NULL THEN p.user_id END) AS members
+                        FROM CC_CUSTOMER_PROFILE p LEFT JOIN CC_CUSTOMER_TIER t
+                          ON p.scope_org_no=t.scope_org_no AND p.tier_id=t.id AND t.enabled=1
+                        WHERE 1=1
+                        """
+                                + profileScope,
+                        profiles.toArray());
+        var growth =
+                jdbc.queryForList(
+                        """
+                        SELECT DATE(p.registered_at) AS day,COUNT(DISTINCT p.user_id) AS customers
+                        FROM CC_CUSTOMER_PROFILE p WHERE p.registered_at>=? AND p.registered_at<?
+                        """
+                                + profileScope
+                                + " GROUP BY DATE(p.registered_at) ORDER BY day",
+                        profiles.toArray());
+        var activity = new ArrayList<Object>(List.of(start, end));
+        String activityScope = scope.andWhere("a.scope_org_no", activity);
+        Long active =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(DISTINCT a.user_id)
+                        FROM CC_CUSTOMER_ACTIVE_DAY a WHERE a.activity_day>=? AND a.activity_day<?
+                        """
+                                + activityScope,
+                        Long.class,
+                        activity.toArray());
+        var goods =
+                jdbc.queryForList(
+                        """
+                        SELECT l.goods_id AS id,MAX(l.goods_name) AS name,SUM(l.number) AS quantity
+                        FROM mall_order_goods l JOIN mall_order o ON o.id=l.order_id
+                        WHERE o.pay_time>=? AND o.pay_time<?
+                        """
+                                + paymentScope
+                                + " GROUP BY l.goods_id ORDER BY quantity DESC,l.goods_id LIMIT 5",
+                        actual.toArray());
+        var materials =
+                jdbc.queryForList(
+                        """
+                        SELECT m.componentType AS type,m.optionCode AS code,MAX(m.label) AS name,SUM(m.instances) AS quantity
+                        FROM mall_order o JOIN CC_ORDER_CUSTOMIZATION c ON c.order_id=o.id
+                        JOIN CC_DESIGN_SNAPSHOT s ON s.id=c.snapshot_id
+                        CROSS JOIN JSON_TABLE(s.price_breakdown_json,'$.components[*]' COLUMNS(
+                          componentType VARCHAR(32) PATH '$.componentType', optionCode VARCHAR(64) PATH '$.optionCode',
+                          label VARCHAR(120) PATH '$.name', instances INT PATH '$.instances'
+                        )) m
+                        WHERE o.pay_time>=? AND o.pay_time<? AND m.optionCode IS NOT NULL
+                        """
+                                + paymentScope
+                                + " GROUP BY m.componentType,m.optionCode ORDER BY quantity"
+                                + " DESC,m.optionCode LIMIT 5",
+                        actual.toArray());
+        var recent =
+                jdbc.queryForList(
+                        """
+                        SELECT o.order_sn AS number,o.pay_time AS time,o.actual_price AS amount
+                        FROM mall_order o WHERE o.pay_time>=? AND o.pay_time<?
+                        """
+                                + paymentScope
+                                + " ORDER BY o.pay_time DESC,o.id DESC LIMIT 5",
+                        actual.toArray());
+        return Map.ofEntries(
+                Map.entry("start", start),
+                Map.entry("end", end.minusDays(1)),
+                Map.entry("orders", ordered),
+                Map.entry("revenue", revenue),
+                Map.entry("payments", payments),
+                Map.entry("customers", customers),
+                Map.entry("growth", growth),
+                Map.entry("returning", returning == null ? 0 : returning),
+                Map.entry("active", active == null ? 0 : active),
+                Map.entry("visitorState", "UNAVAILABLE"),
+                Map.entry("topGoods", goods),
+                Map.entry("topMaterials", materials),
+                Map.entry("recent", recent));
+    }
+}

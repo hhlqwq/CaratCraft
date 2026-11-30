@@ -36,6 +36,8 @@ public class MerchantDashboardController {
         shortcut(data, "roles", "sys:role:list", true);
         shortcut(data, "permissions", "sys:menu:list", false);
         shortcut(data, "audit", "sys:log:list", true);
+        shortcut(data, "customers", "mall:customer:list", true);
+        shortcut(data, "metrics", "mall:dashboard:metrics", true);
         count(
                 data,
                 "toShip",

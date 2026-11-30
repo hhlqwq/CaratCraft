@@ -37,6 +37,32 @@ App({
             });
         }
     },
+    /** 记录已登录账户的实际启动, 辅助统计不干扰商城访问. */
+    onShow() {
+        const token = wx.getStorageSync('token');
+        const day = new Date().toDateString();
+        if (
+            !token ||
+            this._activityPending ||
+            (this._activityDay === day && this._activityToken === token)
+        ) {
+            return;
+        }
+        const util = require('./utils/util.js');
+        const api = require('./config/api.js');
+        this._activityPending = true;
+        util.request(api.UserActivity, {}, 'POST', 'application/x-www-form-urlencoded', true)
+            .then((response) => {
+                if (response?.code === 0) {
+                    this._activityDay = day;
+                    this._activityToken = token;
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                this._activityPending = false;
+            });
+    },
     /** 内部异常只上报固定分类, 不读取异常原文. */
     onError() {
         clientDiagnostics.record('js-error');
