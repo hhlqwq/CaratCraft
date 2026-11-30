@@ -2,6 +2,7 @@ package com.platform.modules.mall.service.impl;
 
 import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.mall.entity.MallOrderEntity;
+import com.platform.modules.mall.service.AfterCareService;
 import com.platform.modules.mall.service.MallOrderService;
 import com.platform.modules.mall.service.OrderPaymentService;
 
@@ -45,7 +46,8 @@ public class OrderPaymentServiceImpl implements OrderPaymentService {
                 throw new IllegalArgumentException("订单状态不允许支付");
             }
             order.setPayStatus(2);
-            order.setOrderStatus(201);
+            order.setOrderStatus(
+                    AfterCareService.SERVICE_ORDER_TYPE.equals(order.getOrderType()) ? 301 : 201);
             order.setShippingStatus(0);
             order.setPayTime(new Date());
             if (!orderService.update(

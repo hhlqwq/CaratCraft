@@ -630,3 +630,11 @@ INSERT INTO SYS_MENU(MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUE
 ('200103','2001','维护制作安排与用料',NULL,'custom:work-order:materials',2,NULL,20),
 ('200104','2001','记录质检与返工',NULL,'custom:work-order:quality',2,NULL,21)
 ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;
+
+INSERT INTO SYS_MENU(MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUES
+('9640','0','维修与改款','mall/aftercare','mall:care:list',1,'studio-support',46),
+('964001','9640','登记和处理维修改款',NULL,'mall:care:process',2,NULL,1),
+('964002','9640','发布维修改款报价',NULL,'mall:care:quote',2,NULL,2),
+('964003','9640','验收维修改款质量',NULL,'mall:care:quality',2,NULL,3),
+('964004','9640','维护维修规则',NULL,'mall:care:policy',2,NULL,4)
+ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;

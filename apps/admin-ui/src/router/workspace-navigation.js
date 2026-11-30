@@ -44,7 +44,14 @@ const merchantSections = [
     {
         title: '客户与售后',
         icon: 'studio-support',
-        urls: ['mall/aftersale', 'mall/refund', 'mall/feedback', 'mall/helptype', 'mall/helpissue'],
+        urls: [
+            'mall/aftercare',
+            'mall/aftersale',
+            'mall/refund',
+            'mall/feedback',
+            'mall/helptype',
+            'mall/helpissue',
+        ],
     },
     {title: '灵感管理', icon: 'studio-community', urls: ['community/posts']},
     {

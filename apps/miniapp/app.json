@@ -40,6 +40,7 @@
         "pages/community/detail",
         "pages/community/publish",
         "pages/ucenter/aftersales/index",
+        "pages/ucenter/care/index",
         "pages/ucenter/legal/index"
     ],
     "window": {

@@ -108,6 +108,9 @@ public class MallOrderController extends AbstractController {
             row.setCanShip(shipment.permits(org));
             row.setCanAdjustPrice(
                     price.permits(org)
+                            && !com.platform.modules.mall.service.AfterCareService
+                                    .SERVICE_ORDER_TYPE
+                                    .equals(row.getOrderType())
                             && !quoted.contains(row.getId())
                             && (row.getPayId() == null
                                     || row.getPayId().isBlank()

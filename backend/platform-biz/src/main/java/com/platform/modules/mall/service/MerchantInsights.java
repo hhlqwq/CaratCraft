@@ -33,7 +33,7 @@ public class MerchantInsights {
                 jdbc.queryForMap(
                         """
                         SELECT COUNT(*) AS orders, COUNT(DISTINCT NULLIF(o.user_id,0)) AS placedCustomers
-                        FROM mall_order o WHERE o.add_time>=? AND o.add_time<?
+                        FROM mall_order o WHERE o.add_time>=? AND o.add_time<? AND COALESCE(o.order_type,'')<>'S'
                         """
                                 + placedScope,
                         placed.toArray());
@@ -47,7 +47,7 @@ public class MerchantInsights {
                           COALESCE(SUM(CASE WHEN c.order_id IS NOT NULL THEN o.actual_price ELSE 0 END),0) AS customAmount,
                           COALESCE(SUM(CASE WHEN c.order_id IS NULL THEN o.actual_price ELSE 0 END),0) AS standardAmount
                         FROM mall_order o LEFT JOIN CC_ORDER_CUSTOMIZATION c ON c.order_id=o.id
-                        WHERE o.pay_time>=? AND o.pay_time<?
+                        WHERE o.pay_time>=? AND o.pay_time<? AND COALESCE(o.order_type,'')<>'S'
                         """
                                 + paymentScope,
                         actual.toArray());
@@ -56,7 +56,7 @@ public class MerchantInsights {
                         """
                         SELECT DATE(o.pay_time) AS day,COUNT(*) AS paidOrders, SUM(o.actual_price) AS amount,
                           COUNT(DISTINCT NULLIF(o.user_id,0)) AS customers
-                        FROM mall_order o WHERE o.pay_time>=? AND o.pay_time<?
+                        FROM mall_order o WHERE o.pay_time>=? AND o.pay_time<? AND COALESCE(o.order_type,'')<>'S'
                         """
                                 + paymentScope
                                 + " GROUP BY DATE(o.pay_time) ORDER BY day",
@@ -65,12 +65,12 @@ public class MerchantInsights {
                 jdbc.queryForObject(
                         """
                         SELECT COUNT(*) FROM (SELECT o.scope_org_no,o.user_id FROM mall_order o
-                        WHERE o.pay_time>=? AND o.pay_time<? AND o.user_id>0
+                        WHERE o.pay_time>=? AND o.pay_time<? AND COALESCE(o.order_type,'')<>'S' AND o.user_id>0
                         """
                                 + paymentScope
                                 + """
                                   AND EXISTS(SELECT 1 FROM mall_order p WHERE p.scope_org_no=o.scope_org_no
-                                     AND p.user_id=o.user_id AND (p.pay_time<o.pay_time OR (p.pay_time=o.pay_time AND p.id<o.id)))
+                                     AND p.user_id=o.user_id AND COALESCE(p.order_type,'')<>'S' AND (p.pay_time<o.pay_time OR (p.pay_time=o.pay_time AND p.id<o.id)))
                                 GROUP BY o.scope_org_no,o.user_id) again
                                 """,
                         Long.class,
@@ -114,7 +114,7 @@ public class MerchantInsights {
                         """
                         SELECT l.goods_id AS id,MAX(l.goods_name) AS name,SUM(l.number) AS quantity
                         FROM mall_order_goods l JOIN mall_order o ON o.id=l.order_id
-                        WHERE o.pay_time>=? AND o.pay_time<?
+                        WHERE o.pay_time>=? AND o.pay_time<? AND COALESCE(o.order_type,'')<>'S'
                         """
                                 + paymentScope
                                 + " GROUP BY l.goods_id ORDER BY quantity DESC,l.goods_id LIMIT 5",
@@ -129,7 +129,7 @@ public class MerchantInsights {
                           componentType VARCHAR(32) PATH '$.componentType', optionCode VARCHAR(64) PATH '$.optionCode',
                           label VARCHAR(120) PATH '$.name', instances INT PATH '$.instances'
                         )) m
-                        WHERE o.pay_time>=? AND o.pay_time<? AND m.optionCode IS NOT NULL
+                        WHERE o.pay_time>=? AND o.pay_time<? AND COALESCE(o.order_type,'')<>'S' AND m.optionCode IS NOT NULL
                         """
                                 + paymentScope
                                 + " GROUP BY m.componentType,m.optionCode ORDER BY quantity"
@@ -139,7 +139,7 @@ public class MerchantInsights {
                 jdbc.queryForList(
                         """
                         SELECT o.order_sn AS number,o.pay_time AS time,o.actual_price AS amount
-                        FROM mall_order o WHERE o.pay_time>=? AND o.pay_time<?
+                        FROM mall_order o WHERE o.pay_time>=? AND o.pay_time<? AND COALESCE(o.order_type,'')<>'S'
                         """
                                 + paymentScope
                                 + " ORDER BY o.pay_time DESC,o.id DESC LIMIT 5",

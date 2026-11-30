@@ -57,7 +57,10 @@ Page({
                 }
                 this.setData({
                     actualPrice: order.actualPrice,
-                    payable: Number(order.payStatus) === 0 && Number(order.orderStatus) === 0,
+                    payable:
+                        Number(order.orderStatus) === 0 &&
+                        (Number(order.payStatus) === 0 ||
+                            (order.orderType === 'S' && Number(order.payStatus) === 1)),
                 });
                 return true;
             })

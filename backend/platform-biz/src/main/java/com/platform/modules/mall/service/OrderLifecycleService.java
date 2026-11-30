@@ -130,7 +130,8 @@ public class OrderLifecycleService {
                         && !"0".equals(order.getPayId()))) {
             throw new IllegalArgumentException("仅尚未预支付的待付款订单可改价");
         }
-        if (ordersWithConfirmedQuote(Set.of(orderId)).contains(orderId)) {
+        if (AfterCareService.SERVICE_ORDER_TYPE.equals(order.getOrderType())
+                || ordersWithConfirmedQuote(Set.of(orderId)).contains(orderId)) {
             throw new IllegalArgumentException("定制订单使用顾客已确认的金额, 需要变更时请重新报价");
         }
         BigDecimal old = order.getActualPrice();
@@ -159,7 +160,7 @@ public class OrderLifecycleService {
                                 .in("order_id", ids)
                                 .exists(
                                         "SELECT 1 FROM CC_CUSTOM_REQUEST r WHERE"
-                                            + " r.order_id=CC_ORDER_CUSTOMIZATION.order_id"))
+                                                + " r.order_id=CC_ORDER_CUSTOMIZATION.order_id"))
                 .stream()
                 .map(CustomOrderCustomizationEntity::getOrderId)
                 .collect(Collectors.toSet());

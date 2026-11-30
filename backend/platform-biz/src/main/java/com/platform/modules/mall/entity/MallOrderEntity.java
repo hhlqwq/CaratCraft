@@ -273,6 +273,11 @@ public class MallOrderEntity implements Serializable {
         handleOption.put("return", false);
         // 再次购买
         handleOption.put("buy", false);
+        if ("S".equals(orderType)) {
+            handleOption.put("cancel", Integer.valueOf(0).equals(orderStatus));
+            handleOption.put("pay", Integer.valueOf(0).equals(orderStatus));
+            return handleOption;
+        }
 
         // 订单流程：　下单成功－》支付订单－》发货－》收货－》评论
         // 订单相关状态字段设计，采用单个字段表示全部的订单状态

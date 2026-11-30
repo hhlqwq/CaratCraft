@@ -100,6 +100,7 @@ module.exports = {
     RegionList: API_BASE_URL + 'region/list', //获取区域列表
 
     OrderList: API_BASE_URL + 'order/list', //订单列表
+    AfterCare: API_BASE_URL + 'care',
     OrderDetail: API_BASE_URL + 'order/detail', //订单详情
     OrderCancel: API_BASE_URL + 'order/cancelOrder', //取消订单
     OrderConfirm: API_BASE_URL + 'order/confirmOrder', //确认收货

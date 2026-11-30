@@ -18,7 +18,8 @@ Page({
         menuItems: [
             {title: '购物车', url: '/pages/cart/cart', badge: '购'},
             {title: '我的订单', url: '/pages/ucenter/order/order', badge: '单'},
-            {title: '售后中心', url: '/pages/ucenter/aftersales/index', badge: '售'},
+            {title: '退换货与退款', url: '/pages/ucenter/aftersales/index', badge: '售'},
+            {title: '维修与改款', url: '/pages/ucenter/care/index', badge: '修'},
             {title: '我的设计', url: '/pages/ucenter/design/design', badge: '设'},
             {title: '定制申请', url: '/pages/ucenter/customRequests/index', badge: '定'},
             {title: '优惠券', url: '/pages/ucenter/coupon/coupon', badge: '券'},
