@@ -113,7 +113,8 @@ public class ConfigurationQueryService {
     }
 
     /** 仅查询指定商品材料, 支持名称及代码搜索. */
-    public Map<String, Object> options(Integer goodsId, int page, int size, String keyword) {
+    public Map<String, Object> options(
+            Integer goodsId, int page, int size, String keyword, String material) {
         validate(page, size, keyword);
         if (goodsId == null || goodsId < 1) {
             throw new IllegalArgumentException("请选择商品");
@@ -131,6 +132,22 @@ public class ConfigurationQueryService {
                                                         keyword))
                         .orderByAsc(CustomComponentOptionEntity::getZIndex)
                         .orderByAsc(CustomComponentOptionEntity::getId);
+        if (material != null && !material.isBlank()) {
+            boolean carrier = "wire".equals(material) || "chain".equals(material);
+            wrapper.eq(
+                    CustomComponentOptionEntity::getComponentType,
+                    "wire".equals(material) ? "chain" : MaterialTypes.require(material));
+            if (carrier) {
+                // 钢丝继续沿用链材身份及历史选项ID, 按明确的载体类型或原款式过滤.
+                wrapper.apply(
+                        """
+                        CASE WHEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(material_params,'$.carrierKind')),'')='WIRE'
+                          OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(material_params,'$.chainStyle')),'')='钢丝'
+                          THEN 'wire' ELSE 'chain' END = {0}
+                        """,
+                        material);
+            }
+        }
         Page<CustomComponentOptionEntity> result =
                 options.selectPage(new Page<>(page, size), wrapper);
         return response(

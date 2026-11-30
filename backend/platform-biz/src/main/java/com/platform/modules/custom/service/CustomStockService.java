@@ -5,9 +5,14 @@ import com.platform.modules.custom.dto.ComponentStockView;
 /** 组件库存维护服务 / Component stock administration service. */
 public interface CustomStockService {
     String BELOW_REQUIRED_STOCK =
-            "COALESCE(s.stock,0) < CASE WHEN JSON_VALID(o.material_params) THEN"
-                + " COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(o.material_params,'$.stockQuantity'))"
-                + " AS SIGNED),1) ELSE 1 END";
+            """
+            COALESCE(s.stock,0) < CASE
+              WHEN JSON_UNQUOTE(JSON_EXTRACT(o.material_params,'$.carrierKind'))='WIRE'
+                THEN COALESCE(CEIL(CAST(JSON_UNQUOTE(JSON_EXTRACT(o.material_params,'$.minUseLengthMm'))
+                  AS DECIMAL(10,3))),1)
+              ELSE COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(o.material_params,'$.stockQuantity')) AS SIGNED),1)
+            END
+            """;
 
     /**
      * 查询组件选项及库存 / Lists component options with their stock.

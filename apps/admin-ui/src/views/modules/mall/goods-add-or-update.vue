@@ -322,15 +322,71 @@
 
             <el-tab-pane label="详情图片" name="gallery">
                 <p>请上传商家拍摄或有权使用的实物照片。</p>
-                <div class="mb10">
-                    <el-button v-if="!disabled" type="primary" size="small" @click="addGallery"
-                        >新增图片</el-button
+                <div v-if="!disabled" class="gallery-actions">
+                    <el-button
+                        type="primary"
+                        :disabled="imageUploading || saving"
+                        @click="$refs.galleryPicker.click()"
                     >
+                        批量上传图片
+                    </el-button>
+                    <el-button :disabled="imageUploading || saving" @click="addGallery">
+                        从图片库选择
+                    </el-button>
+                    <input
+                        ref="galleryPicker"
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        multiple
+                        hidden
+                        @change="queueImages($event)"
+                    />
+                    <input
+                        ref="replacementPicker"
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        hidden
+                        @change="queueImages($event, replacementRow)"
+                    />
                 </div>
+                <ul v-if="imageJobs.length" class="gallery-uploads" aria-label="图片上传进度">
+                    <li v-for="job in imageJobs" :key="job.id">
+                        <span>{{ job.file.name }}</span>
+                        <el-progress v-if="!job.error" :percentage="job.progress" />
+                        <template v-else>
+                            <span role="alert">{{ job.error }}</span>
+                            <el-button
+                                v-if="job.retryable"
+                                size="small"
+                                :disabled="imageUploading || saving"
+                                @click="retryImage(job)"
+                                >重试</el-button
+                            >
+                            <el-button
+                                size="small"
+                                :disabled="imageUploading"
+                                @click="discardImageJob(job)"
+                                >移除</el-button
+                            >
+                        </template>
+                    </li>
+                </ul>
                 <el-table :data="form.gallery" border>
-                    <el-table-column label="图片" width="260">
+                    <el-table-column label="图片" width="190">
                         <template #default="scope">
-                            <el-img v-model="scope.row.imgUrl" :disabled="disabled"></el-img>
+                            <el-img
+                                v-model="scope.row.imgUrl"
+                                :disabled="disabled || imageUploading || saving"
+                            ></el-img>
+                            <el-tag
+                                v-if="
+                                    scope.row.imgUrl &&
+                                    form.goods.primaryPicUrl === scope.row.imgUrl
+                                "
+                                type="success"
+                                size="small"
+                                >主图</el-tag
+                            >
                         </template>
                     </el-table-column>
                     <el-table-column label="描述">
@@ -342,21 +398,56 @@
                             ></el-input>
                         </template>
                     </el-table-column>
-                    <el-table-column label="排序" width="240" align="center">
+                    <el-table-column label="顺序" width="75" align="center">
                         <template #default="scope">
-                            <el-input-number
-                                v-model="scope.row.sortOrder"
-                                :disabled="disabled"
-                                :min="1"
-                                controls-position="right"
-                            ></el-input-number>
+                            {{ scope.$index + 1 }}
                         </template>
                     </el-table-column>
-                    <el-table-column v-if="!disabled" label="操作" width="120" align="center">
+                    <el-table-column v-if="!disabled" label="操作" min-width="370" align="center">
                         <template #default="scope">
-                            <el-button type="text" @click="removeGallery(scope.$index)"
-                                >删除</el-button
-                            >
+                            <div class="gallery-row-actions">
+                                <el-button
+                                    size="small"
+                                    :disabled="
+                                        !scope.row.imgUrl ||
+                                        saving ||
+                                        imageUploading ||
+                                        form.goods.primaryPicUrl === scope.row.imgUrl
+                                    "
+                                    @click="form.goods.primaryPicUrl = scope.row.imgUrl"
+                                    >设为主图</el-button
+                                >
+                                <el-button
+                                    size="small"
+                                    :disabled="saving || imageUploading"
+                                    @click="chooseReplacement(scope.row)"
+                                    >替换</el-button
+                                >
+                                <el-button
+                                    size="small"
+                                    :disabled="saving || imageUploading || scope.$index === 0"
+                                    @click="moveGallery(scope.$index, -1)"
+                                    >上移</el-button
+                                >
+                                <el-button
+                                    size="small"
+                                    :disabled="
+                                        saving ||
+                                        imageUploading ||
+                                        scope.$index === form.gallery.length - 1
+                                    "
+                                    @click="moveGallery(scope.$index, 1)"
+                                    >下移</el-button
+                                >
+                                <el-button
+                                    size="small"
+                                    link
+                                    type="danger"
+                                    :disabled="saving || imageUploading"
+                                    @click="removeGallery(scope.$index)"
+                                    >移除</el-button
+                                >
+                            </div>
                         </template>
                     </el-table-column>
                 </el-table>
@@ -489,7 +580,13 @@
                 v-if="!disabled"
                 type="primary"
                 :disabled="
-                    videoUploading || loading || optionsLoading || !!loadError || !!optionsError
+                    videoUploading ||
+                    imageUploading ||
+                    imageJobs.length > 0 ||
+                    loading ||
+                    optionsLoading ||
+                    !!loadError ||
+                    !!optionsError
                 "
                 :loading="saving"
                 @click="dataFormSubmit"
@@ -515,6 +612,9 @@ export default {
             saving: false,
             videoUploading: false,
             videoProgress: 0,
+            imageUploading: false,
+            imageJobs: [],
+            replacementRow: null,
             visible: false,
             originalForm: '',
             activeTab: 'base',
@@ -574,7 +674,7 @@ export default {
                 !this.disabled &&
                 !this.loading &&
                 Boolean(this.originalForm) &&
-                this.originalForm !== JSON.stringify(this.form)
+                (this.imageJobs.length > 0 || this.originalForm !== JSON.stringify(this.form))
             );
         },
         /** 浏览器关闭或刷新时保护未保存商品. */
@@ -650,6 +750,9 @@ export default {
             this.originalForm = '';
             this.videoUploading = false;
             this.videoProgress = 0;
+            this.imageUploading = false;
+            this.imageJobs = [];
+            this.replacementRow = null;
             this.form.goods.id = id || '';
 
             this.$nextTick(() => {
@@ -748,9 +851,9 @@ export default {
                         data.data.goods || {}
                     );
                     this.form.attributes = data.data.attributes || [];
-                    this.form.gallery = (data.data.gallery || []).map((item, index) =>
-                        Object.assign({sortOrder: index + 1}, item)
-                    );
+                    this.form.gallery = (data.data.gallery || [])
+                        .map((item, index) => Object.assign({sortOrder: index + 1}, item))
+                        .sort((left, right) => left.sortOrder - right.sortOrder);
                     this.form.specs = data.data.specs || [];
                     this.form.skuList = (data.data.skuList || []).map((item) => ({
                         ...item,
@@ -785,6 +888,10 @@ export default {
         },
         /** 增加一条待填写的商品相册记录. */
         addGallery() {
+            if (this.form.gallery.length >= 50) {
+                this.$message.warning('每件商品最多添加 50 张详情图片');
+                return;
+            }
             this.form.gallery.push({
                 imgUrl: '',
                 imgDesc: '',
@@ -793,7 +900,133 @@ export default {
         },
         /** 从当前表单移除指定相册记录. */
         removeGallery(index) {
+            const row = this.form.gallery[index];
+            this.imageJobs = this.imageJobs.filter((job) => job.row !== row);
             this.form.gallery.splice(index, 1);
+        },
+        /** 将图片移动一位, 保存时按当前列表连续编号. */
+        moveGallery(index, distance) {
+            const [row] = this.form.gallery.splice(index, 1);
+            this.form.gallery.splice(index + distance, 0, row);
+        },
+        /** 保持原图直至替换文件已成功登记. */
+        chooseReplacement(row) {
+            this.replacementRow = row;
+            this.$refs.replacementPicker.click();
+        },
+        /** 限制单次文件数量, 单独跟踪每张照片的进度及错误. */
+        async queueImages(event, row = null) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!files.length || this.imageUploading || this.disabled || this.saving) {
+                return;
+            }
+            const available = row ? 1 : Math.min(20, 50 - this.form.gallery.length);
+            if (files.length > available) {
+                this.$message.warning('每批最多上传 20 张，商品相册最多保留 50 张');
+                return;
+            }
+            const version = this._editorVersion;
+            if (row) {
+                this.imageJobs = this.imageJobs.filter((job) => job.row !== row);
+            }
+            this.imageUploading = true;
+            try {
+                for (const file of files) {
+                    if (!this.isEditorCurrent(version)) {
+                        break;
+                    }
+                    const id = (this._imageJobId = (this._imageJobId || 0) + 1);
+                    this.imageJobs.push({id, file, row, progress: 0, error: '', retryable: true});
+                    await this.sendImage(
+                        this.imageJobs.find((job) => job.id === id),
+                        version
+                    );
+                }
+            } finally {
+                if (this.isEditorCurrent(version)) {
+                    this.imageUploading = false;
+                }
+            }
+        },
+        /** 用同一张文件明确重试, 成功上传的文件不会重复提交. */
+        async retryImage(job) {
+            if (this.imageUploading || this.saving) {
+                return;
+            }
+            const version = this._editorVersion;
+            this.imageUploading = true;
+            try {
+                await this.sendImage(job, version);
+            } finally {
+                if (this.isEditorCurrent(version)) {
+                    this.imageUploading = false;
+                }
+            }
+        },
+        /** 移除上传任务, 保留已经引用的相册内容. */
+        discardImageJob(job) {
+            this.imageJobs = this.imageJobs.filter(({id}) => id !== job.id);
+        },
+        /** 复用图片鉴权和登记接口, 旧表单的迟到响应不会写入新商品. */
+        async sendImage(job, version) {
+            const {file, row} = job;
+            job.progress = 0;
+            job.error = '';
+            if (
+                !/^image\/(jpeg|png|gif|webp)$/.test(file.type) ||
+                file.size > 5 * 1024 * 1024 ||
+                !file.size
+            ) {
+                job.retryable = false;
+                job.error = '请选择 5 MB 以内的 JPG、PNG、GIF 或 WebP 图片';
+                return;
+            }
+            if (!row && this.form.gallery.length >= 50) {
+                job.error = '相册已满，请移除一张后重试';
+                return;
+            }
+            try {
+                const body = new FormData();
+                body.append('file', file);
+                const {data} = await this.$http({
+                    url: '/sys/oss/upload',
+                    method: 'post',
+                    data: body,
+                    headers: {'Content-Type': 'multipart/form-data'},
+                    loading: false,
+                    showError: false,
+                    onUploadProgress: ({loaded, total}) => {
+                        if (this.isEditorCurrent(version) && total) {
+                            job.progress = Math.min(100, Math.round((loaded * 100) / total));
+                        }
+                    },
+                });
+                if (!this.isEditorCurrent(version)) {
+                    return;
+                }
+                if (data?.code !== 0 || !data.data?.url) {
+                    throw new Error(data?.msg || '上传失败，请重试');
+                }
+                const url = data.data.url;
+                if (row) {
+                    if (row.imgUrl && this.form.goods.primaryPicUrl === row.imgUrl) {
+                        this.form.goods.primaryPicUrl = url;
+                    }
+                    row.imgUrl = url;
+                } else {
+                    this.form.gallery.push({
+                        imgUrl: url,
+                        imgDesc: '',
+                        sortOrder: this.form.gallery.length + 1,
+                    });
+                }
+                this.discardImageJob(job);
+            } catch (error) {
+                if (this.isEditorCurrent(version)) {
+                    job.error = error.response?.data?.msg || '上传失败，请重试';
+                }
+            }
         },
         /** 增加一组待配置的商品规格. */
         addSpecGroup() {
@@ -994,7 +1227,9 @@ export default {
             payload.attributes = (payload.attributes || []).filter(
                 (item) => item.attributeId && item.value
             );
-            payload.gallery = (payload.gallery || []).filter((item) => item.imgUrl);
+            payload.gallery = (payload.gallery || [])
+                .filter((item) => item.imgUrl)
+                .map((item, index) => ({...item, sortOrder: index + 1}));
             payload.specs = this.getValidSpecs();
             payload.skuList = (payload.skuList || []).map((item) => ({
                 goodsSpecificationIds: item.goodsSpecificationIds || '',
@@ -1010,6 +1245,8 @@ export default {
             if (
                 this.disabled ||
                 this.videoUploading ||
+                this.imageUploading ||
+                this.imageJobs.length > 0 ||
                 this.loading ||
                 this.optionsLoading ||
                 this.loadError ||
@@ -1069,6 +1306,38 @@ export default {
 </script>
 
 <style scoped>
+.gallery-actions,
+.gallery-row-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gallery-actions {
+    margin-bottom: 14px;
+}
+
+.gallery-row-actions .el-button {
+    margin-left: 0;
+}
+
+.gallery-uploads {
+    padding: 12px;
+    list-style: none;
+    border: 1px solid var(--studio-edge);
+    border-radius: 6px;
+}
+
+.gallery-uploads li {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(180px, 2fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 34px;
+    overflow-wrap: anywhere;
+}
+
 .product-video {
     width: 100%;
     max-width: 640px;

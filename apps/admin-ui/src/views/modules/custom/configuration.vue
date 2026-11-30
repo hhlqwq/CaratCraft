@@ -210,9 +210,11 @@
                         <el-form-item label="组件类型">
                             <el-select
                                 v-model="option.componentType"
+                                :disabled="Boolean(option.id)"
+                                @change="changeMaterialType"
                                 filterable
                                 default-first-option
-                                placeholder="请选择四类材料"
+                                placeholder="请选择材料类型"
                                 class="full-width"
                             >
                                 <el-option
@@ -228,6 +230,7 @@
                         ><el-form-item label="选项代码"
                             ><el-input
                                 v-model="option.optionCode"
+                                :disabled="Boolean(option.id)"
                                 placeholder="chain-18k"
                             ></el-input></el-form-item
                     ></el-col>
@@ -249,7 +252,8 @@
                 </el-row>
                 <el-row :gutter="18">
                     <el-col :xs="24" :sm="12" :lg="12"
-                        ><el-form-item label="每实例加价"
+                        ><el-form-item
+                            :label="ruleForm.carrierKind === 'WIRE' ? '每毫米单价' : '材料单价'"
                             ><el-input-number
                                 v-model="option.priceDelta"
                                 :precision="2"
@@ -266,11 +270,42 @@
                             ></el-input-number></el-form-item
                     ></el-col>
                     <el-col :xs="24" :sm="24" :lg="12"
-                        ><el-form-item label="材料图片"><el-img v-model="option.assetUrl" :disabled="writing" /></el-form-item>
-                    ></el-col>
+                        ><el-form-item label="材料图片">
+                            <el-img v-model="option.assetUrl" :disabled="writing" />
+                            <figure v-if="referencePhoto" class="reference-photo">
+                                <img
+                                    :src="referencePhoto.asset"
+                                    :alt="referencePhoto.material + '参考照片'"
+                                />
+                                <figcaption>
+                                    参考照片 · {{ referencePhoto.author }}
+                                    <a :href="referencePhoto.source">查看原图与许可</a>
+                                </figcaption>
+                            </figure>
+                        </el-form-item>
+                        ></el-col
+                    >
                 </el-row>
                 <el-row :gutter="18">
-                    <el-col :xs="24" :sm="12" :lg="12"
+                    <el-col v-if="option.componentType === 'chain'" :xs="24" :sm="12">
+                        <el-form-item label="载体类型">
+                            <el-select v-model="ruleForm.carrierKind" @change="changeCarrier">
+                                <el-option label="钢丝或穿线" value="WIRE" />
+                                <el-option label="链条" value="CHAIN" />
+                            </el-select>
+                        </el-form-item>
+                    </el-col>
+                    <el-col v-for="field in physicalFields" :key="field.key" :xs="24" :sm="12">
+                        <el-form-item :label="field.label">
+                            <el-input
+                                v-model="ruleForm[field.key]"
+                                inputmode="decimal"
+                                clearable
+                                :placeholder="field.placeholder || '单位 mm，未知留空'"
+                            />
+                        </el-form-item>
+                    </el-col>
+                    <el-col v-if="ruleForm.carrierKind !== 'WIRE'" :xs="24" :sm="12" :lg="12"
                         ><el-form-item label="单件耗用量"
                             ><el-input-number
                                 v-model="ruleForm.quantity"
@@ -282,6 +317,7 @@
                         ><el-form-item label="库存计量单位"
                             ><el-input
                                 v-model="ruleForm.unit"
+                                :disabled="Boolean(option.id) || ruleForm.carrierKind === 'WIRE'"
                                 maxlength="10"
                                 placeholder="颗、件或毫米" /></el-form-item
                     ></el-col>
@@ -299,7 +335,7 @@
                     ></el-col>
                 </el-row>
                 <el-alert
-                    title="排列中每添加一次材料, 收取一次配件价格并扣减一次单件耗用量。尺寸填写实测值, 不取规格区间中点; 未配置尺寸不显示完整长度。"
+                    title="新材料先停用保存，再到材料库存登记余量。启用前请填写实际尺寸、连接参数和价格。"
                     type="info"
                     :closable="false"
                 />
@@ -320,15 +356,26 @@
                                 clearable
                                 placeholder="实测尺寸, 未知留空" /></el-form-item
                     ></el-col>
-                    <el-col :xs="24" :sm="12" :lg="12"
+                    <el-col
+                        v-if="option.componentType === 'chain' && ruleForm.carrierKind !== 'WIRE'"
+                        :xs="24"
+                        :sm="12"
+                        :lg="12"
                         ><el-form-item label="链材长度mm"
                             ><el-input
                                 v-model="ruleForm.lengthMm"
                                 inputmode="decimal"
                                 clearable
-                                placeholder="实测尺寸, 未知留空" /></el-form-item
+                                placeholder="标准链 450 mm，请填写实际尺寸" /></el-form-item
                     ></el-col>
-                    <el-col v-if="option.componentType === 'accessory' || option.componentType === 'pearl'" :xs="24" :sm="12" :lg="12">
+                    <el-col
+                        v-if="
+                            option.componentType === 'accessory' || option.componentType === 'pearl'
+                        "
+                        :xs="24"
+                        :sm="12"
+                        :lg="12"
+                    >
                         <el-form-item label="材料连接方式">
                             <el-select
                                 v-model="ruleForm.lengthRole"
@@ -342,32 +389,67 @@
                     </el-col>
                     <el-col v-if="option.componentType === 'clasp'" :xs="24" :sm="12">
                         <el-form-item label="尾扣用途">
-                            <el-select v-model="ruleForm.claspRole" clearable placeholder="主尾扣或延长链">
+                            <el-select
+                                v-model="ruleForm.claspRole"
+                                clearable
+                                placeholder="主尾扣或延长链"
+                            >
                                 <el-option value="CLOSURE" label="主尾扣" />
                                 <el-option value="EXTENDER" label="延长链" />
                             </el-select>
                         </el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'pearl'" :xs="24" :sm="12">
-                        <el-form-item label="珍珠品种"><el-input v-model="ruleForm.variety" maxlength="30" /></el-form-item>
+                        <el-form-item label="珍珠品种"
+                            ><el-input v-model="ruleForm.variety" maxlength="30"
+                        /></el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'pearl'" :xs="24" :sm="12">
-                        <el-form-item label="珍珠颜色"><el-input v-model="ruleForm.color" maxlength="30" /></el-form-item>
+                        <el-form-item label="珍珠颜色"
+                            ><el-input v-model="ruleForm.color" maxlength="30"
+                        /></el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'pearl'" :xs="24" :sm="12">
-                        <el-form-item label="穿孔方向占长 mm"><el-input v-model="ruleForm.axialMm" inputmode="decimal" /></el-form-item>
+                        <el-form-item label="穿孔方向占长 mm"
+                            ><el-input v-model="ruleForm.axialMm" inputmode="decimal"
+                        /></el-form-item>
                     </el-col>
-                    <el-col v-if="option.componentType === 'pearl' && ruleForm.lengthRole !== 'HANGING'" :xs="24" :sm="12">
-                        <el-form-item label="珍珠孔径 mm"><el-input v-model="ruleForm.holeDiameterMm" inputmode="decimal" /></el-form-item>
+                    <el-col
+                        v-if="option.componentType === 'pearl' && ruleForm.lengthRole !== 'HANGING'"
+                        :xs="24"
+                        :sm="12"
+                    >
+                        <el-form-item label="珍珠孔径 mm"
+                            ><el-input v-model="ruleForm.holeDiameterMm" inputmode="decimal"
+                        /></el-form-item>
                     </el-col>
                     <el-col v-if="ruleForm.lengthRole === 'HANGING'" :xs="24" :sm="12">
-                        <el-form-item label="挂点占长 mm"><el-input v-model="ruleForm.mountSpanMm" inputmode="decimal" /></el-form-item>
+                        <el-form-item label="挂点占长 mm"
+                            ><el-input v-model="ruleForm.mountSpanMm" inputmode="decimal"
+                        /></el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'chain'" :xs="24" :sm="12">
                         <el-form-item label="链条款式">
-                            <el-select v-model="ruleForm.chainStyle" filterable allow-create clearable>
-                                <el-option v-for="style in ['钢丝', '棉线', 'O字链', '肖邦链', 'Y字链', '盒仔链', '卡地亚链']"
-                                           :key="style" :label="style" :value="style" />
+                            <el-select
+                                v-model="ruleForm.chainStyle"
+                                filterable
+                                allow-create
+                                clearable
+                            >
+                                <el-option
+                                    v-for="style in [
+                                        '钢丝',
+                                        '棉线',
+                                        'O字链',
+                                        '肖邦链',
+                                        'Y字链',
+                                        '盒仔链',
+                                        '卡地亚链',
+                                    ]"
+                                    :key="style"
+                                    :label="style"
+                                    :value="style"
+                                />
                             </el-select>
                         </el-form-item>
                     </el-col>
@@ -379,31 +461,68 @@
                             </el-select>
                         </el-form-item>
                     </el-col>
-                    <el-col v-if="option.componentType === 'clasp' && ruleForm.claspRole === 'CLOSURE'" :xs="24" :sm="12">
+                    <el-col
+                        v-if="option.componentType === 'clasp' && ruleForm.claspRole === 'CLOSURE'"
+                        :xs="24"
+                        :sm="12"
+                    >
                         <el-form-item label="尾扣款式">
-                            <el-select v-model="ruleForm.claspStyle" filterable allow-create clearable>
-                                <el-option v-for="style in ['龙虾扣', '元宝扣', '磁吸扣', '抱抱扣', '弹簧扣']"
-                                           :key="style" :label="style" :value="style" />
+                            <el-select
+                                v-model="ruleForm.claspStyle"
+                                filterable
+                                allow-create
+                                clearable
+                            >
+                                <el-option
+                                    v-for="style in [
+                                        '龙虾扣',
+                                        '元宝扣',
+                                        '磁吸扣',
+                                        '抱抱扣',
+                                        '弹簧扣',
+                                    ]"
+                                    :key="style"
+                                    :label="style"
+                                    :value="style"
+                                />
                             </el-select>
                         </el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'accessory'" :xs="24" :sm="12">
                         <el-form-item label="3D预览外观">
-                            <el-select v-model="ruleForm.previewShape" clearable placeholder="按材料名称显示示意">
+                            <el-select
+                                v-model="ruleForm.previewShape"
+                                clearable
+                                placeholder="按材料名称显示示意"
+                            >
                                 <el-option label="皇冠" value="crown" />
                                 <el-option label="四叶草" value="clover" />
                                 <el-option label="戴妃" value="marquise" />
                             </el-select>
                         </el-form-item>
                     </el-col>
-                    <el-col v-if="option.componentType === 'chain' || option.componentType === 'clasp'" :xs="24" :sm="12">
-                        <el-form-item label="材质"><el-input v-model="ruleForm.material" maxlength="30" /></el-form-item>
+                    <el-col
+                        v-if="option.componentType === 'chain' || option.componentType === 'clasp'"
+                        :xs="24"
+                        :sm="12"
+                    >
+                        <el-form-item label="材质"
+                            ><el-input v-model="ruleForm.material" maxlength="30"
+                        /></el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'chain'" :xs="24" :sm="12">
-                        <el-form-item label="链或线的穿孔直径 mm"><el-input v-model="ruleForm.wireDiameterMm" inputmode="decimal" /></el-form-item>
+                        <el-form-item label="链或线的穿孔直径 mm"
+                            ><el-input v-model="ruleForm.wireDiameterMm" inputmode="decimal"
+                        /></el-form-item>
                     </el-col>
-                    <el-col v-if="option.componentType === 'chain' && ruleForm.chainStyle === 'Y字链'" :xs="24" :sm="12">
-                        <el-form-item label="Y 字垂段长度 mm"><el-input v-model="ruleForm.dropMm" inputmode="decimal" /></el-form-item>
+                    <el-col
+                        v-if="option.componentType === 'chain' && ruleForm.chainStyle === 'Y字链'"
+                        :xs="24"
+                        :sm="12"
+                    >
+                        <el-form-item label="Y 字垂段长度 mm"
+                            ><el-input v-model="ruleForm.dropMm" inputmode="decimal"
+                        /></el-form-item>
                     </el-col>
 
                     <el-col :xs="24" :sm="12" :lg="12"
@@ -438,29 +557,62 @@
                 >
                 <el-button @click="resetOption">新建配件</el-button>
             </el-form>
-            <el-input
-                v-model="optionKeyword"
-                placeholder="搜索材料名称或代码"
-                clearable
-                @change="searchOptions"
-            />
+            <div class="material-filters">
+                <el-radio-group v-model="materialFilter" @change="searchOptions">
+                    <el-radio-button label="">全部</el-radio-button>
+                    <el-radio-button
+                        v-for="item in materialCategories"
+                        :key="item.value"
+                        :label="item.value"
+                        >{{ item.label }}</el-radio-button
+                    >
+                </el-radio-group>
+                <el-input
+                    v-model="optionKeyword"
+                    placeholder="搜索材料名称或编号"
+                    clearable
+                    @change="searchOptions"
+                />
+            </div>
             <el-table :data="options" border class="table-space">
-                <el-table-column prop="componentType" label="类型" width="110"></el-table-column>
+                <el-table-column label="类型" width="110">
+                    <template #default="{row}">{{ materialName(row) }}</template>
+                </el-table-column>
                 <el-table-column prop="optionCode" label="代码" min-width="130"></el-table-column>
                 <el-table-column prop="name" label="名称" min-width="130"></el-table-column>
-                <el-table-column prop="priceDelta" label="每实例加价" width="90"></el-table-column>
-                <el-table-column
-                    prop="assetUrl"
-                    label="材料图片"
-                    min-width="210"
-                    show-overflow-tooltip
-                ></el-table-column>
+                <el-table-column prop="priceDelta" label="材料单价" width="100"></el-table-column>
+                <el-table-column label="材料图片" width="110">
+                    <template #default="{row}">
+                        <el-image
+                            v-if="row.assetUrl"
+                            class="material-thumbnail"
+                            :src="row.assetUrl"
+                            fit="cover"
+                        />
+                        <span v-else>待上传</span>
+                    </template>
+                </el-table-column>
                 <el-table-column prop="zIndex" label="图层" width="70"></el-table-column>
-                <el-table-column label="操作" width="130">
+                <el-table-column label="状态" width="110">
+                    <template #default="{row}">
+                        <el-tag :type="row.enabled === 1 ? 'success' : 'info'">
+                            {{ row.enabled === 1 ? '已启用' : '待完善／停用' }}
+                        </el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column label="操作" width="220">
                     <template #default="scope">
-                        <el-button v-if="isAuth('custom:config:update')" link @click="editOption(scope.row)">编辑</el-button>
                         <el-button
                             v-if="isAuth('custom:config:update')"
+                            link
+                            @click="editOption(scope.row)"
+                            >编辑</el-button
+                        >
+                        <el-button size="small" @click="$refs.visualResource.open(scope.row)"
+                            >三维资源</el-button
+                        >
+                        <el-button
+                            v-if="scope.row.enabled === 1 && isAuth('custom:config:update')"
                             type="text"
                             class="danger-action"
                             @click="disableOption(scope.row)"
@@ -476,11 +628,20 @@
                 :current-page="pagination.options.page"
                 @current-change="changePage('options', $event)"
             />
+            <material-visual ref="visualResource" />
         </el-card>
     </div>
 </template>
 
 <script>
+import MaterialVisual from './material-visual';
+
+const sharedDimensions = [
+    {key: 'widthMm', label: '实物宽度'},
+    {key: 'heightMm', label: '实物高度'},
+    {key: 'depthMm', label: '实物厚度'},
+];
+
 /** 创建未发布的独立商品配置, 制作规则保持未填写状态. */
 const createProduct = () => ({
     goodsId: null,
@@ -500,10 +661,11 @@ const createOption = () => ({
     priceDelta: 0,
     assetUrl: '',
     zIndex: 0,
-    enabled: 1,
+    enabled: 0,
 });
 
 export default {
+    components: {MaterialVisual},
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
@@ -519,6 +681,8 @@ export default {
             },
             goodsKeyword: '',
             optionKeyword: '',
+            materialFilter: '',
+            referencePhotos: [],
             goods: [],
             products: [],
             options: [],
@@ -550,14 +714,51 @@ export default {
                 blemish: '',
             },
             componentTypes: [
-                {value: 'pearl', label: '珍珠（pearl）'},
-                {value: 'clasp', label: '尾扣（clasp）'},
-                {value: 'accessory', label: '配饰（accessory）'},
-                {value: 'chain', label: '链条（chain）'},
+                {value: 'pearl', label: '珍珠'},
+                {value: 'clasp', label: '尾扣'},
+                {value: 'accessory', label: '配饰'},
+                {value: 'chain', label: '链材'},
+            ],
+            materialCategories: [
+                {value: 'pearl', label: '珍珠'},
+                {value: 'wire', label: '钢丝'},
+                {value: 'chain', label: '链条'},
+                {value: 'accessory', label: '配饰'},
+                {value: 'clasp', label: '尾扣'},
             ],
         };
     },
     computed: {
+        /** 按材料类型展示相关物理字段, 避免展示无关的通用表单. */
+        physicalFields() {
+            if (this.option.componentType === 'chain') {
+                return this.ruleForm.carrierKind === 'WIRE'
+                    ? [
+                          {key: 'minUseLengthMm', label: '最短用料'},
+                          {key: 'maxUseLengthMm', label: '最长用料'},
+                      ]
+                    : [
+                          {key: 'widthOfChainMm', label: '链身宽度'},
+                          {key: 'endDiameterMm', label: '穿入端外径'},
+                      ];
+            }
+            if (this.option.componentType === 'pearl') {
+                return [
+                    ...sharedDimensions,
+                    {key: 'salesSizeMinMm', label: '销售规格下限'},
+                    {key: 'salesSizeMaxMm', label: '销售规格上限'},
+                ];
+            }
+            return this.option.componentType ? sharedDimensions : [];
+        },
+        /** 仅匹配明确的品种或尾扣款式, 参考资料与实物上传分开. */
+        referencePhoto() {
+            if (this.option.assetUrl) {
+                return null;
+            }
+            const category = this.ruleForm.variety || this.ruleForm.claspStyle;
+            return this.referencePhotos.find((photo) => photo.material === category);
+        },
         /** 从已保存规则读取表单, 无法解析时明确提示而不静默丢弃原配置. */
         lengthSettings() {
             if (!this.product.lengthRules) {
@@ -586,6 +787,7 @@ export default {
         this.loadGoods();
         this.loadProducts();
         this.loadOptions();
+        this.loadReferencePhotos();
     },
     /** 离页后废弃当前所有读取和写入回调. */
     deactivated() {
@@ -598,6 +800,44 @@ export default {
         this.pageEpoch++;
     },
     methods: {
+        /** 读取公开可用的参考实拍, 请求失败时仍可上传自己的照片. */
+        async loadReferencePhotos() {
+            const {data} = await this.$http({
+                url: '/custom/configuration/reference-images',
+                method: 'get',
+                loading: false,
+                showError: false,
+            }).catch(() => ({}));
+            if (this.pageActive && data?.code === 0 && Array.isArray(data.data)) {
+                this.referencePhotos = data.data;
+            }
+        },
+        /** 为新钢丝和链条设定明确的库存单位, 不转换已有库存单位. */
+        changeCarrier(kind) {
+            if (!this.option.id) {
+                this.ruleForm.unit = kind === 'WIRE' ? '毫米' : '条';
+            }
+        },
+        /** 新编号按实际销售类别选择计量单位, 修改旧材料仍保留原单位. */
+        changeMaterialType(type) {
+            if (!this.option.id) {
+                this.ruleForm.unit = {pearl: '颗', chain: '条'}[type] || '件';
+                this.ruleForm.carrierKind = type === 'chain' ? 'CHAIN' : null;
+            }
+        },
+        /** 分类取自结构字段, 不根据商品名猜测材质或工艺. */
+        materialName(row) {
+            if (row.componentType === 'chain') {
+                const params = JSON.parse(row.materialParams || '{}') || {};
+                return params.carrierKind === 'WIRE' || params.chainStyle === '钢丝'
+                    ? '钢丝'
+                    : '链条';
+            }
+            return (
+                this.componentTypes.find(({value}) => value === row.componentType)?.label ||
+                '旧材料'
+            );
+        },
         /** 独立翻页并继续复用读取代次隔离. */
         changePage(name, page) {
             this.pagination[name].page = page;
@@ -833,6 +1073,7 @@ export default {
             return this.readConfiguration('options', 'options', {
                 goodsId: this.selectedGoodsId,
                 keyword: this.optionKeyword,
+                material: this.materialFilter,
             });
         },
         // 重置配件编辑表单 / Resets the component editor.
@@ -865,6 +1106,7 @@ export default {
             try {
                 const rules = JSON.parse(row.materialParams || '{}');
                 this.ruleForm = {
+                    ...rules,
                     quantity: rules.stockQuantity === undefined ? 1 : rules.stockQuantity,
                     unit: rules.stockUnit || '件',
                     incompatible: (rules.incompatibleWith || []).join(','),
@@ -876,7 +1118,10 @@ export default {
                     variety: rules.variety ?? null,
                     color: rules.color ?? null,
                     chainStyle: rules.chainStyle ?? null,
-                    claspRole: rules.claspRole ?? (this.option.optionCode === 'client-extension' ? 'EXTENDER' : 'CLOSURE'),
+                    carrierKind: rules.carrierKind || null,
+                    claspRole:
+                        rules.claspRole ??
+                        (this.option.optionCode === 'client-extension' ? 'EXTENDER' : 'CLOSURE'),
                     claspStyle: rules.claspStyle ?? null,
                     previewShape: rules.previewShape ?? null,
                     material: rules.material ?? null,
@@ -910,7 +1155,10 @@ export default {
                     variety: this.ruleForm.variety || null,
                     color: this.ruleForm.color || null,
                     chainStyle: this.ruleForm.chainStyle || null,
-                    claspRole: this.option.componentType === 'clasp' ? (this.ruleForm.claspRole || 'CLOSURE') : null,
+                    claspRole:
+                        this.option.componentType === 'clasp'
+                            ? this.ruleForm.claspRole || 'CLOSURE'
+                            : null,
                     claspStyle: this.ruleForm.claspStyle || null,
                     previewShape: this.ruleForm.previewShape || null,
                     material: this.ruleForm.material || null,
@@ -919,9 +1167,10 @@ export default {
                     holeDiameterMm: this.measuredSize(this.ruleForm.holeDiameterMm),
                     wireDiameterMm: this.measuredSize(this.ruleForm.wireDiameterMm),
                     dropMm: this.measuredSize(this.ruleForm.dropMm),
-                    shape: this.ruleForm.shape,
-                    luster: this.ruleForm.luster,
-                    blemish: this.ruleForm.blemish,
+                    carrierKind:
+                        this.option.componentType === 'chain'
+                            ? this.ruleForm.carrierKind || null
+                            : null,
                     incompatibleWith: this.ruleForm.incompatible
                         .split(',')
                         .map((value) => value.trim())
@@ -931,6 +1180,16 @@ export default {
                         .map((value) => value.trim())
                         .filter(Boolean),
                 });
+                for (const field of this.physicalFields) {
+                    rules[field.key] = this.measuredSize(this.ruleForm[field.key]);
+                }
+                for (const key of ['shape', 'luster', 'blemish']) {
+                    if (this.ruleForm[key]?.trim()) {
+                        rules[key] = this.ruleForm[key].trim();
+                    } else {
+                        delete rules[key];
+                    }
+                }
                 payload = Object.assign({goodsId: this.selectedGoodsId}, this.option, {
                     materialParams: JSON.stringify(rules),
                 });
@@ -1041,5 +1300,29 @@ export default {
 }
 .danger-action {
     color: #c45656;
+}
+.material-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+.material-filters .el-input {
+    max-width: 260px;
+}
+.material-thumbnail {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+}
+.reference-photo {
+    margin: 0;
+    color: var(--studio-muted);
+}
+.reference-photo img {
+    width: 116px;
+    height: 88px;
+    object-fit: cover;
+    border-radius: 4px;
 }
 </style>

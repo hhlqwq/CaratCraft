@@ -8,8 +8,8 @@ import com.platform.modules.custom.dto.CustomQuoteRequest;
 import com.platform.modules.custom.entity.ComponentStockEntity;
 import com.platform.modules.custom.entity.CustomComponentOptionEntity;
 import com.platform.modules.custom.entity.CustomProductEntity;
-import com.platform.modules.custom.service.CustomQuoteService;
 import com.platform.modules.custom.service.ComponentRules;
+import com.platform.modules.custom.service.CustomQuoteService;
 import com.platform.modules.mall.entity.MallGoodsEntity;
 import com.platform.modules.mall.service.MallGoodsService;
 
@@ -113,7 +113,10 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             CustomComponentOptionEntity option =
                     options.stream()
                             .filter(item -> item.getId().equals(optionId))
-                            .filter(item -> Integer.valueOf(1).equals(item.getEnabled()) || ComponentRules.isCatalogReference(item))
+                            .filter(
+                                    item ->
+                                            Integer.valueOf(1).equals(item.getEnabled())
+                                                    || ComponentRules.isCatalogReference(item))
                             .findFirst()
                             .orElseThrow(() -> new IllegalArgumentException("包含无效的定制选项"));
             if (!selectedTypes.add(option.getComponentType()) && !arranged) {
@@ -126,12 +129,14 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         }
         if (selected.values().stream().anyMatch(ComponentRules::isCatalogReference)) {
             return Map.of(
-                    "goodsId", goods.getId(),
-                    "checkoutReady", false,
-                    "referencePreview", true,
-                    "sizing", Map.of(
-                            "ready", false,
-                            "notice", "设计含待核对材料，可保存草稿，确认库存、价格及工艺后再购买"));
+                    "goodsId",
+                    goods.getId(),
+                    "checkoutReady",
+                    false,
+                    "referencePreview",
+                    true,
+                    "sizing",
+                    Map.of("ready", false, "notice", "设计含待核对材料，可保存草稿，确认库存、价格及工艺后再购买"));
         }
         try {
             return calculate(request, goods, customProduct, instanceIds, counts, selected);
@@ -178,6 +183,14 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         }
     }
 
+    /** 按实耗向上取整为库存毫米, 缺少长度时不返回可以交易的报价. */
+    private static int wireQuantity(Map<String, Object> sizing) {
+        if (sizing.get("wireCutLengthMm") instanceof BigDecimal cut) {
+            return cut.setScale(0, java.math.RoundingMode.CEILING).intValueExact();
+        }
+        throw new IllegalArgumentException(String.valueOf(sizing.get("notice")));
+    }
+
     /** 按库存、价格和工艺计算可展示报价, 保留有序排列及冻结库存清单. */
     private Map<String, Object> calculate(
             CustomQuoteRequest request,
@@ -192,6 +205,13 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         java.util.List<CustomComponentOptionEntity> selectedOptions = new java.util.ArrayList<>();
         java.util.List<Map<String, Object>> components = new java.util.ArrayList<>();
         Set<String> selectedTypes = new HashSet<>();
+        Map<String, Object> arrangement =
+                com.platform.modules.custom.service.NecklaceArrangement.describe(
+                        instanceIds == null ? List.of() : instanceIds,
+                        List.copyOf(selected.values()));
+        Map<String, Object> sizing =
+                com.platform.modules.custom.service.FinishedLengthRules.evaluate(
+                        customProduct.getLengthRules(), request, arrangement);
         for (CustomComponentOptionEntity option : selected.values()) {
             Long optionId = option.getId();
             selectedTypes.add(option.getComponentType());
@@ -206,7 +226,9 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             component.put("optionCode", option.getOptionCode());
             component.put("name", option.getName());
             int instances = counts.get(optionId);
-            int quantity = Math.multiplyExact(rules.quantity(), instances);
+            boolean wire = ComponentRules.isWire(option);
+            int quantity =
+                    wire ? wireQuantity(sizing) : Math.multiplyExact(rules.quantity(), instances);
             if (quantity > 10000) {
                 throw new IllegalArgumentException("单种材料累计用量不能超过10000单位");
             }
@@ -219,7 +241,9 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
                 throw new IllegalArgumentException("材料价格不能为负数");
             }
             component.put("unitPrice", unitPrice);
-            component.put("linePrice", unitPrice.multiply(BigDecimal.valueOf(instances)));
+            BigDecimal linePrice =
+                    unitPrice.multiply(BigDecimal.valueOf(wire ? quantity : instances));
+            component.put("linePrice", linePrice);
             component.put("assetUrl", option.getAssetUrl());
             component.put("zIndex", option.getZIndex());
             component.put("materialParams", option.getMaterialParams());
@@ -239,7 +263,7 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
                     && (stock == null || stock.getStock() == null || stock.getStock() < quantity)) {
                 throw new IllegalArgumentException("组件 " + option.getName() + " 库存不足");
             }
-            optionTotal = optionTotal.add(unitPrice.multiply(BigDecimal.valueOf(instances)));
+            optionTotal = optionTotal.add(linePrice);
         }
         boolean requiredComplete = hasRequiredTypes(customProduct, selectedTypes);
         ComponentRules.validate(selectedOptions);
@@ -255,23 +279,23 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         result.put("totalPrice", totalPrice);
         result.put("selectedOptionIds", request.getOptionIds());
         result.put("components", components);
-        Map<String, Object> arrangement =
-                com.platform.modules.custom.service.NecklaceArrangement.describe(
-                        instanceIds == null ? List.of() : instanceIds, selectedOptions);
         if (arranged) {
             result.putAll(arrangement);
         }
-        Map<String, Object> sizing =
-                com.platform.modules.custom.service.FinishedLengthRules.evaluate(
-                        customProduct.getLengthRules(), request, arrangement);
         boolean necklace = "NECKLACE".equals(goods.getJewelryType());
         long claspCount =
                 selected.values().stream()
-                        .filter(option -> "clasp".equals(option.getComponentType()) && !ComponentRules.isExtender(option))
+                        .filter(
+                                option ->
+                                        "clasp".equals(option.getComponentType())
+                                                && !ComponentRules.isExtender(option))
                         .mapToLong(option -> counts.get(option.getId()))
                         .sum();
-        long extenderCount = selected.values().stream()
-                .filter(ComponentRules::isExtender).mapToLong(option -> counts.get(option.getId())).sum();
+        long extenderCount =
+                selected.values().stream()
+                        .filter(ComponentRules::isExtender)
+                        .mapToLong(option -> counts.get(option.getId()))
+                        .sum();
         if (necklace && !selectedTypes.contains("pearl")) {
             sizing.put("ready", false);
             sizing.put("notice", "请至少添加一颗珍珠");

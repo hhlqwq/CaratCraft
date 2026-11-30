@@ -1,10 +1,12 @@
 package com.platform.modules.custom.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.platform.modules.custom.dao.ComponentStockDao;
 import com.platform.modules.custom.dao.CustomComponentOptionDao;
 import com.platform.modules.custom.dao.CustomProductDao;
+import com.platform.modules.custom.entity.ComponentStockEntity;
 import com.platform.modules.custom.entity.CustomComponentOptionEntity;
 import com.platform.modules.custom.entity.CustomProductEntity;
 import com.platform.modules.mall.entity.MallGoodsEntity;
@@ -96,6 +98,16 @@ public class CustomConfigurationService {
         if (option.getId() == null && same != null) {
             option.setId(same.getId());
         }
+        if (same != null
+                && !ComponentRules.parse(same.getMaterialParams())
+                        .unit()
+                        .equals(ComponentRules.parse(option.getMaterialParams()).unit())) {
+            throw new IllegalArgumentException("已有材料的库存单位不可修改, 请停用旧编号并新建材料");
+        }
+        if (option.getEnabled() == 1
+                && (same == null || !Integer.valueOf(1).equals(same.getEnabled()))) {
+            validateActivation(option);
+        }
         if (option.getId() == null) {
             options.insert(option);
         } else {
@@ -139,16 +151,25 @@ public class CustomConfigurationService {
         }
         if (!replace && rows.stream().allMatch(ComponentRules::isCatalogReference)) {
             Set<String> existing = new HashSet<>();
-            options.selectList(new LambdaQueryWrapper<CustomComponentOptionEntity>()
-                    .eq(CustomComponentOptionEntity::getGoodsId, product.getGoodsId()))
-                    .forEach(option -> existing.add(ComponentRules.key(option).toLowerCase(java.util.Locale.ROOT)));
+            options.selectList(
+                            new LambdaQueryWrapper<CustomComponentOptionEntity>()
+                                    .eq(
+                                            CustomComponentOptionEntity::getGoodsId,
+                                            product.getGoodsId()))
+                    .forEach(
+                            option ->
+                                    existing.add(
+                                            ComponentRules.key(option)
+                                                    .toLowerCase(java.util.Locale.ROOT)));
             for (CustomComponentOptionEntity row : rows) {
                 if (existing.add(ComponentRules.key(row).toLowerCase(java.util.Locale.ROOT))) {
                     saveOption(row);
                 }
             }
-            if (products.selectOne(new LambdaQueryWrapper<CustomProductEntity>()
-                    .eq(CustomProductEntity::getGoodsId, product.getGoodsId())) == null) {
+            if (products.selectOne(
+                            new LambdaQueryWrapper<CustomProductEntity>()
+                                    .eq(CustomProductEntity::getGoodsId, product.getGoodsId()))
+                    == null) {
                 saveProduct(product);
             }
             return;
@@ -192,9 +213,12 @@ public class CustomConfigurationService {
                 || row.getName().length() > 100) {
             throw new IllegalArgumentException("材料类型/代码须为有效英文标识, 名称须为1到100字");
         }
-        ComponentRules.parse(row.getMaterialParams());
+        var rules = ComponentRules.parse(row.getMaterialParams());
+        if (ComponentRules.isWire(row) && !"毫米".equals(rules.unit())) {
+            throw new IllegalArgumentException("钢丝按毫米记录库存, 已有其他计量单位的材料请使用新编号");
+        }
         if ("accessory".equals(row.getComponentType())
-                && !Integer.valueOf(0).equals(row.getEnabled())) {
+                && Integer.valueOf(1).equals(row.getEnabled())) {
             var params = com.platform.common.utils.JsonContract.object(row.getMaterialParams());
             if (params == null || !params.path("lengthRole").isTextual()) {
                 throw new IllegalArgumentException("启用配饰前请明确串接计长或悬挂不计长");
@@ -212,15 +236,57 @@ public class CustomConfigurationService {
                 || row.getPriceDelta().abs().compareTo(new BigDecimal("9999999.99")) > 0) {
             throw new IllegalArgumentException("材料价格超出范围或精度");
         }
-        row.setEnabled(Integer.valueOf(0).equals(row.getEnabled()) ? 0 : 1);
-        if (row.getEnabled() == 1 && row.getMaterialParams() != null && !row.getMaterialParams().isBlank()) {
+        row.setEnabled(Integer.valueOf(1).equals(row.getEnabled()) ? 1 : 0);
+        if (row.getEnabled() == 1
+                && row.getMaterialParams() != null
+                && !row.getMaterialParams().isBlank()) {
             var params = com.platform.common.utils.JsonContract.object(row.getMaterialParams());
-            if (params instanceof com.fasterxml.jackson.databind.node.ObjectNode object && object.has("candidateOnly")) {
+            if (params instanceof com.fasterxml.jackson.databind.node.ObjectNode object
+                    && object.has("candidateOnly")) {
                 object.remove("candidateOnly");
                 row.setMaterialParams(object.toString());
             }
         }
         row.setZIndex(row.getZIndex() == null ? 0 : row.getZIndex());
+    }
+
+    /** 从停用转为可售前核对实测、合同价格和真实余量, 不重写原库存. */
+    private void validateActivation(CustomComponentOptionEntity option) {
+        var parameters =
+                com.platform.common.utils.JsonContract.object(
+                        option.getMaterialParams() == null || option.getMaterialParams().isBlank()
+                                ? "{}"
+                                : option.getMaterialParams());
+        var fields =
+                switch (option.getComponentType()) {
+                    case "pearl" ->
+                            "HANGING".equals(parameters.path("lengthRole").asText())
+                                    ? List.of("diameterMm", "axialMm", "mountSpanMm")
+                                    : List.of("diameterMm", "axialMm", "holeDiameterMm");
+                    case "chain" ->
+                            "WIRE".equals(parameters.path("carrierKind").asText())
+                                    ? List.of("wireDiameterMm", "minUseLengthMm", "maxUseLengthMm")
+                                    : List.of("lengthMm", "widthOfChainMm", "endDiameterMm");
+                    case "accessory" ->
+                            "HANGING".equals(parameters.path("lengthRole").asText())
+                                    ? List.of("mountSpanMm")
+                                    : List.of("spanMm");
+                    default -> List.of("spanMm");
+                };
+        if (fields.stream().anyMatch(field -> !parameters.path(field).isNumber())
+                || option.getPriceDelta().signum() <= 0) {
+            throw new IllegalArgumentException("启用前请补齐实测尺寸、连接参数并确认材料价格");
+        }
+        var stock =
+                stocks.selectOne(
+                        new QueryWrapper<ComponentStockEntity>()
+                                .eq("goods_id", option.getGoodsId())
+                                .eq("component_type", option.getComponentType())
+                                .eq("option_code", option.getOptionCode()));
+        int minimum = Math.max(1, ComponentRules.minimumStock(option));
+        if (stock == null || stock.getStock() == null || stock.getStock() < minimum) {
+            throw new IllegalArgumentException("启用前请先保存为停用状态并录入库存");
+        }
     }
 
     /** 限定预览尺寸, 避免无效比例或极大画布. */
@@ -251,8 +317,8 @@ public class CustomConfigurationService {
                 if (!option.getComponentType().equals(type.trim())) {
                     continue;
                 }
-                ComponentRules rules = ComponentRules.parse(option.getMaterialParams());
-                if (rules.quantity() == 0) {
+                int minimum = ComponentRules.minimumStock(option);
+                if (minimum == 0) {
                     ready = true;
                     break;
                 }
@@ -266,7 +332,7 @@ public class CustomConfigurationService {
                                         .eq("option_code", option.getOptionCode()));
                 if (stock != null
                         && stock.getStock() != null
-                        && stock.getStock() >= rules.quantity()
+                        && stock.getStock() >= minimum
                         && option.getAssetUrl() != null
                         && !option.getAssetUrl().isBlank()) {
                     ready = true;

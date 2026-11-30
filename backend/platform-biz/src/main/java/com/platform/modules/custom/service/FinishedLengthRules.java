@@ -67,10 +67,12 @@ public final class FinishedLengthRules {
         }
 
         BigDecimal minimumSpacing = rules.path("spacingMm").decimalValue();
-        BigDecimal spacing = request.getLayoutSpacingMm() == null
-                ? minimumSpacing
-                : decimal(request.getLayoutSpacingMm(), "材料间距", true).max(minimumSpacing);
-        BigDecimal offset = request.getLayoutOffsetMm() == null ? BigDecimal.ZERO : request.getLayoutOffsetMm();
+        BigDecimal spacing =
+                request.getLayoutSpacingMm() == null
+                        ? minimumSpacing
+                        : decimal(request.getLayoutSpacingMm(), "材料间距", true).max(minimumSpacing);
+        BigDecimal offset =
+                request.getLayoutOffsetMm() == null ? BigDecimal.ZERO : request.getLayoutOffsetMm();
         decimal(offset.abs(), "搭配偏移", true);
         MaterialUsage usage = measure(arrangement, spacing);
         BigDecimal min = rules.path("minLengthMm").decimalValue();
@@ -84,12 +86,33 @@ public final class FinishedLengthRules {
                         .add(rules.path("connectionMm").decimalValue())
                         .subtract(rules.path("lossMm").decimalValue());
         boolean overlay = "OVERLAY_MAX".equals(rules.path("mode").asText());
+        BigDecimal carrierLength = usage.chain();
+        if (usage.wire() != null) {
+            if (!overlay || target == null) {
+                result.put("notice", !overlay ? "钢丝满串须使用链材覆盖计长" : "请填写目标成品长度");
+                return result;
+            }
+            BigDecimal cut = target.subtract(hardware);
+            BigDecimal allowedMin = (BigDecimal) usage.wire().get("minUseLengthMm");
+            BigDecimal allowedMax = (BigDecimal) usage.wire().get("maxUseLengthMm");
+            if (cut.signum() <= 0
+                    || allowedMin == null
+                    || allowedMax == null
+                    || cut.compareTo(allowedMin) < 0
+                    || cut.compareTo(allowedMax) > 0) {
+                result.put("notice", "所需钢丝长度超出该材料的可用范围");
+                return result;
+            }
+            carrierLength = cut;
+            result.put("wireCutLengthMm", cut);
+        }
         BigDecimal material =
-                overlay ? usage.inline().max(usage.chain()) : usage.inline().add(usage.chain());
+                overlay ? usage.inline().max(carrierLength) : usage.inline().add(carrierLength);
         BigDecimal finished = material.add(hardware);
-        BigDecimal limit = (target == null ? max : target.add(tolerance).min(max)).subtract(hardware);
-        if (overlay && usage.chain().signum() > 0) {
-            limit = limit.min(usage.chain());
+        BigDecimal limit =
+                (target == null ? max : target.add(tolerance).min(max)).subtract(hardware);
+        if (overlay && carrierLength.signum() > 0) {
+            limit = limit.min(carrierLength);
         }
         BigDecimal remaining = limit.subtract(usage.occupied());
         if (usage.placedCount() > 0) {
@@ -97,7 +120,7 @@ public final class FinishedLengthRules {
         }
         if (!overlay) {
             // 垂挂件复用链身挂点, 串接件才从串接预算扣减链材长度.
-            BigDecimal inlineRemaining = limit.subtract(usage.chain()).subtract(usage.inline());
+            BigDecimal inlineRemaining = limit.subtract(carrierLength).subtract(usage.inline());
             remaining = remaining.min(inlineRemaining);
         }
         boolean capacityReady = usage.complete() && remaining.signum() >= 0;
@@ -124,8 +147,10 @@ public final class FinishedLengthRules {
             reason = "目标成品长度须大于实测颈围";
         } else if (target.compareTo(min) < 0 || target.compareTo(max) > 0) {
             reason = "目标长度超出商家可制作范围";
-        } else if (material.signum() <= 0 || finished.compareTo(min) < 0
-                || finished.compareTo(max) > 0 || finished.subtract(target).abs().compareTo(tolerance) > 0) {
+        } else if (material.signum() <= 0
+                || finished.compareTo(min) < 0
+                || finished.compareTo(max) > 0
+                || finished.subtract(target).abs().compareTo(tolerance) > 0) {
             reason = "当前成品估算与目标长度不符，请调整材料或联系商家";
         } else {
             result.put("ready", true);
@@ -145,11 +170,13 @@ public final class FinishedLengthRules {
         int inlineCount = 0;
         int hangingCount = 0;
         boolean complete = true;
+        Map<String, Object> wire = null;
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items =
                 (List<Map<String, Object>>) arrangement.get("arrangement");
         for (var item : items == null ? List.<Map<String, Object>>of() : items) {
-            String type = String.valueOf(item.get("componentType")).toLowerCase(java.util.Locale.ROOT);
+            String type =
+                    String.valueOf(item.get("componentType")).toLowerCase(java.util.Locale.ROOT);
             Object role = item.get("lengthRole");
             BigDecimal size = (BigDecimal) item.get("sizeMm");
             BigDecimal span = (BigDecimal) item.getOrDefault("axialMm", size);
@@ -172,6 +199,8 @@ public final class FinishedLengthRules {
                     hanging = hanging.add(mount);
                 }
                 hangingCount++;
+            } else if ("chain".equals(type) && "WIRE".equals(item.get("carrierKind"))) {
+                wire = item;
             } else if (span == null || ("accessory".equals(type) && !"INLINE".equals(role))) {
                 complete = false;
             } else if ("chain".equals(type)) {
@@ -181,17 +210,34 @@ public final class FinishedLengthRules {
                 inlineCount++;
             }
         }
-        BigDecimal occupied = inline.add(hanging)
-                .add(spacing.multiply(BigDecimal.valueOf(Math.max(0, inlineCount + hangingCount - 1))));
+        BigDecimal occupied =
+                inline.add(hanging)
+                        .add(
+                                spacing.multiply(
+                                        BigDecimal.valueOf(
+                                                Math.max(0, inlineCount + hangingCount - 1))));
         inline = inline.add(spacing.multiply(BigDecimal.valueOf(Math.max(0, inlineCount - 1))));
-        return new MaterialUsage(chain, inline, occupied, clasp, extender, inlineCount + hangingCount, complete);
+        return new MaterialUsage(
+                chain,
+                inline,
+                occupied,
+                clasp,
+                extender,
+                inlineCount + hangingCount,
+                complete,
+                wire);
     }
 
     /** 制作周长与链上占位分别保留, 便于容量查询和最终交易复验. */
     private record MaterialUsage(
-            BigDecimal chain, BigDecimal inline, BigDecimal occupied, BigDecimal clasp, BigDecimal extender,
-            int placedCount, boolean complete) {}
-
+            BigDecimal chain,
+            BigDecimal inline,
+            BigDecimal occupied,
+            BigDecimal clasp,
+            BigDecimal extender,
+            int placedCount,
+            boolean complete,
+            Map<String, Object> wire) {}
 
     /** 统一毫米精度与范围校验, 空值和非数字不能被隐式当成零. */
     private static BigDecimal decimal(Object raw, String label, boolean zeroAllowed) {

@@ -66,3 +66,32 @@ SET @cc_compatible = (@cc_log_index_0 IS NULL OR @cc_log_index_0_ok) AND (@cc_lo
 SET @cc_complete = @cc_log_index_0_ok AND @cc_log_index_1_ok AND @cc_log_index_2_ok AND @cc_log_index_3_ok AND @cc_log_index_4_ok;
 CREATE TEMPORARY TABLE cc_log_indexes_check (ok TINYINT NOT NULL CHECK(ok=1));
 INSERT INTO cc_log_indexes_check VALUES(@cc_complete);
+
+-- 当前材料视觉资源契约.
+SET NAMES utf8mb4;
+
+SET @cc_visual_present = EXISTS (
+    SELECT 1 FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CC_MATERIAL_VISUAL_REVISION'
+);
+SET @cc_complete = @cc_visual_present
+    AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_MATERIAL_VISUAL_REVISION' AND ENGINE='InnoDB')
+    AND (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_MATERIAL_VISUAL_REVISION' AND IS_NULLABLE='NO'
+        AND ((COLUMN_NAME='option_id' AND COLUMN_TYPE='bigint')
+            OR (COLUMN_NAME='revision' AND COLUMN_TYPE='int unsigned')
+            OR (COLUMN_NAME='resource_json' AND DATA_TYPE='json')
+            OR (COLUMN_NAME='created_at' AND DATA_TYPE='datetime'
+                AND UPPER(COLUMN_DEFAULT)='CURRENT_TIMESTAMP'))) = 4
+    AND (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)
+        FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_MATERIAL_VISUAL_REVISION' AND INDEX_NAME='PRIMARY') = 'option_id,revision'
+    AND EXISTS(SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_MATERIAL_VISUAL_REVISION' AND COLUMN_NAME='option_id'
+        AND REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='CC_COMPONENT_OPTION'
+        AND REFERENCED_COLUMN_NAME='id');
+SET @cc_complete = COALESCE(@cc_complete,0);
+SET @cc_compatible = NOT @cc_visual_present OR @cc_complete;
+CREATE TEMPORARY TABLE cc_visual_schema_check (ok TINYINT NOT NULL CHECK (ok=1));
+INSERT INTO cc_visual_schema_check VALUES (@cc_complete);

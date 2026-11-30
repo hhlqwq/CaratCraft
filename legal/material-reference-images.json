@@ -36,6 +36,15 @@
             "source": "https://commons.wikimedia.org/wiki/File:White_Wedding_-_pearl_necklace.jpg",
             "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/White_Wedding_-_pearl_necklace.jpg/330px-White_Wedding_-_pearl_necklace.jpg",
             "sha256": "5e01fc7580fca986597981f57c1d3ebfc8fc0f65b882998d0bfcd943309ab8b8"
+        },
+        {
+            "asset": "/static/images/material-reference/lobster-clasp-modulatum.jpg",
+            "material": "龙虾扣",
+            "author": "Modulatum",
+            "license": "https://commons.wikimedia.org/wiki/Template:PD-user",
+            "source": "https://commons.wikimedia.org/wiki/File:Lobsterclasp.jpg",
+            "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Lobsterclasp.jpg",
+            "sha256": "6680b5513795d2de5e4ef999360b4b59ea60de3ea65514c4ec933a998831df87"
         }
     ]
 }

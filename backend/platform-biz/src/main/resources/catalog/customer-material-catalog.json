@@ -1,7 +1,7 @@
 {
     "sourceTitle": "珍珠信息合集",
     "sourceSha256": "4cdb7d6266146989ee6bac5fbba25069612578aaa3f27ee3456a6b299c9f1c0f",
-    "notice": "客户材料目录, 全部停用且库存为0. 规格区间不是实测值. 两项同名皇冠保留独立身份, 由商家核对实物后启用.",
+    "notice": "客户材料目录, 全部停用且库存为0. 规格区间不是实测值. 重复皇冠已按原资料确认去重, 由商家核对实物后启用.",
     "accessorySourceText": "万能扣、戴妃、皇冠、小睫毛、大睫毛、三钻、奶嘴、四叶草、瓜子扣、满钻瓜子扣、路路通、大冰雪、小冰雪、方糖、皇冠",
     "options": [
         {
@@ -1049,6 +1049,15 @@
             "source": "https://commons.wikimedia.org/wiki/File:White_Wedding_-_pearl_necklace.jpg",
             "thumbnail": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/White_Wedding_-_pearl_necklace.jpg/330px-White_Wedding_-_pearl_necklace.jpg",
             "sha256": "5e01fc7580fca986597981f57c1d3ebfc8fc0f65b882998d0bfcd943309ab8b8"
+        },
+        {
+            "asset": "/static/images/material-reference/lobster-clasp-modulatum.jpg",
+            "material": "龙虾扣",
+            "author": "Modulatum",
+            "license": "https://commons.wikimedia.org/wiki/Template:PD-user",
+            "source": "https://commons.wikimedia.org/wiki/File:Lobsterclasp.jpg",
+            "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Lobsterclasp.jpg",
+            "sha256": "6680b5513795d2de5e4ef999360b4b59ea60de3ea65514c4ec933a998831df87"
         }
     ]
 }

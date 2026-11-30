@@ -402,7 +402,7 @@ Page({
                         ((option.componentType === 'clasp' || option.componentType === 'accessory') ? option.name : '');
                     if (option.referenceOnly && !option.assetUrl) {
                         const photos = res.data.referenceImages || [];
-                        const photo = photos.find((item) => item.material === params.variety) ||
+                        const photo = photos.find((item) => item.material === (params.variety || params.claspStyle)) ||
                             photos.find((item) => item.material === params.pearlSource);
                         if (photo) {
                             option.assetUrl = photo.asset;

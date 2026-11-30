@@ -42,6 +42,11 @@ public final class NecklaceArrangement {
             item.put("name", option.getName());
             item.put("sizeMm", size);
             item.put("assetUrl", option.getAssetUrl());
+            if (isChain && "WIRE".equals(params.path("carrierKind").asText())) {
+                item.put("carrierKind", "WIRE");
+                item.put("minUseLengthMm", dimension(params, "minUseLengthMm"));
+                item.put("maxUseLengthMm", dimension(params, "maxUseLengthMm"));
+            }
             if (ComponentRules.isExtender(option)) {
                 item.put("claspRole", "EXTENDER");
             }
@@ -56,7 +61,8 @@ public final class NecklaceArrangement {
                 item.put("luster", params.path("luster").asText(null));
                 item.put("blemish", params.path("blemish").asText(null));
             }
-            for (String key : List.of("color", "variety", "chainStyle", "claspStyle", "metal", "material")) {
+            for (String key :
+                    List.of("color", "variety", "chainStyle", "claspStyle", "metal", "material")) {
                 String value = params.path(key).asText(null);
                 if (value != null) item.put(key, value);
             }

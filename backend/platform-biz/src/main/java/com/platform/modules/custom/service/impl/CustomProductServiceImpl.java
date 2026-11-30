@@ -73,14 +73,22 @@ public class CustomProductServiceImpl implements CustomProductService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("product", product);
         result.put("options", options);
-        var referenceOptions = componentOptionDao.selectList(
-                new LambdaQueryWrapper<CustomComponentOptionEntity>()
-                        .eq(CustomComponentOptionEntity::getGoodsId, goodsId)
-                        .eq(CustomComponentOptionEntity::getEnabled, 0)
-                        .likeRight(CustomComponentOptionEntity::getOptionCode, "client-"))
-                .stream().filter(ComponentRules::isCatalogReference).toList();
+        var referenceOptions =
+                componentOptionDao
+                        .selectList(
+                                new LambdaQueryWrapper<CustomComponentOptionEntity>()
+                                        .eq(CustomComponentOptionEntity::getGoodsId, goodsId)
+                                        .eq(CustomComponentOptionEntity::getEnabled, 0)
+                                        .likeRight(
+                                                CustomComponentOptionEntity::getOptionCode,
+                                                "client-"))
+                        .stream()
+                        .filter(ComponentRules::isCatalogReference)
+                        .toList();
         result.put("referenceOptions", referenceOptions);
-        result.put("referenceImages", com.platform.modules.custom.service.CustomerMaterialCatalog.template(goodsId).get("referenceImages"));
+        result.put(
+                "referenceImages",
+                com.platform.modules.custom.service.CustomerMaterialCatalog.referenceImages());
         result.put("availableInstances", availableInstances(goodsId, options));
         result.put("primaryProductId", primaryProductId);
         return result;
@@ -98,10 +106,11 @@ public class CustomProductServiceImpl implements CustomProductService {
         }
         Map<Long, Integer> availability = new LinkedHashMap<>();
         for (CustomComponentOptionEntity option : options) {
-            int quantity = ComponentRules.parse(option.getMaterialParams()).quantity();
+            int quantity = ComponentRules.minimumStock(option);
             if (quantity > 0) {
-                int balance = java.util.Objects.requireNonNullElse(
-                        stock.get(ComponentRules.key(option)), 0);
+                int balance =
+                        java.util.Objects.requireNonNullElse(
+                                stock.get(ComponentRules.key(option)), 0);
                 availability.put(option.getId(), Math.max(0, balance / quantity));
             }
         }

@@ -41,6 +41,32 @@ class FinishedLengthRulesTest {
         assertEquals(new BigDecimal("450"), result.get("estimatedFinishedLengthMm"));
     }
 
+    /** 钢丝目标长度扣除扣件净占长, 并校验实际可裁剪区间. */
+    @Test
+    void wireCutUsesManufacturingAllowanceAndRange() {
+        var wire =
+                Map.<String, Object>of(
+                        "componentType",
+                        "chain",
+                        "carrierKind",
+                        "WIRE",
+                        "minUseLengthMm",
+                        new BigDecimal("350"),
+                        "maxUseLengthMm",
+                        new BigDecimal("500"));
+        var materials = Map.<String, Object>of("arrangement", List.of(item("pearl", "430"), wire));
+        String rules = RULES.replace("SUM", "OVERLAY_MAX");
+        var sized = FinishedLengthRules.evaluate(rules, request("350", "450"), materials);
+        assertEquals(true, sized.get("ready"));
+        assertEquals(new BigDecimal("440"), sized.get("wireCutLengthMm"));
+        assertEquals(
+                false,
+                FinishedLengthRules.evaluate(rules, request("350", "530"), materials).get("ready"));
+        assertEquals(
+                false,
+                FinishedLengthRules.evaluate(RULES, request("350", "450"), materials).get("ready"));
+    }
+
     /** 用户可使用自定义长度, 缺少商家规则或材料尺寸仍只能存草稿. */
     @Test
     void incompleteMeasurementsAndRulesStayDraftOnly() {
@@ -156,16 +182,23 @@ class FinishedLengthRulesTest {
         Map<String, Object> hanging = item("accessory", "30");
         hanging.put("lengthRole", "HANGING");
         hanging.put("mountSpanMm", new BigDecimal("3"));
-        var arrangement = Map.<String, Object>of("arrangement",
-                List.of(item("chain", "440"), item("pearl", "7"), irregular, hanging));
+        var arrangement =
+                Map.<String, Object>of(
+                        "arrangement",
+                        List.of(item("chain", "440"), item("pearl", "7"), irregular, hanging));
         var result = FinishedLengthRules.evaluate(overlay, request, arrangement);
         assertEquals(true, result.get("ready"));
         assertEquals(new BigDecimal("407"), result.get("remainingCapacityMm"));
         request.setLayoutOffsetMm(new BigDecimal("211"));
-        assertEquals(false, FinishedLengthRules.evaluate(overlay, request, arrangement).get("capacityReady"));
-        var tooShort = Map.<String, Object>of("arrangement",
-                List.of(item("chain", "8"), item("pearl", "7"), irregular));
-        assertEquals(false, FinishedLengthRules.evaluate(overlay, request, tooShort).get("capacityReady"));
+        assertEquals(
+                false,
+                FinishedLengthRules.evaluate(overlay, request, arrangement).get("capacityReady"));
+        var tooShort =
+                Map.<String, Object>of(
+                        "arrangement", List.of(item("chain", "8"), item("pearl", "7"), irregular));
+        assertEquals(
+                false,
+                FinishedLengthRules.evaluate(overlay, request, tooShort).get("capacityReady"));
     }
 
     /** 创建实测输入, 不使用任何AI估计字段. */

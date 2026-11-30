@@ -64,6 +64,16 @@ public abstract class AbstractCloudStorageService implements AutoCloseable {
 
     /** 视频保留商家配置的云存储前缀, 在其下增加独立video目录. */
     public String getVideoPath() {
+        return getMediaPath("video", ".mp4");
+    }
+
+    /** 受控 GLB 资源写入独立目录, 图片及视频入口不接受此格式. */
+    public String getModelPath() {
+        return getMediaPath("model", ".glb");
+    }
+
+    /** 在既有商家云前缀下分离各类媒体的存储路径. */
+    private String getMediaPath(String directory, String suffix) {
         String prefix = "";
         Integer type = config.getType();
         if (Integer.valueOf(Constant.CloudService.QINIU.getValue()).equals(type)) {
@@ -75,7 +85,7 @@ public abstract class AbstractCloudStorageService implements AutoCloseable {
         } else if (Integer.valueOf(Constant.CloudService.HUAWEI.getValue()).equals(type)) {
             prefix = config.getHuaweiPrefix();
         }
-        return getPath(StringUtils.isBlank(prefix) ? "video" : prefix + "/video", ".mp4");
+        return getPath(StringUtils.isBlank(prefix) ? directory : prefix + "/" + directory, suffix);
     }
 
     /** 已验证媒体按实际输出后缀设置MIME, 不再把视频或PNG硬编码成JPEG. */
@@ -83,6 +93,7 @@ public abstract class AbstractCloudStorageService implements AutoCloseable {
         String lower = path.toLowerCase(Locale.ROOT);
         return switch (lower.substring(lower.lastIndexOf('.') + 1)) {
             case "mp4" -> "video/mp4";
+            case "glb" -> "model/gltf-binary";
             case "png" -> "image/png";
             case "jpg", "jpeg" -> "image/jpeg";
             case "gif" -> "image/gif";

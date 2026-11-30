@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.platform.modules.custom.dao.ComponentStockDao;
 import com.platform.modules.custom.dao.CustomComponentOptionDao;
 import com.platform.modules.custom.dao.CustomProductDao;
+import com.platform.modules.custom.entity.ComponentStockEntity;
 import com.platform.modules.custom.entity.CustomComponentOptionEntity;
 import com.platform.modules.custom.entity.CustomProductEntity;
 import com.platform.modules.mall.entity.MallGoodsEntity;
@@ -20,6 +21,7 @@ import com.platform.modules.mall.service.MallGoodsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /** 导入保持历史标识、拒绝重复材料及不完整发布配置. */
@@ -97,9 +99,15 @@ class CustomConfigurationServiceTest {
     void accessoryPublicationRequiresExplicitLengthRole() {
         var accessory = option("charm");
         accessory.setComponentType("accessory");
+        accessory.setEnabled(1);
         assertThrows(IllegalArgumentException.class, () -> service.saveOption(accessory));
         verify(options, never()).insert(any(CustomComponentOptionEntity.class));
-        accessory.setMaterialParams("{\"lengthRole\":\"HANGING\"}");
+        accessory.setMaterialParams("{\"lengthRole\":\"HANGING\",\"mountSpanMm\":2}");
+        accessory.setPriceDelta(BigDecimal.ONE);
+        assertThrows(IllegalArgumentException.class, () -> service.saveOption(accessory));
+        var stock = new ComponentStockEntity();
+        stock.setStock(2);
+        when(stocks.selectOne(any())).thenReturn(stock);
         service.saveOption(accessory);
         verify(options).insert(accessory);
         verify(stocks).initialize(10, "accessory", "charm");
