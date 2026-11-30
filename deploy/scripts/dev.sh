@@ -91,8 +91,8 @@ run_environment_tool() {
     local tool_user="$(id -u):$(id -g)"
     if [[ "$1" == configure || "$1" == provision-maintenance ]]; then tool_user=0:0; fi
     if ! docker image inspect "$image" >/dev/null 2>&1; then
-        echo '准备配置工具镜像...'
-        docker pull "$image" || return 1
+        echo '准备配置工具镜像...' >&2
+        docker pull "$image" >&2 || return 1
     fi
     docker run --rm --network none --user "$tool_user" \
         --mount "type=bind,source=$ROOT_DIR,target=/workspace" --workdir /workspace \
@@ -211,40 +211,61 @@ build_revision() {
     printf '%s\n' "$manifest" | sha256_file | tr 'A-F' 'a-f'
 }
 
-# 两个镜像分别记录各自的构建输入摘要.
+# Build和Release始终使用源码标签、发行版本及各镜像的构建输入摘要.
 set_build_revisions() {
-    local installed
+    OFFLINE_INSTALL=false
+    export CARATCRAFT_BACKEND_IMAGE=carat-craft-backend:local
+    export CARATCRAFT_ADMIN_UI_IMAGE=carat-craft-admin-ui:local
+    export CARATCRAFT_MAINTENANCE_IMAGE=carat-craft-maintenance:local
     BUILD_RELEASE_VERSION="$(run_environment_tool release-version)" || return 1
-    export BUILD_RELEASE_VERSION
-    installed="$(run_environment_tool installed-deployment)" || return 1
-    if [[ -n "$installed" ]]; then
-        local rows=()
-        while IFS= read -r line; do rows+=("$line"); done <<< "$installed"
-        [[ "${#rows[@]}" == 3 ]] || return 1
-        read -r CARATCRAFT_BACKEND_IMAGE BACKEND_BUILD_REVISION <<< "${rows[0]}"
-        read -r CARATCRAFT_ADMIN_UI_IMAGE ADMIN_UI_BUILD_REVISION <<< "${rows[1]}"
-        read -r CARATCRAFT_MAINTENANCE_IMAGE MAINTENANCE_BUILD_REVISION <<< "${rows[2]}"
-        export CARATCRAFT_BACKEND_IMAGE CARATCRAFT_ADMIN_UI_IMAGE CARATCRAFT_MAINTENANCE_IMAGE
-        export BACKEND_BUILD_REVISION ADMIN_UI_BUILD_REVISION MAINTENANCE_BUILD_REVISION
-        OFFLINE_INSTALL=true
-        return
-    fi
     MAINTENANCE_BUILD_REVISION="$(build_revision maintenance)" || return 1
-    export MAINTENANCE_BUILD_REVISION
     BACKEND_BUILD_REVISION="$(build_revision backend)" || return 1
     ADMIN_UI_BUILD_REVISION="$(build_revision admin-ui)" || return 1
+    export BUILD_RELEASE_VERSION BACKEND_BUILD_REVISION ADMIN_UI_BUILD_REVISION MAINTENANCE_BUILD_REVISION
+}
+
+# Start及恢复后的启动优先使用经过验证的离线镜像ID, 普通源码环境仍按需构建.
+set_start_revisions() {
+    local installed
+    installed="$(run_environment_tool installed-deployment)" || return 1
+    if [[ -z "$installed" ]]; then
+        set_build_revisions
+        return $?
+    fi
+    local rows=() line
+    while IFS= read -r line; do rows+=("$line"); done <<< "$installed"
+    [[ "${#rows[@]}" == 3 ]] || { echo '离线安装镜像记录无效。' >&2; return 1; }
+    read -r CARATCRAFT_BACKEND_IMAGE BACKEND_BUILD_REVISION <<< "${rows[0]}"
+    read -r CARATCRAFT_ADMIN_UI_IMAGE ADMIN_UI_BUILD_REVISION <<< "${rows[1]}"
+    read -r CARATCRAFT_MAINTENANCE_IMAGE MAINTENANCE_BUILD_REVISION <<< "${rows[2]}"
+    export CARATCRAFT_BACKEND_IMAGE CARATCRAFT_ADMIN_UI_IMAGE CARATCRAFT_MAINTENANCE_IMAGE
     export BACKEND_BUILD_REVISION ADMIN_UI_BUILD_REVISION
+    export MAINTENANCE_BUILD_REVISION
+    unset BUILD_RELEASE_VERSION
+    OFFLINE_INSTALL=true
+}
+
+# 源码镜像同时核对摘要和版本, 离线镜像按安装记录的ID及摘要校验.
+local_image_matches() {
+    local image="$1" expected="$2" metadata
+    if [[ -z "$expected" ]]; then
+        docker image inspect "$image" >/dev/null 2>&1
+    elif [[ "${OFFLINE_INSTALL:-false}" == true ]]; then
+        metadata="$(docker image inspect --format '{{index .Config.Labels "io.caratcraft.source-digest"}}' "$image" 2>/dev/null)" &&
+            [[ "$metadata" == "$expected" ]]
+    else
+        metadata="$(docker image inspect --format '{{index .Config.Labels "io.caratcraft.source-digest"}} {{index .Config.Labels "org.opencontainers.image.version"}}' "$image" 2>/dev/null)" &&
+            [[ "$metadata" == "$expected $BUILD_RELEASE_VERSION" ]]
+    fi
 }
 
 # 动态选择需要构建的镜像, 不启动服务.
 build_local_environment() {
-    local service image expected digest
+    local service image expected
     while read -r service image expected; do
-        if digest="$(docker image inspect --format '{{index .Config.Labels "io.caratcraft.source-digest"}}' "$image" 2>/dev/null)"; then
-            if [[ -z "$expected" || "$digest" == "$expected" ]]; then
-                echo "复用镜像 $image, 构建输入未变更。"
-                continue
-            fi
+        if local_image_matches "$image" "$expected"; then
+            echo "复用镜像 $image, 构建输入未变更。"
+            continue
         fi
         if [[ "${OFFLINE_INSTALL:-false}" == true && -n "$expected" ]]; then
             echo "离线安装镜像缺失或不符, 请恢复已签名发行包, 不会编译旧源码。" >&2; return 1
@@ -299,14 +320,15 @@ local_images() {
 
 # 按构建输入摘要校验运行镜像, Git提交仅用于追溯.
 assert_local_images() {
-    local service image expected digest
+    local service image expected
     while read -r service image expected; do
-        digest="$(docker image inspect --format '{{index .Config.Labels "io.caratcraft.source-digest"}}' "$image" 2>/dev/null)" || {
-            echo "缺少镜像 $image, 请先运行 ./deploy/scripts/dev.sh build。"; return 1;
-        }
-        [[ -z "$expected" || "$digest" == "$expected" ]] || {
-            echo "镜像 $image 的构建输入已变更, 请先运行 ./deploy/scripts/dev.sh build。"; return 1;
-        }
+        if local_image_matches "$image" "$expected"; then continue; fi
+        if [[ "${OFFLINE_INSTALL:-false}" == true && -n "$expected" ]]; then
+            echo "离线安装镜像 $image 缺失或不符, 请恢复已签名发行包。" >&2
+        else
+            echo "镜像 $image 缺失或与构建输入、版本不符, 请先运行 ./deploy/scripts/dev.sh build。" >&2
+        fi
+        return 1
     done < <(local_images)
 }
 
@@ -444,9 +466,7 @@ start_local_environment() {
         compose run --rm --no-deps --pull never maintenance python /app/server.py request-recovery "$RECOVERY_TASK" || return 1
         compose run --rm --no-deps --pull never maintenance python /app/server.py wait-recovery "$RECOVERY_TASK" || return 1
         # 恢复可能重写离线安装指针, 重新读取镜像身份后再执行正常启动.
-        unset CARATCRAFT_BACKEND_IMAGE CARATCRAFT_ADMIN_UI_IMAGE CARATCRAFT_MAINTENANCE_IMAGE
-        OFFLINE_INSTALL=false
-        set_build_revisions || return 1
+        set_start_revisions || return 1
         acquire_local_operation || return 1
     fi
     if docker container inspect platform-maintenance >/dev/null 2>&1; then
@@ -622,7 +642,7 @@ case "$ACTION" in
     start|restart)
         assert_startup_configuration
         assert_host_disk
-        set_build_revisions
+        set_start_revisions
         set_git_revision
         start_local_environment
         ;;

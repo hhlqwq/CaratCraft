@@ -2,6 +2,7 @@
 
 import hashlib
 from datetime import datetime
+import json
 import os
 from pathlib import Path
 import shutil
@@ -58,8 +59,39 @@ $Ast = [Management.Automation.Language.Parser]::ParseFile($env:CARATCRAFT_REVISI
 foreach ($Definition in $Ast.FindAll({ param($Node) $Node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
     . ([scriptblock]::Create($Definition.Extent.Text))
 }
-function Invoke-EnvironmentTool { param([string]$Command) if ($Command -eq 'release-version') { return '0.1.0' } }
-Set-BuildRevisions
+if ($Errors.Count) { throw ($Errors -join "`n") }
+function Invoke-EnvironmentTool {
+    param([string]$Command)
+    if ($Command -eq 'installed-deployment') {
+        foreach ($Index in 1..3) { "sha256:$(([string]$Index) * 64) $(('f') * 64)" }
+    } elseif ($Command -eq 'release-version') {
+        return '0.1.2'
+    }
+}
+$Pointer = Join-Path $ProjectRoot 'deploy/private/installed.json'
+$null = New-Item -ItemType Directory -Path (Split-Path -Parent $Pointer) -Force
+$null = New-Item -ItemType File -Path $Pointer
+try {
+    Set-StartRevisions
+    $Targets = @(Get-LocalImages)
+    if (!$script:OfflineInstall -or $env:BUILD_RELEASE_VERSION -or
+        $Targets[2].Name -cne ('sha256:' + ('1' * 64)) -or
+        $Targets[3].Name -cne ('sha256:' + ('2' * 64)) -or
+        $Targets[4].Name -cne ('sha256:' + ('3' * 64)) -or
+        $Targets[2].Digest -cne ('f' * 64)) {
+        throw 'Start未使用离线安装镜像'
+    }
+    Set-BuildRevisions
+    $Targets = @(Get-LocalImages)
+    if ($script:OfflineInstall -or $env:BUILD_RELEASE_VERSION -cne '0.1.2' -or
+        $Targets[2].Name -cne 'carat-craft-backend:local' -or
+        $Targets[3].Name -cne 'carat-craft-admin-ui:local' -or
+        $Targets[4].Name -cne 'carat-craft-maintenance:local') {
+        throw 'Build或Release未使用源码镜像'
+    }
+} finally {
+    Remove-Item -LiteralPath $Pointer
+}
 Write-Output "RESULT=$env:BACKEND_BUILD_REVISION,$env:ADMIN_UI_BUILD_REVISION,$env:MAINTENANCE_BUILD_REVISION"
 """
                 result = subprocess.run([powershell, "-NoProfile", "-Command", ps], env=env, check=True,
@@ -155,6 +187,159 @@ start_local_environment
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout.strip().splitlines()[-1], "ready")
         self.assertNotIn("failed", result.stdout)
+
+    def test_bash_build_release_and_start_select_separate_images(self):
+        """使用标准入口和Docker替身, 验证离线安装时的镜像选择与增量构建."""
+        bash = os.environ.get("CARATCRAFT_BASH")
+        node = shutil.which("node")
+        if not bash or not node:
+            self.skipTest("需要CARATCRAFT_BASH和Node.js运行隔离夹具")
+        parent = Path(os.environ.get("CARATCRAFT_TEST_TEMP", "D:/tmp/hailongcodex")) / datetime.now().strftime("%Y-%m-%d")
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="image-selection-", dir=parent) as directory:
+            fixture = Path(directory)
+            for relative in ("release.json", "tools/maintenance/dev-env.cjs", "deploy/scripts/dev.sh",
+                             "deploy/scripts/migrations.sh", "deploy/scripts/build-local-test.sh",
+                             "deploy/scripts/start-local-test.sh", "deploy/scripts/release.sh"):
+                target = fixture / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, target)
+            version = json.loads((fixture / "release.json").read_text("utf-8"))["version"]
+            installed = {
+                "mode": "OFFLINE",
+                "version": "0.1.1",
+                "deployment": {
+                    scope: {"id": "sha256:" + str(index) * 64, "sourceDigest": chr(96 + index) * 64}
+                    for index, scope in enumerate(("backend", "admin-ui", "maintenance"), 1)
+                },
+            }
+            installed_path = fixture / "deploy/private/installed.json"
+            installed_path.parent.mkdir()
+            installed_path.write_text(json.dumps(installed), encoding="utf-8")
+            (fixture / "deploy/.env").touch()
+            (fixture / "deploy/.env.example").touch()
+            (fixture / ".private").mkdir()
+            (fixture / ".private/release-signing.pem").touch()
+            (fixture / "metadata").mkdir()
+            for item in installed["deployment"].values():
+                (fixture / "metadata" / item["id"].replace(":", "-")).write_text(
+                    f"{item['sourceDigest']} {installed['version']}\n", encoding="utf-8")
+            (fixture / "vue.txt").write_text("初始输入", encoding="utf-8")
+            (fixture / "deploy/build-inputs.txt").write_text(
+                "backend release.json\nadmin-ui release.json\nadmin-ui vue.txt\nmaintenance release.json\n",
+                encoding="utf-8", newline="\n")
+
+            # 替换宿主机操作边界, 保留真实入口分发、镜像选择、摘要和版本检查.
+            stubs = r"""
+assert_docker_ready() { :; }
+acquire_local_operation() { :; }
+finish_local_operation() { :; }
+assert_host_disk() { :; }
+prepare_local_start() { :; }
+assert_startup_configuration() { :; }
+
+compose() {
+    [[ "$1" == build ]] || return 1
+    local service image digest
+    while read -r service image digest; do
+        [[ "$service" == "$2" ]] || continue
+        printf '%s %s\n' "$digest" "$BUILD_RELEASE_VERSION" > "$ROOT_DIR/metadata/${image//:/-}"
+        echo "build $service $image" >> "$ROOT_DIR/trace"
+        return
+    done < <(local_images)
+    return 1
+}
+
+docker() {
+    local image="${!#}"
+    if [[ "$1 $2" == 'image inspect' ]]; then
+        if [[ "$image" == */node:24-alpine ]]; then
+            [[ -f "$ROOT_DIR/metadata/node" ]]
+            return $?
+        fi
+        [[ "$image" != m.daocloud.io/* ]] || return 0
+        if [[ "$3" == --format && "$4" != *org.opencontainers.image.version* ]]; then
+            cut -d ' ' -f 1 "$ROOT_DIR/metadata/${image//:/-}"
+        else
+            cat "$ROOT_DIR/metadata/${image//:/-}"
+        fi
+    elif [[ "$1" == pull && "$image" == */node:24-alpine ]]; then
+        touch "$ROOT_DIR/metadata/node"
+        echo 'Downloaded helper image'
+    elif [[ "$1" == run && "$*" == *'node tools/maintenance/dev-env.cjs '* ]]; then
+        echo "${!#}" >> "$ROOT_DIR/trace"
+        "$FIXTURE_NODE" "$ROOT_DIR/tools/maintenance/dev-env.cjs" "${!#}"
+    elif [[ "$1" == run && "$*" == *'carat-craft-maintenance:local python /source/tools/delivery/package-release.py'* ]]; then
+        assert_local_images || return 1
+        echo "package $BUILD_RELEASE_VERSION" >> "$ROOT_DIR/trace"
+    else
+        return 1
+    fi
+}
+
+start_local_environment() {
+    build_local_environment || return 1
+    assert_local_images || return 1
+    local_images >> "$ROOT_DIR/trace"
+}
+"""
+            script = fixture / "deploy/scripts/dev.sh"
+            text = script.read_text("utf-8")
+            marker = 'if [[ $# -gt 0 && "$1" != --* ]]; then'
+            self.assertIn(marker, text)
+            script.write_text(text.replace(marker, stubs + "\n" + marker, 1), encoding="utf-8", newline="\n")
+
+            def run(entry, expected_status=0):
+                """运行隔离标准入口, 返回选择和构建轨迹."""
+                trace = fixture / "trace"
+                trace.write_text("", encoding="utf-8")
+                env = dict(os.environ, FIXTURE_NODE=node, GIT_OPTIONAL_LOCKS="0",
+                           CARATCRAFT_BACKEND_IMAGE=installed["deployment"]["backend"]["id"])
+                result = subprocess.run([bash, f"deploy/scripts/{entry}.sh"], cwd=fixture, text=True,
+                                        encoding="utf-8", capture_output=True, timeout=20,
+                                        env=env)
+                self.assertEqual(result.returncode, expected_status, result.stdout + result.stderr)
+                return trace.read_text("utf-8").splitlines(), result.stderr
+
+            build, _ = run("build-local-test")
+            self.assertEqual(build, ["release-version", "build platform-admin carat-craft-backend:local",
+                                     "build nginx carat-craft-admin-ui:local",
+                                     "build maintenance carat-craft-maintenance:local"])
+            release, _ = run("release")
+            self.assertEqual(release, ["release-version", f"package {version}"])
+            (fixture / "vue.txt").write_text("未提交的Vue修改", encoding="utf-8")
+            release, _ = run("release")
+            self.assertEqual(release, ["release-version", "build nginx carat-craft-admin-ui:local",
+                                       f"package {version}"])
+
+            metadata = fixture / "metadata/carat-craft-backend-local"
+            digest = metadata.read_text("utf-8").split()[0]
+            metadata.write_text(f"{digest} 0.1.1\n", encoding="utf-8")
+            build, _ = run("build-local-test")
+            self.assertEqual(build, ["release-version", "build platform-admin carat-craft-backend:local"])
+            start, _ = run("start-local-test")
+            self.assertEqual(start[0], "installed-deployment")
+            self.assertEqual(len(start), 6)
+            for service, item in zip(("platform-admin", "nginx", "maintenance"), installed["deployment"].values()):
+                self.assertIn(f"{service} {item['id']} {item['sourceDigest']}", start)
+            self.assertEqual(json.loads(installed_path.read_text("utf-8")), installed)
+            self.assertEqual(list((fixture / "releases").iterdir()), [])
+
+            first_image = next(iter(installed["deployment"].values()))["id"]
+            (fixture / "metadata" / first_image.replace(":", "-")).unlink()
+            start, error = run("start-local-test", expected_status=1)
+            self.assertEqual(start, ["installed-deployment"])
+            self.assertIn("请恢复已签名发行包", error)
+            installed_path.write_text('{"mode":"INVALID"}', encoding="utf-8")
+            start, error = run("start-local-test", expected_status=1)
+            self.assertEqual(start, ["installed-deployment"])
+            self.assertIn("离线安装记录无效", error)
+            build, _ = run("build-local-test")
+            self.assertEqual(build, ["release-version"])
+            installed_path.unlink()
+            start, _ = run("start-local-test")
+            self.assertEqual(start[:2], ["installed-deployment", "release-version"])
+            self.assertIn(f"platform-admin carat-craft-backend:local {digest}", start)
 
     def test_bash_incompatible_database_preserves_volumes(self):
         """旧库结构失配时报错, 保留数据且不启动应用."""

@@ -107,7 +107,7 @@ function Invoke-EnvironmentTool {
     $Image = 'm.daocloud.io/docker.io/library/node:24-alpine'
     $Result = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)
     if ($Result.ExitCode -ne 0) {
-        & docker pull $Image
+        & docker pull $Image | Out-Host
         if ($LASTEXITCODE -ne 0) { throw '配置工具镜像准备失败。' }
     }
     & docker run --rm --network none --mount "type=bind,source=$ProjectRoot,target=/workspace" --workdir /workspace `
@@ -288,24 +288,37 @@ function Get-BuildRevision {
     }
 }
 
-# 为Compose设置两个镜像各自的构建摘要.
+# Build和Release始终使用源码标签、发行版本及各镜像的构建输入摘要.
 function Set-BuildRevisions {
+    $script:OfflineInstall = $false
+    $env:CARATCRAFT_BACKEND_IMAGE = 'carat-craft-backend:local'
+    $env:CARATCRAFT_ADMIN_UI_IMAGE = 'carat-craft-admin-ui:local'
+    $env:CARATCRAFT_MAINTENANCE_IMAGE = 'carat-craft-maintenance:local'
     $env:BUILD_RELEASE_VERSION = Invoke-EnvironmentTool -Command 'release-version'
-    if (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json')) {
-        $Rows = @(Invoke-EnvironmentTool -Command 'installed-deployment')
-        if ($Rows.Count -ne 3) { throw '离线安装镜像记录无效。' }
-        $Backend = $Rows[0] -split ' '
-        $Ui = $Rows[1] -split ' '
-        $Maintenance = $Rows[2] -split ' '
-        $env:CARATCRAFT_BACKEND_IMAGE = $Backend[0]; $env:BACKEND_BUILD_REVISION = $Backend[1]
-        $env:CARATCRAFT_ADMIN_UI_IMAGE = $Ui[0]; $env:ADMIN_UI_BUILD_REVISION = $Ui[1]
-        $env:CARATCRAFT_MAINTENANCE_IMAGE = $Maintenance[0]; $env:MAINTENANCE_BUILD_REVISION = $Maintenance[1]
-        $script:OfflineInstall = $true
-        return
-    }
     $env:MAINTENANCE_BUILD_REVISION = Get-BuildRevision -Scope 'maintenance'
     $env:BACKEND_BUILD_REVISION = Get-BuildRevision -Scope 'backend'
     $env:ADMIN_UI_BUILD_REVISION = Get-BuildRevision -Scope 'admin-ui'
+}
+
+# Start及恢复后的启动优先使用经过验证的离线镜像ID, 普通源码环境仍按需构建.
+function Set-StartRevisions {
+    if (!(Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json'))) {
+        Set-BuildRevisions
+        return
+    }
+    $Rows = @(Invoke-EnvironmentTool -Command 'installed-deployment')
+    if ($Rows.Count -ne 3) { throw '离线安装镜像记录无效。' }
+    $Backend = $Rows[0] -split ' '
+    $Ui = $Rows[1] -split ' '
+    $Maintenance = $Rows[2] -split ' '
+    $env:CARATCRAFT_BACKEND_IMAGE = $Backend[0]
+    $env:BACKEND_BUILD_REVISION = $Backend[1]
+    $env:CARATCRAFT_ADMIN_UI_IMAGE = $Ui[0]
+    $env:ADMIN_UI_BUILD_REVISION = $Ui[1]
+    $env:CARATCRAFT_MAINTENANCE_IMAGE = $Maintenance[0]
+    $env:MAINTENANCE_BUILD_REVISION = $Maintenance[1]
+    $env:BUILD_RELEASE_VERSION = $null
+    $script:OfflineInstall = $true
 }
 
 # 枚举构建输入, 不逐文件调用PowerShell文件提供程序; 私有文件和工具缓存不参与摘要.
@@ -388,16 +401,26 @@ function Get-LocalImages {
     [pscustomobject]@{ Service = 'maintenance'; Name = $(if ($env:CARATCRAFT_MAINTENANCE_IMAGE) { $env:CARATCRAFT_MAINTENANCE_IMAGE } else { 'carat-craft-maintenance:local' }); Digest = $env:MAINTENANCE_BUILD_REVISION }
 }
 
-# 根据构建输入摘要校验镜像, Git提交仅用于追溯.
+# 源码镜像同时核对摘要和版本, 离线镜像按安装记录的ID及摘要校验.
+function Test-LocalImage {
+    param([pscustomobject]$Target)
+    $Result = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Target.Name)
+    if ($Result.ExitCode -ne 0) { return $false }
+    if ($Target.Service -in @('mysql', 'redis')) { return $true }
+    $Image = ($Result.Output -join "`n") | ConvertFrom-Json
+    $Labels = $Image[0].Config.Labels
+    return ($Labels.'io.caratcraft.source-digest' -ceq $Target.Digest -and
+        ($script:OfflineInstall -or $Labels.'org.opencontainers.image.version' -ceq $env:BUILD_RELEASE_VERSION))
+}
+
+# 校验待启动镜像, Git提交仅用于追溯.
 function Assert-LocalImages {
     foreach ($Target in Get-LocalImages) {
-        $Result = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Target.Name)
-        if ($Result.ExitCode -ne 0) { throw "缺少镜像 $($Target.Name), 请先运行 build-local-test.cmd 构建镜像。" }
-        if ($Target.Service -in @('mysql', 'redis')) { continue }
-        $Image = ($Result.Output -join "`n") | ConvertFrom-Json
-        if ($Image[0].Config.Labels.'io.caratcraft.source-digest' -cne $Target.Digest) {
-            throw "镜像 $($Target.Name) 的构建输入已变更, 请先运行 build-local-test.cmd。"
+        if (Test-LocalImage $Target) { continue }
+        if ($script:OfflineInstall -and $Target.Service -notin @('mysql', 'redis')) {
+            throw "离线安装镜像 $($Target.Name) 缺失或不符, 请恢复已签名发行包。"
         }
+        throw "镜像 $($Target.Name) 缺失或与构建输入、版本不符, 请先运行 build-local-test.cmd。"
     }
 }
 
@@ -609,17 +632,15 @@ function Show-StartupDiagnostics {
 function Build-LocalEnvironment {
     try {
         foreach ($Target in Get-LocalImages) {
-            $Result = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Target.Name)
-            if ($Target.Service -in @('mysql', 'redis')) {
-                if ($Result.ExitCode -ne 0) { Invoke-Compose -Arguments @('pull', $Target.Service) }
+            if (Test-LocalImage $Target) {
+                if ($Target.Service -notin @('mysql', 'redis')) {
+                    Write-Host "复用镜像 $($Target.Name), 构建输入未变更。"
+                }
                 continue
             }
-            if ($Result.ExitCode -eq 0) {
-                $Image = ($Result.Output -join "`n") | ConvertFrom-Json
-                if ($Image[0].Config.Labels.'io.caratcraft.source-digest' -ceq $Target.Digest) {
-                    Write-Host "复用镜像 $($Target.Name), 构建输入未变更。"
-                    continue
-                }
+            if ($Target.Service -in @('mysql', 'redis')) {
+                Invoke-Compose -Arguments @('pull', $Target.Service)
+                continue
             }
             if ($script:OfflineInstall) { throw '离线发行镜像缺失或不符, 请恢复签名发行包, 不会编译旧源码。' }
             Write-Host "正在构建 $($Target.Name)..."
@@ -641,9 +662,7 @@ function Start-LocalEnvironment {
         if ($RecoverFailedTask) {
             Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--pull', 'never', 'maintenance', 'python', '/app/server.py', 'request-recovery', $RecoverFailedTask)
             Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--pull', 'never', 'maintenance', 'python', '/app/server.py', 'wait-recovery', $RecoverFailedTask)
-            Remove-Item Env:CARATCRAFT_BACKEND_IMAGE,Env:CARATCRAFT_ADMIN_UI_IMAGE,Env:CARATCRAFT_MAINTENANCE_IMAGE -ErrorAction SilentlyContinue
-            $script:OfflineInstall = $false
-            Set-BuildRevisions
+            Set-StartRevisions
             Begin-LocalOperation
         }
         $ExistingMaintenance = Invoke-DockerMetadata -Arguments @('container', 'inspect', 'platform-maintenance')
@@ -796,7 +815,7 @@ switch ($Action) {
         $Watch = [Diagnostics.Stopwatch]::StartNew()
         try {
             Assert-HostResources -Values (Assert-StartupConfiguration)
-            Set-BuildRevisions
+            Set-StartRevisions
             Set-GitRevision
             Start-LocalEnvironment -RestartApps:($Action -eq 'restart')
         } finally { Write-Host ('启动及验收耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
