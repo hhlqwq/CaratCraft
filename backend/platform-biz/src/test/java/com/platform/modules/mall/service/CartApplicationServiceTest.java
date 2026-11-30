@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.mall.dao.MallCartDao;
 import com.platform.modules.mall.dto.ApiCartAddRequest;
 import com.platform.modules.mall.dto.ApiCartCheckedRequest;
@@ -39,6 +40,7 @@ class CartApplicationServiceTest {
     private MallProductService products;
     private MallGoodsSpecificationService specifications;
     private MallCouponService coupons;
+    private CustomDesignService designs;
     private WxUserEntity user;
     private MallCartEntity cart;
     private MallProductEntity product;
@@ -52,6 +54,7 @@ class CartApplicationServiceTest {
         products = mock(MallProductService.class);
         specifications = mock(MallGoodsSpecificationService.class);
         coupons = mock(MallCouponService.class);
+        designs = mock(CustomDesignService.class);
         WxUserService users = mock(WxUserService.class);
         user = new WxUserEntity();
         user.setId(7L);
@@ -61,6 +64,7 @@ class CartApplicationServiceTest {
                         "productService", products,
                         "goodsSpecificationService", specifications,
                         "userService", users,
+                        "customDesignService", designs,
                         "apiCouponService", coupons)
                 .forEach((name, value) -> ReflectionTestUtils.setField(service, name, value));
         doReturn(Map.of()).when(service).getCart(user);
@@ -179,6 +183,18 @@ class CartApplicationServiceTest {
         assertEquals(400, service.add(user, addition).getCode());
         verify(carts, never()).update(any(MallCartEntity.class));
         verify(carts, never()).save(any(MallCartEntity.class));
+    }
+
+    /** 定制模板不能进入普通购物车, 且拒绝时不查询或写入购物车. */
+    @Test
+    void customTemplateRequiresAFormalRequest() {
+        when(designs.isTemplate(10)).thenReturn(true);
+        var addition = new ApiCartAddRequest();
+        addition.setGoodsId(10);
+        addition.setProductId(21);
+        addition.setNumber(1);
+        assertEquals(400, service.add(user, addition).getCode());
+        verifyNoInteractions(carts);
     }
 
     /** 更换规格也必须校验原购物车归属, 无权访问不能借合并删除其他记录. */

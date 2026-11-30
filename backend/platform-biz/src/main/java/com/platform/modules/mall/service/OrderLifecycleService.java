@@ -1,6 +1,7 @@
 package com.platform.modules.mall.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.platform.modules.custom.dao.CustomOrderCustomizationDao;
 import com.platform.modules.custom.dao.ProductionWorkOrderDao;
@@ -13,7 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Date;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 订单履约和改价统一状态边界, 与支付/退款共享订单行锁. */
 @Service
@@ -126,6 +130,9 @@ public class OrderLifecycleService {
                         && !"0".equals(order.getPayId()))) {
             throw new IllegalArgumentException("仅尚未预支付的待付款订单可改价");
         }
+        if (ordersWithConfirmedQuote(Set.of(orderId)).contains(orderId)) {
+            throw new IllegalArgumentException("定制订单使用顾客已确认的金额, 需要变更时请重新报价");
+        }
         BigDecimal old = order.getActualPrice();
         requireUpdate(
                 new UpdateWrapper<MallOrderEntity>()
@@ -138,6 +145,24 @@ public class OrderLifecycleService {
                 != 1) {
             throw new IllegalStateException("改价流水保存失败, 本次改价回滚");
         }
+    }
+
+    /** 批量定位已使用正式报价的订单, 作为改价接口与按钮共用的判断. */
+    public Set<Integer> ordersWithConfirmedQuote(Collection<Integer> ids) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        return customizations
+                .selectList(
+                        new QueryWrapper<CustomOrderCustomizationEntity>()
+                                .select("order_id")
+                                .in("order_id", ids)
+                                .exists(
+                                        "SELECT 1 FROM CC_CUSTOM_REQUEST r WHERE"
+                                            + " r.order_id=CC_ORDER_CUSTOMIZATION.order_id"))
+                .stream()
+                .map(CustomOrderCustomizationEntity::getOrderId)
+                .collect(Collectors.toSet());
     }
 
     /** 加锁读取订单并检查存在性, 统一保持先订单后工单的加锁顺序. */

@@ -99,12 +99,16 @@ public class MallOrderController extends AbstractController {
         var info = authority.scope("mall:order:info");
         var shipment = authority.scope("mall:order:ship");
         var price = authority.scope("mall:order:price:update");
+        var quoted =
+                lifecycleService.ordersWithConfirmedQuote(
+                        result.getRecords().stream().map(MallOrderEntity::getId).toList());
         for (var row : result.getRecords()) {
             String org = row.getScopeOrgNo();
             row.setCanReadDetails(info.permits(org));
             row.setCanShip(shipment.permits(org));
             row.setCanAdjustPrice(
                     price.permits(org)
+                            && !quoted.contains(row.getId())
                             && (row.getPayId() == null
                                     || row.getPayId().isBlank()
                                     || "0".equals(row.getPayId())));

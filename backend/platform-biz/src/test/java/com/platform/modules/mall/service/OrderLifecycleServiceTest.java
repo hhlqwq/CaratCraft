@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.platform.modules.custom.dao.CustomOrderCustomizationDao;
 import com.platform.modules.custom.dao.ProductionWorkOrderDao;
+import com.platform.modules.custom.entity.CustomOrderCustomizationEntity;
 import com.platform.modules.custom.entity.ProductionWorkOrderEntity;
 import com.platform.modules.mall.dao.OrderPriceLogDao;
 import com.platform.modules.mall.entity.MallOrderEntity;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /** 履约状态、用户归属和商家改价边界回归, 不调用外部支付接口. */
 class OrderLifecycleServiceTest {
@@ -98,6 +100,18 @@ class OrderLifecycleServiceTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.adjustPrice(10, new BigDecimal("188.00"), "operator", "测试"));
+    }
+
+    /** 正式报价已被顾客确认时, 待付款订单仍不可通过旧改价入口改金额. */
+    @Test
+    void priceRejectsAmountChangesAfterFormalQuoteAcceptance() {
+        var binding = new CustomOrderCustomizationEntity();
+        binding.setOrderId(10);
+        when(bindings.selectList(any())).thenReturn(List.of(binding));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.adjustPrice(10, new BigDecimal("188.00"), "operator", "改价"));
+        verify(orders, never()).update(ArgumentMatchers.<Wrapper<MallOrderEntity>>notNull());
     }
 
     /** 改价流水保存失败应抛出异常, 由事务统一回滚金额更新. */
