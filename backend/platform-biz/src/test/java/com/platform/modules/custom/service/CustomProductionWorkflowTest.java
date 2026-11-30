@@ -46,7 +46,9 @@ class CustomProductionWorkflowTest {
         orders = mock(MallOrderService.class);
         workOrders = mock(ProductionWorkOrderDao.class);
         logs = mock(WorkOrderLogDao.class);
-        service = new ProductionWorkflowService(orders, workOrders, logs);
+        service =
+                new ProductionWorkflowService(
+                        orders, workOrders, logs, mock(ProductionExecution.class));
         work = new ProductionWorkOrderEntity();
         work.setId(1L);
         work.setOrderId(10);
@@ -78,6 +80,18 @@ class CustomProductionWorkflowTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.transition(1L, "CANCELLED", "直接取消", 7L, "测试商家"));
+    }
+
+    /** 调用旧状态接口不能直接通过质检或把工单退回制作. */
+    @Test
+    void legacyStatusActionDoesNotGrantQualityPermissions() {
+        work.setStatus("QUALITY_CHECK");
+        for (String status : java.util.List.of("COMPLETED", "PRODUCING")) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.transition(1L, status, "未授权验收", 7L, "测试商家"));
+        }
+        verify(workOrders, never()).update(any(), notNull());
     }
 
     /** 状态条件更新失败时不得写入操作成功日志. */

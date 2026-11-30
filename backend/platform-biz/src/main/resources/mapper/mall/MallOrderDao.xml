@@ -47,6 +47,10 @@
         WHERE 1=1
         <if test="params.readyToShip == true">
             AND T.ORDER_STATUS=201 AND T.PAY_STATUS=2 AND T.SHIPPING_STATUS=0
+            AND (
+                NOT EXISTS (SELECT 1 FROM CC_ORDER_CUSTOMIZATION c WHERE c.order_id=T.ID)
+                OR EXISTS (SELECT 1 FROM CC_PRODUCTION_WORK_ORDER w WHERE w.order_id=T.ID AND w.status='COMPLETED')
+            )
         </if>
         <if test="params.businessOrgNos != null">
             <choose>

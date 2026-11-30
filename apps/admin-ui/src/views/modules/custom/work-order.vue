@@ -62,8 +62,11 @@
                     </div> </template
             ></el-table-column>
             <el-table-column prop="createTime" label="创建时间" min-width="160"></el-table-column>
-            <el-table-column fixed="right" label="操作" width="200">
+            <el-table-column fixed="right" label="操作" width="238">
                 <template #default="scope">
+                    <el-button link type="primary" @click="showExecution(scope.row)"
+                        >制作与质检</el-button
+                    >
                     <el-dropdown
                         :disabled="updating || loading || !!listError"
                         v-if="
@@ -104,6 +107,21 @@
             @current-change="changePage"
         />
 
+        <el-dialog
+            title="工单制作记录"
+            v-model="executionVisible"
+            width="min(94vw, 920px)"
+            destroy-on-close
+            class="studio-scroll-dialog"
+        >
+            <WorkOrderExecution
+                v-if="executionVisible && activeWork"
+                :key="activeWork.id"
+                :work="activeWork"
+                @changed="refreshExecution"
+            />
+        </el-dialog>
+
         <el-dialog title="工单操作日志" v-model="logVisible" width="min(94vw, 900px)">
             <el-alert v-if="logError" :title="logError" type="error" :closable="false">
                 <el-button @click="showLogs({id: logWorkOrderId})">重新加载</el-button>
@@ -136,7 +154,10 @@
 </template>
 
 <script>
+import WorkOrderExecution from './work-order-execution.vue';
+
 export default {
+    components: {WorkOrderExecution},
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
@@ -161,6 +182,8 @@ export default {
                 {value: 'CANCELLED', label: '已取消'},
             ],
             logVisible: false,
+            executionVisible: false,
+            activeWork: null,
             logs: [],
             logPage: 1,
             logTotal: 0,
@@ -177,6 +200,7 @@ export default {
         this.pageActive = false;
         this.pageEpoch++;
         this.logVisible = false;
+        this.executionVisible = false;
     },
     /** 销毁后不允许异步回调再更新页面. */
     beforeUnmount() {
@@ -184,6 +208,18 @@ export default {
         this.pageEpoch++;
     },
     methods: {
+        /** 展开现有工单的制作、用料及质检记录. */
+        showExecution(row) {
+            this.activeWork = row;
+            this.executionVisible = true;
+        },
+        /** 质检变更后关闭详情并刷新当前页. */
+        refreshExecution(close) {
+            if (close) {
+                this.executionVisible = false;
+            }
+            return this.loadWorkOrders();
+        },
         // 显示下单时逐个材料的冻结顺序和尺寸, 不按当前配置重建.
         arrangementLines(row) {
             try {
@@ -233,6 +269,9 @@ export default {
         },
         // 只展示下一步合法动作, 取消必须由订单售后流程处理.
         allowedActions(row) {
+            if (row.status === 'QUALITY_CHECK') {
+                return [];
+            }
             return this.statusOptions.filter((item) =>
                 (row.allowedActions || []).includes(item.value)
             );

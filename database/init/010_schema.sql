@@ -207,6 +207,31 @@ CREATE TABLE `CC_PRODUCTION_WORK_ORDER` (
     UNIQUE KEY `uk_cc_work_order_no` (`work_order_no`),
     UNIQUE KEY `uk_cc_work_order_order` (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='CaratCraft生产工单 / production work order';
+CREATE TABLE CC_WORK_ORDER_EXECUTION (
+    work_order_id BIGINT NOT NULL,
+    revision INT UNSIGNED NOT NULL,
+    maker_id VARCHAR(32) NOT NULL,
+    maker_name VARCHAR(64) NOT NULL,
+    instructions VARCHAR(1000) NOT NULL,
+    materials_json JSON NOT NULL,
+    quality_result VARCHAR(12) NULL,
+    measured_length_mm DECIMAL(8,2) NULL,
+    quality_note VARCHAR(500) NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (work_order_id),
+    CONSTRAINT fk_execution_work FOREIGN KEY (work_order_id) REFERENCES CC_PRODUCTION_WORK_ORDER(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE CC_WORK_ORDER_PHOTO (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    work_order_id BIGINT NOT NULL,
+    content MEDIUMBLOB NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_work_photo (work_order_id,id),
+    CONSTRAINT fk_photo_work FOREIGN KEY (work_order_id) REFERENCES CC_PRODUCTION_WORK_ORDER(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE `CC_PRODUCT_VIDEO` (
     `id` bigint NOT NULL AUTO_INCREMENT,
     `operator_id` varchar(64) NOT NULL,

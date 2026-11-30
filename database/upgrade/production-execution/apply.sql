@@ -1,0 +1,31 @@
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS CC_WORK_ORDER_EXECUTION (
+    work_order_id BIGINT NOT NULL,
+    revision INT UNSIGNED NOT NULL,
+    maker_id VARCHAR(32) NOT NULL,
+    maker_name VARCHAR(64) NOT NULL,
+    instructions VARCHAR(1000) NOT NULL,
+    materials_json JSON NOT NULL,
+    quality_result VARCHAR(12) NULL,
+    measured_length_mm DECIMAL(8,2) NULL,
+    quality_note VARCHAR(500) NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (work_order_id),
+    CONSTRAINT fk_execution_work FOREIGN KEY (work_order_id) REFERENCES CC_PRODUCTION_WORK_ORDER(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS CC_WORK_ORDER_PHOTO (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    work_order_id BIGINT NOT NULL,
+    content MEDIUMBLOB NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_work_photo (work_order_id,id),
+    CONSTRAINT fk_photo_work FOREIGN KEY (work_order_id) REFERENCES CC_PRODUCTION_WORK_ORDER(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO SYS_MENU(MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUES
+('200103','2001','维护制作安排与用料',NULL,'custom:work-order:materials',2,NULL,20),
+('200104','2001','记录质检与返工',NULL,'custom:work-order:quality',2,NULL,21)
+ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;

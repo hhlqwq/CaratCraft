@@ -44,7 +44,10 @@ public class MerchantDashboardController {
                 "mall:order:list",
                 "mall:order:ship",
                 "o.scope_org_no",
-                "mall_order o WHERE o.order_status=201 AND o.pay_status=2 AND o.shipping_status=0");
+                "mall_order o WHERE o.order_status=201 AND o.pay_status=2 AND o.shipping_status=0"
+                    + " AND (NOT EXISTS (SELECT 1 FROM CC_ORDER_CUSTOMIZATION c WHERE"
+                    + " c.order_id=o.id) OR EXISTS (SELECT 1 FROM CC_PRODUCTION_WORK_ORDER w WHERE"
+                    + " w.order_id=o.id AND w.status='COMPLETED'))");
         count(
                 data,
                 "customReview",
@@ -80,7 +83,7 @@ public class MerchantDashboardController {
                 data,
                 "workQuality",
                 "custom:work-order:list",
-                "custom:work-order:update",
+                "custom:work-order:quality",
                 "o.scope_org_no",
                 work + "'QUALITY_CHECK'");
         String refunds = "CC_REFUND r JOIN mall_order o ON r.order_id=o.id";

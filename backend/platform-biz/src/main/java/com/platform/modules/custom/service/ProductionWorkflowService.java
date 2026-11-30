@@ -28,7 +28,7 @@ public class ProductionWorkflowService {
                     "PRODUCING",
                     List.of("QUALITY_CHECK"),
                     "QUALITY_CHECK",
-                    List.of("COMPLETED"),
+                    List.of("COMPLETED", "PRODUCING"),
                     "COMPLETED",
                     List.of(),
                     "CANCELLED",
@@ -36,13 +36,18 @@ public class ProductionWorkflowService {
     private final MallOrderService orders;
     private final ProductionWorkOrderDao workOrders;
     private final WorkOrderLogDao logs;
+    private final ProductionExecution execution;
 
     /** 注入共享订单锁及工单、日志访问接口. */
     public ProductionWorkflowService(
-            MallOrderService orders, ProductionWorkOrderDao workOrders, WorkOrderLogDao logs) {
+            MallOrderService orders,
+            ProductionWorkOrderDao workOrders,
+            WorkOrderLogDao logs,
+            ProductionExecution execution) {
         this.orders = orders;
         this.workOrders = workOrders;
         this.logs = logs;
+        this.execution = execution;
     }
 
     /** 批量读取订单履约状态, 使用服务端共享状态图描述可执行动作, 避免逐行查询. */
@@ -74,6 +79,29 @@ public class ProductionWorkflowService {
     @Transactional(rollbackFor = Exception.class)
     public void transition(
             Long id, String target, String remark, Long operatorId, String operatorName) {
+        transition(id, target, remark, operatorId, operatorName, null);
+    }
+
+    /** 质检和返工走独立授权接口, 与生产流转共享原子状态变更. */
+    @Transactional(rollbackFor = Exception.class)
+    public void quality(long id, ProductionExecution.Quality quality, long actor, String name) {
+        transition(
+                id,
+                quality.passed() ? "COMPLETED" : "PRODUCING",
+                quality.note(),
+                actor,
+                name,
+                quality);
+    }
+
+    /** 复核订单、工单与状态变化来源, 旧生产流转入口不能执行质检. */
+    private void transition(
+            Long id,
+            String target,
+            String remark,
+            Long operatorId,
+            String operatorName,
+            ProductionExecution.Quality quality) {
         if (id == null || target == null || target.isBlank()) {
             throw new IllegalArgumentException("工单和目标状态不能为空");
         }
@@ -96,9 +124,14 @@ public class ProductionWorkflowService {
                 || !TRANSITIONS.getOrDefault(work.getStatus(), List.of()).contains(target)) {
             throw new IllegalArgumentException("工单状态已变化或不允许该操作, 请刷新");
         }
+        if ("QUALITY_CHECK".equals(work.getStatus()) != (quality != null)) {
+            throw new IllegalArgumentException("当前工单须通过对应的制作或质检入口处理");
+        }
         if (remark == null || remark.isBlank() || remark.length() > 500) {
             throw new IllegalArgumentException("请填写1到500字的审核、制作或质检备注");
         }
+        execution.requireReady(work, target);
+        String auditNote = quality == null ? remark.trim() : execution.recordQuality(work, quality);
         if (workOrders.update(
                         null,
                         new UpdateWrapper<ProductionWorkOrderEntity>()
@@ -115,7 +148,7 @@ public class ProductionWorkflowService {
         log.setOperatorName(operatorName);
         log.setFromStatus(work.getStatus());
         log.setToStatus(target);
-        log.setRemark(remark.trim());
+        log.setRemark(auditNote);
         log.setCreateTime(new Date());
         if (logs.insert(log) != 1) {
             throw new IllegalStateException("工单日志保存失败, 状态变更回滚");
