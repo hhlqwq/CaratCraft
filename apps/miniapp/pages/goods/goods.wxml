@@ -12,7 +12,8 @@
             <view class="c">
                 <text class="name">{{goods.name}}</text>
                 <text class="desc">{{goods.goodsBrief}}</text>
-                <text class="price">￥{{goods.retailPrice}}</text>
+                <text class="price" wx:if="{{purchaseMode === 'STANDARD'}}">￥{{goods.retailPrice}}</text>
+                <text class="price" wx:elif="{{purchaseMode === 'CUSTOM'}}">设计后查看参考估价</text>
                 <view class="brand" wx:if="{{brand.name}}">
                     <navigator url="../brandDetail/brandDetail?id={{brand.id}}">
                         <text>{{brand.name}}</text>
@@ -22,7 +23,7 @@
         </view>
         <video wx:if="{{goods.videoUrl}}" class="product-video" src="{{goods.videoUrl}}" poster="{{goods.primaryPicUrl}}" controls="{{true}}" autoplay="{{false}}" binderror="handleVideoError" />
         <view wx:if="{{videoError}}" class="video-error">视频暂时无法播放, 可先查看图片或联系客服</view>
-        <view class="section-nav section-attr" bindtap="switchAttrPop">
+        <view wx:if="{{purchaseMode === 'STANDARD'}}" class="section-nav section-attr" bindtap="switchAttrPop">
             <view class="t">请选择规格数量</view>
             <image class="i" src="../../static/images/address_right.png" background-size="cover"></image>
         </view>
@@ -168,7 +169,14 @@
 
         </view>
     </view>
-    <view class="c custom" wx:if="{{isCustom}}" bindtap="openDesigner">定制这款</view>
-    <view wx:if="{{!isCustom}}" class="c {{submitting ? 'is-busy' : ''}}" aria-disabled="{{submitting}}" bindtap='buyGoods'>{{submitting ? '正在提交...' : '立即购买'}}</view>
-    <view wx:if="{{!isCustom}}" class="r {{submitting ? 'is-busy' : ''}}" aria-disabled="{{submitting}}" bindtap="addToCart">加入购物车</view>
+    <block wx:if="{{purchaseMode === 'STANDARD'}}">
+        <view class="c {{submitting ? 'is-busy' : ''}}" aria-disabled="{{submitting}}" bindtap="buyGoods">{{submitting ? '正在提交…' : '立即购买'}}</view>
+        <view class="r {{submitting ? 'is-busy' : ''}}" aria-disabled="{{submitting}}" bindtap="addToCart">加入购物车</view>
+    </block>
+    <block wx:elif="{{purchaseMode === 'CUSTOM'}}">
+        <view wx:if="{{customizationState === 'ready'}}" class="c custom" bindtap="openDesigner">定制这款</view>
+        <view wx:elif="{{customizationState === 'unavailable'}}" class="c" bindtap="loadCustomization">定制暂不可用 · 重试</view>
+        <view wx:else class="c" role="status">正在读取定制配置…</view>
+    </block>
+    <view wx:else class="c" bindtap="getGoodsInfo">购买方式暂不可用 · 重试</view>
 </view>

@@ -83,6 +83,7 @@ function fixture(token = 'A') {
     Object.assign(page.data, {
         id: 10,
         goods: {id: 10, retailPrice: '100.00'},
+        purchaseMode: 'STANDARD',
         loading: false,
         productList: [
             {id: 31, goodsSpecificationIds: '7:金色|8:9mm', goodsNumber: 8, retailPrice: '200.00'},
@@ -309,20 +310,45 @@ test('游客浏览及辅助请求失败不打断商品详情', async () => {
     const {page, calls} = fixture('');
     await page.loadCartCount();
     assert.equal(calls.length, 0);
-    const customization = page.loadCustomization();
-    calls[0].reject(new Error('offline'));
-    await customization;
-    assert.equal(page.data.isCustom, false);
+    await page.loadCustomization();
+    assert.equal(calls.length, 0);
     const related = page.getGoodsRelated();
-    calls[1].reject(new Error('推荐失败'));
+    calls[0].reject(new Error('推荐失败'));
     await related;
     assert.equal(page.data.goodsError, '');
     assert.equal(page.data.relatedError, '推荐失败');
     const retry = page.getGoodsRelated();
-    calls[2].resolve({code: 0, data: {goodsList: [{id: 30}]}});
+    calls[1].resolve({code: 0, data: {goodsList: [{id: 30}]}});
     await retry;
     assert.equal(page.data.relatedError, '');
     assert.equal(page.data.relatedGoods[0].id, 30);
+});
+
+/** 定制类型由详情确定, 配置失败不会开放普通购买, 重试仅产生一个配置请求. */
+test('定制配置失败关闭购买入口, 重试成功可进入设计', async () => {
+    const {page, calls, storage} = fixture('');
+    const detail = page.getGoodsInfo();
+    calls[0].resolve({code: 0, data: {info: {id: 10}, purchaseMode: 'CUSTOM'}});
+    await detail;
+    const config = calls.find((call) => call.url === api.CustomizationConfig);
+    assert.equal(config.method, 'GET');
+    config.reject(new Error('offline'));
+    await new Promise(setImmediate);
+    assert.equal(page.data.customizationState, 'unavailable');
+    const count = calls.length;
+    await page.buyGoods();
+    await page.addToCart();
+    page.openDesigner();
+    assert.equal(storage.designerGoodsId, undefined);
+    assert.equal(calls.length, count);
+    const retry = page.loadCustomization();
+    await page.loadCustomization();
+    assert.equal(calls.length, count + 1);
+    calls.at(-1).resolve({code: 0, data: {product: {}, options: [{id: 2}]}});
+    await retry;
+    assert.equal(page.data.customizationState, 'ready');
+    page.openDesigner();
+    assert.equal(storage.designerGoodsId, 10);
 });
 
 /** 主详情重试仅接收最新响应, 所有读取在页面卸载后均不得写入. */
@@ -335,6 +361,7 @@ test('详情代次和全部读取请求拒绝卸载后的响应', async () => {
         code: 0,
         data: {
             info: {id: 10, name: '新结果'},
+            purchaseMode: 'STANDARD',
             specificationList: [],
             productList: [{id: 1, goodsSpecificationIds: '', goodsNumber: 1}],
         },
@@ -351,6 +378,7 @@ test('详情代次和全部读取请求拒绝卸载后的响应', async () => {
         'loadCustomization',
     ]) {
         const current = fixture();
+        if (method === 'loadCustomization') current.page.data.purchaseMode = 'CUSTOM';
         const pending = current.page[method]();
         current.page.onUnload();
         const snapshot = JSON.stringify(current.page.data);
@@ -379,7 +407,7 @@ test('无效商品编号与账号切换状态清理', () => {
     assert.equal(current.page.data.collecting, false);
     assert.equal(current.page.data.cartGoodsCount, 0);
     assert.equal(current.page.data.userHasCollect, 0);
-    assert.equal(current.calls.length, 3);
+    assert.equal(current.calls.length, 2);
     current.page.onUnload();
     current.calls.forEach((call) => call.reject(new Error('结束测试')));
 });
@@ -420,18 +448,23 @@ test('512组合的规格联动复用一次解析结果', () => {
 test('定制入口只接受最新配置请求的成功或失败结果', async () => {
     for (const latestEnabled of [true, false]) {
         const {page, calls} = fixture();
+        page.data.purchaseMode = 'CUSTOM';
         const first = page.loadCustomization();
-        const second = page.loadCustomization();
+        const detail = page.getGoodsInfo();
+        calls[1].resolve({code: 0, data: {info: {id: 10}, purchaseMode: 'CUSTOM'}});
+        await detail;
+        const current = calls.filter((call) => call.url === api.CustomizationConfig).at(-1);
         if (latestEnabled) {
-            calls[1].resolve({code: 0});
+            current.resolve({code: 0, data: {product: {}, options: [{id: 2}]}});
         } else {
-            calls[1].reject(new Error('最新配置不可用'));
+            current.reject(new Error('最新配置不可用'));
         }
-        await second;
-        assert.equal(page.data.isCustom, latestEnabled);
-        calls[0].resolve({code: latestEnabled ? 400 : 0});
+        await new Promise(setImmediate);
+        const expected = latestEnabled ? 'ready' : 'unavailable';
+        assert.equal(page.data.customizationState, expected);
+        calls[0].resolve({code: 0, data: {product: {}, options: [{id: 3}]}});
         await first;
-        assert.equal(page.data.isCustom, latestEnabled);
+        assert.equal(page.data.customizationState, expected);
     }
 });
 

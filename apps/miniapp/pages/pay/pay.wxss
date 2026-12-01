@@ -51,8 +51,8 @@ page {
 }
 
 .pay-list .checkbox {
-    background: url(/static/images/icons/icon-radio.png) center no-repeat;
-    background-size: 38rpx 38rpx;
+    border: 2rpx solid #8a9a92;
+    border-radius: 50%;
     width: 40rpx;
     height: 40rpx;
     display: inline-block;
@@ -61,8 +61,8 @@ page {
 }
 
 .pay-list .checkbox.checked {
-    background: url(/static/images/icons/icon-radio-checked.png) left center no-repeat;
-    background-size: 38rpx 38rpx;
+    border-color: #183d35;
+    background: radial-gradient(circle, #183d35 0 47%, transparent 52%);
 }
 
 .pay-list .icon {

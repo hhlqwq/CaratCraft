@@ -37,7 +37,8 @@ Page({
         number: 1,
         checkedSpecText: '请选择规格数量',
         openAttr: false,
-        isCustom: false,
+        purchaseMode: '',
+        customizationState: '',
         noCollectImage: '/static/images/icon_collect.png',
         hasCollectImage: '/static/images/icon_collect_checked.png',
         collectBackImage: '/static/images/icon_collect.png',
@@ -104,7 +105,6 @@ Page({
             return;
         }
         this.getGoodsInfo();
-        this.loadCustomization();
         this.loadCartCount();
     },
     /** 读取详情及规格, 重试产生新代次以防旧响应覆盖最新结果. */
@@ -114,7 +114,8 @@ Page({
         }
         const context = this.requestContext();
         const version = (this._detailVersion = (this._detailVersion || 0) + 1);
-        this.setData({loading: true, goodsError: '', videoError: false});
+        this._customizationVersion = (this._customizationVersion || 0) + 1;
+        this.setData({loading: true, goodsError: '', videoError: false, purchaseMode: '', customizationState: ''});
         try {
             const res = await util.request(api.GoodsDetail, {id: this.data.id});
             if (!this.isCurrent(context) || version !== this._detailVersion) {
@@ -124,8 +125,11 @@ Page({
                 throw new Error(res.msg || '商品暂时不可查看');
             }
             const detail = res.data;
+            const purchaseMode = detail.purchaseMode;
             this.setData({
                 goods: detail.info,
+                purchaseMode,
+                openAttr: purchaseMode === 'STANDARD' && this.data.openAttr,
                 gallery: detail.gallery || [],
                 attribute: pearlCatalog.parameters(detail.info).concat(detail.attribute || []),
                 issueList: detail.issue || [],
@@ -138,6 +142,9 @@ Page({
             });
             this.setDefSpecInfo(detail.specificationList || []);
             this.updateCollectImage();
+            if (purchaseMode === 'CUSTOM') {
+                this.loadCustomization();
+            }
             this.getGoodsRelated();
             this.loadQuestions(1);
         } catch (error) {
@@ -237,18 +244,24 @@ Page({
             // 辅助统计失败不改变购物车内容, 不阻断当前商品浏览.
         }
     },
-    /** 定制入口仅接收最新配置结果, 失败时隐藏且不影响普通商品购买. */
+    /** 仅定制商品查询配置, 失败时保留定制类型并提供重试. */
     async loadCustomization() {
+        if (this.data.purchaseMode !== 'CUSTOM' || this.data.customizationState === 'loading') {
+            return;
+        }
         const context = this.requestContext();
         const version = (this._customizationVersion = (this._customizationVersion || 0) + 1);
-        this.setData({isCustom: false});
+        this.setData({customizationState: 'loading'});
         try {
             const res = await util.request(api.CustomizationConfig, {goodsId: this.data.id}, 'GET');
             if (this.isCurrent(context) && version === this._customizationVersion) {
-                this.setData({isCustom: res.code === 0});
+                const ready = res.code === 0 && res.data?.product && res.data?.options?.length;
+                this.setData({customizationState: ready ? 'ready' : 'unavailable'});
             }
         } catch (error) {
-            // 配置请求失败保持入口隐藏, 刷新页面后可重新读取.
+            if (this.isCurrent(context) && version === this._customizationVersion) {
+                this.setData({customizationState: 'unavailable'});
+            }
         }
     },
     /** 推荐有独立失败提示和重试, 不影响商品正文及购买. */
@@ -351,7 +364,7 @@ Page({
     },
     /** 初次点击购买只打开规格面板, 不隐式提交. */
     switchAttrPop() {
-        if (!this.data.loading && !this.data.goodsError && !this.data.submitting) {
+        if (this.data.purchaseMode === 'STANDARD' && !this.data.loading && !this.data.goodsError && !this.data.submitting) {
             this.setData({openAttr: true});
             this.updateCollectImage();
         }
@@ -398,7 +411,7 @@ Page({
     },
     /** 两种入口共用完整规格和数量校验, 最终价格库存仍由服务器复核. */
     async submitPurchase(buyNow) {
-        if (this.data.loading || this.data.goodsError || this.data.submitting) {
+        if (this.data.purchaseMode !== 'STANDARD' || this.data.loading || this.data.goodsError || this.data.submitting) {
             return;
         }
         if (!this.data.openAttr) {
@@ -500,6 +513,9 @@ Page({
     },
     /** 将明确商品编号传给常驻DIY页签, 由设计页负责读取和校验. */
     openDesigner() {
+        if (this.data.purchaseMode !== 'CUSTOM' || this.data.customizationState !== 'ready') {
+            return;
+        }
         wx.setStorageSync('designerGoodsId', this.data.id);
         wx.switchTab({url: '/pages/designer/designer'});
     },

@@ -57,7 +57,7 @@ public class InspirationService {
                 jdbc.queryForList(
                         """
                         SELECT p.id,p.title,f.goods_id AS goodsId,g.name AS goodsName,
-                          COALESCE(f.official,0) AS official,COALESCE(f.recommend_rank,0) AS rank,
+                          COALESCE(f.official,0) AS official,COALESCE(f.recommend_rank,0) AS `rank`,
                           (SELECT COUNT(*) FROM CC_INSPIRATION_MARK m WHERE m.post_id=p.id AND m.action='VIEW') AS views,
                           (SELECT COUNT(DISTINCT m.customer_id) FROM CC_INSPIRATION_MARK m
                               WHERE m.post_id=p.id AND m.action IN ('BUY','DESIGN')) AS clicks,
@@ -145,7 +145,7 @@ public class InspirationService {
                 jdbc.queryForList(
                         """
                         SELECT p.id,p.kind AS kind,COALESCE(f.official,0) AS official,
-                            COALESCE(f.recommend_rank,0) AS rank, g.id AS goodsId,
+                            COALESCE(f.recommend_rank,0) AS `rank`, g.id AS goodsId,
                             EXISTS(SELECT 1 FROM CC_CUSTOM_PRODUCT c WHERE c.goods_id=g.id AND c.enabled=1) AS customTemplate
                         FROM CC_COMMUNITY_POST p LEFT JOIN CC_INSPIRATION_FEATURE f ON f.post_id=p.id
                         LEFT JOIN mall_goods g ON g.id=COALESCE(f.goods_id,

@@ -36,20 +36,30 @@ page {
 }
 
 .default-input {
+    position: relative;
     margin: 0 auto;
     display: block;
     width: 240rpx;
     height: 40rpx;
     padding-left: 50rpx;
     line-height: 40rpx;
-    background: url(/static/images/icons/icon-radio.png) left center no-repeat;
-    background-size: 38rpx 38rpx;
     font-size: 28rpx;
 }
 
-.default-input.selected {
-    background: url(/static/images/icons/icon-radio-checked.png) left center no-repeat;
-    background-size: 38rpx 38rpx;
+.default-input::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4rpx;
+    width: 30rpx;
+    height: 30rpx;
+    border: 2rpx solid #8a9a92;
+    border-radius: 50%;
+}
+
+.default-input.selected::before {
+    border-color: #183d35;
+    background: radial-gradient(circle, #183d35 0 47%, transparent 52%);
 }
 
 .add-address .btns {

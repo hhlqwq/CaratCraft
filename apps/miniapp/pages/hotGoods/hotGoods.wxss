@@ -88,18 +88,23 @@ page {
 }
 
 .sort-box .item.by-price {
-    background: url(/static/images/icons/icon-down.png) 155rpx center no-repeat;
-    background-size: 15rpx 21rpx;
+    position: relative;
 }
 
-.sort-box .item.by-price.active.asc {
-    background: url(/static/images/icons/icon-up.png) 155rpx center no-repeat;
-    background-size: 15rpx 21rpx;
+.sort-box .item.by-price::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 48rpx;
+    width: 10rpx;
+    height: 10rpx;
+    border: solid currentColor;
+    border-width: 0 2rpx 2rpx 0;
+    transform: translateY(-70%) rotate(45deg);
 }
 
-.sort-box .item.by-price.active.desc {
-    background: url(/static/images/icons/icon-down.png) 155rpx center no-repeat;
-    background-size: 15rpx 21rpx;
+.sort-box .item.by-price.active.asc::after {
+    transform: translateY(-25%) rotate(225deg);
 }
 
 .sort-box-category {

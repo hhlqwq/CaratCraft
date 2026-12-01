@@ -1206,6 +1206,13 @@
         ],
         "compatibility": "首次v0.1.1→v0.1.2受旧执行器限制，Nginx停机时进度不可查询，已删除旧容器的未采集日志不保证保留"
     },
+    "phase4Batch1": {
+        "javaTargetedPassed": 11,
+        "nodeTargetedPassed": 68,
+        "mysql8": "隔离 MySQL 8.0.36 复现 RANK 1064。修复后空库、普通作品、已推荐、官方、同款与工作室条件查询通过。",
+        "miniappSimulator": "未验证。当前微信开发者工具禁止 CLI 连接，服务端口需由操作者开启。",
+        "sourceDocuments": "核对两份 Word 原件的文字、3 张表和 55 张嵌入图片。"
+    },
     "phase3Release013": {
         "date": "2026-12-01",
         "candidateVersion": "0.1.3",

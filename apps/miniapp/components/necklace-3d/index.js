@@ -3,6 +3,8 @@ const {previewScene} = require('./scene.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
+// 渲染器保存在模块私有空间, 避开微信组件实例属性.
+const renderers = new WeakMap();
 
 /** 取 Canvas 输入的本地坐标, 兼容只报告 x/y 的基础库. */
 function point(touch, bounds) {
@@ -35,7 +37,7 @@ Component({
     observers: {
         /** 材料改动只更新 3D 投影, 不触发业务请求. */
         'optionIds, groups, lengthRules, spacingMm, offsetMm, wireLengthMm'() {
-            if (this.renderer) {
+            if (renderers.has(this)) {
                 try {
                     this.applyScene();
                     this.queue();
@@ -47,8 +49,9 @@ Component({
 
         /** 材料面板选中后立即同步高亮. */
         selected(index) {
-            if (this.renderer) {
-                this.renderer.setSelection(index);
+            const renderer = renderers.get(this);
+            if (renderer) {
+                renderer.setSelection(index);
                 this.queue();
             }
         },
@@ -74,7 +77,7 @@ Component({
         /** 从后台回到原页时重建被释放的画布. */
         show() {
             this.hidden = false;
-            if (this.isReady && !this.renderer && !this.startup) {
+            if (this.isReady && !renderers.has(this) && !this.startup) {
                 this.start();
             }
         },
@@ -96,17 +99,19 @@ Component({
     methods: {
         /** 导出当前已绘制的作品画布, 封面不含页面资料和个人参数. */
         captureCover() {
-            if (!this.canvas || !this.renderer || this.data.loading || this.data.renderError) {
+            const renderer = renderers.get(this);
+            const canvas = this.canvas;
+            if (!canvas || !renderer || this.data.loading || this.data.renderError) {
                 return Promise.reject(new Error('请等 3D 封面加载后重试'));
             }
-            this.renderer.draw();
+            renderer.draw();
             return new Promise((resolve, reject) => {
                 const timeout = setTimeout(() => reject(new Error('生成 3D 封面超时，请重试')), 5000);
                 wx.canvasToTempFilePath({
-                    canvas: this.canvas,
+                    canvas,
                     fileType: 'png',
                     destWidth: 640,
-                    destHeight: Math.round(640 * this.canvas.height / this.canvas.width),
+                    destHeight: Math.round(640 * canvas.height / canvas.width),
                     success: ({tempFilePath}) => {
                         clearTimeout(timeout);
                         if (tempFilePath) resolve(tempFilePath);
@@ -151,10 +156,11 @@ Component({
                                 : wx.getSystemInfoSync();
                         this.bounds = rect;
                         this.canvas = canvas;
-                        this.renderer = createRenderer(canvas, this.properties.captureEnabled);
-                        this.renderer.fit(rect.width, rect.height, device.pixelRatio);
+                        const renderer = createRenderer(canvas, this.properties.captureEnabled);
+                        renderers.set(this, renderer);
+                        renderer.fit(rect.width, rect.height, device.pixelRatio);
                         this.applyScene();
-                        this.renderer.draw();
+                        renderer.draw();
                         clearTimeout(this.startup);
                         this.startup = null;
                         this.setData({loading: false});
@@ -169,9 +175,20 @@ Component({
 
         /** 将画面与实例索引配对, 保证选中事件对应当前排列. */
         applyScene() {
-            const result = previewScene(this.properties.optionIds, this.properties.groups, this.properties.lengthRules || {}, {spacingMm: this.properties.spacingMm, offsetMm: this.properties.offsetMm, wireLengthMm: this.properties.wireLengthMm});
-            this.renderer.setScene(result);
-            this.renderer.setSelection(this.properties.selected);
+            const renderer = renderers.get(this);
+            if (!renderer) return;
+            const result = previewScene(
+                this.properties.optionIds,
+                this.properties.groups,
+                this.properties.lengthRules || {},
+                {
+                    spacingMm: this.properties.spacingMm,
+                    offsetMm: this.properties.offsetMm,
+                    wireLengthMm: this.properties.wireLengthMm,
+                }
+            );
+            renderer.setScene(result);
+            renderer.setSelection(this.properties.selected);
             this.renderedIds = result.optionIds;
             this.setData({limitation: result.limitation});
         },
@@ -193,15 +210,17 @@ Component({
 
         /** 恢复首屏视角, 保留当前选中实例. */
         resetView() {
-            if (this.renderer) {
-                this.renderer.resetView();
+            const renderer = renderers.get(this);
+            if (renderer) {
+                renderer.resetView();
                 this.queue();
             }
         },
 
         /** 每帧合并触摸和编辑, 原生帧未回调时兜底. */
         queue() {
-            if (!this.renderer || this.hidden || this.frame) {
+            const renderer = renderers.get(this);
+            if (!renderer || this.hidden || this.frame) {
                 return;
             }
             const frame = {};
@@ -212,9 +231,9 @@ Component({
                     return;
                 }
                 this.stopFrame();
-                if (this.renderer && !this.hidden) {
+                if (renderers.get(this) === renderer && !this.hidden) {
                     try {
-                        this.renderer.draw();
+                        renderer.draw();
                     } catch (error) {
                         this.unavailable(error);
                     }
@@ -238,7 +257,7 @@ Component({
                 clearTimeout(frame.timer);
                 if (
                     frame.native != null &&
-                    typeof this.canvas.cancelAnimationFrame === 'function'
+                    typeof this.canvas?.cancelAnimationFrame === 'function'
                 ) {
                     try {
                         this.canvas.cancelAnimationFrame(frame.native);
@@ -256,20 +275,21 @@ Component({
             this.startup = null;
             this.stopFrame();
             this.gesture = null;
-            if (this.renderer) {
+            const renderer = renderers.get(this);
+            renderers.delete(this);
+            if (renderer) {
                 try {
-                    this.renderer.dispose();
+                    renderer.dispose();
                 } catch (error) {
                     console.warn('[CaratCraft DIY 3D] 回收失败', error.message);
                 }
-                this.renderer = null;
             }
             this.canvas = null;
         },
 
         /** 建立单指拖动或双指缩放手势, 双指后抬起不会被当作点选. */
         begin(event) {
-            if (!this.renderer || !event.touches.length) {
+            if (!renderers.has(this) || !event.touches.length) {
                 return;
             }
             if (!this.gesture) {
@@ -292,7 +312,8 @@ Component({
         /** 接收平移或两指距离变化, 手指切换不造成旋转跳变. */
         move(event) {
             const g = this.gesture;
-            if (!this.renderer || !g || !event.touches.length) {
+            const renderer = renderers.get(this);
+            if (!renderer || !g || !event.touches.length) {
                 return;
             }
             const first = point(event.touches[0], this.bounds);
@@ -302,7 +323,7 @@ Component({
                 if (g.span > 8 && nextSpan > 8) {
                     const focusX = (first.x + second.x) / this.bounds.width - 1;
                     const focusY = 1 - (first.y + second.y) / this.bounds.height;
-                    this.renderer.scale(nextSpan / g.span, focusX, focusY);
+                    renderer.scale(nextSpan / g.span, focusX, focusY);
                     this.queue();
                 }
                 g.span = nextSpan;
@@ -315,7 +336,7 @@ Component({
                 return;
             }
             if (g.moved || g.pinched || separation(first, g.start) >= 5) {
-                this.renderer.rotate(first.x - g.last.x, first.y - g.last.y);
+                renderer.rotate(first.x - g.last.x, first.y - g.last.y);
                 g.moved = true;
                 g.last = first;
                 this.queue();
@@ -325,7 +346,8 @@ Component({
         /** 只在短触摸抬起时进行光线拾取. */
         end(event) {
             const g = this.gesture;
-            if (!g || !this.renderer) {
+            const renderer = renderers.get(this);
+            if (!g || !renderer) {
                 return;
             }
             if (event.touches.length) {
@@ -349,7 +371,7 @@ Component({
             }
             const x = (2 * cursor.x) / this.bounds.width - 1;
             const y = 1 - (2 * cursor.y) / this.bounds.height;
-            const index = this.renderer.select(x, y);
+            const index = renderer.select(x, y);
             const optionId = this.renderedIds[index];
             if (optionId != null) {
                 this.triggerEvent('pick', {index, optionId});

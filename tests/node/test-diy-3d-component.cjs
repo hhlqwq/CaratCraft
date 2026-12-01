@@ -58,6 +58,7 @@ function fixture() {
             exec: (callback) => queries.push(callback),
         }),
     };
+    Object.defineProperty(instance, 'renderer', {value: 'webview', writable: false});
     definition.lifetimes.ready.call(instance);
 
     /** 模拟原生画布及其真实显示矩形. */
@@ -92,6 +93,7 @@ function fixture() {
 test('3D 首帧不等动画回调且保留重复材料的原始位置', () => {
     const t = fixture();
     t.accept(0);
+    assert.equal(t.instance.renderer, 'webview');
     assert.equal(t.draws(), 1);
     const touch = {clientX: 180, clientY: 160};
     t.instance.begin({touches: [touch]});

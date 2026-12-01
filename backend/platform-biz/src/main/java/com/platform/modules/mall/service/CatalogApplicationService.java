@@ -6,6 +6,7 @@ import com.platform.common.utils.CharUtil;
 import com.platform.common.utils.DateUtils;
 import com.platform.common.utils.Query;
 import com.platform.common.utils.RestResponse;
+import com.platform.modules.custom.service.FormalCustomization;
 import com.platform.modules.mall.entity.MallAttributeEntity;
 import com.platform.modules.mall.entity.MallBrandEntity;
 import com.platform.modules.mall.entity.MallCartEntity;
@@ -66,6 +67,7 @@ public class CatalogApplicationService {
     @Autowired private MallUserCouponService apiUserCouponService;
     @Autowired private MallCartService cartService;
     @Autowired private CustomerReviewService reviews;
+    @Autowired private FormalCustomization customization;
 
     /** 查询当前未删除且在售的商品. */
     public RestResponse<Object> index() {
@@ -179,6 +181,7 @@ public class CatalogApplicationService {
         }
         resultObj.put("info", info);
         resultObj.put("gallery", buildGalleryData(gallery, info));
+        resultObj.put("purchaseMode", customization.isTemplate(id) ? "CUSTOM" : "STANDARD");
         resultObj.put("attribute", attribute);
         resultObj.put("userHasCollect", userHasCollect);
         resultObj.put("issue", issue);

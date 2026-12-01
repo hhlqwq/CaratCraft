@@ -1,7 +1,8 @@
 @import '../../styles/product-editorial.wxss';
 
 .container {
-    /* margin-bottom: 100rpx; */
+    height: calc(100vh - 100rpx);
+    height: calc(100vh - 100rpx - env(safe-area-inset-bottom));
 }
 .goodsimgs {
     width: 750rpx;
@@ -64,6 +65,7 @@
 }
 
 .goods-info .brand text {
+    position: relative;
     display: inline-block;
     width: auto;
     padding: 2px 30rpx 2px 10.5rpx;
@@ -72,8 +74,19 @@
     font-size: 25rpx;
     color: #f48f18;
     border-radius: 4px;
-    background: url(/static/images/icons/icon-down.png) 95% center no-repeat;
-    background-size: 10.75rpx 18.75rpx;
+}
+
+.goods-info .brand text::after,
+.comments .h .i::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 12rpx;
+    width: 10rpx;
+    height: 10rpx;
+    border: solid currentColor;
+    border-width: 0 2rpx 2rpx 0;
+    transform: translateY(-50%) rotate(-45deg);
 }
 
 .section-nav {
@@ -167,13 +180,12 @@
 }
 
 .comments .h .i {
+    position: relative;
     display: block;
     float: right;
     width: 164rpx;
     height: 100.5rpx;
     line-height: 100.5rpx;
-    background: url(/static/images/address_right.png) right center no-repeat;
-    background-size: 52rpx;
 }
 
 .comments .b {
@@ -484,7 +496,8 @@
     bottom: 0;
     z-index: 10;
     width: 750rpx;
-    height: 100rpx;
+    min-height: 100rpx;
+    padding-bottom: env(safe-area-inset-bottom);
     display: flex;
     background: #fff;
 }
