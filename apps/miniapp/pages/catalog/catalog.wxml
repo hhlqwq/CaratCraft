@@ -1,10 +1,18 @@
 <view class="catalog-page">
     <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
     <view class="intro" wx:if="{{isStoreHome}}">
-        <text class="title">珍会玩</text>
+        <text class="title">{{storefront.name || '珍会玩'}}</text>
         <navigator class="search" url="/pages/search/search">搜索珠宝</navigator>
     </view>
-    <swiper wx:if="{{promotions.length}}" class="promotion" indicator-dots="{{promotions.length > 1}}" circular="{{promotions.length > 1}}">
+    <view wx:if="{{isStoreHome && storefront.description}}" class="store-intro">{{storefront.description}}</view>
+    <navigator wx:if="{{isStoreHome && storefront.heroUrl && storefront.heroGoodsId}}" class="promotion"
+        url="/pages/goods/goods?id={{storefront.heroGoodsId}}">
+        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="aspectFill" aria-label="店铺实拍" />
+    </navigator>
+    <view wx:elif="{{isStoreHome && storefront.heroUrl}}" class="promotion">
+        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="aspectFill" aria-label="店铺实拍" />
+    </view>
+    <swiper wx:elif="{{promotions.length}}" class="promotion" indicator-dots="{{promotions.length > 1}}" circular="{{promotions.length > 1}}">
         <swiper-item wx:for="{{promotions}}" wx:key="id">
             <navigator wx:if="{{item.productPath}}" url="{{item.productPath}}">
                 <image class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}" />
@@ -12,6 +20,7 @@
             <image wx:else class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}" />
         </swiper-item>
     </swiper>
+    <view wx:if="{{isStoreHome && storefront.delivery.description}}" class="store-intro">{{storefront.delivery.description}}</view>
     <view class="filters">
         <view class="filter-row source-row">
             <button wx:for="{{sources}}" wx:key="id" class="chip {{source === item.id ? 'selected' : ''}}"

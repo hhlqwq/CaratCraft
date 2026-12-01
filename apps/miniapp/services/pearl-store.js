@@ -18,6 +18,7 @@ function pearlStore(isStoreHome) {
             ],
             isStoreHome,
             promotions: [],
+            storefront: {},
             source: 'FRESHWATER',
             type: '',
             goods: [],
@@ -34,7 +35,9 @@ function pearlStore(isStoreHome) {
             const source = this.data.sources.some((item) => item.id === options.source)
                 ? options.source
                 : 'FRESHWATER';
-            const type = this.data.types.some((item) => item.id === options.type) ? options.type : '';
+            const type = this.data.types.some((item) => item.id === options.type)
+                ? options.type
+                : '';
             this.setData({source, type});
             if (this.data.isStoreHome) this.loadPromotions();
             this.reload();
@@ -42,7 +45,19 @@ function pearlStore(isStoreHome) {
 
         /** 读取商家后台维护的首页宣传图, 仅接受商城商品详情作为跳转. */
         async loadPromotions() {
-            const version = this.promotionVersion = (this.promotionVersion || 0) + 1;
+            const version = (this.promotionVersion = (this.promotionVersion || 0) + 1);
+            const storefront = util
+                .request(api.Storefront, {}, 'GET', 'application/json', true)
+                .then((result) => {
+                    if (version === this.promotionVersion && result.code === 0) {
+                        this.setData({storefront: result.data || {}});
+                    }
+                })
+                .catch(() => {
+                    if (version === this.promotionVersion) {
+                        this.setData({storefront: {}});
+                    }
+                });
             try {
                 const response = await util.request(api.IndexUrlBanner);
                 const rows = response.code === 0 ? response.data?.banner : null;
@@ -52,7 +67,9 @@ function pearlStore(isStoreHome) {
                             .filter((row) => row.imageUrl)
                             .map((row) => ({
                                 ...row,
-                                productPath: /^\/pages\/goods\/goods\?id=\d+$/.test(row.link || '') ? row.link : '',
+                                productPath: /^\/pages\/goods\/goods\?id=\d+$/.test(row.link || '')
+                                    ? row.link
+                                    : '',
                             })),
                     });
                 }
@@ -61,13 +78,15 @@ function pearlStore(isStoreHome) {
                     this.setData({promotions: []});
                 }
             }
+            await storefront;
         },
 
         /** 切换一个维度保留另一个维度, 不允许迟到请求覆盖新的筛选结果. */
         selectFilter(event) {
             const field = event.currentTarget.dataset.field;
             const value = event.currentTarget.dataset.id;
-            const choices = field === 'source' ? this.data.sources : field === 'type' ? this.data.types : [];
+            const choices =
+                field === 'source' ? this.data.sources : field === 'type' ? this.data.types : [];
             if (!choices.some((item) => item.id === value) || this.data[field] === value) {
                 return;
             }
@@ -134,7 +153,10 @@ function pearlStore(isStoreHome) {
         /** 重新请求当前筛选结果, 完成后结束微信下拉刷新提示. */
         async onPullDownRefresh() {
             try {
-                await Promise.allSettled([this.reload(), this.data.isStoreHome && this.loadPromotions()]);
+                await Promise.allSettled([
+                    this.reload(),
+                    this.data.isStoreHome && this.loadPromotions(),
+                ]);
             } finally {
                 wx.stopPullDownRefresh();
             }

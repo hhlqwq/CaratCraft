@@ -45,7 +45,7 @@ Page({
         try {
             const {kind, version} = this.options || {};
             const historical =
-                ['TERMS', 'PRIVACY'].includes(kind) && /^[1-9]\d*$/.test(version || '');
+                ['TERMS', 'PRIVACY', 'CUSTOM_PURCHASE'].includes(kind) && /^[1-9]\d*$/.test(version || '');
             const response = await util.request(
                 api.LegalDocuments + (historical ? '/' + kind + '/' + version : ''),
                 {},

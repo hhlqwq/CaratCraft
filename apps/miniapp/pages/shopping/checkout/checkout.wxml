@@ -88,8 +88,19 @@
         </view>
     </view>
 
+    <view wx:if="{{designQuote && !createdOrderId}}" class="custom-terms">
+        <block wx:if="{{customTerms}}">
+            <navigator url="/pages/ucenter/legal/index?kind=CUSTOM_PURCHASE&amp;version={{customTerms.version}}">
+                阅读{{customTerms.title}} · 第 {{customTerms.version}} 版
+            </navigator>
+            <checkbox-group bindchange="acceptCustomTerms">
+                <label><checkbox value="agree" checked="{{customTermsVersion === customTerms.version}}" />我已阅读并同意定制购买须知</label>
+            </checkbox-group>
+        </block>
+        <view wx:else>商家尚未发布定制购买须知，请联系商家。</view>
+    </view>
     <view class="order-total">
         <view class="l">实付：￥{{actualPrice}}</view>
-        <button class="r" bindtap="submitOrder" disabled="{{actionBusy || readLoading || readError || (!checkoutReady && !createdOrderId)}}" loading="{{actionBusy}}">{{createdOrderId ? '继续付款' : actionBusy ? '提交中' : '去付款'}}</button>
+        <button class="r" bindtap="submitOrder" disabled="{{actionBusy || readLoading || readError || ((!checkoutReady || (designQuote && !customTermsVersion)) && !createdOrderId)}}" loading="{{actionBusy}}">{{createdOrderId ? '继续付款' : actionBusy ? '提交中' : '去付款'}}</button>
     </view>
 </view>

@@ -17,6 +17,7 @@ public class OrderSubmitRequest {
     private String requestKey;
     private BigDecimal expectedActualPrice;
     private List<CheckoutItem> expectedItems;
+    private Integer customTermsVersion;
 
     /** 一条冻结的商品、SKU与购买数量, 不接收客户端成交价格. */
     public record CheckoutItem(Integer goodsId, Integer productId, Integer number) {}

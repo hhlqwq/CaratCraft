@@ -2,6 +2,7 @@ package com.platform.modules.mall.controller;
 
 import com.platform.common.annotation.SysLog;
 import com.platform.common.utils.RestResponse;
+import com.platform.datascope.StaffAuthority;
 import com.platform.modules.mall.service.LegalDocumentService;
 import com.platform.modules.sys.controller.AbstractController;
 
@@ -21,11 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("merchant/legal")
 public class LegalDocumentController extends AbstractController {
     private final LegalDocumentService documents;
+    private final StaffAuthority authority;
 
     /** 查看类别下最新修订与版本历史. */
     @GetMapping("/{kind}")
     @RequiresPermissions("merchant:legal:read")
     public RestResponse<Object> editor(@PathVariable String kind) {
+        authority.requireWorkspace("merchant:legal:read");
         return RestResponse.ok(documents.editor(kind));
     }
 
@@ -34,6 +37,7 @@ public class LegalDocumentController extends AbstractController {
     @RequiresPermissions("merchant:legal:update")
     @SysLog("保存协议草稿")
     public RestResponse<Object> save(@RequestBody LegalDocumentService.Draft draft) {
+        authority.requireWorkspace("merchant:legal:update");
         return RestResponse.ok(documents.save(draft, getUserId()));
     }
 
@@ -42,6 +46,7 @@ public class LegalDocumentController extends AbstractController {
     @RequiresPermissions("merchant:legal:publish")
     @SysLog("发布协议版本")
     public RestResponse<Object> publish(@PathVariable String kind, @PathVariable int version) {
+        authority.requireWorkspace("merchant:legal:publish");
         return RestResponse.ok(documents.publish(kind, version, getUserId()));
     }
 }

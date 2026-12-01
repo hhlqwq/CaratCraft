@@ -28,6 +28,8 @@ Page(
             checkoutReady: false,
             createdOrderId: null,
             designQuote: null,
+            customTerms: null,
+            customTermsVersion: 0,
         },
         /** 每次新结算建立独立提交键, 不复用其他页面的购买意图. */
         onLoad(options) {
@@ -108,10 +110,23 @@ Page(
                         addressId: Number(data.checkedAddress.id) || 0,
                         designSnapshotId: snapshot || this.data.designSnapshotId,
                         designQuote: data.designQuote || null,
+                        customTerms: data.customPurchaseTerms || null,
+                        customTermsVersion:
+                            data.customPurchaseTerms?.version === this.data.customTermsVersion
+                                ? this.data.customTermsVersion
+                                : 0,
                         checkoutReady: true,
                     });
                 }
             );
+        },
+        /** 仅保存顾客主动确认且实际展示的定制须知版本. */
+        acceptCustomTerms(event) {
+            this.setData({
+                customTermsVersion: event.detail.value.includes('agree')
+                    ? this.data.customTerms?.version || 0
+                    : 0,
+            });
         },
         /** 同步本次主动选择的优惠券, 不把空字符串当作数字提交. */
         getCouponData() {
@@ -142,8 +157,11 @@ Page(
         tapCoupon() {
             if (!this.data.actionBusy && !this.data.createdOrderId) {
                 wx.navigateTo({
-                    url: '../selCoupon/selCoupon?buyType=' + encodeURIComponent(this.data.buyType) +
-                        '&checkoutId=' + encodeURIComponent(this.data.checkoutId || ''),
+                    url:
+                        '../selCoupon/selCoupon?buyType=' +
+                        encodeURIComponent(this.data.buyType) +
+                        '&checkoutId=' +
+                        encodeURIComponent(this.data.checkoutId || ''),
                 });
             }
         },
@@ -197,6 +215,10 @@ Page(
                 util.showErrorToast('请先加载有效结算信息并选择地址');
                 return false;
             }
+            if (this.data.designQuote && !this.data.customTermsVersion) {
+                util.showErrorToast('请先阅读并确认定制购买须知');
+                return false;
+            }
             const succeeded = await performPageAction(this, {
                 canRun: () =>
                     this.data.checkoutReady && this.data.addressId > 0 && !this.data.createdOrderId,
@@ -211,6 +233,9 @@ Page(
                             requestKey: this.data.requestKey,
                             expectedActualPrice: this.data.actualPrice,
                             designSnapshotId: this.data.designSnapshotId,
+                            ...(this.data.designQuote
+                                ? {customTermsVersion: this.data.customTermsVersion}
+                                : {}),
                             expectedItems: this.data.checkedGoodsList.map((item) => ({
                                 goodsId: item.goodsId,
                                 productId: item.productId,

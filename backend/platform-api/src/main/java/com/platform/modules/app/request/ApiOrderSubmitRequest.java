@@ -12,6 +12,7 @@ public class ApiOrderSubmitRequest {
     private String type;
     private String postscript;
     private Long designSnapshotId;
+    private Integer customTermsVersion;
     private String checkoutId;
     private String requestKey;
     private java.math.BigDecimal expectedActualPrice;

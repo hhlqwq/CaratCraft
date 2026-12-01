@@ -1,0 +1,361 @@
+<template>
+    <section v-loading="loading">
+        <el-alert v-if="error" :title="error" type="error" :closable="false" />
+        <el-tabs v-if="loaded" v-model="tab" @tab-change="visit">
+            <el-tab-pane label="店铺与首页" name="landing">
+                <div class="landing-layout">
+                    <el-form
+                        label-position="top"
+                        :disabled="saving || !isAuth('merchant:storefront:publish')"
+                    >
+                        <el-form-item label="店铺显示名称">
+                            <el-input
+                                v-model.trim="landing.name"
+                                maxlength="36"
+                                placeholder="珍会玩"
+                            />
+                        </el-form-item>
+                        <el-form-item label="首页介绍">
+                            <el-input
+                                v-model.trim="landing.description"
+                                type="textarea"
+                                :rows="3"
+                                maxlength="320"
+                                show-word-limit
+                            />
+                        </el-form-item>
+                        <el-form-item label="首页主图">
+                            <div class="picture-control">
+                                <label
+                                    >上传工作室实拍
+                                    <input
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/gif"
+                                        @change="upload"
+                                /></label>
+                                <el-button
+                                    v-if="landing.heroUrl"
+                                    link
+                                    type="danger"
+                                    @click="removeHero"
+                                    >移除主图</el-button
+                                >
+                            </div>
+                        </el-form-item>
+                        <el-form-item label="主图链接商品">
+                            <el-input-number
+                                v-model="landing.heroGoodsId"
+                                :disabled="!landing.heroUrl"
+                                :min="1"
+                                :controls="false"
+                                placeholder="在售商品编号"
+                            />
+                        </el-form-item>
+                        <el-button
+                            v-if="isAuth('merchant:storefront:publish')"
+                            type="primary"
+                            :loading="saving"
+                            @click="saveLanding"
+                            >发布店铺首页</el-button
+                        >
+                    </el-form>
+                    <aside class="landing-preview" aria-label="当前首页固定布局预览">
+                        <div class="preview-name">{{ landing.name || '珍会玩' }}</div>
+                        <p v-if="landing.description">{{ landing.description }}</p>
+                        <img v-if="landing.heroUrl" :src="landing.heroUrl" alt="实际首页实拍" />
+                        <div v-else class="preview-empty">待上传首页图片</div>
+                    </aside>
+                </div>
+            </el-tab-pane>
+            <el-tab-pane label="配送与营业规则" name="delivery">
+                <el-form
+                    label-position="top"
+                    :disabled="saving || !isAuth('merchant:delivery:update')"
+                    class="delivery-form"
+                >
+                    <div class="delivery-fields">
+                        <el-form-item label="普通商品基础运费（元）">
+                            <el-input-number
+                                v-model="delivery.fee"
+                                :min="0"
+                                :max="9999"
+                                :precision="0"
+                            />
+                        </el-form-item>
+                        <el-form-item label="满额包邮（元，选填）">
+                            <el-input-number
+                                v-model="delivery.freeAt"
+                                :min="0.01"
+                                :max="999999.99"
+                                :precision="2"
+                                :controls="false"
+                            />
+                        </el-form-item>
+                        <el-form-item label="预计发货天数">
+                            <el-input-number
+                                v-model="delivery.dispatchDays"
+                                :min="0"
+                                :max="90"
+                                :precision="0"
+                            />
+                        </el-form-item>
+                    </div>
+                    <el-form-item label="配送说明与营业安排">
+                        <el-input
+                            v-model.trim="delivery.description"
+                            type="textarea"
+                            :rows="4"
+                            maxlength="500"
+                            show-word-limit
+                        />
+                    </el-form-item>
+                    <p class="muted">满额门槛按商品小计计算。定制订单按顾客确认的报价计算运费。</p>
+                    <el-button
+                        v-if="isAuth('merchant:delivery:update')"
+                        type="primary"
+                        :loading="saving"
+                        @click="saveDelivery"
+                        >发布配送规则</el-button
+                    >
+                </el-form>
+            </el-tab-pane>
+            <el-tab-pane
+                v-if="isAuth('merchant:payment:status')"
+                label="支付配置状态"
+                name="payment"
+            >
+                <div v-loading="paymentLoading">
+                    <el-descriptions v-if="payment" :column="1" border>
+                        <el-descriptions-item label="微信支付渠道">
+                            <el-tag :type="payment.configured ? 'success' : 'warning'">{{
+                                payment.configured ? '已加载配置' : '未加载配置'
+                            }}</el-tag>
+                        </el-descriptions-item>
+                        <el-descriptions-item label="小程序应用">
+                            <span>{{ payment.maskedAppId || '未配置' }}</span>
+                            <el-tag
+                                v-if="payment.configured"
+                                class="with-gap"
+                                :type="payment.applicationMatches ? 'success' : 'warning'"
+                                >{{
+                                    payment.applicationMatches ? '与支付应用一致' : '应用不一致'
+                                }}</el-tag
+                            >
+                        </el-descriptions-item>
+                        <el-descriptions-item label="回调地址">{{
+                            payment.httpsCallback ? '已配置 HTTPS' : '需要配置 HTTPS'
+                        }}</el-descriptions-item>
+                    </el-descriptions>
+                    <p class="muted">
+                        凭据由部署负责人管理。此页显示配置状态，实际支付结果以微信渠道为准。
+                    </p>
+                    <el-button :loading="paymentLoading" @click="loadPayment"
+                        >刷新配置状态</el-button
+                    >
+                </div>
+            </el-tab-pane>
+        </el-tabs>
+        <el-button v-else-if="!loading" @click="load">重试加载店铺设置</el-button>
+    </section>
+</template>
+
+<script setup>
+import {onMounted, ref} from 'vue';
+import {ElMessage} from 'element-plus';
+import {isAuth} from '@/utils';
+import http from '@/utils/httpRequest';
+
+const tab = ref('landing');
+const loading = ref(false);
+const loaded = ref(false);
+const saving = ref(false);
+const error = ref('');
+const landing = ref({});
+const delivery = ref({});
+const payment = ref(null);
+const paymentLoading = ref(false);
+
+/** 使用已有后台会话及明确业务接口. */
+async function request(url, method = 'get', options = {}) {
+    const {data} = await http({url, method, showError: false, loading: false, ...options});
+    if (data?.code !== 0) {
+        throw new Error(data?.msg || '无法加载店铺设置');
+    }
+    return data.data;
+}
+
+/** 为每一发布部分保留服务器返回的版本. */
+async function load() {
+    loading.value = true;
+    error.value = '';
+    try {
+        const {delivery: rules, ...home} = await request('/merchant/storefront');
+        landing.value = {
+            name: '',
+            description: '',
+            heroUrl: '',
+            ...home,
+            heroGoodsId: home.heroGoodsId || undefined,
+        };
+        delivery.value = {
+            fee: 0,
+            dispatchDays: 0,
+            description: '',
+            ...rules,
+            freeAt: rules.freeAt || undefined,
+        };
+        loaded.value = true;
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        loading.value = false;
+    }
+}
+
+/** 内容可以先预览, 只有明确发布会改变小程序. */
+async function upload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !isAuth('merchant:storefront:publish')) {
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        error.value = '照片不能超过 5 MB';
+        return;
+    }
+    saving.value = true;
+    error.value = '';
+    const data = new FormData();
+    data.append('file', file);
+    try {
+        const image = await request('/sys/oss/upload', 'post', {
+            data,
+            headers: {'Content-Type': 'multipart/form-data'},
+        });
+        landing.value.heroUrl = image.url;
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        saving.value = false;
+    }
+}
+
+/** 清除同一主图的链接, 已发布内容仍以服务端版本为准. */
+function removeHero() {
+    landing.value.heroUrl = '';
+    landing.value.heroGoodsId = undefined;
+}
+
+/** 发布时只提交对应业务合同的字段和版本. */
+async function save(path, form) {
+    if (saving.value) {
+        return;
+    }
+    saving.value = true;
+    error.value = '';
+    try {
+        await request('/merchant/storefront/' + path, 'post', {data: form});
+        await load();
+        ElMessage.success('商家设置已发布');
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        saving.value = false;
+    }
+}
+
+/** 发布店铺首页固定内容. */
+function saveLanding() {
+    return save('landing', landing.value);
+}
+
+/** 只影响之后提交的新订单配送费. */
+function saveDelivery() {
+    return save('delivery', delivery.value);
+}
+
+/** 真实支付配置仅在进入该页签且有权限时读取. */
+function visit(key) {
+    if (key === 'payment') {
+        loadPayment();
+    }
+}
+
+/** 取回掩码与配置状态, 无渠道密钥进入浏览器. */
+async function loadPayment() {
+    paymentLoading.value = true;
+    error.value = '';
+    try {
+        payment.value = await request('/merchant/storefront/payment');
+    } catch (failure) {
+        payment.value = null;
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        paymentLoading.value = false;
+    }
+}
+
+onMounted(load);
+</script>
+
+<style scoped>
+.landing-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(230px, 340px);
+    gap: 28px;
+    max-width: 920px;
+}
+.landing-preview {
+    background: #f6f4ef;
+    border: 1px solid var(--el-border-color-light);
+    padding: 18px;
+    align-self: start;
+}
+.preview-name {
+    font-size: 24px;
+    font-weight: 650;
+    color: #254932;
+}
+.landing-preview img {
+    display: block;
+    margin-top: 14px;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+}
+.preview-empty {
+    display: grid;
+    place-items: center;
+    margin-top: 14px;
+    min-height: 128px;
+    background: #eaece5;
+    color: #566a59;
+}
+.picture-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.picture-control label {
+    display: grid;
+}
+.delivery-form {
+    max-width: 760px;
+}
+.delivery-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+.muted {
+    color: var(--el-text-color-secondary);
+}
+.with-gap {
+    margin-left: 8px;
+}
+@media (max-width: 760px) {
+    .landing-layout {
+        grid-template-columns: 1fr;
+    }
+}
+</style>

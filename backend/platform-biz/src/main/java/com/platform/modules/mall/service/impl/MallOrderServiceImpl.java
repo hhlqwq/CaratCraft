@@ -190,6 +190,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
             intent.put(
                     "expectedActualPrice", request.getExpectedActualPrice().stripTrailingZeros());
         }
+        if (request.getDesignSnapshotId() != null && request.getCustomTermsVersion() != null) {
+            intent.put("customTermsVersion", request.getCustomTermsVersion());
+        }
         String digest =
                 org.apache.commons.codec.digest.DigestUtils.sha256Hex(JsonContract.write(intent));
         MallOrderEntity previous =
@@ -315,6 +318,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
         if (!expectedItems.equals(actualItems)) {
             throw new IllegalStateException("结算商品或数量已变化, 请刷新后确认");
         }
+        if (designSnapshotId == null) {
+            freightPrice = checkoutPricing.goodsFreight(goodsTotalPrice);
+        }
 
         Map<String, BigDecimal> prices =
                 checkoutPricing.calculate(
@@ -381,6 +387,10 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
             return resultObj;
         }
         legalDocuments.freezeForOrder(orderInfo.getId(), loginUser.getId());
+        if (designSnapshotId != null) {
+            legalDocuments.freezeCustomPurchase(
+                    orderInfo.getId(), loginUser.getId(), request.getCustomTermsVersion());
+        }
         if (useCoupon
                 && userCouponDao.claim(couponId, loginUser.getId(), orderInfo.getId(), new Date())
                         != 1) {

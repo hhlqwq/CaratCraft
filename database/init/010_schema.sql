@@ -1399,3 +1399,12 @@ CREATE TABLE CC_INSPIRATION_LINK (
     KEY ix_inspiration_link (post_id,entity_kind),
     CONSTRAINT fk_inspiration_link FOREIGN KEY (post_id) REFERENCES CC_COMMUNITY_POST(id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE CC_STOREFRONT_SETTING (
+    scope_org_no VARCHAR(10) NOT NULL,
+    section VARCHAR(16) NOT NULL,
+    revision INT UNSIGNED NOT NULL,
+    content_json JSON NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (scope_org_no,section)
+) ENGINE=InnoDB;

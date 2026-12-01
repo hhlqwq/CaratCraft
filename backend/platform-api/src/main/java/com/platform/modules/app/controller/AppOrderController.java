@@ -214,6 +214,9 @@ public class AppOrderController extends AppBaseController {
         if (request.getDesignSnapshotId() != null) {
             payload.put("designSnapshotId", request.getDesignSnapshotId());
         }
+        if (request.getCustomTermsVersion() != null) {
+            payload.put("customTermsVersion", request.getCustomTermsVersion());
+        }
         payload.put("checkoutId", request.getCheckoutId());
         payload.put("requestKey", request.getRequestKey());
         payload.put("expectedActualPrice", request.getExpectedActualPrice());

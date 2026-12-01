@@ -11,6 +11,7 @@
                 label="隐私政策"
                 value="PRIVACY"
             />
+            <el-option label="定制购买须知" value="CUSTOM_PURCHASE" />
         </el-select>
         <el-button :disabled="busy" @click="load">重新加载</el-button>
         <p>
@@ -49,10 +50,13 @@
         </el-form>
         <el-table :data="versions" class="history">
             <el-table-column prop="version" label="版本" width="80" /><el-table-column
-                prop="status"
                 label="状态"
                 width="120"
-            />
+            >
+                <template #default="{row}">{{
+                    row.status === 'PUBLISHED' ? '已发布' : '草稿'
+                }}</template>
+            </el-table-column>
             <el-table-column prop="title" label="标题" /><el-table-column
                 prop="published_at"
                 label="发布时间"

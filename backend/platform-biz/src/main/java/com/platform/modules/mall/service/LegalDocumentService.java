@@ -13,6 +13,7 @@ import java.util.Map;
 /** 管理协议草稿、不可变发布正文及本人确认记录, 不代替经营者审定正文. */
 @Service
 public class LegalDocumentService {
+    public static final String CUSTOM_PURCHASE = "CUSTOM_PURCHASE";
     private final JdbcTemplate jdbc;
 
     /** 注入正文及确认记录的持久化接口. */
@@ -32,6 +33,21 @@ public class LegalDocumentService {
                 "SELECT d.kind,d.version,d.title,d.content,d.published_at FROM CC_LEGAL_DOCUMENT d"
                         + " JOIN CC_LEGAL_HEAD h ON h.kind=d.kind AND h.published_version=d.version"
                         + " WHERE d.status='PUBLISHED' ORDER BY d.kind");
+    }
+
+    /** 定制结算页使用当前已发布须知, 未发布时明确返回空. */
+    public Map<String, Object> customPurchaseNotice() {
+        return jdbc
+                .queryForList(
+                        """
+                        SELECT d.kind,d.version,d.title,d.content FROM CC_LEGAL_HEAD h JOIN CC_LEGAL_DOCUMENT d
+                          ON d.kind=h.kind AND d.version=h.published_version
+                        WHERE h.kind=? AND d.status='PUBLISHED'
+                        """,
+                        CUSTOM_PURCHASE)
+                .stream()
+                .findFirst()
+                .orElse(null);
     }
 
     /** 公开历史正文仅限曾发布版本, 供消费者核对确认记录. */
@@ -214,6 +230,35 @@ public class LegalDocumentService {
         }
     }
 
+    /** 定作须知只在定制结算主动确认, 逐订单冻结当时的发布版本. */
+    @Transactional(rollbackFor = Exception.class)
+    public void freezeCustomPurchase(int orderId, long userId, Integer acceptedVersion) {
+        int actual = ((Number) head(CUSTOM_PURCHASE, true).get("published_version")).intValue();
+        if (actual < 1) {
+            throw new BusinessException("商家尚未发布定制购买须知, 暂不能提交定制订单", 503);
+        }
+        if (!Integer.valueOf(actual).equals(acceptedVersion)) {
+            throw new IllegalArgumentException("请阅读并主动确认当前发布的定制购买须知");
+        }
+        jdbc.update(
+                """
+                INSERT INTO CC_LEGAL_ACCEPTANCE(user_id,kind,version) VALUES (?,?,?)
+                ON DUPLICATE KEY UPDATE user_id=user_id
+                """,
+                userId,
+                CUSTOM_PURCHASE,
+                actual);
+        jdbc.update(
+                """
+                INSERT INTO CC_ORDER_LEGAL(order_id,user_id,kind,version,accepted_at)
+                VALUES (?,?,?,?,NOW())
+                """,
+                orderId,
+                userId,
+                CUSTOM_PURCHASE,
+                actual);
+    }
+
     /** 已有订单只展示当时冻结版本, 不按商家当前指针回填历史事实. */
     public List<Map<String, Object>> orderDocuments(Integer orderId, Long userId) {
         return jdbc.queryForList(
@@ -234,7 +279,7 @@ public class LegalDocumentService {
 
     /** 类别只接受约定值, 不将任意用户输入用于表名或查询片段. */
     private static void validateKind(String kind) {
-        if (!"TERMS".equals(kind) && !"PRIVACY".equals(kind)) {
+        if (!"TERMS".equals(kind) && !"PRIVACY".equals(kind) && !CUSTOM_PURCHASE.equals(kind)) {
             throw new IllegalArgumentException("协议类别无效");
         }
     }

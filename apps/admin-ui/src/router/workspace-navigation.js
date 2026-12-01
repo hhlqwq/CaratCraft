@@ -64,6 +64,7 @@ const merchantSections = [
         urls: [
             'sys/user',
             'sys/role',
+            'merchant/storefront',
             'merchant/contact',
             'merchant/legal',
             'sys/log',

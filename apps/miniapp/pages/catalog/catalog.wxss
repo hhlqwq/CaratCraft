@@ -158,3 +158,10 @@ page {
     font-size: 25rpx;
     margin-top: 20rpx;
 }
+
+.store-intro {
+    padding: 12rpx 0;
+    color: #52645a;
+    font-size: 25rpx;
+    line-height: 1.65;
+}

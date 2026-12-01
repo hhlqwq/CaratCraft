@@ -26,6 +26,7 @@ const API_BASE_URL = resolveBaseUrl();
 
 module.exports = {
     ClientDiagnostic: API_BASE_URL + 'client-diagnostic',
+    Storefront: API_BASE_URL + 'merchant/storefront',
     LegalDocuments: API_BASE_URL + 'legal',
     ApiOrigin: API_BASE_URL.match(/^https?:\/\/[^/]+/)[0],
     IndexUrlNewGoods: API_BASE_URL + 'index/newGoods', //新品首发

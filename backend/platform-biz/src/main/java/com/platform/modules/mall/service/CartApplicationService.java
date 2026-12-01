@@ -50,6 +50,7 @@ public class CartApplicationService {
     @Autowired private PurchaseContextService purchaseContexts;
     @Autowired private CheckoutPricingService checkoutPricing;
     @Autowired private CustomDesignService customDesignService;
+    @Autowired private LegalDocumentService legalDocuments;
 
     /** 读取本人购物车和已选金额, 不将促销提示作为结算价格. */
     public Map<String, Object> getCart(WxUserEntity loginUser) {
@@ -406,8 +407,7 @@ public class CartApplicationService {
             throw new IllegalArgumentException("购买方式无效");
         }
         Map<String, Object> resultObj = new HashMap<>();
-        // 当前沿用现有零运费策略, 不在展示层伪造商家尚未配置的运费规则.
-        BigDecimal freightPrice = new BigDecimal("0.00");
+        BigDecimal freightPrice = BigDecimal.ZERO;
         // 默认收货地址
         Map<String, Object> param = new HashMap<>();
         param.put("userId", loginUser.getId());
@@ -482,10 +482,13 @@ public class CartApplicationService {
                             ((Number) resultObj.get("designSnapshotId")).longValue(),
                             loginUser.getId());
             resultObj.put("designQuote", quote);
+            resultObj.put("customPurchaseTerms", legalDocuments.customPurchaseNotice());
             goodsTotalPrice = new BigDecimal(quote.get("totalPrice").toString());
             if (!checkedGoodsList.isEmpty()) {
                 checkedGoodsList.get(0).setRetailPrice(goodsTotalPrice);
             }
+        } else {
+            freightPrice = BigDecimal.valueOf(checkoutPricing.goodsFreight(goodsTotalPrice));
         }
         if (addressId != null && addressId > 0) {
             MallAddressEntity chosen = addressService.getById(addressId);

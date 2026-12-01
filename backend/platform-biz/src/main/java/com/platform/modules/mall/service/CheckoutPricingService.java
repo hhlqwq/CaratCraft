@@ -18,6 +18,7 @@ public class CheckoutPricingService {
     private final MallCouponDao coupons;
     private final MallProductDao products;
     private final MallGoodsService goods;
+    @org.springframework.beans.factory.annotation.Autowired private StorefrontSettings storefront;
 
     /** 注入包含用户归属的优惠券查询. */
     public CheckoutPricingService(
@@ -25,6 +26,11 @@ public class CheckoutPricingService {
         this.coupons = coupons;
         this.products = products;
         this.goods = goods;
+    }
+
+    /** 普通商品使用当前配送规则, 定制报价自带约定运费. */
+    public int goodsFreight(BigDecimal subtotal) {
+        return storefront == null ? 0 : storefront.goodsFreight(subtotal);
     }
 
     /** 预览和提交均读取当前SKU价格、商品状态及可售库存. */
@@ -59,9 +65,18 @@ public class CheckoutPricingService {
             MallCouponEntity coupon = coupons.getUserCoupon(couponId, userId);
             Date now = new Date();
             boolean welcome = coupon != null && WelcomeCoupon.SOURCE.equals(coupon.getSourceKey());
-            Date start = coupon == null ? null : welcome ? coupon.getGrantedAt() : coupon.getUseStartDate();
-            Date end = coupon == null ? null : welcome ? WelcomeCoupon.expiresAt(start) : coupon.getUseEndDate();
-            BigDecimal minimum = coupon == null ? null : welcome ? WelcomeCoupon.MINIMUM : coupon.getMinGoodsAmount();
+            Date start =
+                    coupon == null
+                            ? null
+                            : welcome ? coupon.getGrantedAt() : coupon.getUseStartDate();
+            Date end =
+                    coupon == null
+                            ? null
+                            : welcome ? WelcomeCoupon.expiresAt(start) : coupon.getUseEndDate();
+            BigDecimal minimum =
+                    coupon == null
+                            ? null
+                            : welcome ? WelcomeCoupon.MINIMUM : coupon.getMinGoodsAmount();
             if (coupon == null
                     || !Integer.valueOf(1).equals(coupon.getCouponStatus())
                     || (welcome && end == null)
@@ -71,8 +86,10 @@ public class CheckoutPricingService {
                 throw new IllegalArgumentException("优惠券不可用、已过期或未达到使用门槛");
             }
             discount =
-                    welcome ? WelcomeCoupon.DISCOUNT :
-                            Objects.requireNonNullElse(coupon.getTypeMoney(), BigDecimal.ZERO).max(BigDecimal.ZERO);
+                    welcome
+                            ? WelcomeCoupon.DISCOUNT
+                            : Objects.requireNonNullElse(coupon.getTypeMoney(), BigDecimal.ZERO)
+                                    .max(BigDecimal.ZERO);
         }
         BigDecimal total = goods.add(freight);
         discount = discount.min(total.subtract(new BigDecimal("0.01")).max(BigDecimal.ZERO));

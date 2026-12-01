@@ -170,7 +170,8 @@ public class SysOssController extends AbstractController {
                 "sys:oss:list",
                 "mall:goods:save",
                 "mall:goods:update",
-                "community:inspiration:publish"
+                "community:inspiration:publish",
+                "merchant:storefront:publish"
             },
             logical = Logical.OR)
     public RestResponse<Map<String, Object>> upload(
@@ -185,7 +186,8 @@ public class SysOssController extends AbstractController {
                         "sys:oss:list",
                         "mall:goods:save",
                         "mall:goods:update",
-                        "community:inspiration:publish");
+                        "community:inspiration:publish",
+                        "merchant:storefront:publish");
         String organization = scope.permits(user.getOrgNo()) ? user.getOrgNo() : null;
         if (!scope.emergency() && organization == null) {
             if (scope.organizations().size() != 1) {
