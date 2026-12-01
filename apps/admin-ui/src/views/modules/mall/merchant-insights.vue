@@ -3,14 +3,27 @@
         <div class="insights-top">
             <h2 v-if="compact">经营概况</h2>
             <el-radio-group v-model="days" size="small" aria-label="统计期间">
+                <el-radio-button :label="1">今日</el-radio-button>
+                <el-radio-button :label="-1">昨日</el-radio-button>
                 <el-radio-button :label="7">近 7 天</el-radio-button>
                 <el-radio-button :label="30">近 30 天</el-radio-button>
                 <el-radio-button :label="90">近 90 天</el-radio-button>
+                <el-radio-button :label="0">自定义</el-radio-button>
             </el-radio-group>
+            <el-date-picker
+                v-if="days === 0"
+                v-model="dateRange"
+                type="daterange"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                value-format="YYYY-MM-DD"
+            />
             <el-button v-if="error" size="small" @click="load">重试</el-button>
         </div>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
-        <p v-else-if="!summary" role="status">正在读取经营数据…</p>
+        <p v-else-if="!summary" role="status">
+            {{ loading ? '正在读取经营数据…' : '请选择统计日期' }}
+        </p>
         <template v-else>
             <div class="insights-range">{{ summary.start }} 至 {{ summary.end }}</div>
             <div class="insight-grid">
@@ -20,7 +33,7 @@
                     <small v-if="card.note">{{ card.note }}</small>
                 </div>
             </div>
-            <template v-if="!compact">
+            <template>
                 <div class="insight-panels">
                     <section class="insight-panel">
                         <div class="insights-top">
@@ -58,7 +71,7 @@
                             </div>
                         </div>
                     </section>
-                    <section class="insight-panel">
+                    <section class="insight-panel" v-if="!compact">
                         <h2>成交构成</h2>
                         <dl>
                             <div>
@@ -69,12 +82,24 @@
                                 <dt>DIY 定制</dt>
                                 <dd>{{ money(summary.revenue.customAmount) }}</dd>
                             </div>
+                            <div>
+                                <dt>定制申请／已付</dt>
+                                <dd>
+                                    {{ summary.customConversion?.requested }}／{{
+                                        summary.customConversion?.paid
+                                    }}
+                                </dd>
+                            </div>
                         </dl>
-                        <p class="empty-copy">按实际支付日查看成交金额，退款另查。</p>
+                        <p class="empty-copy">转化按期间首次提交的申请和当前已支付结果计算。</p>
                     </section>
                 </div>
                 <div class="insight-panels insight-panels--equal">
-                    <section v-for="panel in rankings" :key="panel.title" class="insight-panel">
+                    <section
+                        v-for="panel in compact ? rankings.slice(0, 1) : rankings"
+                        :key="panel.title"
+                        class="insight-panel"
+                    >
                         <h2>{{ panel.title }}</h2>
                         <ol v-if="panel.rows.length" class="insight-ranking">
                             <li
@@ -88,7 +113,7 @@
                         <p v-else class="empty-copy">此期间暂无成交记录</p>
                     </section>
                 </div>
-                <section class="insight-panel">
+                <section v-if="!compact" class="insight-panel">
                     <h2>最近支付动态</h2>
                     <el-table :data="summary.recent" empty-text="此期间暂无支付记录">
                         <el-table-column label="订单编号" prop="number" min-width="150" />
@@ -109,6 +134,7 @@ import http from '@/utils/httpRequest';
 
 const props = defineProps({compact: Boolean});
 const days = ref(30);
+const dateRange = ref(null);
 const summary = ref(null);
 const loading = ref(false);
 const error = ref('');
@@ -150,8 +176,11 @@ const cards = computed(() => {
             value: money(revenue.paidAmount),
             note: '已支付订单金额',
         },
-        {label: '下单量', value: number(orders.orders)},
+        {label: '下单人数', value: number(orders.placedCustomers)},
+        {label: '支付订单', value: number(revenue.paidOrders)},
         {label: '支付人数', value: number(revenue.paidCustomers)},
+        {label: '累计注册客户', value: number(customers.registered)},
+        {label: '会员人数', value: number(customers.members)},
         {
             label: '期间新增注册',
             value: number(customers.newRegistrations),
@@ -162,14 +191,19 @@ const cards = computed(() => {
         return core;
     }
     return core.concat([
-        {label: '下单人数', value: number(orders.placedCustomers)},
-        {label: '支付订单', value: number(revenue.paidOrders)},
-        {label: '复购人数', value: number(returning)},
+        {label: '下单量', value: number(orders.orders)},
+        {label: '已完成退款', value: money(revenue.refundAmount), note: '按退款确认日期统计'},
         {
-            label: '累计注册客户',
-            value: number(customers.registered),
-            note: '有本工作室档案或订单关联',
+            label: '净成交额',
+            value: money(revenue.netAmount),
+            note: '期间成交金额扣减同期已完成退款',
         },
+        {
+            label: '客单价',
+            value: money(revenue.averageOrderAmount),
+            note: '期间成交金额除以支付订单数',
+        },
+        {label: '复购人数', value: number(returning)},
         {
             label: '历史关联注册',
             value: number(customers.historicalRegistrations),
@@ -199,7 +233,8 @@ const points = computed(() => {
     const recorded = new Map(source.map((row) => [row.day, Number(row[key])]));
     const maximum = Math.max(...recorded.values(), 1);
     const start = Date.parse(data.start + 'T00:00:00Z');
-    return Array.from({length: days.value}, (_, index) => {
+    const end = Date.parse(data.end + 'T00:00:00Z');
+    return Array.from({length: 1 + (end - start) / 86_400_000}, (_, index) => {
         const day = new Date(start + index * 86_400_000).toISOString().slice(0, 10);
         const value = recorded.get(day) ?? 0;
         return {day, value, height: Math.max(0, (value / maximum) * 100)};
@@ -213,12 +248,19 @@ async function load() {
     error.value = '';
     focusDay.value = '';
     summary.value = null;
+    if (days.value === 0 && !dateRange.value?.length) {
+        loading.value = false;
+        return;
+    }
     loading.value = true;
     try {
         const {data} = await http({
             url: '/mall/dashboard/metrics',
             method: 'get',
-            params: {days: days.value},
+            params:
+                days.value === 0
+                    ? {from: dateRange.value[0], through: dateRange.value[1]}
+                    : {days: Math.max(days.value, 1), yesterday: days.value === -1},
             loading: false,
             showError: false,
         });
@@ -239,7 +281,7 @@ async function load() {
     }
 }
 
-watch(days, load, {immediate: true});
+watch([days, dateRange], load, {immediate: true});
 onUnmounted(() => generation++);
 </script>
 

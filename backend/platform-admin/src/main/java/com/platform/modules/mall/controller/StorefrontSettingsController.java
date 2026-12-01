@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -45,6 +46,25 @@ public class StorefrontSettingsController {
     public RestResponse<Map<String, Object>> current() {
         authority.requireWorkspace(LIST);
         return RestResponse.ok(settings.current());
+    }
+
+    /** 视觉选择器与发布入口使用同一已授权工作室. */
+    @GetMapping("/choices")
+    @RequiresPermissions(PUBLISH)
+    public RestResponse<java.util.List<Map<String, Object>>> choices(
+            @RequestParam(required = false) String keyword) {
+        authority.requireWorkspace(PUBLISH);
+        return RestResponse.ok(settings.choices(keyword));
+    }
+
+    /** 查看本店已引用素材, 复用首页编辑授权, 不开放跨机构或删除权限. */
+    @GetMapping("/assets")
+    @RequiresPermissions(PUBLISH)
+    public RestResponse<java.util.List<Map<String, Object>>> assets(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String keyword) {
+        authority.requireWorkspace(PUBLISH);
+        return RestResponse.ok(settings.assets(category, keyword));
     }
 
     /** 经营配置历史与当前工作室读取同一范围, 凭据不进入版本记录. */

@@ -62,11 +62,25 @@ public class MallGoodsServiceImpl extends ServiceImpl<MallGoodsDao, MallGoodsEnt
 
     @Override
     public Page<MallGoodsEntity> queryPage(Map<String, Object> params) {
-        // 排序
-        params.put("sidx", "T.id");
-        params.put("asc", false);
+        // 排序仅使用已约定的列, 不拼入请求参数.
+        String order =
+                switch (String.valueOf(params.get("order"))) {
+                    case "price-up", "price-down" -> "T.retail_price";
+                    case "stock" -> "T.goods_number";
+                    case "sales" -> "T.sell_volume";
+                    default -> "T.id";
+                };
+        params.put("sidx", order);
+        params.put("asc", "price-up".equals(params.get("order")));
         Page<MallGoodsEntity> page = new Query<MallGoodsEntity>(params).getPage();
         return page.setRecords(baseMapper.selectMallGoodsPage(page, params));
+    }
+
+    /** 稳定顺序锁定商品并复用单项校验, 任一失败整组维持原销售状态. */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void changeSaleBatch(List<Integer> ids, boolean onSale) {
+        ids.stream().distinct().sorted().forEach(id -> changeSale(id, onSale));
     }
 
     @Override

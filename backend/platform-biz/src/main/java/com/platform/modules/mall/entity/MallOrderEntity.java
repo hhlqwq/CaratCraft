@@ -179,6 +179,15 @@ public class MallOrderEntity implements Serializable {
     private String orderType;
 
     @TableField(exist = false)
+    private String businessKind;
+
+    @TableField(exist = false)
+    private String coverGoodsName;
+
+    @TableField(exist = false)
+    private String coverGoodsImage;
+
+    @TableField(exist = false)
     private Integer goodsCount;
 
     // 订单状态的处理

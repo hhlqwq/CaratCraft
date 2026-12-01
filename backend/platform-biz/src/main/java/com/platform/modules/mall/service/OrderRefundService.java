@@ -126,6 +126,17 @@ public class OrderRefundService {
 
     /** 分页展示负责人所需字段, 不返回支付渠道标识、租约或客户联系方式. */
     public RefundPage page(int page, int limit, String todo, OrgActionScope scope) {
+        return page(page, limit, todo, scope, null, null);
+    }
+
+    /** 订单编号及状态查询只缩小已有列表与当前动作的工作室范围. */
+    public RefundPage page(
+            int page,
+            int limit,
+            String todo,
+            OrgActionScope scope,
+            String orderNumber,
+            String status) {
         if (page < 1 || page > 100000 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
@@ -147,6 +158,28 @@ public class OrderRefundService {
                                     + " (r.next_check_time IS NULL OR r.next_check_time<=NOW())";
                     default -> "";
                 };
+        if (orderNumber != null && !orderNumber.isBlank()) {
+            if (orderNumber.length() > 64) {
+                throw new IllegalArgumentException("订单编号最多64个字符");
+            }
+            filter += " AND o.order_sn=?";
+            parameters.add(orderNumber.trim());
+        }
+        if (status != null && !status.isBlank()) {
+            if (!List.of(
+                            "PENDING_REVIEW",
+                            "APPROVED",
+                            "PROCESSING",
+                            "RETRY",
+                            "MANUAL_REVIEW",
+                            "SUCCEEDED",
+                            "REJECTED")
+                    .contains(status)) {
+                throw new IllegalArgumentException("请选择有效的退款状态");
+            }
+            filter += " AND r.status=?";
+            parameters.add(status);
+        }
         Long total =
                 jdbc.queryForObject("SELECT COUNT(*)" + filter, Long.class, parameters.toArray());
         parameters.add(limit);

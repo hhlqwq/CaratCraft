@@ -43,13 +43,26 @@
                             </div>
                         </el-form-item>
                         <el-form-item label="主图链接商品">
-                            <el-input-number
+                            <el-select
                                 v-model="landing.heroGoodsId"
                                 :disabled="!landing.heroUrl"
-                                :min="1"
-                                :controls="false"
-                                placeholder="在售商品编号"
-                            />
+                                filterable
+                                remote
+                                clearable
+                                :remote-method="searchGoods"
+                                @visible-change="$event && searchGoods('')"
+                                placeholder="搜索本店在售商品"
+                            >
+                                <el-option
+                                    v-for="item in choices"
+                                    :key="item.id"
+                                    :value="item.id"
+                                    :label="item.name"
+                                >
+                                    {{ item.name }} ·
+                                    {{ item.customized ? '定制模板' : '普通商品' }}
+                                </el-option>
+                            </el-select>
                         </el-form-item>
                         <el-button
                             v-if="isAuth('merchant:storefront:publish')"
@@ -174,6 +187,65 @@
                     </el-table-column>
                 </el-table>
             </el-tab-pane>
+            <el-tab-pane v-if="isAuth('merchant:storefront:publish')" label="素材库" name="assets">
+                <el-form inline @submit.prevent="loadAssets">
+                    <el-form-item label="类别">
+                        <el-select
+                            v-model="assetType"
+                            clearable
+                            placeholder="全部素材"
+                            style="width: 146px"
+                            @change="loadAssets"
+                        >
+                            <el-option
+                                v-for="(label, key) in assetLabels"
+                                :key="key"
+                                :value="key"
+                                :label="label"
+                            />
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="名称">
+                        <el-input
+                            v-model.trim="assetKeyword"
+                            maxlength="64"
+                            clearable
+                            placeholder="搜索引用场景"
+                        />
+                    </el-form-item>
+                    <el-button native-type="submit" type="primary">查询素材</el-button>
+                </el-form>
+                <el-table :data="assets" v-loading="assetLoading" empty-text="没有匹配的素材">
+                    <el-table-column label="素材预览" min-width="135">
+                        <template #default="{row}">
+                            <a
+                                v-if="
+                                    (row.category === 'MODEL' || row.category === 'VIDEO') &&
+                                    safeAsset(row.url)
+                                "
+                                :href="row.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                >打开文件</a
+                            >
+                            <el-image
+                                v-else-if="safeAsset(row.url)"
+                                :src="row.url"
+                                :preview-src-list="[row.url]"
+                                preview-teleported
+                                fit="cover"
+                                class="asset-thumb"
+                            />
+                            <span v-else>文件地址不可用</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="name" label="引用场景" min-width="160" />
+                    <el-table-column label="分类" width="135">
+                        <template #default="{row}">{{ assetLabels[row.category] }}</template>
+                    </el-table-column>
+                    <el-table-column prop="referencesCount" label="当前类别引用次数" width="165" />
+                </el-table>
+            </el-tab-pane>
         </el-tabs>
         <el-button v-else-if="!loading" @click="load">重试加载店铺设置</el-button>
     </section>
@@ -197,7 +269,26 @@ const paymentLoading = ref(false);
 const history = ref([]);
 const historySection = ref('LANDING');
 const historyLoading = ref(false);
+const choices = ref([]);
+const assetLabels = {
+    GOODS: '商品图片',
+    MATERIAL: '材料图片',
+    LANDING: '首页图片',
+    VIDEO: '商品视频',
+    MODEL: '3D 模型',
+};
+const assets = ref([]);
+const assetType = ref('');
+const assetKeyword = ref('');
+const assetLoading = ref(false);
+let choiceSequence = 0;
+let assetSequence = 0;
 let historySequence = 0;
+
+/** 素材预览只打开站内路径或普通 HTTP 媒体地址. */
+function safeAsset(url) {
+    return typeof url === 'string' && /^(?:\/(?![/\\])|https?:\/\/[^\s/]+\/)/i.test(url);
+}
 
 /** 使用已有后台会话及明确业务接口. */
 async function request(url, method = 'get', options = {}) {
@@ -206,6 +297,44 @@ async function request(url, method = 'get', options = {}) {
         throw new Error(data?.msg || '无法加载店铺设置');
     }
     return data.data;
+}
+
+/** 只显示服务端确认的在售商品, 忽略晚到的先前搜索. */
+async function searchGoods(keyword) {
+    const sequence = ++choiceSequence;
+    try {
+        const items = await request('/merchant/storefront/choices', 'get', {params: {keyword}});
+        if (sequence === choiceSequence) {
+            choices.value = items;
+        }
+    } catch (failure) {
+        if (sequence === choiceSequence) {
+            error.value = failure.message;
+        }
+    }
+}
+
+/** 按引用类别搜索本店实际素材, 切换分类后不展示旧请求结果. */
+async function loadAssets() {
+    const sequence = ++assetSequence;
+    assetLoading.value = true;
+    error.value = '';
+    try {
+        const items = await request('/merchant/storefront/assets', 'get', {
+            params: {category: assetType.value, keyword: assetKeyword.value},
+        });
+        if (sequence === assetSequence) {
+            assets.value = items;
+        }
+    } catch (failure) {
+        if (sequence === assetSequence) {
+            error.value = failure.message;
+        }
+    } finally {
+        if (sequence === assetSequence) {
+            assetLoading.value = false;
+        }
+    }
 }
 
 /** 为每一发布部分保留服务器返回的版本. */
@@ -302,6 +431,8 @@ function saveDelivery() {
 function visit(key) {
     if (key === 'payment') {
         loadPayment();
+    } else if (key === 'assets') {
+        loadAssets();
     } else if (key === 'history') {
         loadHistory();
     }
@@ -372,6 +503,12 @@ onMounted(load);
 </script>
 
 <style scoped>
+.asset-thumb {
+    display: block;
+    width: 60px;
+    height: 52px;
+    border-radius: 6px;
+}
 .landing-layout {
     display: grid;
     grid-template-columns: minmax(220px, 1fr) minmax(230px, 340px);

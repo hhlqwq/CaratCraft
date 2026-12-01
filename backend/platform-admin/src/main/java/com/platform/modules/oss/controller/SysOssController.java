@@ -80,6 +80,7 @@ public class SysOssController extends AbstractController {
     private final SysOssService sysOssService;
     private final SysConfigService sysConfigService;
     private final StaffAuthority authority;
+    private final com.platform.modules.mall.service.StorefrontSettings storefront;
 
     /**
      * 分页查询
@@ -234,6 +235,13 @@ public class SysOssController extends AbstractController {
                                                 scope.organizations().toArray()))
                         != requested.size()) {
             throw new UnauthorizedException("图片记录超出当前操作范围");
+        }
+        if (!requested.isEmpty()
+                && sysOssService.listByIds(requested).stream()
+                        .map(SysOssEntity::getUrl)
+                        .filter(java.util.Objects::nonNull)
+                        .anyMatch(storefront::assetReferenced)) {
+            throw new IllegalArgumentException("素材仍被商品、材料或店铺配置引用，请先解除引用");
         }
         sysOssService.removeByIds(Arrays.asList(ids));
 

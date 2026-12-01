@@ -213,6 +213,26 @@ public class MallGoodsController extends AbstractController {
     /** 标识单品及预期发布状态. */
     public record SaleStatus(Integer id, Boolean onSale) {}
 
+    /** 批量更新每个商品均需通过原修改权限的数据范围. */
+    @PostMapping("/sale/batch")
+    @RequiresPermissions("mall:goods:update")
+    @SysLog("批量变更商品销售状态")
+    public RestResponse<String> changeSaleBatch(@RequestBody BatchSaleStatus request) {
+        if (request.ids() == null
+                || request.ids().isEmpty()
+                || request.ids().size() > 100
+                || request.onSale() == null
+                || request.ids().stream().anyMatch(id -> id == null || id < 1)) {
+            throw new IllegalArgumentException("请选择1至100件商品及销售状态");
+        }
+        request.ids().forEach(id -> authority.require("mall:goods:update", Resource.GOODS, id));
+        mallGoodsService.changeSaleBatch(request.ids(), request.onSale());
+        return RestResponse.ok();
+    }
+
+    /** 批量销售状态需要明确目标状态, 不接受客户端传入工作室. */
+    public record BatchSaleStatus(List<Integer> ids, Boolean onSale) {}
+
     /** 修改聚合 */
     @Operation(summary = "修改聚合", description = "修改聚合")
     @SysLog("修改聚合")

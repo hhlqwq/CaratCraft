@@ -5,6 +5,28 @@
                 <el-input v-model="searchForm.orderSn" placeholder="订单编号" clearable></el-input>
             </el-form-item>
             <el-form-item>
+                <el-select
+                    v-model="searchForm.businessKind"
+                    placeholder="订单类型"
+                    clearable
+                    style="width: 136px"
+                >
+                    <el-option label="普通商品" value="standard" />
+                    <el-option label="DIY 定制" value="custom" />
+                    <el-option label="售后服务费" value="service" />
+                </el-select>
+            </el-form-item>
+            <el-form-item>
+                <el-date-picker
+                    type="daterange"
+                    start-placeholder="下单起日"
+                    end-placeholder="下单止日"
+                    :model-value="searchForm.from ? [searchForm.from, searchForm.through] : null"
+                    value-format="YYYY-MM-DD"
+                    @update:model-value="changeOrderDates"
+                />
+            </el-form-item>
+            <el-form-item>
                 <el-input v-model="searchForm.nickname" placeholder="用户昵称" clearable></el-input>
             </el-form-item>
             <el-form-item>
@@ -44,13 +66,21 @@
                 label="用户昵称"
                 width="120"
             ></el-table-column>
-            <el-table-column
-                prop="consignee"
-                header-align="center"
-                align="center"
-                label="收货人"
-                width="100"
-            ></el-table-column>
+            <el-table-column label="商品与服务" min-width="195">
+                <template #default="{row}">
+                    <div class="order-product">
+                        <el-image
+                            v-if="row.coverGoodsImage"
+                            :src="row.coverGoodsImage"
+                            fit="cover"
+                        />
+                        <div>
+                            <div>{{ row.coverGoodsName || businessName(row.businessKind) }}</div>
+                            <small>{{ businessName(row.businessKind) }}</small>
+                        </div>
+                    </div>
+                </template>
+            </el-table-column>
             <el-table-column
                 prop="mobile"
                 header-align="center"
@@ -216,7 +246,14 @@ export default {
             pageSize: 10,
             loadedPageSize: 10,
             totalPage: 0,
-            searchForm: {orderSn: '', nickname: '', orderStatus: ''},
+            searchForm: {
+                orderSn: '',
+                nickname: '',
+                orderStatus: '',
+                businessKind: '',
+                from: '',
+                through: '',
+            },
             dataList: [],
             shipDialogVisible: false,
             shipForm: {id: '', shippingName: '', shippingNo: ''},
@@ -243,6 +280,9 @@ export default {
             orderSn: query.orderSn || '',
             nickname: query.nickname || '',
             orderStatus: query.orderStatus ? Number(query.orderStatus) : '',
+            businessKind: query.businessKind || '',
+            from: query.from || '',
+            through: query.through || '',
         };
         this.pageSize = [10, 20, 50, 100].includes(Number(query.limit)) ? Number(query.limit) : 10;
         if (this.isAuth('mall:order:ship')) {
@@ -259,6 +299,18 @@ export default {
         this.leavePage();
     },
     methods: {
+        /** 使用日期区间查询, 刷新时继续恢复列表的日期条件. */
+        changeOrderDates(value) {
+            this.searchForm.from = value?.[0] || '';
+            this.searchForm.through = value?.[1] || '';
+            this.getDataList(1);
+        },
+        /** 按真实交易分类展示, 售后服务费单沿用原订单模型. */
+        businessName(type) {
+            return (
+                {standard: '普通商品', custom: 'DIY 定制', service: '售后服务费'}[type] || '订单'
+            );
+        },
         /** 关闭旧弹窗, 不允许迟到确认或写入结果影响重新进入的页面. */
         leavePage() {
             this.pageActive = false;
@@ -660,3 +712,20 @@ export default {
     },
 };
 </script>
+
+<style scoped>
+.order-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.order-product .el-image {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 5px;
+}
+.order-product small {
+    color: var(--studio-muted);
+}
+</style>

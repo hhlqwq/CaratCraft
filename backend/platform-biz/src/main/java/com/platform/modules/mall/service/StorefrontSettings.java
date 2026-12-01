@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** 单工作室的可视首页、配送资费和营业规则, 与微信凭据及支付密钥隔离. */
@@ -38,6 +39,93 @@ public class StorefrontSettings {
         }
         result.put("delivery", read(shop, "DELIVERY"));
         return result;
+    }
+
+    /** 经营界面只从当前已授权工作室的目录选择在售、可链接记录. */
+    public List<Map<String, Object>> choices(String keyword) {
+        String search = text(keyword, 64);
+        return jdbc.queryForList(
+                """
+                SELECT g.id,g.name,g.primary_pic_url AS photo,
+                       COALESCE(p.enabled,0)=1 AS customized
+                FROM mall_goods g LEFT JOIN CC_CUSTOM_PRODUCT p ON p.goods_id=g.id
+                WHERE g.scope_org_no=? AND g.is_delete=0 AND g.is_on_sale=1
+                  AND (?='' OR INSTR(g.name,?)>0 OR INSTR(g.goods_sn,?)>0)
+                ORDER BY g.id DESC LIMIT 40
+                """,
+                requireShop(),
+                search,
+                search,
+                search);
+    }
+
+    /** 统一查找当前工作室已引用的图片、视频与模型, 相同路径显示实际引用数. */
+    public List<Map<String, Object>> assets(String category, String keyword) {
+        var type = text(category, 20);
+        var search = text(keyword, 64);
+        String shop = requireShop();
+        return jdbc.queryForList(
+                """
+                WITH assets AS (
+                    SELECT 'GOODS' AS category,CONVERT(name USING utf8mb4) COLLATE utf8mb4_general_ci AS name,
+                        CONVERT(primary_pic_url USING utf8mb4) COLLATE utf8mb4_bin AS url
+                    FROM mall_goods WHERE scope_org_no=? AND is_delete=0
+                    UNION ALL SELECT 'GOODS',CONVERT(g.name USING utf8mb4) COLLATE utf8mb4_general_ci,
+                        CONVERT(p.img_url USING utf8mb4) COLLATE utf8mb4_bin FROM mall_goods_gallery p
+                    JOIN mall_goods g ON g.id=p.goods_id WHERE g.scope_org_no=? AND g.is_delete=0
+                    UNION ALL SELECT 'VIDEO',CONVERT(name USING utf8mb4) COLLATE utf8mb4_general_ci,
+                        CONVERT(video_url USING utf8mb4) COLLATE utf8mb4_bin FROM mall_goods WHERE scope_org_no=? AND is_delete=0
+                    UNION ALL SELECT 'MATERIAL',CONVERT(name USING utf8mb4) COLLATE utf8mb4_general_ci,
+                        CONVERT(photo_url USING utf8mb4) COLLATE utf8mb4_bin FROM CC_MATERIAL WHERE scope_org_no=?
+                    UNION ALL SELECT 'MODEL',CONVERT(o.name USING utf8mb4) COLLATE utf8mb4_general_ci,
+                        CONVERT(v.resource_json->>'$.modelUrl' USING utf8mb4) COLLATE utf8mb4_bin
+                    FROM CC_MATERIAL_VISUAL_REVISION v JOIN CC_COMPONENT_OPTION o ON o.id=v.option_id
+                    JOIN mall_goods g ON g.id=o.goods_id WHERE g.scope_org_no=?
+                    UNION ALL SELECT 'LANDING',_utf8mb4'首页主图' COLLATE utf8mb4_general_ci,
+                        CONVERT(content_json->>'$.heroUrl' USING utf8mb4) COLLATE utf8mb4_bin
+                    FROM CC_STOREFRONT_SETTING WHERE scope_org_no=? AND section='LANDING'
+                )
+                SELECT category,MAX(name) AS name,url,COUNT(*) AS referencesCount
+                FROM assets WHERE url IS NOT NULL AND url<>'' AND url<>'null'
+                    AND (?='' OR category=?) AND (?='' OR INSTR(name,?)>0)
+                GROUP BY category,url ORDER BY category,MAX(name),url LIMIT 120
+                """,
+                shop,
+                shop,
+                shop,
+                shop,
+                shop,
+                shop,
+                type,
+                type,
+                search,
+                search);
+    }
+
+    /** 现有商品、材料、视觉版本及首页历史引用的地址应保留登记. */
+    public boolean assetReferenced(String url) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        """
+                        SELECT EXISTS(SELECT 1 FROM mall_goods WHERE primary_pic_url=? OR list_pic_url=? OR video_url=?)
+                            OR EXISTS(SELECT 1 FROM mall_goods_gallery WHERE img_url=?)
+                            OR EXISTS(SELECT 1 FROM CC_MATERIAL WHERE photo_url=?)
+                            OR EXISTS(SELECT 1 FROM CC_COMPONENT_OPTION WHERE asset_url=?)
+                            OR EXISTS(SELECT 1 FROM CC_MATERIAL_VISUAL_REVISION WHERE resource_json->>'$.modelUrl'=?)
+                            OR EXISTS(SELECT 1 FROM CC_STOREFRONT_SETTING WHERE JSON_SEARCH(content_json,'one',?) IS NOT NULL)
+                            OR EXISTS(SELECT 1 FROM CC_BUSINESS_SETTING_HISTORY
+                                      WHERE setting_key='LANDING' AND JSON_SEARCH(content_json,'one',?) IS NOT NULL)
+                        """,
+                        Boolean.class,
+                        url,
+                        url,
+                        url,
+                        url,
+                        url,
+                        url,
+                        url,
+                        url,
+                        url));
     }
 
     /** 只可保存本工作室已登记的实拍图及在售链接. */

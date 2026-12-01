@@ -1,7 +1,32 @@
 <template>
     <section>
-        <el-button @click="returnToList">返回列表</el-button>
-        <h1>{{ $route.meta.title }}</h1>
+        <div class="product-editor-actions">
+            <el-button @click="returnToList">返回列表</el-button>
+            <el-button :disabled="loading" @click="previewOpen = true"
+                >预览小程序商品详情</el-button
+            >
+        </div>
+        <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="420px" append-to-body>
+            <div class="product-phone">
+                <el-image
+                    v-if="form.goods.primaryPicUrl"
+                    :src="form.goods.primaryPicUrl"
+                    fit="cover"
+                />
+                <div v-else class="preview-placeholder">待上传主图</div>
+                <div class="preview-body">
+                    <strong>{{ form.goods.name || '请填写商品名称' }}</strong>
+                    <p>¥{{ form.goods.retailPrice ?? '—' }}</p>
+                    <p>{{ form.goods.goodsBrief }}</p>
+                    <el-image
+                        v-for="photo in form.gallery.filter((row) => row.imgUrl)"
+                        :key="photo.imgUrl"
+                        :src="photo.imgUrl"
+                        fit="cover"
+                    />
+                </div>
+            </div>
+        </el-dialog>
         <el-alert
             v-if="loadError || optionsError"
             :title="loadError || optionsError"
@@ -371,86 +396,85 @@
                         </template>
                     </li>
                 </ul>
-                <el-table :data="form.gallery" border>
-                    <el-table-column label="图片" width="190">
-                        <template #default="scope">
+                <div
+                    class="gallery-grid"
+                    :class="{'gallery-grid--readonly': disabled}"
+                    @dragover.prevent
+                    @drop.prevent="dropGallery"
+                >
+                    <div v-if="!form.gallery.length" class="gallery-empty">
+                        {{ disabled ? '尚未上传详情图片' : '可将实拍照片拖放到此处上传' }}
+                    </div>
+                    <article
+                        v-for="(row, index) in form.gallery"
+                        :key="index"
+                        class="gallery-tile"
+                        :draggable="!disabled && !imageUploading && !saving"
+                        @dragstart="startGalleryDrag(index, $event)"
+                        @dragend="draggedGalleryIndex = null"
+                        @drop.prevent.stop="dropGallery($event, index)"
+                    >
+                        <div class="gallery-thumbnail">
                             <el-img
-                                v-model="scope.row.imgUrl"
+                                v-model="row.imgUrl"
                                 :disabled="disabled || imageUploading || saving"
-                            ></el-img>
+                            />
                             <el-tag
-                                v-if="
-                                    scope.row.imgUrl &&
-                                    form.goods.primaryPicUrl === scope.row.imgUrl
-                                "
-                                type="success"
+                                v-if="row.imgUrl && form.goods.primaryPicUrl === row.imgUrl"
                                 size="small"
-                                >主图</el-tag
+                                type="success"
                             >
-                        </template>
-                    </el-table-column>
-                    <el-table-column label="描述">
-                        <template #default="scope">
-                            <el-input
-                                v-model="scope.row.imgDesc"
-                                :disabled="disabled"
-                                placeholder="描述"
-                            ></el-input>
-                        </template>
-                    </el-table-column>
-                    <el-table-column label="顺序" width="75" align="center">
-                        <template #default="scope">
-                            {{ scope.$index + 1 }}
-                        </template>
-                    </el-table-column>
-                    <el-table-column v-if="!disabled" label="操作" min-width="370" align="center">
-                        <template #default="scope">
-                            <div class="gallery-row-actions">
-                                <el-button
-                                    size="small"
-                                    :disabled="
-                                        !scope.row.imgUrl ||
-                                        saving ||
-                                        imageUploading ||
-                                        form.goods.primaryPicUrl === scope.row.imgUrl
-                                    "
-                                    @click="form.goods.primaryPicUrl = scope.row.imgUrl"
-                                    >设为主图</el-button
-                                >
-                                <el-button
-                                    size="small"
-                                    :disabled="saving || imageUploading"
-                                    @click="chooseReplacement(scope.row)"
-                                    >替换</el-button
-                                >
-                                <el-button
-                                    size="small"
-                                    :disabled="saving || imageUploading || scope.$index === 0"
-                                    @click="moveGallery(scope.$index, -1)"
-                                    >上移</el-button
-                                >
-                                <el-button
-                                    size="small"
-                                    :disabled="
-                                        saving ||
-                                        imageUploading ||
-                                        scope.$index === form.gallery.length - 1
-                                    "
-                                    @click="moveGallery(scope.$index, 1)"
-                                    >下移</el-button
-                                >
-                                <el-button
-                                    size="small"
-                                    link
-                                    type="danger"
-                                    :disabled="saving || imageUploading"
-                                    @click="removeGallery(scope.$index)"
-                                    >移除</el-button
-                                >
-                            </div>
-                        </template>
-                    </el-table-column>
-                </el-table>
+                                主图
+                            </el-tag>
+                        </div>
+                        <el-input
+                            v-model="row.imgDesc"
+                            :disabled="disabled"
+                            placeholder="照片说明"
+                        />
+                        <div v-if="!disabled" class="gallery-row-actions">
+                            <el-button
+                                link
+                                type="primary"
+                                :disabled="
+                                    !row.imgUrl ||
+                                    saving ||
+                                    imageUploading ||
+                                    form.goods.primaryPicUrl === row.imgUrl
+                                "
+                                @click="form.goods.primaryPicUrl = row.imgUrl"
+                                >设主图</el-button
+                            >
+                            <el-button
+                                link
+                                :disabled="saving || imageUploading"
+                                @click="chooseReplacement(row)"
+                                >替换</el-button
+                            >
+                            <el-button
+                                link
+                                :disabled="saving || imageUploading || index === 0"
+                                @click="moveGallery(index, -1)"
+                                >前移</el-button
+                            >
+                            <el-button
+                                link
+                                :disabled="
+                                    saving || imageUploading || index === form.gallery.length - 1
+                                "
+                                @click="moveGallery(index, 1)"
+                                >后移</el-button
+                            >
+                            <el-button
+                                link
+                                type="danger"
+                                :disabled="saving || imageUploading"
+                                @click="removeGallery(index)"
+                                >移除</el-button
+                            >
+                        </div>
+                    </article>
+                </div>
             </el-tab-pane>
 
             <el-tab-pane label="规格与规格值" name="spec">
@@ -604,6 +628,8 @@ export default {
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
+            previewOpen: false,
+            draggedGalleryIndex: null,
             disabled: false,
             loading: false,
             optionsLoading: false,
@@ -908,6 +934,30 @@ export default {
         moveGallery(index, distance) {
             const [row] = this.form.gallery.splice(index, 1);
             this.form.gallery.splice(index + distance, 0, row);
+        },
+        /** 记录待拖动的照片, 同时保留键盘可用的前移后移操作. */
+        startGalleryDrag(index, event) {
+            if (this.disabled || this.imageUploading || this.saving) {
+                return;
+            }
+            this.draggedGalleryIndex = index;
+            event.dataTransfer?.setData('text/plain', String(index));
+        },
+        /** 拖入本地照片走现有逐张登记, 拖动相册项只修改当前草稿排列. */
+        dropGallery(event, target) {
+            const files = event.dataTransfer?.files;
+            if (files?.length) {
+                this.queueImages({target: {files, value: ''}});
+            } else if (
+                !this.disabled &&
+                !this.saving &&
+                !this.imageUploading &&
+                Number.isInteger(this.draggedGalleryIndex) &&
+                Number.isInteger(target)
+            ) {
+                this.moveGallery(this.draggedGalleryIndex, target - this.draggedGalleryIndex);
+            }
+            this.draggedGalleryIndex = null;
         },
         /** 保持原图直至替换文件已成功登记. */
         chooseReplacement(row) {
@@ -1306,6 +1356,69 @@ export default {
 </script>
 
 <style scoped>
+.product-editor-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+.product-phone {
+    overflow: hidden;
+    background: #fbf8f1;
+    border: 1px solid var(--studio-edge);
+    border-radius: 12px;
+    color: #29382d;
+}
+.product-phone > .el-image,
+.preview-body .el-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+}
+.preview-body {
+    padding: 18px;
+}
+.preview-body strong {
+    font-size: 22px;
+}
+.preview-placeholder,
+.gallery-empty {
+    display: grid;
+    min-height: 132px;
+    place-items: center;
+    color: var(--studio-muted);
+}
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 14px;
+    padding: 14px;
+    border: 1px dashed var(--studio-edge);
+    border-radius: 8px;
+    background: #f8f9f7;
+}
+.gallery-empty {
+    grid-column: 1 / -1;
+}
+.gallery-tile {
+    padding: 8px;
+    border: 1px solid var(--studio-edge);
+    border-radius: 6px;
+    background: white;
+}
+.gallery-thumbnail {
+    min-height: 86px;
+    position: relative;
+    margin-bottom: 8px;
+}
+.gallery-thumbnail .el-tag {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+}
+.gallery-row-actions {
+    margin-top: 8px;
+}
+
 .gallery-actions,
 .gallery-row-actions {
     display: flex;

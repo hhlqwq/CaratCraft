@@ -7,8 +7,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +24,24 @@ public class MerchantInsights {
 
     /** 营收与客户按日统计, 时间边界使用数据库业务时区的自然日. */
     public Map<String, Object> read(int days, OrgActionScope scope) {
-        if (!List.of(7, 30, 90).contains(days)) {
-            throw new IllegalArgumentException("请选择最近 7、30 或 90 天");
+        return read(days, false, null, null, scope);
+    }
+
+    /** 定制日期包含起止自然日. 期间最多一年, 避免不受控的经营聚合查询. */
+    public Map<String, Object> read(
+            int days, boolean yesterday, LocalDate from, LocalDate through, OrgActionScope scope) {
+        LocalDate today = jdbc.queryForObject("SELECT CURRENT_DATE", Date.class).toLocalDate();
+        if ((from == null) != (through == null)
+                || (from != null
+                        && (from.isAfter(through)
+                                || through.isAfter(today)
+                                || ChronoUnit.DAYS.between(from, through) >= 366))
+                || (from == null && !List.of(1, 7, 30, 90).contains(days))) {
+            throw new IllegalArgumentException("请选择有效的统计日期，最多366天且不能晚于今天");
         }
         LocalDate end =
-                jdbc.queryForObject("SELECT CURRENT_DATE", Date.class).toLocalDate().plusDays(1);
-        LocalDate start = end.minusDays(days);
+                through != null ? through.plusDays(1) : yesterday ? today : today.plusDays(1);
+        LocalDate start = from == null ? end.minusDays(yesterday ? 1 : days) : from;
         var placed = new ArrayList<Object>(List.of(start, end));
         String placedScope = scope.andWhere("o.scope_org_no", placed);
         var ordered =
@@ -51,6 +66,39 @@ public class MerchantInsights {
                         """
                                 + paymentScope,
                         actual.toArray());
+        BigDecimal refunds =
+                jdbc.queryForObject(
+                        """
+                        SELECT COALESCE(SUM(r.amount_fen),0)/100 FROM CC_REFUND r
+                        JOIN mall_order o ON o.id=r.order_id
+                        WHERE r.status='SUCCEEDED' AND r.update_time>=? AND r.update_time<?
+                          AND COALESCE(o.order_type,'')<>'S'
+                        """
+                                + paymentScope,
+                        BigDecimal.class,
+                        actual.toArray());
+        var amounts = new java.util.LinkedHashMap<>(revenue);
+        BigDecimal gross = (BigDecimal) revenue.get("paidAmount");
+        long paidOrders = ((Number) revenue.get("paidOrders")).longValue();
+        amounts.put("refundAmount", refunds);
+        amounts.put("netAmount", gross.subtract(refunds));
+        amounts.put(
+                "averageOrderAmount",
+                paidOrders == 0
+                        ? null
+                        : gross.divide(BigDecimal.valueOf(paidOrders), 2, RoundingMode.HALF_UP));
+        var conversion = new ArrayList<Object>(List.of(start, end));
+        String requestScope = scope.andWhere("r.scope_org_no", conversion);
+        var customConversion =
+                jdbc.queryForMap(
+                        """
+                        SELECT COUNT(*) AS requested,COUNT(CASE WHEN o.pay_time IS NOT NULL THEN 1 END) AS paid
+                        FROM CC_CUSTOM_REQUEST_DESIGN d JOIN CC_CUSTOM_REQUEST r ON r.id=d.request_id
+                        LEFT JOIN mall_order o ON o.id=r.order_id AND o.scope_org_no=r.scope_org_no
+                        WHERE d.revision=1 AND d.created_at>=? AND d.created_at<?
+                        """
+                                + requestScope,
+                        conversion.toArray());
         var payments =
                 jdbc.queryForList(
                         """
@@ -163,7 +211,8 @@ public class MerchantInsights {
                 Map.entry("start", start),
                 Map.entry("end", end.minusDays(1)),
                 Map.entry("orders", ordered),
-                Map.entry("revenue", revenue),
+                Map.entry("revenue", amounts),
+                Map.entry("customConversion", customConversion),
                 Map.entry("payments", payments),
                 Map.entry("customers", customers),
                 Map.entry("growth", growth),

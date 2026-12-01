@@ -13,8 +13,14 @@
             </el-breadcrumb-item>
             <el-breadcrumb-item>{{ $route.meta.title }}</el-breadcrumb-item>
         </el-breadcrumb>
-        <header v-else-if="$route.meta.title && $route.name !== 'home'" class="studio-page-heading">
-            <p v-if="$route.meta.group && $route.meta.group !== $route.meta.title">
+        <header v-if="$route.meta.title && $route.name !== 'home'" class="studio-page-heading">
+            <p
+                v-if="
+                    !$route.meta.parent &&
+                    $route.meta.group &&
+                    $route.meta.group !== $route.meta.title
+                "
+            >
                 {{ $route.meta.group }}
             </p>
             <h1 class="studio-page-title">{{ $route.meta.title }}</h1>
@@ -67,8 +73,11 @@ export default {components: {ElBreadcrumb, ElBreadcrumbItem}};
 .studio-page-title {
     margin: 0;
     color: var(--studio-text);
-    font-size: 22px;
+    font-size: clamp(23px, 2vw, 29px);
     font-weight: 650;
+}
+.studio-content :deep(> .el-card) {
+    border-radius: 10px;
 }
 .studio-content .studio-workbench-frame {
     border: 0;

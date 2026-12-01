@@ -8,6 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.platform.modules.custom.service.CustomDesignService;
+import com.platform.modules.sys.service.BusinessOrganization;
+import com.platform.modules.sys.service.OrgActionScope;
 import com.platform.support.TransactionTestSupport;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -194,6 +196,92 @@ class MerchantServicesDatabaseTest {
         assertThrows(IllegalArgumentException.class, () -> refunds.mine(null, 1, 20));
         assertThrows(IllegalArgumentException.class, () -> refunds.mine(777101L, 0, 20));
         assertThrows(IllegalArgumentException.class, () -> refunds.mine(777101L, 1, 51));
+    }
+
+    /** 实际核对退款列表、经营时间区间和素材目录的工作室边界. */
+    @Test
+    void searchesMerchantWorkspacesWithoutMixingReferencesOrMoney() {
+        withRollback(
+                () -> {
+                    String local = "MM014LOCAL";
+                    String other = "MM014OTHER";
+                    jdbc.update(
+                            "INSERT INTO SYS_ORG(ORG_NO,ORG_NAME,STATUS,CREATE_TIME) VALUES"
+                                    + " (?,'本店',1,NOW()),(?,'隔离',1,NOW())",
+                            local,
+                            other);
+                    int ownOrder = insertRefund(777101L, "SUCCEEDED");
+                    int foreignOrder = insertRefund(777102L, "SUCCEEDED");
+                    jdbc.update(
+                            "UPDATE mall_order SET scope_org_no=?,actual_price=75,pay_time=NOW()"
+                                + " WHERE id=?",
+                            local,
+                            ownOrder);
+                    jdbc.update(
+                            "UPDATE mall_order SET scope_org_no=?,actual_price=60,pay_time=NOW()"
+                                + " WHERE id=?",
+                            other,
+                            foreignOrder);
+                    jdbc.update("UPDATE CC_REFUND SET amount_fen=1250 WHERE order_id=?", ownOrder);
+                    jdbc.update(
+                            "UPDATE CC_REFUND SET amount_fen=3000 WHERE order_id=?", foreignOrder);
+                    var scope = new OrgActionScope(false, List.of(local));
+                    var refund =
+                            new OrderRefundService(
+                                    mock(MallOrderService.class),
+                                    mock(CustomDesignService.class),
+                                    jdbc,
+                                    mock(ObjectProvider.class),
+                                    manager);
+                    String ownNumber =
+                            jdbc.queryForObject(
+                                    "SELECT order_sn FROM mall_order WHERE id=?",
+                                    String.class,
+                                    ownOrder);
+                    String foreignNumber =
+                            jdbc.queryForObject(
+                                    "SELECT order_sn FROM mall_order WHERE id=?",
+                                    String.class,
+                                    foreignOrder);
+                    assertEquals(
+                            1L, refund.page(1, 20, null, scope, ownNumber, "SUCCEEDED").total());
+                    assertEquals(
+                            0L,
+                            refund.page(1, 20, null, scope, foreignNumber, "SUCCEEDED").total());
+                    assertEquals(
+                            0L, refund.page(1, 20, "refundReview", scope, ownNumber, null).total());
+                    var metrics = new MerchantInsights(jdbc);
+                    var date =
+                            jdbc.queryForObject("SELECT CURRENT_DATE", java.sql.Date.class)
+                                    .toLocalDate();
+                    var results =
+                            (Map<?, ?>) metrics.read(1, false, date, date, scope).get("revenue");
+                    assertEquals(12.5, ((Number) results.get("refundAmount")).doubleValue());
+                    assertEquals(62.5, ((Number) results.get("netAmount")).doubleValue());
+                    assertEquals(75.0, ((Number) results.get("averageOrderAmount")).doubleValue());
+                    assertEquals(
+                            0L,
+                            ((Number)
+                                            ((Map<?, ?>)
+                                                            metrics.read(1, true, null, null, scope)
+                                                                    .get("revenue"))
+                                                    .get("paidOrders"))
+                                    .longValue());
+                    jdbc.update(
+                            "INSERT INTO mall_goods(scope_org_no,name,is_on_sale,primary_pic_url)"
+                                + " VALUES"
+                                + " (?,'本店项链',1,'/upload/owned.webp'),(?,'外店项链',1,'/upload/external.webp')",
+                            local,
+                            other);
+                    var storefront =
+                            new StorefrontSettings(jdbc, new BusinessOrganization(jdbc, local));
+                    assertEquals(1, storefront.choices("项链").size());
+                    assertEquals(1, storefront.assets("GOODS", "").size());
+                    assertEquals(
+                            "/upload/owned.webp", storefront.assets("", "").getFirst().get("url"));
+                    assertTrue(storefront.assetReferenced("/upload/owned.webp"));
+                    assertFalse(storefront.assetReferenced("/upload/unlisted.webp"));
+                });
     }
 
     /** 模拟经营者表单, 测试资料不会写入业务库或实际发布为客服. */

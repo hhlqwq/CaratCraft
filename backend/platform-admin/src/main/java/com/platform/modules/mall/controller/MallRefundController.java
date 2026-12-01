@@ -36,7 +36,9 @@ public class MallRefundController extends AbstractController {
     public RestResponse<Object> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String todo) {
+            @RequestParam(required = false) String todo,
+            @RequestParam(required = false) String orderNumber,
+            @RequestParam(required = false) String status) {
         var listScope = authority.scope("mall:refund:list");
         String action =
                 switch (todo == null ? "" : todo) {
@@ -46,14 +48,8 @@ public class MallRefundController extends AbstractController {
                     case "refundAttention" -> "mall:refund:reconcile";
                     default -> "";
                 };
-        var results =
-                refunds.page(
-                        page,
-                        limit,
-                        todo,
-                        action.isEmpty()
-                                ? listScope
-                                : listScope.intersect(authority.scope(action)));
+        var scope = action.isEmpty() ? listScope : listScope.intersect(authority.scope(action));
+        var results = refunds.page(page, limit, todo, scope, orderNumber, status);
         var review = authority.scope("mall:refund:review");
         var execute = authority.scope("mall:refund:execute");
         var retry = authority.scope("mall:refund:retry");

@@ -1,6 +1,39 @@
 <template>
-    <el-dialog title="退款与售后审核" v-model="visible" width="94%" :close-on-click-modal="false">
-        <p>审核通过后由支付查单确认结果。已发货订单须先核实退货或免退货安排, 不自动恢复库存。</p>
+    <section class="refund-queue" aria-label="退款申请" :aria-busy="loading">
+        <header class="refund-header">
+            <div>
+                <h2>退款申请</h2>
+                <p>先核实退货安排，再记录审核或执行退款。最终状态以渠道查单为准。</p>
+            </div>
+            <el-button
+                v-if="isAuth('mall:refund:reconcile')"
+                :loading="writing"
+                :disabled="loading || needsReload || Boolean(listError)"
+                @click="reconcile"
+                >对账并更新状态</el-button
+            >
+        </header>
+        <el-form class="refund-filters" inline @submit.prevent="load(1)">
+            <el-form-item label="订单编号">
+                <el-input v-model.trim="orderNumber" maxlength="64" clearable />
+            </el-form-item>
+            <el-form-item label="处理状态">
+                <el-select
+                    v-model="filterStatus"
+                    clearable
+                    placeholder="全部状态"
+                    style="width: 140px"
+                >
+                    <el-option
+                        v-for="status in statuses"
+                        :key="status"
+                        :value="status"
+                        :label="statusName(status)"
+                    />
+                </el-select>
+            </el-form-item>
+            <el-button native-type="submit" :disabled="writing" type="primary">查询退款</el-button>
+        </el-form>
         <el-alert
             v-if="listError || writeError"
             :title="listError || writeError"
@@ -9,14 +42,7 @@
         >
             <el-button @click="load(requestedPage)">重新读取售后列表</el-button>
         </el-alert>
-        <el-button
-            v-if="isAuth('mall:refund:reconcile')"
-            :loading="writing"
-            :disabled="loading || needsReload || Boolean(listError)"
-            @click="reconcile"
-            >对账并更新状态</el-button
-        >
-        <el-table v-loading="loading" :data="rows" border style="width: 100%; margin-top: 16px">
+        <el-table v-loading="loading" :data="rows" empty-text="当前条件下没有退款申请">
             <el-table-column prop="order_sn" label="订单号" min-width="180" />
             <el-table-column label="申请金额" min-width="110"
                 ><template #default="scope"
@@ -25,11 +51,23 @@
             >
             <el-table-column prop="reason" label="申请理由" min-width="180" />
             <el-table-column label="处理状态" min-width="130"
-                ><template #default="scope">{{
-                    statusName(scope.row.status)
-                }}</template></el-table-column
+                ><template #default="{row}">
+                    <el-tag :type="statusColor(row.status)" effect="light">{{
+                        statusName(row.status)
+                    }}</el-tag>
+                </template></el-table-column
             >
-            <el-table-column prop="review_result" label="审核结论" min-width="110" />
+            <el-table-column label="审核结论" min-width="110">
+                <template #default="{row}">
+                    {{
+                        row.review_result === 'APPROVE'
+                            ? '通过'
+                            : row.review_result === 'REJECT'
+                              ? '拒绝'
+                              : '待审核'
+                    }}
+                </template>
+            </el-table-column>
             <el-table-column prop="review_note" label="审核记录" min-width="150" />
             <el-table-column prop="decision_note" label="执行说明" min-width="180" />
             <el-table-column label="操作" min-width="160"
@@ -94,15 +132,26 @@
             layout="total, prev, pager, next"
             @current-change="load"
         />
-    </el-dialog>
+    </section>
 </template>
 
 <script>
 export default {
-    /** 读取与写入各自持有状态, 弹窗每次打开使用独立生命周期. */
+    /** 读取与写入各自持有状态, 页面每次激活使用独立生命周期. */
     data() {
         return {
             visible: false,
+            orderNumber: '',
+            filterStatus: '',
+            statuses: [
+                'PENDING_REVIEW',
+                'APPROVED',
+                'PROCESSING',
+                'RETRY',
+                'MANUAL_REVIEW',
+                'SUCCEEDED',
+                'REJECTED',
+            ],
             rows: [],
             page: 1,
             requestedPage: 1,
@@ -151,7 +200,13 @@ export default {
                 const {data} = await this.$http({
                     url: '/mall/refund/list',
                     method: 'get',
-                    params: {page, limit: 20, todo: this.$route?.query?.todo},
+                    params: {
+                        page,
+                        limit: 20,
+                        todo: this.$route?.query?.todo,
+                        orderNumber: this.orderNumber || undefined,
+                        status: this.filterStatus || undefined,
+                    },
                     showError: false,
                 });
                 if (!this.visible || epoch !== this.panelEpoch || version !== this._readVersion) {
@@ -379,9 +434,46 @@ export default {
                     SUCCEEDED: '退款已完成',
                     REJECTED: '审核未通过',
                     MANUAL_REVIEW: '需人工处理',
-                }[status] || status
+                }[status] || '待核对'
+            );
+        },
+        /** 资金结果以业务状态明示, 处理中的申请使用中性色. */
+        statusColor(status) {
+            return (
+                {
+                    SUCCEEDED: 'success',
+                    RETRY: 'warning',
+                    MANUAL_REVIEW: 'danger',
+                    REJECTED: 'info',
+                    PENDING_REVIEW: 'warning',
+                }[status] || 'info'
             );
         },
     },
 };
 </script>
+
+<style scoped>
+.refund-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+.refund-header h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+}
+.refund-header p {
+    margin: 0;
+    color: var(--studio-muted);
+}
+.refund-filters {
+    margin-bottom: 12px;
+}
+.refund-queue .el-pagination {
+    margin-top: 18px;
+}
+</style>

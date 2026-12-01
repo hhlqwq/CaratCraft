@@ -50,6 +50,12 @@ public class MallGoodsEntity implements Serializable {
     private String pearlSource;
 
     private String jewelryType;
+
+    /** 参考资料由安装程序标记, 普通表单不可改写来源. */
+    @com.fasterxml.jackson.annotation.JsonProperty(
+            access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private Boolean referenceSample;
+
     private String pearlVariety;
     private String pearlOrigin;
     private String pearlShape;

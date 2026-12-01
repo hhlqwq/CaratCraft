@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.apache.shiro.authz.UnauthorizedException;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -143,11 +145,17 @@ public class MerchantCustomerController {
     /** 返回日期范围内的实际经营数据, 权限独立于发货和退款操作. */
     @GetMapping("/dashboard/metrics")
     @RequiresPermissions(METRICS)
-    public RestResponse<Map<String, Object>> metrics(@RequestParam(defaultValue = "30") int days) {
+    public RestResponse<Map<String, Object>> metrics(
+            @RequestParam(defaultValue = "30") int days,
+            @RequestParam(defaultValue = "false") boolean yesterday,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate through) {
         var scope = authority.scope(METRICS);
         if (scope.organizations().isEmpty()) {
             throw new UnauthorizedException("当前账号没有可统计的工作室");
         }
-        return RestResponse.ok(insights.read(days, scope));
+        return RestResponse.ok(insights.read(days, yesterday, from, through, scope));
     }
 }

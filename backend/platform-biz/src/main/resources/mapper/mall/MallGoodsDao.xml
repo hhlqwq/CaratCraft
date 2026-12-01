@@ -43,7 +43,8 @@
         T.CREATE_USER_ID,
         T.UPDATE_USER_ID,
         T.UPDATE_TIME,
-        T.CREATE_USER_DEPT_ID
+        T.CREATE_USER_DEPT_ID,
+        T.REFERENCE_SAMPLE
         FROM mall_goods T
         WHERE T.IS_DELETE = 0
         <if test="params.businessOrgNos != null">
@@ -64,6 +65,16 @@
         <if test="params.categoryId != null and params.categoryId != ''">
             AND T.CATEGORY_ID = #{params.categoryId}
         </if>
+        <if test="params.jewelryType != null and params.jewelryType != ''">
+            AND T.JEWELRY_TYPE = #{params.jewelryType}
+        </if>
+        <if test="params.pearlSource != null and params.pearlSource != ''">
+            AND T.PEARL_SOURCE = #{params.pearlSource}
+        </if>
+        <if test="params.sale == 'listed'">AND T.IS_ON_SALE = 1</if>
+        <if test="params.sale == 'draft'">AND COALESCE(T.IS_ON_SALE, 0) = 0</if>
+        <if test="params.inventory == 'available'">AND T.GOODS_NUMBER &gt; 0</if>
+        <if test="params.inventory == 'out'">AND COALESCE(T.GOODS_NUMBER, 0) = 0</if>
     </sql>
 
     <select id="selectMallGoodsPage" resultType="com.platform.modules.mall.entity.MallGoodsEntity">

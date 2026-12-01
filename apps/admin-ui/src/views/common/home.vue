@@ -22,17 +22,20 @@
             >
                 <section v-if="taskCards.length" class="workbench-panel">
                     <h2>业务待办</h2>
-                    <div class="task-grid">
-                        <button
-                            v-for="card in taskCards"
-                            :key="card.key"
-                            type="button"
-                            class="task-card"
-                            @click="go(card)"
-                        >
-                            <span>{{ card.label }}</span>
-                            <strong>{{ summary[card.key] }}</strong>
-                        </button>
+                    <div v-for="group in taskGroups" :key="group.name" class="task-group">
+                        <h3>{{ group.name }}</h3>
+                        <div class="task-grid">
+                            <button
+                                v-for="card in group.cards"
+                                :key="card.key"
+                                type="button"
+                                class="task-card"
+                                @click="go(card)"
+                            >
+                                <span>{{ card.label }}</span>
+                                <strong>{{ summary[card.key] }}</strong>
+                            </button>
+                        </div>
                     </div>
                 </section>
                 <section v-if="shortcuts.length" class="workbench-panel">
@@ -175,6 +178,28 @@ export default {
                     this.$router.hasRoute(route) && typeof this.summary[key] === 'number'
             );
         },
+        /** 只分组服务端实际授权的待办, 空分组保持隐藏. */
+        taskGroups() {
+            const names = {
+                'custom-requests': '定制与报价',
+                'custom-work-order': '生产与质检',
+                'mall-order': '发货履约',
+                'mall-refund': '资金退款',
+                'mall-aftersale': '客服与售后',
+                'mall-aftercare': '客服与售后',
+                'mall-feedback': '客服与售后',
+                'custom-component-stock': '库存预警',
+            };
+            const sections = new Map();
+            for (const task of this.taskCards) {
+                const name = names[task.route] || '内容审核';
+                if (!sections.has(name)) {
+                    sections.set(name, {name, cards: []});
+                }
+                sections.get(name).cards.push(task);
+            }
+            return Array.from(sections.values());
+        },
         /** 快捷入口仅取服务端明确启用并已注册的页面. */
         shortcuts() {
             return this.cards
@@ -269,10 +294,24 @@ h1 {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 146px), 1fr));
     gap: 10px;
 }
+.task-group + .task-group {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--studio-edge);
+}
+.task-group h3 {
+    color: var(--studio-muted);
+    font-size: 13px;
+    margin: 0 0 8px;
+}
 .task-card {
     min-width: 0;
-    min-height: 82px;
-    padding: 12px 14px;
+    min-height: 44px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     text-align: left;
     border: 1px solid var(--studio-edge);
     border-radius: 6px;
@@ -292,9 +331,8 @@ h1 {
 }
 .task-card strong {
     display: block;
-    margin-top: 4px;
     color: var(--studio-brand);
-    font-size: 24px;
+    font-size: 17px;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
 }

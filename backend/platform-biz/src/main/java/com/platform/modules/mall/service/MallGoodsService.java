@@ -37,6 +37,9 @@ public interface MallGoodsService extends IService<MallGoodsEntity> {
     /** 单独设置商品销售状态. */
     void changeSale(Integer id, boolean onSale);
 
+    /** 批量变更销售状态, 复用每件商品的上架条件. */
+    void changeSaleBatch(List<Integer> ids, boolean onSale);
+
     /**
      * 查询所有列表
      *

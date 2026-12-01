@@ -41,7 +41,12 @@
         T.CALLBACK_STATUS,
         T.SHIPPING_NO,
         T.FULL_CUT_PRICE,
-        T.ORDER_TYPE
+        T.ORDER_TYPE,
+        CASE WHEN T.ORDER_TYPE='S' THEN 'service'
+            WHEN EXISTS (SELECT 1 FROM CC_ORDER_CUSTOMIZATION c WHERE c.order_id=T.ID) THEN 'custom'
+            ELSE 'standard' END AS business_kind,
+        (SELECT l.goods_name FROM mall_order_goods l WHERE l.order_id=T.ID ORDER BY l.id LIMIT 1) AS cover_goods_name,
+        (SELECT l.list_pic_url FROM mall_order_goods l WHERE l.order_id=T.ID ORDER BY l.id LIMIT 1) AS cover_goods_image
         FROM mall_order T
         LEFT JOIN WX_USER U ON U.ID = T.USER_ID
         WHERE 1=1
@@ -76,6 +81,16 @@
         <if test="params.orderStatus != null and params.orderStatus.trim() != ''">
             AND T.ORDER_STATUS = #{params.orderStatus}
         </if>
+        <if test="params.businessKind == 'service'">AND T.ORDER_TYPE='S'</if>
+        <if test="params.businessKind == 'custom'">
+            AND EXISTS (SELECT 1 FROM CC_ORDER_CUSTOMIZATION c WHERE c.order_id=T.ID)
+        </if>
+        <if test="params.businessKind == 'standard'">
+            AND COALESCE(T.ORDER_TYPE,'')&lt;&gt;'S'
+            AND NOT EXISTS (SELECT 1 FROM CC_ORDER_CUSTOMIZATION c WHERE c.order_id=T.ID)
+        </if>
+        <if test="params.from != null and params.from != ''">AND T.ADD_TIME &gt;= #{params.from}</if>
+        <if test="params.through != null and params.through != ''">AND T.ADD_TIME &lt; DATE_ADD(#{params.through}, INTERVAL 1 DAY)</if>
     </sql>
 
     <select id="selectMallOrderPage" resultType="com.platform.modules.mall.entity.MallOrderEntity">

@@ -1,21 +1,62 @@
 <template>
     <div class="mod-goods">
+        <div class="catalog-actions">
+            <p>
+                共 {{ totalPage }} 件商品<span v-if="selected.length">
+                    · 已选 {{ selected.length }} 件</span
+                >
+            </p>
+            <el-button v-if="isAuth('mall:goods:save')" type="primary" @click="addOrUpdateHandle()">
+                新建商品
+            </el-button>
+        </div>
         <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
             <el-form-item>
                 <el-input v-model="searchForm.name" placeholder="商品名称" clearable></el-input>
             </el-form-item>
-            <el-form-item>
-                <el-button @click="getDataList(1)">查询</el-button>
-                <el-button
-                    v-if="isAuth('mall:goods:save')"
-                    type="primary"
-                    @click="addOrUpdateHandle()"
-                    >新建商品</el-button
+            <el-form-item v-for="filter in filters" :key="filter.key">
+                <el-select
+                    v-model="searchForm[filter.key]"
+                    :placeholder="filter.label"
+                    clearable
+                    style="width: 130px"
+                    @change="getDataList(1)"
                 >
+                    <el-option
+                        v-for="[value, label] in filter.options"
+                        :key="value"
+                        :value="value"
+                        :label="label"
+                    />
+                </el-select>
+            </el-form-item>
+            <el-form-item class="catalog-commands">
+                <el-button @click="getDataList(1)">查询</el-button>
+                <el-dropdown v-if="selected.length && isAuth('mall:goods:update')" trigger="click">
+                    <el-button :disabled="salePending !== null">批量操作</el-button>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item @click="changeSelected(true)"
+                                >批量上架</el-dropdown-item
+                            >
+                            <el-dropdown-item @click="changeSelected(false)"
+                                >批量下架</el-dropdown-item
+                            >
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
             </el-form-item>
         </el-form>
+        <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
 
-        <el-table :data="dataList" border style="width: 100%">
+        <el-table
+            :data="dataList"
+            v-loading="loading"
+            row-key="id"
+            empty-text="当前条件下没有商品"
+            @selection-change="selected = $event"
+        >
+            <el-table-column v-if="isAuth('mall:goods:update')" type="selection" width="45" />
             <el-table-column label="主图" width="105" align="center">
                 <template #default="{row}">
                     <el-image
@@ -29,15 +70,28 @@
                     <span v-else class="image-pending">待上传图片</span>
                 </template>
             </el-table-column>
-            <el-table-column
-                prop="name"
-                header-align="center"
-                align="left"
-                label="商品名称"
-                min-width="220"
-            ></el-table-column>
+            <el-table-column label="商品名称" min-width="220">
+                <template #default="{row}">
+                    <div class="catalog-name">
+                        {{ row.name }}
+                        <el-tag v-if="row.referenceSample" effect="plain" size="small">参考</el-tag>
+                    </div>
+                    <div class="catalog-code">{{ row.goodsSn || '编号待填写' }}</div>
+                </template>
+            </el-table-column>
             <el-table-column label="品类" min-width="105">
-                <template #default="{row}">{{ categoryLabel(row.jewelryType) }}</template>
+                <template #default="{row}">
+                    <div>{{ categoryLabel(row.jewelryType) }}</div>
+                    <div class="catalog-code">
+                        {{
+                            row.pearlSource === 'FRESHWATER'
+                                ? '淡水'
+                                : row.pearlSource === 'SEAWATER'
+                                  ? '海水'
+                                  : '来源待填写'
+                        }}
+                    </div>
+                </template>
             </el-table-column>
             <el-table-column
                 prop="retailPrice"
@@ -46,6 +100,7 @@
                 label="零售价"
                 width="110"
             ></el-table-column>
+            <el-table-column prop="sellVolume" label="销量" width="80" align="right" />
             <el-table-column
                 prop="goodsNumber"
                 header-align="center"
@@ -127,7 +182,62 @@ export default {
         return {
             searchForm: {
                 name: '',
+                jewelryType: '',
+                pearlSource: '',
+                inventory: '',
+                sale: '',
+                order: '',
             },
+            filters: [
+                {
+                    key: 'jewelryType',
+                    label: '成品品类',
+                    options: [
+                        ['NECKLACE', '项链'],
+                        ['EARRINGS', '耳饰'],
+                        ['BRACELET', '手链'],
+                        ['RING', '戒指'],
+                        ['PENDANT', '吊坠'],
+                    ],
+                },
+                {
+                    key: 'pearlSource',
+                    label: '珍珠来源',
+                    options: [
+                        ['FRESHWATER', '淡水'],
+                        ['SEAWATER', '海水'],
+                    ],
+                },
+                {
+                    key: 'inventory',
+                    label: '库存状态',
+                    options: [
+                        ['available', '有库存'],
+                        ['out', '已缺货'],
+                    ],
+                },
+                {
+                    key: 'sale',
+                    label: '销售状态',
+                    options: [
+                        ['listed', '已上架'],
+                        ['draft', '草稿／下架'],
+                    ],
+                },
+                {
+                    key: 'order',
+                    label: '排序',
+                    options: [
+                        ['price-up', '价格从低到高'],
+                        ['price-down', '价格从高到低'],
+                        ['stock', '库存从多到少'],
+                        ['sales', '销量从多到少'],
+                    ],
+                },
+            ],
+            selected: [],
+            loading: false,
+            listError: '',
             dataList: [],
             pageIndex: 1,
             pageSize: 10,
@@ -138,43 +248,61 @@ export default {
     /** 页面激活时刷新当前业务数据. */
     activated() {
         const query = this.$route.query;
-        this.searchForm.name = query.name || '';
+        for (const key of Object.keys(this.searchForm)) {
+            this.searchForm[key] = query[key] || '';
+        }
         this.pageSize = [10, 20, 50, 100].includes(Number(query.limit)) ? Number(query.limit) : 10;
         this.getDataList(Math.max(1, Number.parseInt(query.page, 10) || 1));
     },
     methods: {
         /** 按当前筛选和分页条件读取业务列表. */
-        getDataList(page) {
+        async getDataList(page) {
             if (page) {
                 this.pageIndex = page;
             }
-            this.$http({
-                url: '/mall/goods/list',
-                method: 'get',
-                params: {
-                    page: this.pageIndex,
-                    limit: this.pageSize,
-                    name: this.searchForm.name,
-                },
-            }).then(({data}) => {
-                if (data && data.code === 0) {
-                    this.dataList = data.data.records;
-                    this.totalPage = data.data.total;
-                    if (this.$route.name === 'mall-goods') {
-                        this.$router.replace({
-                            name: 'mall-goods',
-                            query: {
-                                name: this.searchForm.name || undefined,
-                                page: this.pageIndex > 1 ? String(this.pageIndex) : undefined,
-                                limit: this.pageSize === 10 ? undefined : String(this.pageSize),
-                            },
-                        });
-                    }
-                } else {
-                    this.dataList = [];
-                    this.totalPage = 0;
+            const sequence = (this._listSequence = (this._listSequence || 0) + 1);
+            this.loading = true;
+            this.listError = '';
+            const filters = Object.fromEntries(
+                Object.entries(this.searchForm).filter(([, value]) => value)
+            );
+            try {
+                const {data} = await this.$http({
+                    url: '/mall/goods/list',
+                    method: 'get',
+                    params: {
+                        page: this.pageIndex,
+                        limit: this.pageSize,
+                        ...filters,
+                    },
+                });
+                if (sequence !== this._listSequence) {
+                    return;
                 }
-            });
+                if (data?.code !== 0) {
+                    throw new Error(data?.msg || '商品读取失败');
+                }
+                this.dataList = data.data.records;
+                this.totalPage = data.data.total;
+                if (this.$route.name === 'mall-goods') {
+                    this.$router.replace({
+                        name: 'mall-goods',
+                        query: {
+                            ...filters,
+                            page: this.pageIndex > 1 ? String(this.pageIndex) : undefined,
+                            limit: this.pageSize === 10 ? undefined : String(this.pageSize),
+                        },
+                    });
+                }
+            } catch (error) {
+                if (sequence === this._listSequence) {
+                    this.listError = error.message;
+                }
+            } finally {
+                if (sequence === this._listSequence) {
+                    this.loading = false;
+                }
+            }
         },
         /** 调整每页数量并重新读取列表. */
         sizeChangeHandle(val) {
@@ -190,13 +318,54 @@ export default {
         /** 显示现有成品品类, 历史空值留待商家补齐. */
         categoryLabel(type) {
             return (
-                {NECKLACE: '项链', EARRING: '耳饰', BRACELET: '手链', RING: '戒指'}[type] ||
-                '待填写'
+                {
+                    NECKLACE: '项链',
+                    EARRINGS: '耳饰',
+                    BRACELET: '手链',
+                    RING: '戒指',
+                    PENDANT: '吊坠',
+                }[type] || '待填写'
             );
+        },
+        /** 逐项权限和上架资料由服务端核查, 原子提交选中商品. */
+        async changeSelected(onSale) {
+            if (this.salePending !== null || !this.selected.length) {
+                return;
+            }
+            const ids = this.selected.map((row) => row.id);
+            this.salePending = 'batch';
+            try {
+                await this.$confirm(
+                    onSale
+                        ? '请核对选中商品的图片、规格、售价和库存。'
+                        : '下架后将从商城隐藏选中商品。',
+                    onSale ? '确认批量上架' : '确认批量下架',
+                    {confirmButtonText: '确认', cancelButtonText: '取消', type: 'warning'}
+                );
+                const {data} = await this.$http({
+                    url: '/mall/goods/sale/batch',
+                    method: 'post',
+                    showError: false,
+                    data: {ids, onSale},
+                });
+                if (data?.code !== 0) {
+                    throw new Error(data?.msg || '无法变更销售状态');
+                }
+                this.$message.success(onSale ? '选中商品已上架' : '选中商品已下架');
+                await this.getDataList();
+            } catch (error) {
+                if (error !== 'cancel' && error !== 'close') {
+                    this.$message.error(error.response?.data?.msg || error.message);
+                }
+            } finally {
+                this.salePending = null;
+            }
         },
         /** 上架或下架只请求修改商品销售状态. */
         async changeSale(row) {
-            if (this.salePending !== null) return;
+            if (this.salePending !== null) {
+                return;
+            }
             this.salePending = row.id;
             try {
                 const onSale = row.isOnSale !== 1;
@@ -206,7 +375,9 @@ export default {
                     data: {id: row.id, onSale},
                     showError: false,
                 });
-                if (data?.code !== 0) throw new Error(data?.msg || '操作失败，请重试');
+                if (data?.code !== 0) {
+                    throw new Error(data?.msg || '操作失败，请重试');
+                }
                 this.$message.success(onSale ? '商品已上架' : '商品已下架');
                 this.getDataList();
             } catch (error) {
@@ -266,6 +437,26 @@ export default {
 </script>
 
 <style scoped>
+.catalog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+.catalog-actions p,
+.catalog-code {
+    color: var(--studio-muted);
+}
+.catalog-code {
+    font-size: 12px;
+}
+.catalog-name {
+    font-weight: 600;
+}
+.catalog-commands :deep(.el-form-item__content) {
+    gap: 10px;
+}
 .product-actions {
     display: flex;
     gap: 10px;

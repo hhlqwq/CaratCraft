@@ -46,6 +46,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -283,6 +285,15 @@ public class MallOrderController extends AbstractController {
 
     /** 订单查询只使用当前查询动作的范围, 丢弃客户端携带的范围键. */
     private void applyScope(Map<String, Object> params) {
+        for (String key : List.of("from", "through")) {
+            if (params.get(key) instanceof String value && !value.isBlank()) {
+                try {
+                    LocalDate.parse(value);
+                } catch (DateTimeParseException invalidDate) {
+                    throw new IllegalArgumentException("请选择有效的下单日期");
+                }
+            }
+        }
         params.remove("businessOrgNos");
         params.remove("readyToShip");
         var scope = authority.scope("mall:order:list");
@@ -299,7 +310,11 @@ public class MallOrderController extends AbstractController {
     private MallOrderEntity listProjection(MallOrderEntity order) {
         order.setConsignee(null);
         order.setAddress(null);
-        order.setMobile(null);
+        String contact = order.getMobile();
+        order.setMobile(
+                contact != null && contact.matches("1[0-9]{10}")
+                        ? contact.substring(0, 3) + "****" + contact.substring(7)
+                        : null);
         order.setPayId(null);
         order.setPostscript(null);
         return order;
