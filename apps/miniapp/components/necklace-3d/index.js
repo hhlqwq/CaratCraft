@@ -27,13 +27,14 @@ Component({
         lengthRules: {type: Object, value: {}},
         spacingMm: {type: Number, value: 0},
         offsetMm: {type: Number, value: 0},
+        wireLengthMm: {type: Number, value: 0},
     },
 
     data: {loading: true, limitation: '', renderError: ''},
 
     observers: {
         /** 材料改动只更新 3D 投影, 不触发业务请求. */
-        'optionIds, groups, lengthRules, spacingMm, offsetMm'() {
+        'optionIds, groups, lengthRules, spacingMm, offsetMm, wireLengthMm'() {
             if (this.renderer) {
                 try {
                     this.applyScene();
@@ -168,7 +169,7 @@ Component({
 
         /** 将画面与实例索引配对, 保证选中事件对应当前排列. */
         applyScene() {
-            const result = previewScene(this.properties.optionIds, this.properties.groups, this.properties.lengthRules || {}, {spacingMm: this.properties.spacingMm, offsetMm: this.properties.offsetMm});
+            const result = previewScene(this.properties.optionIds, this.properties.groups, this.properties.lengthRules || {}, {spacingMm: this.properties.spacingMm, offsetMm: this.properties.offsetMm, wireLengthMm: this.properties.wireLengthMm});
             this.renderer.setScene(result);
             this.renderer.setSelection(this.properties.selected);
             this.renderedIds = result.optionIds;

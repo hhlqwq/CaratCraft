@@ -31,7 +31,7 @@ public class AppAfterCareController {
     @GetMapping
     public RestResponse<Map<String, Object>> list(
             @LoginUser WxUserEntity user, @RequestParam(defaultValue = "1") int page) {
-        return RestResponse.ok(care.list(null, user.getId(), null, page));
+        return RestResponse.ok(care.list(null, user.getId(), null, page, null));
     }
 
     /** 本店商品售后申请使用本人真实订单. */

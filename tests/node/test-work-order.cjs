@@ -26,6 +26,7 @@ function fixture() {
     vm.runInNewContext(
         source
             .match(/<script>([\s\S]*?)<\/script>/)[1]
+            .replace(/^import WorkOrderExecution .+;$/m, 'const WorkOrderExecution = {};')
             .replace('export default', 'module.exports ='),
         {module: box}
     );

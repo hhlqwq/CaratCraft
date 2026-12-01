@@ -110,6 +110,18 @@ export default {
                     route: 'mall-aftersale',
                     todo: 'supportPending',
                 },
+                {
+                    key: 'careReview',
+                    label: '待处理实物售后',
+                    route: 'mall-aftercare',
+                    todo: 'process',
+                },
+                {
+                    key: 'careShipping',
+                    label: '待寄出售后',
+                    route: 'mall-aftercare',
+                    todo: 'dispatch',
+                },
                 {key: 'feedback', label: '客户反馈', route: 'mall-feedback'},
                 {
                     key: 'feedbackPending',

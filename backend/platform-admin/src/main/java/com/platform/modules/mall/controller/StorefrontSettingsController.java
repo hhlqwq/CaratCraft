@@ -12,6 +12,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,6 +45,17 @@ public class StorefrontSettingsController {
     public RestResponse<Map<String, Object>> current() {
         authority.requireWorkspace(LIST);
         return RestResponse.ok(settings.current());
+    }
+
+    /** 经营配置历史与当前工作室读取同一范围, 凭据不进入版本记录. */
+    @GetMapping("/history/{section}")
+    @RequiresPermissions(LIST)
+    public RestResponse<java.util.List<Map<String, Object>>> history(@PathVariable String section) {
+        authority.requireWorkspace(LIST);
+        if ("WARRANTY".equals(section)) {
+            authority.requireWorkspace("mall:care:policy");
+        }
+        return RestResponse.ok(settings.history(section));
     }
 
     /** 发布固定布局和实际实拍图, 不修改支付及账户配置. */

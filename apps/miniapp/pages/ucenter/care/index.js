@@ -14,6 +14,8 @@ const statusNames = {
     RETURN_READY: '待寄出',
     SENT: '寄回途中',
     COMPLETED: '服务已完成',
+    REFUND_PENDING: '退货已验收，等待退款处理',
+    EXCHANGE_CANCELLED: '换货已作废',
 };
 const eventNames = {
     APPLY: '提交申请',
@@ -31,6 +33,9 @@ const eventNames = {
     CONFIRM_RECEIPT: '已确认收到',
     LINK_CUSTOMER: '已关联账户',
     RENEW_FEE: '费用单已更新',
+    REGISTER_RETURN: '已登记整单退款审核',
+    RESERVE_EXCHANGE: '同款换货已备货',
+    CANCEL_EXCHANGE: '已取消换货',
 };
 
 /** 获取本人维修记录, 统一读取业务错误. */
@@ -45,13 +50,18 @@ async function send(path, method, data = {}) {
 /** 区分实际付款结果和售后处理进度. */
 function present(data) {
     const label =
-        data.status === 'WAIT_PAYMENT' && data.bill?.payStatus === 2
-            ? '服务费用已付，等待处理'
-            : statusNames[data.status] || '状态待确认';
+        data.refundState === 'SUCCEEDED'
+            ? '退货退款已完成'
+            : data.status === 'WAIT_PAYMENT' && data.bill?.payStatus === 2
+              ? '服务费用已付，等待处理'
+              : statusNames[data.status] || '状态待确认';
     return {
         ...data,
         label,
-        kindText: data.kind === 'REPAIR' ? '维修' : '改款',
+        kindText:
+            {REPAIR: '维修', RESTYLE: '改款', RETURN: '整单退货', EXCHANGE: '同款换货'}[
+                data.kind
+            ] || '售后',
         events: (data.events || []).map((item) => ({
             ...item,
             label: eventNames[item.action] || '记录已更新',
@@ -63,6 +73,7 @@ Page({
     data: {
         id: 0,
         orderId: 0,
+        standard: false,
         loading: false,
         acting: false,
         error: '',
@@ -83,6 +94,7 @@ Page({
         this.setData({
             id: Number.isSafeInteger(id) && id > 0 ? id : 0,
             orderId: Number.isSafeInteger(orderId) && orderId > 0 ? orderId : 0,
+            standard: query.standard === '1',
         });
     },
 

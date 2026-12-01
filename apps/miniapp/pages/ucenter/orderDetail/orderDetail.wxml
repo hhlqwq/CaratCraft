@@ -64,7 +64,7 @@
     </view>
     <view class="order-bottom">
         <navigator wx:if="{{orderInfo.orderType !== 'S' && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301)}}"
-            class="total" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}">申请维修或改款</navigator>
+            class="total" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;standard={{customization ? '0' : '1'}}">申请实物售后服务</navigator>
         <view class="total" wx:if="{{refund.label}}">售后进度: {{refund.label}}</view>
         <view class="total" wx:if="{{orderInfo.payStatus === 2 && (orderInfo.orderStatus === 201 || orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301) && (!refund.status || refund.status === 'NONE')}}">
             <input maxlength="200" placeholder="填写退款或退货理由" value="{{refundReason}}" bindinput="changeRefundReason" />

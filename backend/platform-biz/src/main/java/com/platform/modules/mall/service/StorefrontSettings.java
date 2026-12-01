@@ -49,7 +49,7 @@ public class StorefrontSettings {
                 && !Boolean.TRUE.equals(
                         jdbc.queryForObject(
                                 "SELECT EXISTS(SELECT 1 FROM SYS_OSS WHERE URL=? AND"
-                                    + " CREATE_USER_ORG_NO=?)",
+                                        + " CREATE_USER_ORG_NO=?)",
                                 Boolean.class,
                                 url,
                                 shop))) {
@@ -97,6 +97,28 @@ public class StorefrontSettings {
             return 0;
         }
         return ((Number) delivery.getOrDefault("fee", 0)).intValue();
+    }
+
+    /** 工作室只可查看已经真实发布的经营配置历史. */
+    public java.util.List<Map<String, Object>> history(String section) {
+        if (!java.util.Set.of("LANDING", "DELIVERY", "WARRANTY").contains(section)) {
+            throw new IllegalArgumentException("经营配置类别无效");
+        }
+        return jdbc.query(
+                """
+                SELECT revision,created_at,content_json FROM CC_BUSINESS_SETTING_HISTORY
+                WHERE scope_org_no=? AND setting_key=? ORDER BY revision DESC LIMIT 30
+                """,
+                (row, index) ->
+                        Map.of(
+                                "revision",
+                                row.getInt("revision"),
+                                "publishedAt",
+                                row.getTimestamp("created_at"),
+                                "content",
+                                JsonContract.object(row.getString("content_json"))),
+                requireShop(),
+                section);
     }
 
     /** 使用工作室确认的作用域读取任意公开配置. */
@@ -148,6 +170,15 @@ public class StorefrontSettings {
         if (changed != 1) {
             throw new IllegalArgumentException("设置已更新, 请刷新后重试");
         }
+        jdbc.update(
+                """
+                INSERT INTO CC_BUSINESS_SETTING_HISTORY(scope_org_no,setting_key,revision,content_json)
+                VALUES (?,?,?,?)
+                """,
+                shop,
+                section,
+                revision + 1,
+                json);
     }
 
     /** 商品链接不会公开其他机构或已下架商品. */

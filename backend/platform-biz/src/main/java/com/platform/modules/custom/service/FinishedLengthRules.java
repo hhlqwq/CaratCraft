@@ -75,6 +75,11 @@ public final class FinishedLengthRules {
                 request.getLayoutOffsetMm() == null ? BigDecimal.ZERO : request.getLayoutOffsetMm();
         decimal(offset.abs(), "搭配偏移", true);
         MaterialUsage usage = measure(arrangement, spacing);
+        result.put("layoutFixedAllowed", usage.fixedAllowed());
+        if (offset.signum() != 0 && !usage.fixedAllowed()) {
+            result.put("notice", "偏移需要可制作的固定方式, 请恢复居中或选择已配置的链材");
+            return result;
+        }
         BigDecimal min = rules.path("minLengthMm").decimalValue();
         BigDecimal max = rules.path("maxLengthMm").decimalValue();
         BigDecimal tolerance = rules.path("toleranceMm").decimalValue();
@@ -88,13 +93,23 @@ public final class FinishedLengthRules {
         boolean overlay = "OVERLAY_MAX".equals(rules.path("mode").asText());
         BigDecimal carrierLength = usage.chain();
         if (usage.wire() != null) {
-            if (!overlay || target == null) {
-                result.put("notice", !overlay ? "钢丝满串须使用链材覆盖计长" : "请填写目标成品长度");
+            if (!overlay) {
+                result.put("notice", "钢丝满串须使用链材覆盖计长");
                 return result;
             }
-            BigDecimal cut = target.subtract(hardware);
+            BigDecimal natural = usage.inline().add(hardware);
+            BigDecimal cut = target == null ? usage.inline() : target.subtract(hardware);
             BigDecimal allowedMin = (BigDecimal) usage.wire().get("minUseLengthMm");
             BigDecimal allowedMax = (BigDecimal) usage.wire().get("maxUseLengthMm");
+            if (usage.complete()
+                    && natural.compareTo(min) >= 0
+                    && natural.compareTo(max) <= 0
+                    && allowedMin != null
+                    && allowedMax != null
+                    && usage.inline().compareTo(allowedMin) >= 0
+                    && usage.inline().compareTo(allowedMax) <= 0) {
+                result.put("suggestedTargetLengthMm", natural);
+            }
             if (cut.signum() <= 0
                     || allowedMin == null
                     || allowedMax == null
@@ -171,6 +186,7 @@ public final class FinishedLengthRules {
         int hangingCount = 0;
         boolean complete = true;
         Map<String, Object> wire = null;
+        boolean fixedAllowed = false;
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items =
                 (List<Map<String, Object>>) arrangement.get("arrangement");
@@ -178,6 +194,9 @@ public final class FinishedLengthRules {
             String type =
                     String.valueOf(item.get("componentType")).toLowerCase(java.util.Locale.ROOT);
             Object role = item.get("lengthRole");
+            if ("chain".equals(type) && item.get("fixation") != null) {
+                fixedAllowed = true;
+            }
             BigDecimal size = (BigDecimal) item.get("sizeMm");
             BigDecimal span = (BigDecimal) item.getOrDefault("axialMm", size);
             if ("clasp".equals(type)) {
@@ -187,6 +206,9 @@ public final class FinishedLengthRules {
                 } else if (size != null) {
                     clasp = clasp.add(size);
                 }
+            } else if (item.containsKey("attachedToPosition")) {
+                // 子珠复用配饰的实际挂点, 不重复计算同一链位和间距.
+                complete = complete && size != null;
             } else if ("HANGING".equals(role)) {
                 BigDecimal mount = (BigDecimal) item.get("mountSpanMm");
                 if (mount == null) {
@@ -225,7 +247,8 @@ public final class FinishedLengthRules {
                 extender,
                 inlineCount + hangingCount,
                 complete,
-                wire);
+                wire,
+                fixedAllowed);
     }
 
     /** 制作周长与链上占位分别保留, 便于容量查询和最终交易复验. */
@@ -237,7 +260,8 @@ public final class FinishedLengthRules {
             BigDecimal extender,
             int placedCount,
             boolean complete,
-            Map<String, Object> wire) {}
+            Map<String, Object> wire,
+            boolean fixedAllowed) {}
 
     /** 统一毫米精度与范围校验, 空值和非数字不能被隐式当成零. */
     private static BigDecimal decimal(Object raw, String label, boolean zeroAllowed) {

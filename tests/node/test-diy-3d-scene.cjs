@@ -109,7 +109,7 @@ function pageFixture() {
     const urls = {
         CustomizationQuote: '/quote',
         CustomizationSave: '/save',
-        BuyAdd: '/buy',
+        CustomRequests: '/requests',
     };
     const client = {
         request(url, payload) {
@@ -121,7 +121,7 @@ function pageFixture() {
                         ? {totalPrice: 200, checkoutReady: true}
                         : url === '/save'
                           ? {snapshotId: 22, version: 3, quote: {checkoutReady: true}}
-                          : {checkoutId: 'fixture'},
+                          : {id: 35},
             });
         },
     };
@@ -151,7 +151,7 @@ function pageFixture() {
 }
 
 /** 从真实页面路径验证 3D 无独立的报价、存储、顺序或结算分支. */
-test('连续编辑和撤回后，3D 与列表顺序和保存结算输入一致', async () => {
+test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致', async () => {
     const {page, requests} = pageFixture();
     const original = [15, 8, 9, 8, 21];
     await page.updateArrangement(original, false);
@@ -185,7 +185,23 @@ test('连续编辑和撤回后，3D 与列表顺序和保存结算输入一致',
         requests.find(({url}) => url === '/save').payload.arrangementOptionIds,
         active
     );
-    assert.equal(requests.find(({url}) => url === '/buy').payload.designSnapshotId, 22);
+    assert.equal(requests.find(({url}) => url === '/requests').payload.snapshotId, 22);
+});
+
+/** 独立挂件下方显示实际配对珍珠, 各实例仍能被原索引选中. */
+test('两个挂件各连接一颗小尺寸珍珠', () => {
+    const paired = structuredClone(palette);
+    paired[0].options.push({id: 12, componentType: 'pearl', name: '四毫米',
+        materialParams: '{"diameterMm":4,"lengthRole":"HANGING","holeDiameterMm":0.8}'});
+    paired[3].options[1].materialParams = '{"spanMm":4,"lengthRole":"HANGING","hangerPinDiameterMm":0.7}';
+    const result = previewScene([15, 34, 12, 34, 12, 21], paired);
+    for (const child of [2, 4]) {
+        const pearl = result.parts.find((part) => part.index === child && part.mesh === 'pearl');
+        const holder = result.parts.find((part) => part.index === child - 1 && part.mesh === 'decoration');
+        assert.equal(pearl.point[0], holder.point[0]);
+        assert(pearl.point[1] < holder.point[1]);
+        assert.equal(pearl.radius, 2);
+    }
 });
 
 /** 还原保存排列时, 重复实例及3D 和材料操作列表的顺序保持一致. */

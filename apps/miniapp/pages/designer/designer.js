@@ -827,6 +827,9 @@ Page({
             }
             spacing = next;
         } else if (action === 'left' || action === 'right') {
+            if (!quote.sizing?.layoutFixedAllowed) {
+                return;
+            }
             const next = offset + (action === 'left' ? -2 : 2);
             if (!count || !Number.isFinite(available) || available < (Math.abs(next) - Math.abs(offset)) * 2) {
                 wx.showToast({title: '当前设计无法移至该位置', icon: 'none'});
@@ -843,6 +846,44 @@ Page({
             layoutSpacingMm: spacing,
             layoutOffsetMm: offset,
         });
+    },
+
+    /** 根据后端成品尺寸与库存预算, 用选定串接珠铺到当前目标长度. */
+    fillWire() {
+        const {activeIndex, arrangementNodes, componentGroups, quote, lengthRules, arrangementOptionIds} = this.data;
+        const node = arrangementNodes[activeIndex];
+        if (this.data.saving || this.data.quoting || !quote.sizing?.wireCutLengthMm ||
+            !this.data.targetLengthMm || node?.type !== 'pearl') {
+            return;
+        }
+        const option = componentGroups.find((group) => group.type === 'pearl')?.options
+            .find((item) => Number(item.id) === node.optionId);
+        if (!option || object(option.materialParams).lengthRole === 'HANGING') {
+            wx.showToast({title: '请选择穿孔串接珠', icon: 'none'});
+            return;
+        }
+        const used = arrangementOptionIds.filter((id) => id === node.optionId).length;
+        const capacity = additionalCapacity(option, 'pearl', lengthRules, quote.sizing, used);
+        const count = capacity.addable;
+        if (!Number.isInteger(count) || count < 1) {
+            wx.showToast({title: capacity.limitReason, icon: 'none'});
+            return;
+        }
+        try {
+            this.updateArrangement(arrangement.edit(arrangementOptionIds, 'copy', activeIndex, null, count), true);
+        } catch (error) {
+            wx.showToast({title: error.message, icon: 'none'});
+        }
+    },
+
+    /** 当前珠数对应的目标长度由服务端按钢丝、扣件及工艺余量推算. */
+    useWireLength() {
+        const length = Number(this.data.quote.sizing?.suggestedTargetLengthMm);
+        if (this.data.saving || this.data.quoting || !Number.isFinite(length) || length <= 0) {
+            return;
+        }
+        this.setData({targetCm: inCm(length), targetLengthMm: length});
+        this.refreshQuote();
     },
 
     /** 展开或收起尺寸与规则参考面板. */

@@ -50,8 +50,8 @@ class CustomerMaterialCatalogTest {
         assertEquals(0, product.getEnabled());
         assertEquals("pearl,clasp,chain", product.getRequiredComponentTypes());
         assertEquals(false, template.get("replaceOptions"));
-        assertTrue(template.get("accessorySourceText").toString().contains("戴妃皇冠"));
-        assertEquals(1, options.stream().filter(row -> "戴妃皇冠".equals(row.getName())).count());
+        assertTrue(template.get("accessorySourceText").toString().contains("戴妃、皇冠"));
+        assertEquals(1, options.stream().filter(row -> "戴妃".equals(row.getName())).count());
         assertEquals(1, options.stream().filter(row -> "皇冠".equals(row.getName())).count());
     }
 

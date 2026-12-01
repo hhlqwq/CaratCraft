@@ -4,6 +4,8 @@ import com.platform.common.utils.JsonContract;
 import com.platform.common.utils.StringUtils;
 import com.platform.modules.custom.dto.CustomQuoteRequest;
 import com.platform.modules.custom.service.CustomDesignService;
+import com.platform.modules.mall.dao.MallOrderGoodsDao;
+import com.platform.modules.mall.dao.MallProductDao;
 import com.platform.modules.mall.entity.MallOrderEntity;
 import com.platform.modules.sys.service.BusinessOrganization;
 import com.platform.modules.sys.service.OrgActionScope;
@@ -34,6 +36,9 @@ public class AfterCareService {
     private final BusinessOrganization organizations;
     private final LegalDocumentService agreements;
     private final CustomDesignService designs;
+    private final MallOrderGoodsDao orderLines;
+    private final MallProductDao products;
+    private final OrderRefundService refunds;
 
     /** 原订单可选, 外店珠宝采用联系客服后登记. */
     public record Intake(
@@ -48,7 +53,21 @@ public class AfterCareService {
             String carrier,
             String tracking,
             BigDecimal freight,
-            String bearer) {}
+            String bearer,
+            Integer exchangeItemId) {
+        /** 制作、寄回及质检可以不携带换货订单商品. */
+        public Action(
+                int revision,
+                String step,
+                String note,
+                Boolean qualityProblem,
+                String carrier,
+                String tracking,
+                BigDecimal freight,
+                String bearer) {
+            this(revision, step, note, qualityProblem, carrier, tracking, freight, bearer, null);
+        }
+    }
 
     /** 明细按实际新增、更换和服务费用列示. */
     public record Material(String description, int quantity, BigDecimal unitPrice) {}
@@ -106,10 +125,12 @@ public class AfterCareService {
     }
 
     /** 分页获取员工授权范围内或顾客本人的工单, 不读取订单联系方式. */
-    public Map<String, Object> list(OrgActionScope scope, Long owner, String kind, int page) {
+    public Map<String, Object> list(
+            OrgActionScope scope, Long owner, String kind, int page, String todo) {
         if (page < 1
                 || page > 10000
-                || kind != null && !Set.of("REPAIR", "RESTYLE").contains(kind)) {
+                || kind != null
+                        && !Set.of("REPAIR", "RESTYLE", "RETURN", "EXCHANGE").contains(kind)) {
             throw new IllegalArgumentException("售后筛选或页码无效");
         }
         var args = new ArrayList<Object>();
@@ -123,6 +144,11 @@ public class AfterCareService {
         if (kind != null) {
             where += " AND kind=?";
             args.add(kind);
+        }
+        if ("process".equals(todo)) {
+            where += " AND status IN ('NEW','IN_TRANSIT','INSPECTED')";
+        } else if ("dispatch".equals(todo)) {
+            where += " AND status='RETURN_READY'";
         }
         Long total =
                 jdbc.queryForObject(
@@ -176,6 +202,30 @@ public class AfterCareService {
                         id));
         response.put(
                 "canCopyDesign", "RESTYLE".equals(care.kind()) && originalDesign(care) != null);
+        if ("EXCHANGE".equals(care.kind())
+                && care.original() != null
+                && "INSPECTED".equals(care.state())) {
+            response.put(
+                    "exchangeLines",
+                    jdbc.queryForList(
+                            """
+                            SELECT id,goods_name AS name,number FROM mall_order_goods
+                            WHERE order_id=? ORDER BY id
+                            """,
+                            care.original()));
+        }
+        if ("RETURN".equals(care.kind()) && "REFUND_PENDING".equals(care.state())) {
+            response.put(
+                    "refundState",
+                    jdbc
+                            .queryForList(
+                                    "SELECT status FROM CC_REFUND WHERE order_id=?",
+                                    String.class,
+                                    care.original())
+                            .stream()
+                            .findFirst()
+                            .orElse("PENDING_REVIEW"));
+        }
         var bill = care.bill() == null ? null : orders.getById(care.bill());
         response.put(
                 "bill",
@@ -235,7 +285,7 @@ public class AfterCareService {
         Case care = find(id, true);
         checkAccess(care, scope, null);
         revision(care, input.revision());
-        if (inspection != Set.of("PASS", "REWORK").contains(input.step())) {
+        if (input.step() == null || inspection != Set.of("PASS", "REWORK").contains(input.step())) {
             throw new IllegalArgumentException("请使用对应的客服或质检入口");
         }
         switch (input.step()) {
@@ -278,14 +328,113 @@ public class AfterCareService {
                         input.step(),
                         note(input));
             }
-            case "SHIP_OUT" -> {
-                need(care, "RETURN_READY");
-                var details = new LinkedHashMap<>(logistics(input, care.qualityProblem()));
-                details.put("keepOldParts", care.keepOldParts());
-                transition(care, "SENT", input.step(), details);
-            }
+            case "REGISTER_RETURN" -> registerReturn(care, input);
+            case "RESERVE_EXCHANGE" -> reserveExchange(care, input);
             default -> throw new IllegalArgumentException("售后动作无效");
         }
+    }
+
+    /** 售后寄出有独立履约权限, 处理、报价或质检岗位不能代替发货. */
+    @Transactional
+    public void dispatch(long id, Action input, OrgActionScope scope) {
+        Case care = find(id, true);
+        checkAccess(care, scope, null);
+        revision(care, input.revision());
+        need(care, "RETURN_READY");
+        if ("EXCHANGE".equals(care.kind())) {
+            var original = orders.lockById(care.original());
+            if (original == null
+                    || !care.organization().equals(original.getScopeOrgNo())
+                    || !Integer.valueOf(2).equals(original.getPayStatus())) {
+                throw new IllegalArgumentException("原订单状态已变更, 请核对换货单");
+            }
+        }
+        var details = new LinkedHashMap<>(logistics(input, care.qualityProblem()));
+        details.put("keepOldParts", care.keepOldParts());
+        transition(care, "SENT", "SHIP_OUT", details);
+    }
+
+    /** 验收退回实物后只登记原订单退款, 资金审批及额度仍由现有渠道控制. */
+    private void registerReturn(Case care, Action input) {
+        need(care, "INSPECTED");
+        if (!"RETURN".equals(care.kind()) || care.original() == null) {
+            throw new IllegalArgumentException("当前记录不是本店退货");
+        }
+        var original = orders.lockById(care.original());
+        if (original == null
+                || !care.organization().equals(original.getScopeOrgNo())
+                || !care.customer().equals(original.getUserId())) {
+            throw new IllegalArgumentException("原订单已不在当前工作室范围");
+        }
+        refunds.request(care.original(), care.customer(), required(input.note(), 200, "退货验收说明"));
+        transition(care, "REFUND_PENDING", input.step(), note(input));
+    }
+
+    /** 验收后按原订单同款扣减一件库存, 旧件不自动入库. */
+    private void reserveExchange(Case care, Action input) {
+        need(care, "INSPECTED");
+        if (!"EXCHANGE".equals(care.kind())
+                || care.original() == null
+                || input.exchangeItemId() == null) {
+            throw new IllegalArgumentException("请选择原订单中的实际换货商品");
+        }
+        var original = orders.lockById(care.original());
+        var item = orderLines.selectById(input.exchangeItemId());
+        if (original == null
+                || !care.organization().equals(original.getScopeOrgNo())
+                || !Integer.valueOf(2).equals(original.getPayStatus())
+                || item == null
+                || !item.getOrderId().equals(care.original())) {
+            throw new IllegalArgumentException("换货商品不属于当前有效订单");
+        }
+        long previous =
+                jdbc.queryForObject(
+                        """
+                        SELECT COUNT(*) FROM CC_AFTER_CARE c JOIN CC_AFTER_CARE_EVENT e ON e.care_id=c.id
+                        WHERE c.original_order_id=? AND c.kind='EXCHANGE' AND c.status<>'EXCHANGE_CANCELLED'
+                          AND e.action='RESERVE_EXCHANGE'
+                          AND JSON_EXTRACT(e.details_json,'$.orderItemId')=?
+                        """,
+                        Long.class,
+                        care.original(),
+                        item.getId());
+        if (previous >= item.getNumber() || products.deductStock(item.getProductId(), 1) != 1) {
+            throw new IllegalArgumentException("已达到该商品可换数量, 或同款库存不足");
+        }
+        var details = new LinkedHashMap<>(note(input));
+        details.put("orderItemId", item.getId());
+        details.put("productId", item.getProductId());
+        details.put("goodsName", item.getGoodsName());
+        transition(care, "RETURN_READY", input.step(), details);
+    }
+
+    /** 尚未寄出的换货可作废并回补一次库存, 保留原实物验收记录. */
+    @Transactional
+    public void cancelExchange(long id, Action input, OrgActionScope scope) {
+        Case care = find(id, true);
+        checkAccess(care, scope, null);
+        revision(care, input.revision());
+        need(care, "RETURN_READY");
+        if (!"EXCHANGE".equals(care.kind())) {
+            throw new IllegalArgumentException("只有尚未寄出的换货单可以作废");
+        }
+        var order = orders.lockById(care.original());
+        if (order == null || !care.organization().equals(order.getScopeOrgNo())) {
+            throw new IllegalArgumentException("原订单不属于本工作室");
+        }
+        var entry =
+                jdbc.queryForObject(
+                        """
+                        SELECT details_json FROM CC_AFTER_CARE_EVENT
+                        WHERE care_id=? AND action='RESERVE_EXCHANGE' ORDER BY revision DESC LIMIT 1
+                        """,
+                        String.class,
+                        id);
+        int productId = JsonContract.object(entry).path("productId").asInt();
+        if (productId <= 0 || products.restoreStock(productId, 1) != 1) {
+            throw new IllegalStateException("换货库存回补失败, 本次操作回滚");
+        }
+        transition(care, "EXCHANGE_CANCELLED", "CANCEL_EXCHANGE", note(input));
     }
 
     /** 报价校验实际材料、计费精度及保修责任, 保存每次公开版本. */
@@ -295,6 +444,9 @@ public class AfterCareService {
         checkAccess(care, scope, null);
         revision(care, input.revision());
         need(care, "INSPECTED", "QUOTED");
+        if (!Set.of("REPAIR", "RESTYLE").contains(care.kind())) {
+            throw new IllegalArgumentException("退货或同款换货不收取维修改款费用");
+        }
         if (care.customer() == null) {
             throw new IllegalArgumentException("请先关联由本工作室确认的顾客账号");
         }
@@ -468,7 +620,7 @@ public class AfterCareService {
         return jdbc
                 .query(
                         "SELECT warranty_days,start_basis,version FROM CC_AFTER_CARE_POLICY WHERE"
-                            + " scope_org_no=?",
+                                + " scope_org_no=?",
                         (row, index) -> new Policy(row.getInt(1), row.getString(2), row.getInt(3)),
                         shop)
                 .stream()
@@ -508,6 +660,14 @@ public class AfterCareService {
         if (changed != 1) {
             throw new IllegalArgumentException("保修规则已更新, 请刷新后重试");
         }
+        jdbc.update(
+                """
+                INSERT INTO CC_BUSINESS_SETTING_HISTORY(scope_org_no,setting_key,revision,content_json)
+                VALUES (?,'WARRANTY',?,?)
+                """,
+                shop,
+                config.version() + 1,
+                JsonContract.write(config));
     }
 
     /** 独立售后交易使用同一支付通道, 无商品SKU或模拟库存. */
@@ -536,8 +696,13 @@ public class AfterCareService {
 
     /** 创建服务请求时仅记录真实修理对象, 可使用来自已付款原订单的顾客. */
     private long newCase(Intake input, Long customer, String shop) {
-        if (!Set.of("REPAIR", "RESTYLE").contains(input.kind())) {
+        if (input.kind() == null
+                || !Set.of("REPAIR", "RESTYLE", "RETURN", "EXCHANGE").contains(input.kind())) {
             throw new IllegalArgumentException("服务类型无效");
+        }
+        boolean standardReturn = Set.of("RETURN", "EXCHANGE").contains(input.kind());
+        if (standardReturn && input.orderId() == null) {
+            throw new IllegalArgumentException("退货或同款换货必须关联本店原订单");
         }
         if (input.orderId() != null) {
             var order = orders.getById(input.orderId());
@@ -548,6 +713,15 @@ public class AfterCareService {
                     || !Integer.valueOf(2).equals(order.getPayStatus())
                     || !Set.of(300, 301).contains(order.getOrderStatus())) {
                 throw new IllegalArgumentException("仅支持本工作室已发货且付款的本人订单");
+            }
+            if (standardReturn
+                    && Boolean.TRUE.equals(
+                            jdbc.queryForObject(
+                                    "SELECT EXISTS(SELECT 1 FROM CC_ORDER_CUSTOMIZATION WHERE"
+                                        + " order_id=?)",
+                                    Boolean.class,
+                                    input.orderId()))) {
+                throw new IllegalArgumentException("定制商品质量或履约问题请在原订单申请退款或联系商家");
             }
             customer = order.getUserId();
         }
@@ -787,7 +961,7 @@ public class AfterCareService {
     private void event(long id, int revision, String action, Map<String, Object> details) {
         jdbc.update(
                 "INSERT INTO CC_AFTER_CARE_EVENT(care_id,revision,action,details_json) VALUES"
-                    + " (?,?,?,?)",
+                        + " (?,?,?,?)",
                 id,
                 revision,
                 action,

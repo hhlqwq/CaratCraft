@@ -29,7 +29,7 @@ test('容器探针区分HTTP200与依赖未就绪503', async () => {
             'type=bind,source=' + root + ',target=/workspace',
             '--workdir',
             '/workspace',
-            'maven:3.9.11-eclipse-temurin-21',
+            process.env.CARATCRAFT_JAVA_TEST_IMAGE || 'maven:3.9.11-eclipse-temurin-21',
             tool,
             ...args.map((value) =>
                 value.startsWith(root)

@@ -80,7 +80,7 @@ test('尺寸变化隔离迟到报价并保留空值含义', async () => {
     const {page, calls} = fixture();
     const first = page.refreshQuote();
     page.changeSizing({
-        currentTarget: {dataset: {field: 'neckCircumferenceMm'}},
+        currentTarget: {dataset: {field: 'neckCm'}},
         detail: {value: ''},
     });
     assert.equal(calls[1].data.neckCircumferenceMm, null);

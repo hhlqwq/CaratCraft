@@ -59,6 +59,9 @@ class FinishedLengthRulesTest {
         var sized = FinishedLengthRules.evaluate(rules, request("350", "450"), materials);
         assertEquals(true, sized.get("ready"));
         assertEquals(new BigDecimal("440"), sized.get("wireCutLengthMm"));
+        var byBeads = FinishedLengthRules.evaluate(rules, request("350", null), materials);
+        assertEquals(new BigDecimal("440"), byBeads.get("suggestedTargetLengthMm"));
+        assertEquals(false, byBeads.get("ready"));
         assertEquals(
                 false,
                 FinishedLengthRules.evaluate(rules, request("350", "530"), materials).get("ready"));
@@ -182,10 +185,11 @@ class FinishedLengthRulesTest {
         Map<String, Object> hanging = item("accessory", "30");
         hanging.put("lengthRole", "HANGING");
         hanging.put("mountSpanMm", new BigDecimal("3"));
+        Map<String, Object> carrier = item("chain", "440");
+        carrier.put("fixation", "STOPPER");
         var arrangement =
                 Map.<String, Object>of(
-                        "arrangement",
-                        List.of(item("chain", "440"), item("pearl", "7"), irregular, hanging));
+                        "arrangement", List.of(carrier, item("pearl", "7"), irregular, hanging));
         var result = FinishedLengthRules.evaluate(overlay, request, arrangement);
         assertEquals(true, result.get("ready"));
         assertEquals(new BigDecimal("407"), result.get("remainingCapacityMm"));
@@ -196,9 +200,45 @@ class FinishedLengthRulesTest {
         var tooShort =
                 Map.<String, Object>of(
                         "arrangement", List.of(item("chain", "8"), item("pearl", "7"), irregular));
+        request.setLayoutOffsetMm(BigDecimal.ZERO);
         assertEquals(
                 false,
                 FinishedLengthRules.evaluate(overlay, request, tooShort).get("capacityReady"));
+    }
+
+    /** 链条未声明可用固定件时, 任意手动偏移只能回到居中. */
+    @Test
+    void offsetRequiresVerifiedFixation() {
+        var offset = request("350", "450");
+        offset.setLayoutOffsetMm(new BigDecimal("2"));
+        var output = FinishedLengthRules.evaluate(RULES, offset, arrangement("200", "240"));
+        assertEquals(false, output.get("layoutFixedAllowed"));
+        assertEquals(false, output.get("ready"));
+    }
+
+    /** 同类别配饰实例可各自挂一颗珠, 实际连接针必须能通过对应珠孔. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void pairsDistinctPearlsAndHoldersInOrder() {
+        var charm = new com.platform.modules.custom.entity.CustomComponentOptionEntity();
+        charm.setId(5L);
+        charm.setComponentType("accessory");
+        charm.setMaterialParams(
+                "{\"spanMm\":3,\"mountSpanMm\":2,\"lengthRole\":\"HANGING\",\"hangerPinDiameterMm\":0.7}");
+        var pearl = new com.platform.modules.custom.entity.CustomComponentOptionEntity();
+        pearl.setId(6L);
+        pearl.setComponentType("pearl");
+        pearl.setMaterialParams(
+                "{\"diameterMm\":4,\"lengthRole\":\"HANGING\",\"holeDiameterMm\":0.8}");
+        var result = NecklaceArrangement.describe(List.of(5L, 6L, 5L, 6L), List.of(charm, pearl));
+        var rows = (List<Map<String, Object>>) result.get("arrangement");
+        assertEquals(0, rows.get(1).get("attachedToPosition"));
+        assertEquals(2, rows.get(3).get("attachedToPosition"));
+        pearl.setMaterialParams(
+                "{\"diameterMm\":4,\"lengthRole\":\"HANGING\",\"holeDiameterMm\":0.6}");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> NecklaceArrangement.describe(List.of(5L, 6L), List.of(charm, pearl)));
     }
 
     /** 创建实测输入, 不使用任何AI估计字段. */

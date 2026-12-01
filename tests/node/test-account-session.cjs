@@ -38,6 +38,9 @@ function fixture(file, dependencies = {}) {
             page = {...definition, data: structuredClone(definition.data)};
         },
         require: (name) => {
+            if (name === './client-diagnostics.js') {
+                return {record() {}};
+            }
             if (name === '../../services/page-read.js') {
                 const shared = {module: {exports: {}}, wx};
                 vm.runInNewContext(
@@ -161,13 +164,13 @@ test('商城游客首页只请求宣传和组合商品，切换品类保留珍�
     };
     const {exported} = fixture('services/pearl-store.js', {
         '../utils/util.js': {request},
-        '../config/api.js': {IndexUrlBanner: 'banner', PearlCatalog: 'catalog'},
+        '../config/api.js': {Storefront: 'storefront', IndexUrlBanner: 'banner', PearlCatalog: 'catalog'},
     });
     const {page} = fixture('pages/index/index.js', {'../../services/pearl-store.js': exported});
     page.onLoad({source: 'SEAWATER'});
     await new Promise((resolve) => setImmediate(resolve));
     page.selectFilter({currentTarget: {dataset: {field: 'type', id: 'RING'}}});
-    assert.equal(calls.map((item) => item.endpoint).join(','), 'banner,catalog,catalog');
-    assert.equal(calls[2].data.source, 'SEAWATER');
-    assert.equal(calls[2].data.type, 'RING');
+    assert.equal(calls.map((item) => item.endpoint).join(','), 'storefront,banner,catalog,catalog');
+    assert.equal(calls[3].data.source, 'SEAWATER');
+    assert.equal(calls[3].data.type, 'RING');
 });

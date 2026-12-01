@@ -70,6 +70,8 @@ function present(item, includeScene = false) {
                       lengthRole: part.lengthRole,
                       axialMm: part.axialMm,
                       mountSpanMm: part.mountSpanMm,
+                hangerPinDiameterMm: part.hangerPinDiameterMm,
+                holeDiameterMm: part.holeDiameterMm,
                       claspRole: part.claspRole,
                       chainStyle: part.chainStyle,
                       shape: part.shape,

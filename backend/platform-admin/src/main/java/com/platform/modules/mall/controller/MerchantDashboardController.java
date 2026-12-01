@@ -89,6 +89,20 @@ public class MerchantDashboardController {
         String refunds = "CC_REFUND r JOIN mall_order o ON r.order_id=o.id";
         count(
                 data,
+                "careReview",
+                "mall:care:list",
+                "mall:care:process",
+                "a.scope_org_no",
+                "CC_AFTER_CARE a WHERE a.status IN ('NEW','IN_TRANSIT','INSPECTED')");
+        count(
+                data,
+                "careShipping",
+                "mall:care:list",
+                "mall:care:ship",
+                "a.scope_org_no",
+                "CC_AFTER_CARE a WHERE a.status='RETURN_READY'");
+        count(
+                data,
                 "supportPending",
                 "mall:aftersale:list",
                 "mall:aftersale:handle",

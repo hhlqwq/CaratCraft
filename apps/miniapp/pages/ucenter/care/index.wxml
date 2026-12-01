@@ -3,11 +3,13 @@
     <view wx:if="{{loading}}" class="card">正在读取服务记录</view>
     <block wx:elif="{{!id && orderId}}">
         <view class="card">
-            <view class="headline">申请维修或改款</view>
+            <view class="headline">申请售后服务</view>
             <view class="subtle">关联订单 #{{orderId}}</view>
             <radio-group bindchange="choose" class="fields">
                 <label><radio value="REPAIR" checked="{{intake.kind === 'REPAIR'}}" />维修</label>
                 <label><radio value="RESTYLE" checked="{{intake.kind === 'RESTYLE'}}" />改款</label>
+                <label wx:if="{{standard}}"><radio value="RETURN" checked="{{intake.kind === 'RETURN'}}" />整单退货</label>
+                <label wx:if="{{standard}}"><radio value="EXCHANGE" checked="{{intake.kind === 'EXCHANGE'}}" />同款换货</label>
             </radio-group>
             <input placeholder="首饰名称" value="{{intake.subject}}" maxlength="100" data-form="intake" data-field="subject" bindinput="field" />
             <textarea placeholder="描述问题或希望更改的款式" value="{{intake.problem}}" maxlength="500" data-form="intake" data-field="problem" bindinput="field" />

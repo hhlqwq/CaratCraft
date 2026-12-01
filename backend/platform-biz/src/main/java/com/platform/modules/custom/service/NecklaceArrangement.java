@@ -47,6 +47,9 @@ public final class NecklaceArrangement {
                 item.put("minUseLengthMm", dimension(params, "minUseLengthMm"));
                 item.put("maxUseLengthMm", dimension(params, "maxUseLengthMm"));
             }
+            if (isChain && params.hasNonNull("fixation")) {
+                item.put("fixation", params.path("fixation").asText());
+            }
             if (ComponentRules.isExtender(option)) {
                 item.put("claspRole", "EXTENDER");
             }
@@ -60,6 +63,25 @@ public final class NecklaceArrangement {
                 item.put("shape", params.path("shape").asText(null));
                 item.put("luster", params.path("luster").asText(null));
                 item.put("blemish", params.path("blemish").asText(null));
+                BigDecimal hole = dimension(params, "holeDiameterMm");
+                if (hole != null) {
+                    item.put("holeDiameterMm", hole);
+                }
+                if ("HANGING".equals(item.get("lengthRole")) && !arrangement.isEmpty()) {
+                    var holder = arrangement.getLast();
+                    if (holder.get("hangerPinDiameterMm") instanceof BigDecimal pin) {
+                        if (hole == null || hole.compareTo(pin) < 0) {
+                            throw new IllegalArgumentException("悬挂珍珠孔径不足或未实测, 请选择相符的配饰");
+                        }
+                        item.put("attachedToPosition", holder.get("position"));
+                    }
+                }
+            } else if ("accessory".equalsIgnoreCase(option.getComponentType())
+                    && "HANGING".equals(item.get("lengthRole"))) {
+                BigDecimal pin = dimension(params, "hangerPinDiameterMm");
+                if (pin != null) {
+                    item.put("hangerPinDiameterMm", pin);
+                }
             }
             for (String key :
                     List.of("color", "variety", "chainStyle", "claspStyle", "metal", "material")) {
@@ -73,7 +95,7 @@ public final class NecklaceArrangement {
                 complete = false;
             } else if (isChain) {
                 chain = chain.add(size);
-            } else {
+            } else if (!item.containsKey("attachedToPosition")) {
                 occupied = occupied.add(size);
             }
         }

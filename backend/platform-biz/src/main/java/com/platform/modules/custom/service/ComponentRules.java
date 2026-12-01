@@ -43,6 +43,7 @@ public record ComponentRules(
                             "lengthMm",
                             "axialMm",
                             "mountSpanMm",
+                            "hangerPinDiameterMm",
                             "holeDiameterMm",
                             "wireDiameterMm",
                             "dropMm",
@@ -96,6 +97,12 @@ public record ComponentRules(
             if (!carrier.isMissingNode()
                     && !carrier.isNull()
                     && !List.of("WIRE", "CHAIN").contains(carrier.asText())) {
+                throw new IllegalArgumentException();
+            }
+            JsonNode fixation = root.path("fixation");
+            if (!fixation.isMissingNode()
+                    && !fixation.isNull()
+                    && !List.of("CRIMP", "STOPPER", "FIXED_LINK").contains(fixation.asText())) {
                 throw new IllegalArgumentException();
             }
             return new ComponentRules(

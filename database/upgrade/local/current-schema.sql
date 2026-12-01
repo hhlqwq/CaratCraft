@@ -341,3 +341,31 @@ SET @cc_complete=@cc_compatible AND @cc_storefront_table=1 AND @cc_storefront_le
 CREATE TEMPORARY TABLE cc_storefront_schema_check(ok TINYINT NOT NULL CHECK(ok=1));
 INSERT INTO cc_storefront_schema_check VALUES(@cc_complete);
 DROP TEMPORARY TABLE cc_storefront_schema_check;
+
+SET @cc_dispatch_menu=(SELECT COUNT(*) FROM SYS_MENU WHERE MENU_ID='964005');
+SET @cc_dispatch_valid=(SELECT COUNT(*) FROM SYS_MENU WHERE MENU_ID='964005'
+  AND PARENT_ID='9640' AND COALESCE(URL,'')='' AND PERMS='mall:care:ship' AND TYPE=2);
+SET @cc_compatible=@cc_dispatch_menu=@cc_dispatch_valid;
+SET @cc_complete=@cc_compatible AND @cc_dispatch_valid=1;
+
+CREATE TEMPORARY TABLE cc_dispatch_schema_check(ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO cc_dispatch_schema_check VALUES(@cc_complete);
+DROP TEMPORARY TABLE cc_dispatch_schema_check;
+
+SET @cc_business_history_table=(SELECT COUNT(*) FROM information_schema.TABLES
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CC_BUSINESS_SETTING_HISTORY');
+SET @cc_business_history_valid=(SELECT COUNT(*) FROM information_schema.TABLES t
+  WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME='CC_BUSINESS_SETTING_HISTORY' AND t.ENGINE='InnoDB'
+  AND EXISTS (SELECT 1 FROM information_schema.STATISTICS s WHERE s.TABLE_SCHEMA=t.TABLE_SCHEMA
+    AND s.TABLE_NAME=t.TABLE_NAME AND s.INDEX_NAME='PRIMARY'
+    GROUP BY s.TABLE_NAME HAVING GROUP_CONCAT(s.COLUMN_NAME ORDER BY s.SEQ_IN_INDEX)='scope_org_no,setting_key,revision')
+  AND (SELECT COUNT(*) FROM information_schema.COLUMNS c WHERE c.TABLE_SCHEMA=t.TABLE_SCHEMA AND c.TABLE_NAME=t.TABLE_NAME
+    AND CONCAT(c.COLUMN_NAME,':',c.COLUMN_TYPE,':',c.IS_NULLABLE) IN (
+      'scope_org_no:varchar(10):NO','setting_key:varchar(16):NO','revision:int unsigned:NO',
+      'content_json:json:NO','created_at:datetime:NO'))=5);
+SET @cc_compatible=@cc_business_history_table=@cc_business_history_valid;
+SET @cc_complete=@cc_compatible AND @cc_business_history_valid=1;
+
+CREATE TEMPORARY TABLE cc_business_history_schema_check(ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO cc_business_history_schema_check VALUES(@cc_complete);
+DROP TEMPORARY TABLE cc_business_history_schema_check;

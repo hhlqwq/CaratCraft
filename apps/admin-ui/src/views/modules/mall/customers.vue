@@ -122,6 +122,30 @@
                         <el-table-column prop="updatedAt" label="更新时间" min-width="150" />
                     </el-table>
                 </template>
+                <template v-if="detail.requests">
+                    <h3>最近定制申请</h3>
+                    <el-table :data="detail.requests">
+                        <el-table-column prop="id" label="申请编号" width="95" />
+                        <el-table-column label="进度" min-width="120"
+                            ><template #default="{row}">{{
+                                businessStates[row.status] || '待核对'
+                            }}</template></el-table-column
+                        >
+                        <el-table-column prop="updatedAt" label="最近更新" min-width="152" />
+                    </el-table>
+                </template>
+                <template v-if="detail.care">
+                    <h3>最近维修与改款</h3>
+                    <el-table :data="detail.care">
+                        <el-table-column prop="subject" label="首饰" min-width="130" />
+                        <el-table-column label="进度" min-width="105"
+                            ><template #default="{row}">{{
+                                businessStates[row.status] || '待核对'
+                            }}</template></el-table-column
+                        >
+                        <el-table-column prop="updatedAt" label="最近更新" min-width="152" />
+                    </el-table>
+                </template>
             </section>
             <p v-else-if="!detailError" role="status">正在读取客户资料…</p>
             <template v-if="detail && isAuth('mall:customer:update')" #footer>
@@ -140,6 +164,25 @@ import {ElMessage, ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
 
 const isAuth = getCurrentInstance().proxy.isAuth;
+const businessStates = {
+    SUBMITTED: '待审核',
+    CHANGES: '顾客修改中',
+    DECLINED: '待重新报价',
+    QUOTED: '待顾客确认',
+    ACCEPTED: '顾客已确认',
+    ORDERED: '已关联订单',
+    NEW: '待审核',
+    AWAIT_RETURN: '待寄回',
+    IN_TRANSIT: '寄回途中',
+    INSPECTED: '已收货检查',
+    WAIT_PAYMENT: '待确认支付',
+    READY: '待处理',
+    WORKING: '处理中',
+    QUALITY: '质检中',
+    RETURN_READY: '待寄出',
+    SENT: '寄回顾客途中',
+    COMPLETED: '服务已完成',
+};
 const page = ref(1);
 const total = ref(0);
 const loading = ref(false);

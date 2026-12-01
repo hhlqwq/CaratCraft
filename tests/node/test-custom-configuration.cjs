@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {Blob} = require('node:buffer');
 const {test} = require('node:test');
 
 /** 创建可显式完成的异步操作, 不访问外部网络. */
@@ -19,8 +18,6 @@ function deferred() {
 
 /** 按真实data与methods装配页面, 网络和文件读取由用例决定返回顺序. */
 function fixture() {
-    const readers = [];
-    const downloads = [];
     const source = fs.readFileSync(
         path.resolve(__dirname, '../../apps/admin-ui/src/views/modules/custom/configuration.vue'),
         'utf8'
@@ -29,26 +26,10 @@ function fixture() {
     vm.runInNewContext(
         source
             .match(/<script>([\s\S]*?)<\/script>/)[1]
+            .replace(/^import MaterialVisual[^\n]+\n/m, 'const MaterialVisual = {};\n')
             .replace('export default', 'module.exports ='),
         {
             module: box,
-            Blob,
-            URL: {createObjectURL: () => 'blob:catalog', revokeObjectURL() {}},
-            document: {
-                createElement: () => ({
-                    click() {
-                        downloads.push(this.download);
-                    },
-                }),
-            },
-            FileReader: class {
-                /** 只记录实例, 用例显式触发读取完成或失败. */
-                constructor() {
-                    readers.push(this);
-                }
-                /** 测试不读取实际文件. */
-                readAsText() {}
-            },
         }
     );
     const component = box.exports;
@@ -73,7 +54,7 @@ function fixture() {
     editor.$confirm = () => Promise.resolve();
     editor.product.goodsId = 10;
     editor.selectedGoodsId = 10;
-    return {editor, calls, messages, readers, component, downloads};
+    return {editor, calls, messages, component};
 }
 
 /** 新商品只接收自己的配件, 切换时立即清空旧列表. */
@@ -211,24 +192,6 @@ test('停用配件确认后重新检查商品上下文', async () => {
     assert.equal(calls.length, 0);
 });
 
-/** 文件读取和导入确认都要绑定原编辑会话, 不自动切回旧商品. */
-test('导入隔离文件读取和确认期间的商品切换', async () => {
-    const {editor, readers, calls} = fixture();
-    editor.importConfiguration({raw: {}});
-    editor.resetProduct();
-    readers[0].onload({target: {result: '{"product":{"goodsId":10},"options":[]}'}});
-    await new Promise(setImmediate);
-    assert.equal(calls.length, 0);
-    const confirmation = deferred();
-    editor.$confirm = () => confirmation.promise;
-    editor.importConfiguration({raw: {}});
-    readers[1].onload({target: {result: '{"product":{"goodsId":10},"options":[]}'}});
-    editor.resetProduct();
-    confirmation.resolve();
-    await new Promise(setImmediate);
-    assert.equal(calls.length, 0);
-});
-
 /** 离页后成功读取不得回填列表, 写入成功不得重置表单. */
 test('定制配置离页隔离全部在途结果', async () => {
     const {editor, calls, component} = fixture();
@@ -247,27 +210,11 @@ test('定制配置离页隔离全部在途结果', async () => {
     assert.equal(calls.length, 2);
 });
 
-/** 客户目录读取防重且只在原商品上下文触发下载, 不写业务配置. */
-test('客户目录下载隔离商品切换并可失败重试', async () => {
-    const {editor, calls, downloads} = fixture();
-    const first = editor.downloadTemplate();
-    await editor.downloadTemplate();
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].params.goodsId, 10);
-    editor.resetProduct();
-    calls[0].resolve({data: {code: 0, data: {options: []}}});
-    await first;
-    assert.equal(downloads.length, 0);
-    editor.selectedGoodsId = 20;
-    const failed = editor.downloadTemplate();
-    calls[1].reject(new Error('offline'));
-    await failed;
-    assert.equal(editor.catalogDownloading, false);
-    const retry = editor.downloadTemplate();
-    calls[2].resolve({data: {code: 0, data: {options: [{enabled: 0}]}}});
-    await retry;
-    assert.equal(downloads.length, 1);
-    assert.ok(calls.every((call) => call.method === 'get'));
+/** 普通商家只通过可视化表单维护材料, 底层导入接口不作为日常入口. */
+test('材料配置界面不暴露技术导入入口', () => {
+    const {editor} = fixture();
+    assert.equal(editor.importConfiguration, undefined);
+    assert.equal(editor.downloadTemplate, undefined);
 });
 
 /** 旧分类不能被后台编辑入口再次保存为当前材料, 不猜测其映射. */

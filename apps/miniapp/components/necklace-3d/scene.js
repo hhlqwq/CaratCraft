@@ -31,6 +31,9 @@ function readMaterials(optionIds, groups) {
             (type === 'pearl' ? measure(params.axialMm) || sizeMm : sizeMm);
         return {
             index, optionId, type, sizeMm, spanMm, hanging,
+            wire: type === 'chain' && params.carrierKind === 'WIRE',
+            hole: type === 'pearl' ? measure(params.holeDiameterMm) : null,
+            hangerPin: type === 'accessory' && hanging ? measure(params.hangerPinDiameterMm) : null,
             referenceOnly: Boolean(option?.referenceOnly),
             extender: params.claspRole === 'EXTENDER' || option?.optionCode === 'client-extension',
             chainStyle: params.chainStyle || '',
@@ -176,13 +179,24 @@ function attachment(parts, item, anchor, radius) {
 
 /** 投影当前排列, 少量珠子居中, 串接部件占用的链线区间不再生成链环. */
 function previewScene(optionIds, groups, rules = {}, placement = {}) {
-    const items = readMaterials(optionIds, groups).map((item) => ({
-        ...item,
-        span: item.spanMm || (item.type === 'chain' ? 420 : item.hanging ? 4 : 7),
-    }));
+    const items = readMaterials(optionIds, groups).map((item) => {
+        const wireSize = item.wire ? measure(placement.wireLengthMm) : null;
+        return {...item, sizeMm: wireSize || item.sizeMm,
+            span: wireSize || item.spanMm || (item.type === 'chain' ? 420 : item.hanging ? 4 : 7)};
+    });
+    const attached = new Map();
+    const children = new Set();
+    for (let index = 1; index < items.length; index++) {
+        const bead = items[index];
+        const holder = items[index - 1];
+        if (bead.type === 'pearl' && bead.hanging && holder.hangerPin && bead.hole >= holder.hangerPin) {
+            attached.set(holder.index, bead);
+            children.add(bead.index);
+        }
+    }
     const chains = items.filter((item) => item.type === 'chain');
     const clasps = items.filter((item) => item.type === 'clasp').sort((left, right) => Number(left.extender) - Number(right.extender));
-    const beads = items.filter((item) => item.type !== 'chain' && item.type !== 'clasp');
+    const beads = items.filter((item) => item.type !== 'chain' && item.type !== 'clasp' && !children.has(item.index));
     const spacing = Math.max(measure(rules.spacingMm) || 0, measure(placement.spacingMm) || 0);
     const occupied = beads.reduce((total, item) => total + item.span, 0) + Math.max(0, beads.length - 1) * spacing;
     const claspSpan = clasps.reduce((total, item) => total + item.span, 0);
@@ -255,18 +269,35 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
             // 用穿孔中心线连接珠体两端. 不把此绘制长度计入业务报价.
             connect(parts, at, chains[0], cursor, cursor + item.span, 2.7, true);
         }
+        const renderedPoint = item.hanging ? attachment(parts, item, point, radius) : point;
         parts.push({
             index: item.index,
             mesh: itemMesh(item),
             material: item.sizeMm === null ? 2 : item.type === 'pearl' ? 0 : 1,
             tint: item.type === 'pearl' ? pearlTint(item.color) : metalTint(item.metal),
-            point: item.hanging ? attachment(parts, item, point, radius) : point,
+            point: renderedPoint,
             rotation: item.hanging ? 0 : Math.atan2(to[1] - from[1], to[0] - from[0]),
             stretch: item.hanging ? [1, 1, 1] : [axial, 1, 1],
             radius,
             pickRadius: Math.max(radius, axial * radius),
         });
         if (item.hanging) {
+            const child = attached.get(item.index);
+            if (child) {
+                const childRadius = (child.sizeMm || child.span) / 2;
+                const anchor = [renderedPoint[0], renderedPoint[1] - radius, renderedPoint[2]];
+                parts.push({
+                    index: child.index,
+                    mesh: itemMesh(child),
+                    material: child.sizeMm === null ? 2 : 0,
+                    tint: pearlTint(child.color),
+                    point: attachment(parts, child, anchor, childRadius),
+                    radius: childRadius,
+                    rotation: 0,
+                    stretch: [1, 1, 1],
+                    pickRadius: childRadius,
+                });
+            }
             connect(parts, at, chains[0], cursor, cursor + item.span, chainStep);
         }
         cursor += item.span;
@@ -287,7 +318,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
         Math.max(max, Math.hypot(...part.point) + (part.extent || part.pickRadius || part.radius)), 12) * 1.08;
     const open = !chains.length ? '基础链条未选，当前仅展示搭配部件。' :
         (!hasClosure ? '尾扣未选，链身保留开口。' : '');
-    const approximate = items.some((item) => item.referenceOnly || item.sizeMm === null || item.spanMm === null ||
+    const approximate = items.some((item) => item.referenceOnly || item.sizeMm === null || (item.spanMm === null && !(item.wire && measure(placement.wireLengthMm))) ||
         (/^[Yy]字链/.test(item.chainStyle) && !item.dropMm));
     return {
         parts, optionIds: optionIds.slice(), extent,

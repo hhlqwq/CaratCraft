@@ -111,7 +111,9 @@ public class MerchantCustomers {
             String org,
             OrgActionScope scope,
             OrgActionScope orders,
-            OrgActionScope refunds) {
+            OrgActionScope refunds,
+            OrgActionScope requests,
+            OrgActionScope care) {
         requireCustomer(id, org, scope);
         var detail =
                 jdbc.queryForMap(
@@ -146,6 +148,28 @@ public class MerchantCustomers {
                             SELECT o.order_sn AS orderNumber,r.status,r.amount_fen/100.0 AS amount,r.update_time AS updatedAt
                             FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id
                             WHERE o.user_id=? AND o.scope_org_no=? ORDER BY r.update_time DESC,r.order_id DESC LIMIT 20
+                            """,
+                            id,
+                            org));
+        }
+        if (requests.permits(org)) {
+            detail.put(
+                    "requests",
+                    jdbc.queryForList(
+                            """
+                            SELECT id,status,design_revision AS designRevision,quote_version AS quoteVersion,updated_at AS updatedAt
+                            FROM CC_CUSTOM_REQUEST WHERE user_id=? AND scope_org_no=? ORDER BY id DESC LIMIT 20
+                            """,
+                            id,
+                            org));
+        }
+        if (care.permits(org)) {
+            detail.put(
+                    "care",
+                    jdbc.queryForList(
+                            """
+                            SELECT id,kind,status,subject,updated_at AS updatedAt FROM CC_AFTER_CARE
+                            WHERE customer_id=? AND scope_org_no=? ORDER BY id DESC LIMIT 20
                             """,
                             id,
                             org));
@@ -250,7 +274,7 @@ public class MerchantCustomers {
         if (form.id() == null) {
             jdbc.update(
                     "INSERT INTO CC_CUSTOMER_TIER(scope_org_no,name,benefits,enabled) VALUES"
-                        + " (?,?,?,?)",
+                            + " (?,?,?,?)",
                     form.organization(),
                     form.name().trim(),
                     form.benefits().trim(),

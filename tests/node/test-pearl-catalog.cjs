@@ -16,8 +16,13 @@ function fixture() {
             return new Promise((resolve, reject) => calls.push({params, resolve, reject}));
         },
     };
-    vm.runInNewContext(fs.readFileSync(path.join(root, 'pages/catalog/catalog.js'), 'utf8'), {
+    const service = {exports: {}};
+    vm.runInNewContext(fs.readFileSync(path.join(root, 'services/pearl-store.js'), 'utf8'), {
+        module: service,
         require: (name) => (name.endsWith('util.js') ? util : {PearlCatalog: '/test'}),
+    });
+    vm.runInNewContext(fs.readFileSync(path.join(root, 'pages/catalog/catalog.js'), 'utf8'), {
+        require: () => service.exports,
         Page: (definition) => {
             page = definition;
         },

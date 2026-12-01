@@ -118,7 +118,7 @@ setTimeout(() => {
             page: process.argv[2],
             requests,
             errors,
-            readError: page?.data?.readError || page?.data?.loadError || '',
+            readError: page?.data?.readError || page?.data?.loadError || page?.data?.error || '',
         })
     );
     process.exit(0);

@@ -414,11 +414,7 @@
                             ><el-input v-model="ruleForm.axialMm" inputmode="decimal"
                         /></el-form-item>
                     </el-col>
-                    <el-col
-                        v-if="option.componentType === 'pearl' && ruleForm.lengthRole !== 'HANGING'"
-                        :xs="24"
-                        :sm="12"
-                    >
+                    <el-col v-if="option.componentType === 'pearl'" :xs="24" :sm="12">
                         <el-form-item label="珍珠孔径 mm"
                             ><el-input v-model="ruleForm.holeDiameterMm" inputmode="decimal"
                         /></el-form-item>
@@ -427,6 +423,35 @@
                         <el-form-item label="挂点占长 mm"
                             ><el-input v-model="ruleForm.mountSpanMm" inputmode="decimal"
                         /></el-form-item>
+                    </el-col>
+                    <el-col
+                        v-if="
+                            option.componentType === 'accessory' &&
+                            ruleForm.lengthRole === 'HANGING'
+                        "
+                        :xs="24"
+                        :sm="12"
+                    >
+                        <el-form-item label="悬挂连接针直径（毫米）">
+                            <el-input
+                                v-model="ruleForm.hangerPinDiameterMm"
+                                inputmode="decimal"
+                                placeholder="无连接针请留空"
+                            />
+                        </el-form-item>
+                    </el-col>
+                    <el-col v-if="option.componentType === 'chain'" :xs="24" :sm="12">
+                        <el-form-item label="可用固定工艺">
+                            <el-select
+                                v-model="ruleForm.fixation"
+                                placeholder="未配置，不允许手动固定"
+                                clearable
+                            >
+                                <el-option value="CRIMP" label="压扣固定" />
+                                <el-option value="STOPPER" label="定位珠固定" />
+                                <el-option value="FIXED_LINK" label="固定链节" />
+                            </el-select>
+                        </el-form-item>
                     </el-col>
                     <el-col v-if="option.componentType === 'chain'" :xs="24" :sm="12">
                         <el-form-item label="链条款式">
@@ -1127,6 +1152,8 @@ export default {
                     material: rules.material ?? null,
                     axialMm: rules.axialMm ?? null,
                     mountSpanMm: rules.mountSpanMm ?? null,
+                    hangerPinDiameterMm: rules.hangerPinDiameterMm ?? null,
+                    fixation: rules.fixation ?? null,
                     holeDiameterMm: rules.holeDiameterMm ?? null,
                     wireDiameterMm: rules.wireDiameterMm ?? null,
                     dropMm: rules.dropMm ?? null,
@@ -1164,6 +1191,15 @@ export default {
                     material: this.ruleForm.material || null,
                     axialMm: this.measuredSize(this.ruleForm.axialMm),
                     mountSpanMm: this.measuredSize(this.ruleForm.mountSpanMm),
+                    hangerPinDiameterMm:
+                        this.option.componentType === 'accessory' &&
+                        this.ruleForm.lengthRole === 'HANGING'
+                            ? this.measuredSize(this.ruleForm.hangerPinDiameterMm)
+                            : null,
+                    fixation:
+                        this.option.componentType === 'chain'
+                            ? this.ruleForm.fixation || null
+                            : null,
                     holeDiameterMm: this.measuredSize(this.ruleForm.holeDiameterMm),
                     wireDiameterMm: this.measuredSize(this.ruleForm.wireDiameterMm),
                     dropMm: this.measuredSize(this.ruleForm.dropMm),

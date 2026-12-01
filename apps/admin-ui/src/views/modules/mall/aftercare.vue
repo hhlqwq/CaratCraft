@@ -5,6 +5,8 @@
                 <el-radio-button value="">全部服务</el-radio-button>
                 <el-radio-button value="REPAIR">维修</el-radio-button>
                 <el-radio-button value="RESTYLE">改款</el-radio-button>
+                <el-radio-button value="RETURN">退货</el-radio-button>
+                <el-radio-button value="EXCHANGE">同款换货</el-radio-button>
             </el-radio-group>
             <el-button v-if="isAuth('mall:care:policy')" @click="openPolicy">保修规则</el-button>
             <el-button v-if="isAuth('mall:care:process')" type="primary" @click="openIntake"
@@ -12,7 +14,7 @@
             >
         </div>
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
-        <el-table :data="rows" v-loading="loading" empty-text="暂无维修或改款申请">
+        <el-table :data="rows" v-loading="loading" empty-text="暂无符合条件的售后申请">
             <el-table-column label="首饰与来源" min-width="200">
                 <template #default="{row}">
                     <strong>{{ row.subject }}</strong>
@@ -24,7 +26,7 @@
                 </template>
             </el-table-column>
             <el-table-column label="服务" width="95">
-                <template #default="{row}">{{ row.kind === 'REPAIR' ? '维修' : '改款' }}</template>
+                <template #default="{row}">{{ kinds[row.kind] || '售后' }}</template>
             </el-table-column>
             <el-table-column label="当前进度" min-width="135">
                 <template #default="{row}"
@@ -52,7 +54,7 @@
 
         <el-dialog
             v-model="visible"
-            :title="selected ? '售后 #' + selected : '登记维修与改款'"
+            :title="selected ? '售后 #' + selected : '登记售后服务'"
             class="studio-scroll-dialog"
             width="min(820px, 95vw)"
             align-center
@@ -67,6 +69,8 @@
                             <el-radio-group v-model="intake.kind">
                                 <el-radio-button value="REPAIR">维修</el-radio-button
                                 ><el-radio-button value="RESTYLE">改款</el-radio-button>
+                                <el-radio-button value="RETURN">整单退货</el-radio-button>
+                                <el-radio-button value="EXCHANGE">同款换货</el-radio-button>
                             </el-radio-group>
                         </el-form-item>
                         <el-form-item label="关联订单编号（非本店可空）"
@@ -173,6 +177,23 @@
                                         ><el-radio :value="false">非质量问题</el-radio>
                                     </el-radio-group>
                                 </el-form-item>
+                                <el-form-item
+                                    v-if="action.step === 'RESERVE_EXCHANGE'"
+                                    label="换货商品"
+                                    required
+                                >
+                                    <el-select
+                                        v-model="action.exchangeItemId"
+                                        placeholder="选择原订单中的商品"
+                                    >
+                                        <el-option
+                                            v-for="item in detail.exchangeLines || []"
+                                            :key="item.id"
+                                            :value="item.id"
+                                            :label="item.name + '（原单 ' + item.number + ' 件）'"
+                                        />
+                                    </el-select>
+                                </el-form-item>
                                 <div v-if="shippingAction" class="care-fields">
                                     <el-form-item label="物流公司或到店交接"
                                         ><el-input v-model.trim="action.carrier" maxlength="60"
@@ -204,11 +225,21 @@
                                 <el-button
                                     type="primary"
                                     :loading="saving"
-                                    :disabled="!action.step || !action.note"
+                                    :disabled="
+                                        !action.step ||
+                                        !action.note ||
+                                        (action.step === 'RESERVE_EXCHANGE' &&
+                                            !action.exchangeItemId)
+                                    "
                                     @click="advance"
                                     >提交处理结果</el-button
                                 >
                             </el-form>
+                            <p v-if="detail.refundState" class="care-meta">
+                                原订单退款进度：{{
+                                    refundStates[detail.refundState] || '待退款负责人核对'
+                                }}
+                            </p>
                             <p v-if="detail.kind === 'RESTYLE'" class="care-meta">
                                 {{
                                     detail.keepOldParts
@@ -392,11 +423,21 @@
 </template>
 
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {useRoute} from 'vue-router';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
 
+const kinds = {REPAIR: '维修', RESTYLE: '改款', RETURN: '整单退货', EXCHANGE: '同款换货'};
+const refundStates = {
+    PENDING_REVIEW: '待审核',
+    PROCESSING: '渠道处理中',
+    RETRY: '等待重试',
+    SUCCEEDED: '退款成功',
+    REJECTED: '审核未通过',
+    MANUAL_REVIEW: '等待人工核对',
+};
 const states = {
     NEW: '待审核',
     AWAIT_RETURN: '待寄回',
@@ -410,6 +451,8 @@ const states = {
     RETURN_READY: '待寄出',
     SENT: '寄回顾客途中',
     COMPLETED: '已完成',
+    REFUND_PENDING: '退款处理中',
+    EXCHANGE_CANCELLED: '换货已作废',
 };
 const steps = {
     APPLY: '登记申请',
@@ -427,6 +470,9 @@ const steps = {
     CONFIRM_RECEIPT: '顾客确认收到',
     LINK_CUSTOMER: '关联客户档案',
     RENEW_FEE: '重新签发费用订单',
+    REGISTER_RETURN: '登记整单退款审核',
+    RESERVE_EXCHANGE: '核对同款并扣减库存',
+    CANCEL_EXCHANGE: '作废并回补换货库存',
 };
 const warrantyNames = {
     COVERED: '保修期内',
@@ -435,6 +481,7 @@ const warrantyNames = {
     UNCONFIGURED: '起算规则待配置',
     PENDING: '原单缺起算凭证',
 };
+const route = useRoute();
 const rows = ref([]);
 const kind = ref('');
 const page = ref(1);
@@ -464,6 +511,7 @@ const canQuote = computed(
     () =>
         isAuth('mall:care:quote') &&
         detail.value?.hasCustomer &&
+        ['REPAIR', 'RESTYLE'].includes(detail.value.kind) &&
         ['INSPECTED', 'QUOTED'].includes(detail.value.status)
 );
 const canUpload = computed(
@@ -488,6 +536,12 @@ const available = computed(() => {
     if (status === 'QUALITY') {
         return isAuth('mall:care:quality') ? ['PASS', 'REWORK'] : [];
     }
+    if (status === 'RETURN_READY') {
+        if (!isAuth('mall:care:ship')) {
+            return [];
+        }
+        return detail.value.kind === 'EXCHANGE' ? ['SHIP_OUT', 'CANCEL_EXCHANGE'] : ['SHIP_OUT'];
+    }
     if (!isAuth('mall:care:process')) {
         return [];
     }
@@ -499,7 +553,12 @@ const available = computed(() => {
             READY: ['START'],
             WAIT_PAYMENT: detail.value.bill?.payStatus === 2 ? ['START'] : [],
             WORKING: ['SUBMIT_QUALITY'],
-            RETURN_READY: ['SHIP_OUT'],
+            INSPECTED:
+                detail.value.kind === 'RETURN'
+                    ? ['REGISTER_RETURN']
+                    : detail.value.kind === 'EXCHANGE'
+                      ? ['RESERVE_EXCHANGE']
+                      : [],
         }[status] || []
     );
 });
@@ -556,7 +615,11 @@ async function load() {
     loading.value = true;
     listError.value = '';
     try {
-        const data = await request('', 'get', {kind: kind.value || undefined, page: page.value});
+        const data = await request('', 'get', {
+            kind: kind.value || undefined,
+            page: page.value,
+            todo: route.query.todo,
+        });
         if (generation === listId) {
             rows.value = data.records;
             total.value = data.total;
@@ -646,7 +709,11 @@ function create() {
 /** 版本和处理动作同时提交, 不能并发覆盖更新. */
 function advance() {
     const input = {...action.value, revision: detail.value.revision};
-    const endpoint = ['PASS', 'REWORK'].includes(input.step) ? '/quality' : '/process';
+    const endpoint = ['PASS', 'REWORK'].includes(input.step)
+        ? '/quality'
+        : ['SHIP_OUT', 'CANCEL_EXCHANGE'].includes(input.step)
+          ? '/dispatch'
+          : '/process';
     write(async () => {
         await request('/' + selected.value + endpoint, 'post', input);
         await Promise.all([open(selected.value), load()]);
@@ -773,6 +840,7 @@ async function savePolicy() {
 }
 
 onMounted(load);
+watch(() => route.query.todo, filter);
 onBeforeUnmount(releasePhoto);
 </script>
 

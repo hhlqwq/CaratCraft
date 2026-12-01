@@ -154,6 +154,26 @@
                     >
                 </div>
             </el-tab-pane>
+            <el-tab-pane label="发布记录" name="history">
+                <el-radio-group v-model="historySection" @change="loadHistory">
+                    <el-radio-button value="LANDING">店铺首页</el-radio-button>
+                    <el-radio-button value="DELIVERY">配送规则</el-radio-button>
+                    <el-radio-button v-if="isAuth('mall:care:policy')" value="WARRANTY"
+                        >维修保修</el-radio-button
+                    >
+                </el-radio-group>
+                <el-table
+                    :data="history"
+                    v-loading="historyLoading"
+                    empty-text="当前类别尚无发布记录"
+                >
+                    <el-table-column prop="revision" label="发布版本" width="100" />
+                    <el-table-column prop="publishedAt" label="发布时间" min-width="166" />
+                    <el-table-column label="版本内容" min-width="240">
+                        <template #default="{row}">{{ historyText(row.content) }}</template>
+                    </el-table-column>
+                </el-table>
+            </el-tab-pane>
         </el-tabs>
         <el-button v-else-if="!loading" @click="load">重试加载店铺设置</el-button>
     </section>
@@ -174,6 +194,10 @@ const landing = ref({});
 const delivery = ref({});
 const payment = ref(null);
 const paymentLoading = ref(false);
+const history = ref([]);
+const historySection = ref('LANDING');
+const historyLoading = ref(false);
+let historySequence = 0;
 
 /** 使用已有后台会话及明确业务接口. */
 async function request(url, method = 'get', options = {}) {
@@ -278,6 +302,8 @@ function saveDelivery() {
 function visit(key) {
     if (key === 'payment') {
         loadPayment();
+    } else if (key === 'history') {
+        loadHistory();
     }
 }
 
@@ -293,6 +319,53 @@ async function loadPayment() {
     } finally {
         paymentLoading.value = false;
     }
+}
+
+/** 分类别核对真实发布记录, 快速切换时只接受当前类别响应. */
+async function loadHistory() {
+    const sequence = ++historySequence;
+    historyLoading.value = true;
+    history.value = [];
+    error.value = '';
+    try {
+        const list = await request('/merchant/storefront/history/' + historySection.value);
+        if (sequence === historySequence) {
+            history.value = list;
+        }
+    } catch (failure) {
+        if (sequence === historySequence) {
+            error.value = failure.response?.data?.msg || failure.message;
+        }
+    } finally {
+        if (sequence === historySequence) {
+            historyLoading.value = false;
+        }
+    }
+}
+
+/** 显示用户需要核对的版本内容, 不呈现存储结构. */
+function historyText(content) {
+    if (historySection.value === 'LANDING') {
+        return [
+            content.name || '珍会玩',
+            content.description,
+            content.heroUrl ? '有首页主图' : '无首页主图',
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+    if (historySection.value === 'DELIVERY') {
+        return [
+            '运费 ¥' + content.fee,
+            content.freeAt ? '满 ¥' + content.freeAt + ' 包邮' : '',
+            content.dispatchDays ? '预计 ' + content.dispatchDays + ' 天发货' : '',
+            content.description,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+    const bases = {PAYMENT: '从支付起算', RECEIPT: '从确认收货起算'};
+    return content.days + ' 天 · ' + (bases[content.basis] || '起算待确认');
 }
 
 onMounted(load);

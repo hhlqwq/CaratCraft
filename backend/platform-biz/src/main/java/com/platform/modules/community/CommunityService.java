@@ -175,6 +175,8 @@ public class CommunityService {
                                 "claspRole",
                                 "axialMm",
                                 "mountSpanMm",
+                                "hangerPinDiameterMm",
+                                "holeDiameterMm",
                                 "componentType",
                                 "optionCode",
                                 "name",
@@ -435,7 +437,7 @@ public class CommunityService {
         var rows =
                 jdbc.queryForList(
                         "SELECT id,user_id,status,version,staff_deleted,scope_org_no FROM"
-                            + " CC_COMMUNITY_POST WHERE id=? FOR UPDATE",
+                                + " CC_COMMUNITY_POST WHERE id=? FOR UPDATE",
                         id);
         if (rows.isEmpty()) {
             throw new IllegalArgumentException("内容不存在");

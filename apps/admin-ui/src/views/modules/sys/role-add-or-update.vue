@@ -8,6 +8,16 @@
         width="min(760px, calc(100vw - 32px))"
     >
         <el-form v-loading="loading" :model="role" label-width="90px" @submit.prevent="save">
+            <el-form-item v-if="!role.id && ready" label="推荐岗位">
+                <el-select v-model="preset" placeholder="可从推荐权限开始" @change="choosePreset">
+                    <el-option
+                        v-for="entry in presets"
+                        :key="entry.name"
+                        :label="entry.name"
+                        :value="entry.name"
+                    />
+                </el-select>
+            </el-form-item>
             <el-form-item label="岗位名称">
                 <el-input v-model.trim="role.name" maxlength="100" />
             </el-form-item>
@@ -70,7 +80,7 @@
 
 <script>
 import {ElCheckbox, ElCheckboxGroup, ElCollapse, ElCollapseItem} from 'element-plus';
-import {rolePermissionGroups} from './role-permissions';
+import {rolePermissionGroups, roleSuggestions, suggestedRoleMenus} from './role-permissions';
 
 export default {
     components: {ElCheckbox, ElCheckboxGroup, ElCollapse, ElCollapseItem},
@@ -83,6 +93,8 @@ export default {
             saving: false,
             error: '',
             groups: [],
+            presets: roleSuggestions,
+            preset: '',
             openGroups: [],
             role: {id: '', name: '', remark: '', menuIds: []},
         };
@@ -117,6 +129,7 @@ export default {
             this.ready = false;
             this.error = '';
             this.groups = [];
+            this.preset = '';
             this.openGroups = [];
             this.role = {id: id || '', name: '', remark: '', menuIds: []};
             try {
@@ -147,6 +160,17 @@ export default {
             } finally {
                 this.loading = false;
             }
+        },
+        /** 推荐仅预勾选待保存的新岗位, 管理员仍可逐项调整后确认. */
+        choosePreset(name) {
+            if (!this.ready || this.role.id) {
+                return;
+            }
+            if (!this.role.name || this.presets.some((item) => item.name === this.role.name)) {
+                this.role.name = name;
+            }
+            this.role.menuIds = [...new Set(suggestedRoleMenus(this.groups, name))];
+            this.openGroups = this.selectedGroups.map((group) => group.title);
         },
         /** 保存工作室岗位, 机构关联与可委派属性由后端维护. */
         async save() {

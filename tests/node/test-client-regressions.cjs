@@ -43,7 +43,7 @@ function requestFixture() {
     };
     const util = load(
         'apps/miniapp/utils/util.js',
-        {'../config/api.js': {}},
+        {'../config/api.js': {}, './client-diagnostics.js': {record() {}}},
         {wx, getApp: () => app, getCurrentPages: () => []}
     );
     return {util, wx, calls, storage};
@@ -457,7 +457,7 @@ test('定制报价失败禁止结算但可以保留原草稿', async () => {
     await refresh;
     assert.equal(page.data.quoteError, '库存不足');
     assert.equal(page.data.quoting, false);
-    await assert.rejects(page.persistDesign(true), /有效报价/);
+    await assert.rejects(page.persistDesign(true), /请等待材料估价/);
     const saving = page.persistDesign(false);
     assert.deepEqual(Array.from(requests[1].data.arrangementOptionIds), [1, 2, 1]);
     requests[1].resolve({code: 0, data: {snapshotId: 18, quote: {checkoutReady: false}}});
@@ -542,6 +542,7 @@ test('上传图片同源地址可以在小程序显示', () => {
         'apps/miniapp/utils/util.js',
         {
             '../config/api.js': {ApiOrigin: 'https://merchant.example'},
+            './client-diagnostics.js': {record() {}},
         },
         {wx: {}}
     );

@@ -31,13 +31,21 @@ class AfterCareServiceTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final MallOrderService orders = mock(MallOrderService.class);
     private final LegalDocumentService agreements = mock(LegalDocumentService.class);
+    private final com.platform.modules.mall.dao.MallOrderGoodsDao orderLines =
+            mock(com.platform.modules.mall.dao.MallOrderGoodsDao.class);
+    private final com.platform.modules.mall.dao.MallProductDao products =
+            mock(com.platform.modules.mall.dao.MallProductDao.class);
+    private final OrderRefundService refunds = mock(OrderRefundService.class);
     private final AfterCareService service =
             new AfterCareService(
                     jdbc,
                     orders,
                     mock(BusinessOrganization.class),
                     agreements,
-                    mock(CustomDesignService.class));
+                    mock(CustomDesignService.class),
+                    orderLines,
+                    products,
+                    refunds);
     private final OrgActionScope shop = new OrgActionScope(false, List.of("01"));
 
     /** 商家报价后仍不能建单, 只有顾客确认有金额的报价才生成独立账单. */
@@ -118,6 +126,53 @@ class AfterCareServiceTest {
         verifyNoInteractions(orders);
     }
 
+    /** 旧客服处理接口不可发出换货和维修包裹, 错误动作不会打开退款通道. */
+    @Test
+    void customerServiceCannotDispatch() throws Exception {
+        record("RETURN_READY", false, null, null);
+        var command =
+                new AfterCareService.Action(
+                        3, "SHIP_OUT", "已寄出", false, "测试物流", "A0123", BigDecimal.ZERO, "SHOP");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.staffAction(10, command, shop, false));
+        verifyNoInteractions(refunds, products);
+    }
+
+    /** 同款退换货需要重查原单和实际订单商品, 已退款或用户伪造商品无法扣库存. */
+    @Test
+    void exchangeCannotReserveProductsFromAnotherOrder() throws Exception {
+        record("INSPECTED", false, null, null);
+        var original = new MallOrderEntity();
+        original.setScopeOrgNo("01");
+        original.setPayStatus(2);
+        when(orders.lockById(44)).thenReturn(original);
+        var line = new com.platform.modules.mall.entity.MallOrderGoodsEntity();
+        line.setOrderId(91);
+        when(orderLines.selectById(9)).thenReturn(line);
+        jdbcKind = "EXCHANGE";
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service.staffAction(
+                                10,
+                                new AfterCareService.Action(
+                                        3,
+                                        "RESERVE_EXCHANGE",
+                                        "已检",
+                                        false,
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        9),
+                                shop,
+                                false));
+        verifyNoInteractions(products, refunds);
+    }
+
+    private String jdbcKind = "REPAIR";
+
     /** 模拟服务版本及订单关联, 不调用生产数据库. */
     private void record(String status, boolean quality, String offer, Integer bill)
             throws Exception {
@@ -127,7 +182,7 @@ class AfterCareServiceTest {
         when(row.getObject("customer_id", Long.class)).thenReturn(7L);
         when(row.getObject("original_order_id", Integer.class)).thenReturn(44);
         when(row.getObject("service_order_id", Integer.class)).thenReturn(bill);
-        when(row.getString("kind")).thenReturn("REPAIR");
+        when(row.getString("kind")).thenAnswer(call -> jdbcKind);
         when(row.getString("status")).thenReturn(status);
         when(row.getInt("revision")).thenReturn(3);
         when(row.getObject("quality_problem", Boolean.class)).thenReturn(quality);

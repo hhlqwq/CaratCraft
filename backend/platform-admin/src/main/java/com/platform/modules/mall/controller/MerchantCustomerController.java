@@ -64,7 +64,9 @@ public class MerchantCustomerController {
                         org,
                         scope,
                         scope.intersect(authority.scope("mall:order:list")),
-                        scope.intersect(authority.scope("mall:refund:list"))));
+                        scope.intersect(authority.scope("mall:refund:list")),
+                        scope.intersect(authority.scope("custom:request:list")),
+                        scope.intersect(authority.scope("mall:care:list"))));
     }
 
     /** 员工可独立更新标签、备注和会员等级, 原有版本变化时重新读取. */

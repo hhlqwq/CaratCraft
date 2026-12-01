@@ -32,6 +32,7 @@ import java.util.Map;
 public class MallAfterCareController {
     private static final String LIST = "mall:care:list";
     private static final String PROCESS = "mall:care:process";
+    private static final String SHIP = "mall:care:ship";
     private static final String QUOTE = "mall:care:quote";
     private static final String QUALITY = "mall:care:quality";
     private static final String POLICY = "mall:care:policy";
@@ -45,8 +46,13 @@ public class MallAfterCareController {
     @RequiresPermissions(LIST)
     public RestResponse<Map<String, Object>> list(
             @RequestParam(required = false) String kind,
-            @RequestParam(defaultValue = "1") int page) {
-        return RestResponse.ok(care.list(authority.scope(LIST), null, kind, page));
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) String todo) {
+        var scope = authority.scope(LIST);
+        if ("process".equals(todo) || "dispatch".equals(todo)) {
+            scope = scope.intersect(authority.scope("dispatch".equals(todo) ? SHIP : PROCESS));
+        }
+        return RestResponse.ok(care.list(scope, null, kind, page, todo));
     }
 
     /** 读取单据的实际处理、公开报价和支付状态. */
@@ -74,6 +80,22 @@ public class MallAfterCareController {
             @PathVariable long id, @RequestBody AfterCareService.Action input) {
         care.staffAction(id, input, authority.scope(PROCESS), false);
         authority.audit("处理维修改款", Long.toString(id), input.step());
+        return RestResponse.ok();
+    }
+
+    /** 单独授权售后发货及尚未寄出的换货库存回退. */
+    @PostMapping("/{id}/dispatch")
+    @RequiresPermissions(SHIP)
+    @Transactional
+    public RestResponse<Void> dispatch(
+            @PathVariable long id, @RequestBody AfterCareService.Action input) {
+        if ("CANCEL_EXCHANGE".equals(input.step())) {
+            care.cancelExchange(id, input, authority.scope(SHIP));
+            authority.audit("取消尚未寄出的换货", Long.toString(id), "回补同款换货库存");
+        } else {
+            care.dispatch(id, input, authority.scope(SHIP));
+            authority.audit("登记售后发货", Long.toString(id), "记录实际寄出物流");
+        }
         return RestResponse.ok();
     }
 

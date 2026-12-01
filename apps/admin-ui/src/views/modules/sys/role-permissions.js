@@ -76,3 +76,109 @@ export function rolePermissionGroups(catalog) {
         ({items}) => items.length
     );
 }
+
+export const roleSuggestions = [
+    {
+        name: '商品运营',
+        actions: [
+            'mall:goods:list',
+            'mall:goods:info',
+            'mall:goods:save',
+            'mall:goods:update',
+            'custom:stock:list',
+            'custom:stock:update',
+            'custom:config:list',
+            'custom:config:update',
+        ],
+    },
+    {
+        name: '定制设计',
+        actions: [
+            'custom:config:list',
+            'custom:config:update',
+            'custom:request:list',
+            'custom:request:review',
+        ],
+    },
+    {
+        name: '定制报价',
+        actions: [
+            'custom:request:list',
+            'custom:request:quote',
+            'mall:care:list',
+            'mall:care:quote',
+        ],
+    },
+    {
+        name: '制作',
+        actions: [
+            'custom:work-order:list',
+            'custom:work-order:update',
+            'custom:work-order:materials',
+        ],
+    },
+    {
+        name: '质检',
+        actions: [
+            'custom:work-order:list',
+            'custom:work-order:quality',
+            'mall:care:list',
+            'mall:care:quality',
+        ],
+    },
+    {
+        name: '发货',
+        actions: [
+            'mall:order:list',
+            'mall:order:info',
+            'mall:order:ship',
+            'mall:shipping:list',
+            'mall:shipping:info',
+            'mall:care:list',
+            'mall:care:ship',
+        ],
+    },
+    {
+        name: '客服',
+        actions: [
+            'mall:customer:list',
+            'mall:customer:info',
+            'mall:aftersale:list',
+            'mall:aftersale:register',
+            'mall:aftersale:handle',
+            'mall:care:list',
+            'mall:care:process',
+            'mall:feedback:list',
+            'mall:feedback:update',
+        ],
+    },
+    {
+        name: '财务退款',
+        actions: [
+            'mall:refund:list',
+            'mall:refund:review',
+            'mall:refund:execute',
+            'mall:refund:retry',
+            'mall:refund:reconcile',
+        ],
+    },
+    {
+        name: '灵感运营',
+        actions: [
+            'community:post:list',
+            'community:post:moderate',
+            'community:inspiration:list',
+            'community:inspiration:curate',
+            'community:inspiration:publish',
+        ],
+    },
+];
+
+/** 只选择商家可分配且每项动作均获推荐的菜单, 不展开混在同一节点的敏感操作. */
+export function suggestedRoleMenus(groups, name) {
+    const actions = new Set(roleSuggestions.find((entry) => entry.name === name)?.actions || []);
+    return groups
+        .flatMap((group) => group.items)
+        .filter((item) => item.actions.every((action) => actions.has(action)))
+        .map((item) => item.menuId);
+}
