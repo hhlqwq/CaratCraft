@@ -27,6 +27,9 @@ CLIENT = re.compile(r' CC_CLIENT (web|miniapp) (js-error|promise-error|request-e
                     r'(unknown|[0-9]{1,6}(?:\.[0-9]{1,6}){2}) (ios|android|devtools|web|unknown) ([0-9a-f]{32}|-)$')
 ROUTES = {'platform', 'sys', 'mall', 'custom', 'app', 'community', 'shop', 'diy', 'my'}
 JAVA = re.compile(r'^\S+ \S+ (TRACE|DEBUG|INFO|WARN|ERROR)\s+(platform-admin|platform-api) ([\w.$]{1,120}) trace=([0-9a-f]{32}|-)')
+SAFE_JAVA_CAUSE = re.compile(
+    r'^\s+(CC_(?:UNHANDLED|DATABASE_DUPLICATE|WECHAT_REQUEST_FAILED)) '
+    r'(?:cause=([A-Za-z][A-Za-z0-9]{1,79})|code=(-?\d{1,8})) site=(com\.platform\.[a-zA-Z0-9_.$<>]{1,185}:\d{1,8}|-)$')
 STACK = re.compile(r'^\s*(?:(?:Caused by: )?([a-zA-Z][\w.$]{2,150}(?:Exception|Error))(?::|$)|at ([\w.$]{2,200})\(([\w.$]{1,100}:\d{1,7}|Native Method|Unknown Source)\)$)')
 
 
@@ -103,11 +106,21 @@ def project(service, message):
             return None
     elif match := JAVA.match(message):
         level, _, module, trace = match.groups()
+        level = 'DEBUG' if level == 'TRACE' else level
         detail = {'type': 'Java', 'module': module}
         # 只允许应用主动输出的固定诊断代码, 不保存可包含客户数据的自由文本.
         event = re.search(r'\b(CC_[A-Z_]{3,45})\b', message[match.end():])
         if event:
             detail['event'] = event[1]
+        elif re.fullmatch(r'\s*-+开始定时任务-+|\s*-+结束定时任务-+', message[match.end():]):
+            return None
+        if summary := SAFE_JAVA_CAUSE.fullmatch(message[match.end():]):
+            if summary[2]:
+                detail['cause'] = summary[2]
+            if summary[3]:
+                detail['providerCode'] = int(summary[3])
+            if summary[4] != '-':
+                detail['source'] = summary[4]
     elif match := STACK.match(message):
         error, frame, source = match.groups()
         level = 'ERROR'

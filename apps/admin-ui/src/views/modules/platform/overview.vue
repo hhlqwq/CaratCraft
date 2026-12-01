@@ -84,7 +84,7 @@
                         :key="service.service"
                         class="platform-service"
                     >
-                        <span class="platform-service-name">{{ service.name }}</span
+                        <span class="platform-service-name">{{ serviceName(service.service) }}</span
                         ><el-tag :type="tone(service.health || service.status)">{{
                             label(service.health || service.status)
                         }}</el-tag>
@@ -149,6 +149,7 @@
 import {computed} from 'vue';
 import {useRouter} from 'vue-router';
 import {
+    serviceName,
     usePlatformSnapshot,
     bytes,
     time,

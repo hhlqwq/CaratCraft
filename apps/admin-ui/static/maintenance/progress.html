@@ -7,12 +7,19 @@
     <title>CaratCraft 升级进度</title>
     <style>
         body { background: #f4f7f5; color: #20362e; font: 16px system-ui, sans-serif; margin: 0; }
-        main { max-width: 790px; margin: 36px auto; padding: 28px; background: white; border: 1px solid #dbe5df; border-radius: 8px; }
-        h1 { font-size: 24px; margin: 0 0 18px; }
+        main { max-width: 720px; margin: clamp(12px, 5vw, 45px) auto; padding: clamp(20px, 4vw, 34px); background: white; border: 1px solid #dbe5df; border-radius: 8px; }
+        h1 { font-size: 25px; margin: 0 0 18px; }
         a { color: #245d49; }
-        li { padding: 12px 0; border-bottom: 1px solid #edf1ef; }
-        small { color: #53675f; display: block; margin-top: 6px; }
+        #state { display: inline-block; padding: 4px 10px; border-radius: 4px; background: #e9f1ec; }
+        #state[data-tone="error"] { background: #f7e9e3; color: #8c3b30; }
+        ol { max-height: 52vh; overflow: auto; margin: 20px 0; padding: 0; list-style: none; }
+        li { padding: 11px 12px; border-bottom: 1px solid #edf1ef; }
+        li[data-state="current"] { background: #edf4ef; font-weight: 600; }
+        li[data-state="pending"] { color: #52665d; }
+        small { color: #53675f; display: block; margin-top: 5px; font-weight: 400; }
         progress { accent-color: #245d49; width: 100%; }
+        footer { display: flex; align-items: center; gap: 15px; padding-top: 10px; }
+        button { padding: 8px 14px; background: #245d49; border: 0; border-radius: 4px; color: white; font: inherit; cursor: pointer; }
     </style>
     <script type="module" src="/static/maintenance/progress-page.js"></script>
 </head>
@@ -24,7 +31,10 @@
         <progress id="work" hidden></progress>
         <ol id="events"></ol>
         <p id="warnings"></p>
-        <a href="/?updated=1">重新加载管理后台</a>
+        <footer>
+            <button id="reload" type="button" hidden>立即进入新版后台</button>
+            <a id="back" href="/" hidden>返回管理后台</a>
+        </footer>
     </main>
 </body>
 </html>

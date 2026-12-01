@@ -1,4 +1,6 @@
 import {
+    activeTaskKey,
+    shouldRefreshConsole,
     elapsed,
     eventTime,
     progressLabel,
@@ -13,13 +15,25 @@ const timing = document.getElementById('timing');
 const rows = document.getElementById('events');
 const work = document.getElementById('work');
 const warnings = document.getElementById('warnings');
+const reload = document.getElementById('reload');
+const back = document.getElementById('back');
+const terminal = ['SUCCEEDED', 'FAILED', 'FAILED_RECOVERED', 'RESTORED', 'VALIDATION_FAILED'];
+const activeId = sessionStorage.getItem(activeTaskKey);
+let successTimer;
 let job;
 let connection = '';
 
 /** 入口不依赖Vue或登录接口, 仅渲染服务端真实状态. */
 function render() {
-    const terminal = ['SUCCEEDED', 'FAILED', 'FAILED_RECOVERED', 'RESTORED', 'VALIDATION_FAILED'];
     const error = job?.recoveryRequired;
+    const complete = shouldRefreshConsole(job, activeId);
+    state.dataset.tone =
+        error || ['FAILED', 'VALIDATION_FAILED'].includes(job?.status) ? 'error' : 'normal';
+    reload.hidden = !complete;
+    back.hidden = !terminal.includes(job?.status) && job?.status !== 'VALIDATED' && !connection;
+    if (complete && !successTimer) {
+        successTimer = setTimeout(returnToConsole, 2500);
+    }
     state.textContent =
         connection || (error ? progressLabel(job.stage) : progressLabel(job?.status));
     const events = timeline(job);
@@ -51,15 +65,16 @@ function render() {
         item.textContent =
             progressLabel(event.stage) +
             (event.failed ? ' · 失败' : event.end ? ' · 已结束' : ' · 执行中');
+        item.dataset.state = event.end ? 'ended' : 'current';
         const detail = document.createElement('small');
-        detail.textContent =
-            eventTime(event.time) +
-            ' 至 ' +
-            eventTime(event.end) +
-            ' · ' +
-            event.duration +
-            ' · ' +
-            progressMessage(event.message);
+        const explanation = progressMessage(event.message);
+        detail.textContent = [
+            eventTime(event.time),
+            event.end ? event.duration : '',
+            explanation !== progressLabel(event.stage) ? explanation : '',
+        ]
+            .filter(Boolean)
+            .join(' · ');
         item.append(detail);
         return item;
     });
@@ -71,12 +86,14 @@ function render() {
     if ((job?.status === 'RUNNING' && index >= 0) || job?.status === 'QUEUED') {
         for (const step of steps.slice(index + 1)) {
             const item = document.createElement('li');
-            item.textContent = progressLabel(step) + ' · 等待中';
+            item.textContent = progressLabel(step);
+            item.dataset.state = 'pending';
             elements.push(item);
         }
     }
     rows.replaceChildren(...elements);
     warnings.textContent = (job?.warnings || []).join('。');
+    rows.querySelector('[data-state=current]')?.scrollIntoView({block: 'nearest'});
 }
 
 /** 断线后自动续读当前任务, 连接异常不改变后端任务状态. */
@@ -92,14 +109,25 @@ async function poll() {
             throw new Error();
         } else {
             job = await response.json();
-            connection = job.status === 'SUCCEEDED' ? '升级成功，请重新加载管理后台。' : '';
+            connection = '';
         }
     } catch {
         connection = '连接暂时中断，正在重新连接维护服务…';
     }
     render();
-    setTimeout(poll, 1500);
+    if (!terminal.includes(job?.status)) {
+        setTimeout(poll, 1500);
+    }
 }
 
+/** 清除本次跟踪标记, 当前标签替换为后台首页, 刷新时不会重放完成提示. */
+function returnToConsole() {
+    clearTimeout(successTimer);
+    sessionStorage.removeItem(activeTaskKey);
+    window.location.replace('/');
+}
+
+reload.addEventListener('click', returnToConsole);
+back.addEventListener('click', () => sessionStorage.removeItem(activeTaskKey));
 render();
 poll();

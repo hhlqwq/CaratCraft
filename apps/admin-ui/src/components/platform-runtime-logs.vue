@@ -63,13 +63,19 @@
                     <template #default="{row}">{{ services.get(row.service) }}</template>
                 </el-table-column>
                 <el-table-column label="级别" width="74">
-                    <template #default="{row}">{{ levels.get(row.level) || '未分类' }}</template>
-                </el-table-column>
-                <el-table-column label="追踪编号" width="120">
                     <template #default="{row}">
-                        <el-button v-if="row.trace" link :title="row.trace" @click="copy(row.trace)"
-                            >{{ row.trace.slice(0, 8) }}…</el-button
-                        >
+                        <el-tag size="small" effect="light" :type="levelTones[row.level]">{{
+                            levels.get(row.level) || '未分类'
+                        }}</el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column label="追踪编号" min-width="250">
+                    <template #default="{row}">
+                        <div v-if="row.trace">
+                            <code class="trace-code">{{ row.trace }}</code>
+                            <el-button link type="primary" @click="copy(row.trace)">复制</el-button>
+                            <el-button link @click="findTrace(row.trace)">关联日志</el-button>
+                        </div>
                         <span v-else>—</span>
                     </template>
                 </el-table-column>
@@ -112,19 +118,28 @@
 import {reactive, ref, watch} from 'vue';
 import {ElMessage} from 'element-plus';
 import http from '@/utils/httpRequest';
-import {platformRequest, time} from '@/utils/platform-console';
+import {platformRequest, time, serviceName} from '@/utils/platform-console';
 
 const open = defineModel({type: Boolean, required: true});
-const services = new Map([
-    ['mysql', 'platform-mysql'],
-    ['redis', 'platform-redis'],
-    ['platform-admin', 'platform-admin'],
-    ['platform-api', 'platform-api'],
-    ['nginx', 'platform-nginx'],
-    ['maintenance', 'platform-maintenance'],
-    ['web', '后台客户端'],
-    ['miniapp', '小程序客户端'],
-]);
+const services = new Map(
+    [
+        'mysql',
+        'redis',
+        'platform-admin',
+        'platform-api',
+        'nginx',
+        'maintenance',
+        'web',
+        'miniapp',
+    ].map((id) => [id, serviceName(id)])
+);
+const levelTones = {
+    ERROR: 'danger',
+    WARN: 'warning',
+    INFO: 'success',
+    DEBUG: 'info',
+    UNKNOWN: 'info',
+};
 const levels = new Map([
     ['DEBUG', '调试'],
     ['INFO', '信息'],
@@ -166,9 +181,41 @@ function move(delta) {
 
 /** 只显示服务端白名单字段, HTTP耗时以秒展示. */
 function summary(value) {
-    return Object.entries(value)
-        .map(([key, text]) => (key === 'seconds' ? text + ' 秒' : text))
+    const titles = {
+        module: '模块',
+        method: '方法',
+        route: '接口',
+        status: '状态码',
+        seconds: '耗时',
+        event: '事件',
+        cause: '异常',
+        exception: '异常类型',
+        line: '行号',
+        frame: '调用位置',
+        source: '源码',
+        mysqlCode: '数据库错误码',
+        providerCode: '渠道错误码',
+    };
+    return [
+        value.type,
+        ...Object.entries(value)
+            .filter(([key]) => key !== 'type')
+            .map(
+                ([key, text]) =>
+                    (titles[key] ? titles[key] + ' ' : '') + text + (key === 'seconds' ? ' 秒' : '')
+            ),
+    ]
+        .filter(Boolean)
         .join(' · ');
+}
+
+/** 在所有六服务和客户端中查询同一个已知请求编号. */
+function findTrace(value) {
+    filters.service = '';
+    filters.level = '';
+    filters.keyword = '';
+    filters.trace = value;
+    search();
 }
 
 /** 复制受限追踪编号供排障. */
@@ -177,7 +224,7 @@ async function copy(value) {
         await navigator.clipboard.writeText(value);
         ElMessage.success('已复制追踪编号');
     } catch {
-        ElMessage.warning('请手动复制追踪编号');
+        window.prompt('复制完整追踪编号', value);
     }
 }
 
@@ -243,3 +290,12 @@ watch(open, (value) => {
     }
 });
 </script>
+
+<style scoped>
+.trace-code {
+    display: block;
+    white-space: nowrap;
+    color: var(--el-text-color-regular);
+    font-size: 11px;
+}
+</style>

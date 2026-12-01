@@ -1,3 +1,10 @@
+export const activeTaskKey = 'caratcraft.upgrade-task.active';
+
+/** 仅当前标签发起并跟踪的任务成功时刷新后台, 历史或其他任务只展示状态. */
+export function shouldRefreshConsole(job, activeId) {
+    return Boolean(activeId && activeId === job?.id && job.status === 'SUCCEEDED');
+}
+
 const labels = {
     WAITING: '等待上传',
     UPLOADING: '正在接收发行包',

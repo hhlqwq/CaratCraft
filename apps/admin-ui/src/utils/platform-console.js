@@ -1,6 +1,22 @@
 import {ref, onMounted, onBeforeUnmount} from 'vue';
 import http from './httpRequest';
 
+const serviceNames = {
+    mysql: '业务数据库',
+    redis: '缓存服务',
+    'platform-admin': '管理后台服务',
+    'platform-api': '小程序接口服务',
+    nginx: '网站代理',
+    maintenance: '系统维护服务',
+    web: '后台客户端',
+    miniapp: '小程序客户端',
+};
+
+/** 六项服务在总览、监控和日志统一使用业务名称. */
+export function serviceName(service) {
+    return serviceNames[service] || '未知服务';
+}
+
 /** 平台页面仅调用固定后端前缀, 错误由当前页面明确展示. */
 export async function platformRequest(resource, payload, options = {}) {
     const {data} = await http({

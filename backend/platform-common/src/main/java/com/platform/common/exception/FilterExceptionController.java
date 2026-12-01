@@ -18,13 +18,10 @@
  */
 package com.platform.common.exception;
 
-import com.platform.common.utils.Constant;
-
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.boot.autoconfigure.web.ErrorProperties;
 import org.springframework.boot.autoconfigure.web.servlet.error.BasicErrorController;
-import org.springframework.boot.web.error.ErrorAttributeOptions;
 import org.springframework.boot.web.servlet.error.DefaultErrorAttributes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,7 +29,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -47,27 +43,21 @@ public class FilterExceptionController extends BasicErrorController {
         super(new DefaultErrorAttributes(), new ErrorProperties());
     }
 
+    /** 返回容器实际错误状态, 不读取或返回过滤器异常的堆栈及请求内容. */
     @Override
     @RequestMapping(produces = {MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<Map<String, Object>> error(HttpServletRequest request) {
-        Map<String, Object> body =
-                getErrorAttributes(
-                        request,
-                        ErrorAttributeOptions.of(ErrorAttributeOptions.Include.STACK_TRACE));
-        String errMsg = "未知异常，请联系管理员";
-        try {
-            errMsg =
-                    body.get("trace")
-                            .toString()
-                            .split("\r\n")[0]
-                            .replace(
-                                    "com.platform.common.exception.BusinessException: ",
-                                    Constant.BLANK);
-        } catch (Exception ignored) {
-        }
-        Map<String, Object> map = new HashMap<>(4);
-        map.put("code", HttpStatus.INTERNAL_SERVER_ERROR.value());
-        map.put("msg", errMsg);
-        return new ResponseEntity<>(map, HttpStatus.OK);
+        HttpStatus status = getStatus(request);
+        String summary =
+                switch (status) {
+                    case BAD_REQUEST -> "请求格式不正确";
+                    case UNAUTHORIZED -> "登录状态已失效";
+                    case FORBIDDEN -> "没有权限，请联系管理员授权";
+                    case NOT_FOUND -> "请求资源不存在";
+                    case METHOD_NOT_ALLOWED -> "请求方法不支持";
+                    case PAYLOAD_TOO_LARGE -> "请求内容超过大小限制";
+                    default -> "后台服务未能处理请求，请稍后重试";
+                };
+        return ResponseEntity.status(status).body(Map.of("code", status.value(), "msg", summary));
     }
 }

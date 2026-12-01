@@ -13,6 +13,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/maintenance'))
 import diagnostics
+import metrics
 import progress
 import runtime_logs
 import upgrades
@@ -114,14 +115,51 @@ class OperationsTest(unittest.TestCase):
         with patch.object(diagnostics, 'snapshot', return_value={'release': {'version': '0.1.2'}}):
             result = diagnostics.create(24)
         with diagnostics.download(result['id'])[0] as source, zipfile.ZipFile(source) as archive:
-            self.assertEqual(len(archive.namelist()), 10)
+            self.assertEqual(set(archive.namelist()), {'manifest.json', 'system.json', 'report.html'})
             self.assertNotIn('database.sql', archive.namelist())
+            report = archive.read('report.html').decode()
+            self.assertIn('离线诊断报告', report)
+            self.assertIn('无可导出记录', report)
+            manifest = json.loads(archive.read('manifest.json'))
+            self.assertEqual(len(manifest['logCoverage']), 8)
+            self.assertTrue(all(item['file'] is None for item in manifest['logCoverage']))
         with self.assertRaises(ValueError):
             diagnostics.download('../../secrets')
         with patch.object(diagnostics, 'TTL', timedelta(seconds=-1)):
             diagnostics.cleanup()
             with self.assertRaises(ValueError):
                 diagnostics.download(result['id'])
+
+    def test_diagnostics_counts_recurrent_errors_and_escapes_report(self):
+        """仅在真实导出行内统计重复告警, HTML值始终转义."""
+        repeated = {'level': 'ERROR', 'detail': {'event': 'CC_UNHANDLED', 'cause': 'IllegalStateException'}}
+        logs = {'records': [repeated, repeated], 'more': True, 'collection': {}}
+        coverage = diagnostics.log_summary('platform-admin', logs, 'logs/platform-admin.json')
+        self.assertEqual(coverage['duplicateErrors'], 1)
+        self.assertTrue(coverage['truncated'])
+        report = diagnostics.html_report({'resources': {'origin': '<img onerror=bad>'}},
+                                         {'hours': 24, 'createdAt': 'fixture', 'logCoverage': [coverage]})
+        self.assertIn('&lt;img onerror=bad&gt;', report)
+        self.assertNotIn('<img onerror=', report)
+
+    def test_safe_java_failure_location_drops_unstructured_detail(self):
+        """结构化错误保留异常类别和项目行号, 同行原始文本不会进入诊断."""
+        header = '2026-12-01 12:00:00.000 ERROR platform-admin com.platform.Service trace=-'
+        record = runtime_logs.project('platform-admin',
+            header + ' CC_UNHANDLED cause=IllegalStateException site=com.platform.Service.save:51')
+        self.assertEqual(record[2]['cause'], 'IllegalStateException')
+        self.assertEqual(record[2]['source'], 'com.platform.Service.save:51')
+        noisy = runtime_logs.project('platform-admin',
+            header + ' CC_UNHANDLED cause=IllegalStateException site=com.platform.Service.save:51 secret=fixture-secret')
+        self.assertNotIn('fixture-secret', json.dumps(noisy))
+
+    def test_service_versions_do_not_fall_back_to_tags_or_secrets(self):
+        """应用版本取实际镜像标签, 数据服务只读取实际组件版本变量."""
+        self.assertEqual(metrics.software_version('mysql', {
+            'Env': ['MYSQL_PASSWORD=secret', 'MYSQL_VERSION=8.0.36-1.el8']}), '8.0.36-1.el8')
+        self.assertIsNone(metrics.software_version('nginx', {'Image': 'candidate:0.1.2'}))
+        self.assertIsNone(metrics.software_version('platform-admin', {
+            'Labels': {'org.opencontainers.image.version': '0.1.2' + 'a' * 100}}))
 
 
 if __name__ == '__main__':

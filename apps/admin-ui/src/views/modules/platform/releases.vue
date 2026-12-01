@@ -50,7 +50,7 @@
             <p v-else>文件已上传，服务器正在校验。</p>
         </section>
         <section v-if="watching && selectedId" class="platform-panel">
-            <el-button link @click="openProgress">打开独立进度页</el-button>
+            <el-button link @click="openProgress">在当前标签页查看执行进度</el-button>
             <p v-if="connection">{{ connection }}</p>
             <p v-if="currentStage">
                 {{ progressLabel(currentStage.stage) }} ·
@@ -66,9 +66,6 @@
                     Math.floor((currentStage.work.completed * 100) / currentStage.work.total)
                 "
             />
-            <p v-if="currentStage?.status === 'SUCCEEDED'">
-                <a href="/?updated=1">升级成功，重新加载管理后台</a>
-            </p>
         </section>
         <el-button
             v-if="validated"
@@ -110,19 +107,34 @@
                 ></el-table-column
             >
         </el-table>
-        <el-dialog :model-value="showDetails" title="实际执行进度" @close="showDetails = false">
-            <el-timeline>
-                <el-timeline-item
-                    v-for="(event, index) in events"
-                    :key="index"
-                    :timestamp="eventTime(event.time)"
-                    :type="event.failed ? 'danger' : event.end ? 'success' : 'primary'"
-                >
-                    <strong>{{ progressLabel(event.stage) }}</strong>
-                    <p>{{ progressMessage(event.message) }}</p>
-                    <p>结束 {{ eventTime(event.end) }} · 耗时 {{ event.duration }}</p>
-                </el-timeline-item>
-            </el-timeline>
+        <el-dialog
+            :model-value="showDetails"
+            title="任务记录"
+            class="studio-scroll-dialog"
+            width="min(660px, 94vw)"
+            @close="showDetails = false"
+        >
+            <div class="platform-dialog-scroll">
+                <el-timeline>
+                    <el-timeline-item
+                        v-for="(event, index) in events"
+                        :key="index"
+                        :timestamp="eventTime(event.time)"
+                        :type="event.failed ? 'danger' : event.end ? 'success' : 'primary'"
+                    >
+                        <strong>{{ progressLabel(event.stage) }}</strong>
+                        <p
+                            v-if="
+                                event.message &&
+                                progressMessage(event.message) !== progressLabel(event.stage)
+                            "
+                        >
+                            {{ progressMessage(event.message) }}
+                        </p>
+                        <small v-if="event.end">耗时 {{ event.duration }}</small>
+                    </el-timeline-item>
+                </el-timeline>
+            </div>
         </el-dialog>
     </main>
 </template>
@@ -136,9 +148,10 @@ import {
     progressLabel,
     progressMessage,
     timeline,
+    activeTaskKey,
 } from '@/../static/maintenance/progress-model';
 const {data: jobs, error, load} = usePlatformSnapshot('jobs', 5000);
-const {data: release, load: loadRelease} = usePlatformSnapshot('release', 15000);
+const {data: release} = usePlatformSnapshot('release', 15000);
 const file = ref(null);
 const validated = ref(null);
 const busy = ref(false);
@@ -212,15 +225,14 @@ async function poll() {
 async function watchTask(id) {
     const grant = await platformRequest('progress-ticket', {id});
     selectedId.value = grant.id;
-    localStorage.setItem('caratcraft.upgrade-task', grant.id);
     currentStage.value = null;
     watching.value = true;
-    poll();
+    await poll();
 }
 
 /** 在独立页继续查看, 管理进程停止时仍能刷新. */
 function openProgress() {
-    window.open('/maintenance-progress', '_blank', 'noopener');
+    window.location.assign('/maintenance-progress');
 }
 
 /** 从任务历史重新取得只读权限并查看执行详情. */
@@ -236,11 +248,9 @@ async function viewTask(row) {
 }
 
 onMounted(() => {
-    const saved = localStorage.getItem('caratcraft.upgrade-task');
-    if (saved) {
-        selectedId.value = saved;
-        watching.value = true;
-        poll();
+    if (sessionStorage.getItem(activeTaskKey)) {
+        window.location.replace('/maintenance-progress');
+        return;
     }
     timer = setInterval(poll, 1000);
 });
@@ -295,12 +305,24 @@ async function confirm(id) {
     try {
         await ElMessageBox.confirm('将备份数据并短暂停止应用，确认开始升级？', '确认离线升级');
         await watchTask(id);
-        await platformRequest('confirm', {id});
-        validated.value = null;
-        message.value = '任务已提交。连接中断时请等待维护服务恢复，勿重复启动部署。';
-        selectedId.value = id;
-        await load();
-        await loadRelease();
+        sessionStorage.setItem(activeTaskKey, id);
+        try {
+            await platformRequest('confirm', {id});
+            openProgress();
+        } catch (failure) {
+            await poll();
+            if (
+                currentStage.value &&
+                !['VALIDATED', 'WAITING'].includes(currentStage.value.status)
+            ) {
+                openProgress();
+            } else if (!currentStage.value) {
+                openProgress();
+            } else {
+                sessionStorage.removeItem(activeTaskKey);
+                throw failure;
+            }
+        }
     } catch (failure) {
         if (failure instanceof Error) {
             error.value = failure.response?.data?.msg || failure.message;
@@ -321,8 +343,14 @@ async function recover(id) {
             '恢复失败升级'
         );
         await watchTask(id);
-        await platformRequest('restore', {id});
-        await load();
+        sessionStorage.setItem(activeTaskKey, id);
+        try {
+            await platformRequest('restore', {id});
+            openProgress();
+        } catch (failure) {
+            sessionStorage.removeItem(activeTaskKey);
+            throw failure;
+        }
     } catch (failure) {
         if (failure instanceof Error) {
             error.value = failure.response?.data?.msg || failure.message;

@@ -60,7 +60,7 @@ public class BusinessExceptionHandler {
      */
     @ExceptionHandler(NumberFormatException.class)
     public RestResponse<String> handleNumberFormatException(NumberFormatException e) {
-        log.error(e.getMessage(), e);
+        log.debug("CC_REQUEST_NUMBER_FORMAT");
         return RestResponse.fail("请求参数有误！");
     }
 
@@ -72,21 +72,23 @@ public class BusinessExceptionHandler {
      */
     @ExceptionHandler(NoHandlerFoundException.class)
     public RestResponse<String> handlerNoFoundException(Exception e) {
-        log.error(e.getMessage(), e);
         return RestResponse.fail(HttpStatus.NOT_FOUND.value(), "路径不存在，请检查路径是否正确");
     }
 
     /** 将数据库唯一约束冲突映射为明确的业务错误. */
     @ExceptionHandler(DuplicateKeyException.class)
     public RestResponse<String> handleDuplicateKeyException(DuplicateKeyException e) {
-        log.error(e.getMessage(), e);
+        log.warn(
+                "CC_DATABASE_DUPLICATE cause={} site={}",
+                e.getClass().getSimpleName(),
+                applicationFrame(e));
         return RestResponse.fail("数据库中已存在该记录");
     }
 
     /** 将权限校验失败映射为协议错误响应. */
     @ExceptionHandler(AuthorizationException.class)
     public RestResponse<String> handleAuthorizationException(AuthorizationException e) {
-        log.error(e.getMessage(), e);
+        log.warn("CC_PERMISSION_DENIED");
         return RestResponse.fail(403, "没有权限，请联系管理员授权");
     }
 
@@ -130,15 +132,30 @@ public class BusinessExceptionHandler {
     /** 将未处理异常转换为统一错误响应, 不向客户端暴露堆栈. */
     @ExceptionHandler(Exception.class)
     public RestResponse<String> handleException(Exception e) {
-        log.error("CC_UNHANDLED 未处理异常", e);
+        log.error(
+                "CC_UNHANDLED cause={} site={}", e.getClass().getSimpleName(), applicationFrame(e));
         return RestResponse.fail(500, "服务器内部错误，请稍后再试");
     }
 
     /** 将微信SDK异常转换为当前接口的错误响应. */
     @ExceptionHandler(WxErrorException.class)
     public RestResponse<String> handleWxErrorException(WxErrorException e) {
-        log.error(e.getMessage(), e);
+        int code = e.getError().getErrorCode();
+        log.warn("CC_WECHAT_REQUEST_FAILED code={} site={}", code, applicationFrame(e));
+        return RestResponse.fail(code, "微信服务请求未完成，请稍后重试");
+    }
 
-        return RestResponse.fail(e.getError().getErrorCode(), e.getError().getErrorMsg());
+    /** 只保留定位所需的项目类、方法及行号, 避免异常原文中的SQL或外部响应进入日志. */
+    private String applicationFrame(Exception error) {
+        for (StackTraceElement frame : error.getStackTrace()) {
+            if (frame.getClassName().startsWith("com.platform.") && frame.getLineNumber() >= 0) {
+                return frame.getClassName()
+                        + "."
+                        + frame.getMethodName()
+                        + ":"
+                        + frame.getLineNumber();
+            }
+        }
+        return "-";
     }
 }

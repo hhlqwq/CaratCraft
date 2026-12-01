@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import threading
 import time
 
@@ -97,11 +98,13 @@ def service_snapshot(service):
     try:
         metadata = docker_api.inspect(service)
         state = metadata["State"]
+        config = metadata["Config"]
+        labels = config.get("Labels") or {}
         result = {"service": service, "name": docker_api.NAMES[service], "status": state["Status"],
                   "health": state.get("Health", {}).get("Status", "未配置"), "startedAt": state.get("StartedAt"),
-                  "version": metadata["Config"].get("Labels", {}).get("org.opencontainers.image.version"),
+                  "version": software_version(service, config),
                   "restartCount": metadata.get("RestartCount", 0), "imageId": metadata["Image"],
-                  "image": metadata["Config"]["Image"], "sourceDigest": metadata["Config"].get("Labels", {}).get("io.caratcraft.source-digest")}
+                  "image": config["Image"], "sourceDigest": labels.get("io.caratcraft.source-digest")}
         if state["Running"]:
             stats = docker_api.request("/containers/" + metadata["Id"] + "/stats?stream=false&one-shot=true")
             cpu = stats.get("cpu_stats", {})
@@ -119,7 +122,19 @@ def service_snapshot(service):
                           memoryPercent=ratio(used, memory.get("limit", 0)))
         return result
     except (OSError, ValueError, RuntimeError, KeyError) as error:
-        return {"service": service, "name": docker_api.NAMES[service], "status": "UNAVAILABLE", "message": str(error)}
+        return {"service": service, "name": docker_api.NAMES[service], "status": "UNAVAILABLE",
+                "message": "容器指标不可读取", "reason": type(error).__name__}
+
+
+def software_version(service, config):
+    """只返回镜像实际版本标签和官方数据服务的版本元数据, 不将镜像标识冒充版本."""
+    version = (config.get('Labels') or {}).get('org.opencontainers.image.version')
+    allowed = {'mysql': 'MYSQL_VERSION=', 'redis': 'REDIS_VERSION='}.get(service)
+    if not version and allowed:
+        version = next((entry[len(allowed):] for entry in config.get('Env', []) or []
+                        if entry.startswith(allowed)), None)
+    return version if isinstance(version, str) and len(version) <= 80 and re.fullmatch(
+        r'v?\d+\.\d+(?:\.\d+)?(?:[-+._][0-9A-Za-z.-]+)?', version) else None
 
 
 def host_snapshot(info):

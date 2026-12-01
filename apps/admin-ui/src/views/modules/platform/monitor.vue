@@ -59,7 +59,7 @@
                         ><el-option label="Docker宿主内核" value="host" /><el-option
                             v-for="service in data.services"
                             :key="service.service"
-                            :label="service.name"
+                            :label="serviceName(service.service)"
                             :value="service.service"
                     /></el-select>
                 </div>
@@ -72,12 +72,11 @@
                 <span class="platform-muted">CPU按容器实际多核用量显示</span>
             </div>
             <el-table :data="data.services"
-                ><el-table-column
-                    prop="name"
-                    label="服务"
-                    min-width="175"
-                    show-overflow-tooltip
-                /><el-table-column label="运行状态" width="105"
+                ><el-table-column label="服务" min-width="160" show-overflow-tooltip
+                    ><template #default="{row}">{{
+                        serviceName(row.service)
+                    }}</template></el-table-column
+                ><el-table-column label="运行状态" width="105"
                     ><template #default="{row}"
                         ><el-tag :type="tone(row.status)">{{ label(row.status) }}</el-tag></template
                     ></el-table-column
@@ -93,17 +92,23 @@
                     ><template #default="{row}">{{
                         bytes(row.memoryUsed)
                     }}</template></el-table-column
-                ><el-table-column label="镜像及版本" min-width="240" show-overflow-tooltip
-                    ><template #default="{row}"
-                        ><span>{{ row.version || row.image || '镜像未获取' }}</span>
-                        <el-button
+                ><el-table-column label="软件版本" min-width="175">
+                    <template #default="{row}">
+                        <span class="platform-nowrap">{{ row.version || '版本未获取' }}</span>
+                        <el-popover
                             v-if="row.imageId"
-                            link
-                            :title="row.imageId"
-                            @click="copyImage(row.imageId)"
-                            >复制镜像 ID</el-button
-                        ></template
-                    ></el-table-column
+                            placement="bottom-end"
+                            :width="345"
+                            trigger="click"
+                        >
+                            <template #reference><el-button link>镜像详情</el-button></template>
+                            <p>{{ row.image || '镜像名称未获取' }}</p>
+                            <p class="platform-detail">{{ row.imageId }}</p>
+                            <el-button link type="primary" @click="copyImage(row.imageId)"
+                                >复制镜像标识</el-button
+                            >
+                        </el-popover>
+                    </template> </el-table-column
                 ><el-table-column prop="restartCount" label="重启" width="65" /><el-table-column
                     label="启动时间"
                     width="180"
@@ -235,6 +240,7 @@ import {ElCollapse, ElCollapseItem, ElMessage} from 'element-plus';
 import PlatformRuntimeLogs from '@/components/platform-runtime-logs.vue';
 import PlatformTrend from '@/components/platform-trend.vue';
 import {
+    serviceName,
     usePlatformSnapshot,
     bytes,
     time,

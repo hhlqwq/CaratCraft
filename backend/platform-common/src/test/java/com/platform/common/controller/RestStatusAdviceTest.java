@@ -1,14 +1,17 @@
 package com.platform.common.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.platform.common.exception.BusinessExceptionHandler;
+import com.platform.common.exception.FilterExceptionController;
 import com.platform.common.exception.RestStatusAdvice;
 import com.platform.common.utils.RestResponse;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +30,20 @@ class RestStatusAdviceTest {
         assertEquals(403, mvc.perform(get("/forbidden")).andReturn().getResponse().getStatus());
         assertEquals(200, mvc.perform(get("/ok")).andReturn().getResponse().getStatus());
         assertEquals(405, mvc.perform(post("/ok")).andReturn().getResponse().getStatus());
+    }
+
+    /** 过滤器异常响应保留真实状态, 不读取或返回容器异常原文. */
+    @Test
+    void filterFailureDoesNotExposeException() {
+        var request = new MockHttpServletRequest();
+        request.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 500);
+        request.setAttribute(
+                jakarta.servlet.RequestDispatcher.ERROR_EXCEPTION,
+                new IllegalStateException("fixture-private-detail"));
+        var response = new FilterExceptionController().error(request);
+        assertEquals(500, response.getStatusCode().value());
+        assertEquals(500, response.getBody().get("code"));
+        assertFalse(response.getBody().toString().contains("fixture-private-detail"));
     }
 
     /** 隔离端点仅用于响应适配验证. */
