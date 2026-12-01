@@ -39,6 +39,7 @@ public class AfterCareService {
     private final MallOrderGoodsDao orderLines;
     private final MallProductDao products;
     private final OrderRefundService refunds;
+    private final AfterCareMaterials materials;
 
     /** 原订单可选, 外店珠宝采用联系客服后登记. */
     public record Intake(
@@ -69,13 +70,10 @@ public class AfterCareService {
         }
     }
 
-    /** 明细按实际新增、更换和服务费用列示. */
-    public record Material(String description, int quantity, BigDecimal unitPrice) {}
-
     /** 报价含材料清单、双向物流责任和制作方案, 顾客确认前不创建费用订单. */
     public record Offer(
             int revision,
-            List<Material> materials,
+            List<AfterCareMaterials.Selection> materials,
             BigDecimal labor,
             BigDecimal inbound,
             BigDecimal outbound,
@@ -281,7 +279,8 @@ public class AfterCareService {
 
     /** 商家只沿允许的维修流程操作; 费用以支付结果为准, 不接受手工标记已付. */
     @Transactional
-    public void staffAction(long id, Action input, OrgActionScope scope, boolean inspection) {
+    public void staffAction(
+            long id, Action input, OrgActionScope scope, boolean inspection, String operator) {
         Case care = find(id, true);
         checkAccess(care, scope, null);
         revision(care, input.revision());
@@ -308,13 +307,16 @@ public class AfterCareService {
             }
             case "START" -> {
                 need(care, "READY", "WAIT_PAYMENT");
+                var details = note(input);
                 if (care.bill() != null) {
                     var bill = orders.lockById(care.bill());
                     if (bill == null || !Integer.valueOf(2).equals(bill.getPayStatus())) {
                         throw new IllegalArgumentException("独立服务费用尚未支付确认");
                     }
                 }
-                transition(care, "WORKING", input.step(), note(input));
+                materials.consume(
+                        id, care.organization(), JsonContract.object(care.offer()), operator);
+                transition(care, "WORKING", input.step(), details);
             }
             case "SUBMIT_QUALITY" -> {
                 need(care, "WORKING");
@@ -437,6 +439,16 @@ public class AfterCareService {
         transition(care, "EXCHANGE_CANCELLED", "CANCEL_EXCHANGE", note(input));
     }
 
+    /** 普通报价员工只可搜索具体售后单归属工作室的启用现货目录. */
+    public List<AfterCareMaterials.Choice> materialChoices(
+            long id, String search, OrgActionScope scope) {
+        Case care = find(id, false);
+        checkAccess(care, scope, null);
+        need(care, "INSPECTED", "QUOTED");
+        requireQuotable(care);
+        return materials.choices(care.organization(), search);
+    }
+
     /** 报价校验实际材料、计费精度及保修责任, 保存每次公开版本. */
     @Transactional
     public void quote(long id, Offer input, OrgActionScope scope) {
@@ -444,30 +456,19 @@ public class AfterCareService {
         checkAccess(care, scope, null);
         revision(care, input.revision());
         need(care, "INSPECTED", "QUOTED");
-        if (!Set.of("REPAIR", "RESTYLE").contains(care.kind())) {
-            throw new IllegalArgumentException("退货或同款换货不收取维修改款费用");
-        }
-        if (care.customer() == null) {
-            throw new IllegalArgumentException("请先关联由本工作室确认的顾客账号");
-        }
-        if (input.materials() == null || input.materials().size() > 60) {
-            throw new IllegalArgumentException("请核对材料和数量");
-        }
-        BigDecimal materials = BigDecimal.ZERO;
-        for (var material : input.materials()) {
-            required(material.description(), 100, "材料名称");
-            if (material.quantity() < 1 || material.quantity() > 1000) {
-                throw new IllegalArgumentException("材料数量无效");
-            }
-            materials =
-                    materials.add(
+        requireQuotable(care);
+        var frozen = materials.freeze(care.organization(), input.materials());
+        BigDecimal materialTotal = BigDecimal.ZERO;
+        for (var material : frozen) {
+            materialTotal =
+                    materialTotal.add(
                             money(material.unitPrice())
                                     .multiply(BigDecimal.valueOf(material.quantity())));
         }
         BigDecimal labor = money(input.labor());
         BigDecimal in = money(input.inbound());
         BigDecimal out = money(input.outbound());
-        BigDecimal amount = money(materials.add(labor).add(in).add(out));
+        BigDecimal amount = money(materialTotal.add(labor).add(in).add(out));
         if (Boolean.TRUE.equals(care.qualityProblem()) && amount.signum() != 0) {
             throw new IllegalArgumentException("质量问题的必要服务及往返运费由商家承担");
         }
@@ -479,9 +480,9 @@ public class AfterCareService {
         var published =
                 Map.of(
                         "materials",
-                        input.materials(),
+                        frozen,
                         "materialTotal",
-                        materials,
+                        materialTotal,
                         "labor",
                         labor,
                         "inbound",
@@ -503,6 +504,16 @@ public class AfterCareService {
         transition(care, "QUOTED", "QUOTE", published);
     }
 
+    /** 实物退换货流程与维修改款报价分别处理. */
+    private void requireQuotable(Case care) {
+        if (!Set.of("REPAIR", "RESTYLE").contains(care.kind())) {
+            throw new IllegalArgumentException("退货或同款换货不收取维修改款费用");
+        }
+        if (care.customer() == null) {
+            throw new IllegalArgumentException("请先关联由本工作室确认的顾客账号");
+        }
+    }
+
     /** 确认冻结方案后, 向本人生成且只生成一笔独立售后费用订单. */
     @Transactional
     public void decide(long id, long customer, Decision input) {
@@ -520,6 +531,7 @@ public class AfterCareService {
             return;
         }
         var accepted = JsonContract.object(care.offer());
+        materials.requireAvailable(care.organization(), accepted);
         BigDecimal amount = money(accepted.path("total").decimalValue());
         Integer bill = amount.signum() == 0 ? null : createFeeOrder(care, customer, amount);
         jdbc.update(
@@ -718,7 +730,7 @@ public class AfterCareService {
                     && Boolean.TRUE.equals(
                             jdbc.queryForObject(
                                     "SELECT EXISTS(SELECT 1 FROM CC_ORDER_CUSTOMIZATION WHERE"
-                                        + " order_id=?)",
+                                            + " order_id=?)",
                                     Boolean.class,
                                     input.orderId()))) {
                 throw new IllegalArgumentException("定制商品质量或履约问题请在原订单申请退款或联系商家");

@@ -43,7 +43,7 @@
         <view wx:if="{{detail.offer}}" class="card">
             <view class="service-row"><view class="headline">服务方案</view><view class="headline">¥{{detail.offer.total}}</view></view>
             <view>{{detail.offer.plan}}</view>
-            <view wx:for="{{detail.offer.materials}}" wx:key="index" class="line">{{item.description}} × {{item.quantity}} · 单价 ¥{{item.unitPrice}}</view>
+            <view wx:for="{{detail.offer.materials}}" wx:key="index" class="line">{{item.usage === 'ADD' ? '新增 ' : item.usage === 'REPLACE' ? '更换 ' : ''}}{{item.description}} × {{item.quantity}} {{item.unit || ''}} · 单价 ¥{{item.unitPrice}}</view>
             <view class="line">材料 ¥{{detail.offer.materialTotal}}　加工 ¥{{detail.offer.labor}}</view>
             <view class="line">寄回 ¥{{detail.offer.inbound}}　寄出 ¥{{detail.offer.outbound}}</view>
             <block wx:if="{{detail.status === 'QUOTED'}}">

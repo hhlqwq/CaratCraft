@@ -235,6 +235,9 @@
                                     >提交处理结果</el-button
                                 >
                             </el-form>
+                            <p v-if="action.step === 'START'" class="care-meta">
+                                确认开工将按顾客已确认的清单领用商家库存。
+                            </p>
                             <p v-if="detail.refundState" class="care-meta">
                                 原订单退款进度：{{
                                     refundStates[detail.refundState] || '待退款负责人核对'
@@ -261,26 +264,72 @@
                                         :rows="3"
                                         maxlength="1500"
                                 /></el-form-item>
+                                <el-alert
+                                    v-if="materialError"
+                                    :title="materialError"
+                                    type="error"
+                                    :closable="false"
+                                />
                                 <div
                                     v-for="(item, i) in offer.materials"
                                     :key="i"
                                     class="care-material"
                                 >
-                                    <el-input
-                                        v-model.trim="item.description"
+                                    <el-select
+                                        v-model="item.optionId"
+                                        filterable
+                                        remote
+                                        clearable
+                                        :remote-method="searchMaterials"
+                                        :loading="materialsLoading"
                                         aria-label="新增或更换材料"
-                                        placeholder="例：更换配件，注明实际规格"
-                                        maxlength="100"
-                                    />
-                                    <el-input-number
-                                        v-model="item.quantity"
-                                        aria-label="数量"
-                                        :min="1"
-                                        :max="1000"
-                                    />
+                                        placeholder="搜索名称、编号或所属商品"
+                                        @visible-change="(opened) => opened && searchMaterials('')"
+                                        @change="(id) => selectMaterial(item, id)"
+                                    >
+                                        <el-option
+                                            v-if="
+                                                item.optionId &&
+                                                !materialChoices.some(
+                                                    (row) => row.optionId === item.optionId
+                                                )
+                                            "
+                                            :value="item.optionId"
+                                            :label="`${item.description} · ${item.optionCode}`"
+                                        />
+                                        <el-option
+                                            v-for="choice in materialChoices"
+                                            :key="choice.optionId"
+                                            :value="choice.optionId"
+                                            :label="`${choice.description} · ${choice.optionCode} · ${choice.goodsName} · 库存 ${choice.available} ${choice.unit}`"
+                                            :disabled="
+                                                !choice.available ||
+                                                offer.materials.some(
+                                                    (row) =>
+                                                        row !== item &&
+                                                        row.optionId === choice.optionId
+                                                )
+                                            "
+                                        />
+                                    </el-select>
+                                    <el-select v-model="item.usage" aria-label="用料方式">
+                                        <el-option value="ADD" label="新增" />
+                                        <el-option value="REPLACE" label="更换" />
+                                    </el-select>
+                                    <div class="care-quantity">
+                                        <el-input-number
+                                            v-model="item.quantity"
+                                            aria-label="用量"
+                                            :min="1"
+                                            :max="10000"
+                                            :precision="0"
+                                            :controls="false"
+                                        />
+                                        <span>{{ item.unit || '单位' }}</span>
+                                    </div>
                                     <el-input-number
                                         v-model="item.unitPrice"
-                                        aria-label="实际单价"
+                                        aria-label="实际单价（元）"
                                         :min="0"
                                         :precision="2"
                                         :controls="false"
@@ -295,7 +344,7 @@
                                 <el-button
                                     :disabled="offer.materials.length >= 60"
                                     @click="addMaterial"
-                                    >添加费用材料</el-button
+                                    >添加库存材料</el-button
                                 >
                                 <div class="care-fields">
                                     <el-form-item label="加工费（元）"
@@ -321,7 +370,15 @@
                                     <strong>报价 ¥{{ estimated }}</strong>
                                     <el-button
                                         type="primary"
-                                        :disabled="!offer.plan"
+                                        :disabled="
+                                            !offer.plan ||
+                                            offer.materials.some(
+                                                (row) =>
+                                                    !row.optionId ||
+                                                    !row.quantity ||
+                                                    row.unitPrice == null
+                                            )
+                                        "
                                         :loading="saving"
                                         @click="publish"
                                         >发布给顾客</el-button
@@ -330,6 +387,18 @@
                             </el-form>
                             <template v-else-if="detail.offer">
                                 <p class="care-note">{{ detail.offer.plan }}</p>
+                                <ul
+                                    v-if="detail.offer.materials?.length"
+                                    class="care-material-summary"
+                                >
+                                    <li v-for="(item, i) in detail.offer.materials" :key="i">
+                                        {{ materialUsages[item.usage] }} {{ item.description }}
+                                        {{ item.optionCode ? '· ' + item.optionCode : '' }}
+                                        · {{ item.quantity }} {{ item.unit }} · 单价 ¥{{
+                                            item.unitPrice
+                                        }}
+                                    </li>
+                                </ul>
                                 <p>
                                     材料 ¥{{ detail.offer.materialTotal }} · 加工 ¥{{
                                         detail.offer.labor
@@ -429,7 +498,12 @@ import {ElMessage, ElMessageBox} from 'element-plus';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
 
-const kinds = {REPAIR: '维修', RESTYLE: '改款', RETURN: '整单退货', EXCHANGE: '同款换货'};
+const kinds = {
+    REPAIR: '维修',
+    RESTYLE: '改款',
+    RETURN: '整单退货',
+    EXCHANGE: '同款换货',
+};
 const refundStates = {
     PENDING_REVIEW: '待审核',
     PROCESSING: '渠道处理中',
@@ -481,6 +555,7 @@ const warrantyNames = {
     UNCONFIGURED: '起算规则待配置',
     PENDING: '原单缺起算凭证',
 };
+const materialUsages = {ADD: '新增', REPLACE: '更换'};
 const route = useRoute();
 const rows = ref([]);
 const kind = ref('');
@@ -498,6 +573,9 @@ const tab = ref('workflow');
 const intake = ref({});
 const action = ref({});
 const offer = ref({});
+const materialChoices = ref([]);
+const materialsLoading = ref(false);
+const materialError = ref('');
 const linkId = ref(null);
 const photo = ref('');
 const policy = ref({});
@@ -506,6 +584,7 @@ const policyLoading = ref(false);
 const policyError = ref('');
 let readId = 0;
 let listId = 0;
+let materialReadId = 0;
 const shippingAction = computed(() => ['RECEIVE', 'SHIP_OUT'].includes(action.value.step));
 const canQuote = computed(
     () =>
@@ -638,11 +717,15 @@ async function load() {
 /** 展开一张服务单, 查询并显示独立费用订单及时间线. */
 async function open(id, selectedTab = 'workflow') {
     const generation = ++readId;
+    materialReadId++;
     selected.value = id;
     visible.value = true;
     detailLoading.value = true;
     error.value = '';
     detail.value = null;
+    materialChoices.value = [];
+    materialError.value = '';
+    materialsLoading.value = false;
     tab.value = selectedTab;
     releasePhoto();
     try {
@@ -652,13 +735,23 @@ async function open(id, selectedTab = 'workflow') {
         }
         detail.value = data;
         linkId.value = null;
-        action.value = {step: '', note: '', carrier: '', tracking: '', freight: 0, bearer: 'SHOP'};
+        action.value = {
+            step: '',
+            note: '',
+            carrier: '',
+            tracking: '',
+            freight: 0,
+            bearer: 'SHOP',
+        };
         offer.value = {
             plan: data.offer?.plan || '',
             labor: data.offer?.labor || 0,
             inbound: data.offer?.inbound || 0,
             outbound: data.offer?.outbound || 0,
-            materials: (data.offer?.materials || []).map((row) => ({...row})),
+            materials: (data.offer?.materials || []).map((row) => ({
+                ...row,
+                usage: row.usage || 'REPLACE',
+            })),
         };
     } catch (failure) {
         if (generation === readId) {
@@ -720,9 +813,44 @@ function advance() {
     });
 }
 
-/** 向报价表加入可填写的实际材料费明细. */
+/** 异步搜索本服务单可报价库存, 换单后丢弃旧搜索. */
+async function searchMaterials(search) {
+    const generation = ++materialReadId;
+    const careId = selected.value;
+    materialsLoading.value = true;
+    materialError.value = '';
+    try {
+        const data = await request('/' + careId + '/materials', 'get', {search});
+        if (generation === materialReadId && careId === selected.value && visible.value) {
+            materialChoices.value = data;
+        }
+    } catch (failure) {
+        if (generation === materialReadId && careId === selected.value && visible.value) {
+            materialError.value = failure.response?.data?.msg || failure.message;
+        }
+    } finally {
+        if (generation === materialReadId && careId === selected.value) {
+            materialsLoading.value = false;
+        }
+    }
+}
+
+/** 界面用真实材料显示名称、单位及编号, 发布时由服务端重新核对. */
+function selectMaterial(item, id) {
+    const choice = materialChoices.value.find((row) => row.optionId === id);
+    item.description = choice?.description || '';
+    item.optionCode = choice?.optionCode || '';
+    item.unit = choice?.unit || '';
+}
+
+/** 向报价表加入待选材的实际用料行. */
 function addMaterial() {
-    offer.value.materials.push({description: '', unitPrice: 0, quantity: 1});
+    offer.value.materials.push({
+        optionId: null,
+        usage: 'REPLACE',
+        unitPrice: 0,
+        quantity: 1,
+    });
 }
 
 /** 报价发布后等待顾客确认, 不会发起支付. */
@@ -731,7 +859,12 @@ async function publish() {
     const input = {
         ...offer.value,
         revision: detail.value.revision,
-        materials: offer.value.materials.map((item) => ({...item})),
+        materials: offer.value.materials.map(({optionId, usage, quantity, unitPrice}) => ({
+            optionId,
+            usage,
+            quantity,
+            unitPrice,
+        })),
     };
     try {
         await ElMessageBox.confirm(
@@ -829,7 +962,10 @@ async function savePolicy() {
     policyLoading.value = true;
     policyError.value = '';
     try {
-        await request('/policy', 'post', {...policy.value, basis: policy.value.basis || null});
+        await request('/policy', 'post', {
+            ...policy.value,
+            basis: policy.value.basis || null,
+        });
         policyVisible.value = false;
         ElMessage.success('保修规则已更新');
     } catch (failure) {
@@ -883,10 +1019,36 @@ onBeforeUnmount(releasePhoto);
     color: var(--el-text-color-secondary);
 }
 .care-material {
-    display: flex;
+    display: grid;
+    grid-template-columns:
+        minmax(190px, 1fr) 88px minmax(78px, 104px) minmax(78px, 104px)
+        auto;
     gap: 8px;
     align-items: center;
     margin-bottom: 8px;
+}
+.care-material :deep(.el-input-number) {
+    width: 100%;
+}
+.care-quantity {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.care-quantity span {
+    white-space: nowrap;
+    color: var(--el-text-color-secondary);
+}
+.care-material-summary {
+    padding-left: 20px;
+}
+@media (max-width: 620px) {
+    .care-material {
+        grid-template-columns: 1fr 1fr;
+    }
+    .care-material > :first-child {
+        grid-column: 1 / -1;
+    }
 }
 .care-note {
     white-space: pre-wrap;

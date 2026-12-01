@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.platform.modules.custom.dao.ComponentStockDao;
 import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.mall.entity.MallOrderEntity;
 import com.platform.modules.sys.service.BusinessOrganization;
@@ -45,13 +46,14 @@ class AfterCareServiceTest {
                     mock(CustomDesignService.class),
                     orderLines,
                     products,
-                    refunds);
+                    refunds,
+                    new AfterCareMaterials(jdbc, mock(ComponentStockDao.class)));
     private final OrgActionScope shop = new OrgActionScope(false, List.of("01"));
 
     /** 商家报价后仍不能建单, 只有顾客确认有金额的报价才生成独立账单. */
     @Test
     void acceptedAmountCreatesSeparateOrderWithoutUpdatingOriginal() throws Exception {
-        record("QUOTED", false, "{\"total\":25.5}", null);
+        record("QUOTED", false, "{\"total\":25.5,\"materials\":[]}", null);
         when(orders.save(any()))
                 .thenAnswer(
                         invocation -> {
@@ -99,7 +101,7 @@ class AfterCareServiceTest {
                 IllegalArgumentException.class,
                 () ->
                         service.staffAction(
-                                10, action, new OrgActionScope(false, List.of("09")), false));
+                                10, action, new OrgActionScope(false, List.of("09")), false, "工匠"));
         assertThrows(
                 IllegalArgumentException.class,
                 () ->
@@ -108,9 +110,11 @@ class AfterCareServiceTest {
                                 new AfterCareService.Action(
                                         2, "START", "旧版本", null, null, null, null, null),
                                 shop,
-                                false));
+                                false,
+                                "工匠"));
         assertThrows(
-                IllegalArgumentException.class, () -> service.staffAction(10, action, shop, false));
+                IllegalArgumentException.class,
+                () -> service.staffAction(10, action, shop, false, "工匠"));
         verify(jdbc, never())
                 .update(contains("UPDATE CC_AFTER_CARE SET status="), eq("WORKING"), eq(10L));
     }
@@ -135,7 +139,7 @@ class AfterCareServiceTest {
                         3, "SHIP_OUT", "已寄出", false, "测试物流", "A0123", BigDecimal.ZERO, "SHOP");
         assertThrows(
                 IllegalArgumentException.class,
-                () -> service.staffAction(10, command, shop, false));
+                () -> service.staffAction(10, command, shop, false, "工匠"));
         verifyNoInteractions(refunds, products);
     }
 
@@ -167,7 +171,8 @@ class AfterCareServiceTest {
                                         null,
                                         9),
                                 shop,
-                                false));
+                                false,
+                                "工匠"));
         verifyNoInteractions(products, refunds);
     }
 

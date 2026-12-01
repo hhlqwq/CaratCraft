@@ -1247,6 +1247,24 @@
             "businessDatabaseChanged": false
         },
         "installedVersionUnchanged": "0.1.2",
+        "preReleaseReview": {
+            "java": {
+                "tests": ["MerchantRegistrationDatabaseTest", "AfterCareMaterialsDatabaseTest", "AfterCareServiceTest", "AccountLoginControllerTest"],
+                "passed": 11,
+                "failed": 0,
+                "skipped": 0,
+                "environment": "Java 21、专用隔离 MySQL 8.0.36, 支付替身"
+            },
+            "node": {
+                "command": "node --test tests/node/test-merchant-services.cjs tests/node/test-miniapp-page-contracts.cjs",
+                "passed": 49,
+                "failed": 0
+            },
+            "adminUi": "管理端 Vite 构建及三个受影响页面 ESLint 通过",
+            "migration": "从登记 12 项的候选结构升级、重复执行与新建基线均为 13 项。原 12 项指纹及商品、微信账号与角色授权计数保持一致。",
+            "businessDatabaseChanged": false,
+            "realReleaseExecuted": false
+        },
         "unverified": [
             "开发机生成真实 v0.1.3 签名包及人工离线升级",
             "商家管理员及员工浏览器实操, 和小程序真机完整购买流程",

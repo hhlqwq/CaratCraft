@@ -2,7 +2,9 @@ package com.platform.modules.mall.controller;
 
 import com.platform.common.utils.RestResponse;
 import com.platform.common.utils.SafeImageUpload;
+import com.platform.common.utils.ShiroUtils;
 import com.platform.datascope.StaffAuthority;
+import com.platform.modules.mall.service.AfterCareMaterials;
 import com.platform.modules.mall.service.AfterCareService;
 import com.platform.modules.sys.service.BusinessOrganization;
 
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 /** 商家维修、改款及保修策略分别校验动作权限. */
@@ -78,7 +81,12 @@ public class MallAfterCareController {
     @Transactional
     public RestResponse<Void> process(
             @PathVariable long id, @RequestBody AfterCareService.Action input) {
-        care.staffAction(id, input, authority.scope(PROCESS), false);
+        care.staffAction(
+                id,
+                input,
+                authority.scope(PROCESS),
+                false,
+                ShiroUtils.getUserEntity().getUserName());
         authority.audit("处理维修改款", Long.toString(id), input.step());
         return RestResponse.ok();
     }
@@ -105,9 +113,22 @@ public class MallAfterCareController {
     @Transactional
     public RestResponse<Void> quality(
             @PathVariable long id, @RequestBody AfterCareService.Action input) {
-        care.staffAction(id, input, authority.scope(QUALITY), true);
+        care.staffAction(
+                id,
+                input,
+                authority.scope(QUALITY),
+                true,
+                ShiroUtils.getUserEntity().getUserName());
         authority.audit("验收维修改款", Long.toString(id), input.step());
         return RestResponse.ok();
+    }
+
+    /** 报价人仅能搜索该售后单所属工作室的材料. */
+    @GetMapping("/{id}/materials")
+    @RequiresPermissions(QUOTE)
+    public RestResponse<List<AfterCareMaterials.Choice>> materials(
+            @PathVariable long id, @RequestParam(defaultValue = "") String search) {
+        return RestResponse.ok(care.materialChoices(id, search, authority.scope(QUOTE)));
     }
 
     /** 正式费用及处理方案送顾客确认. */
