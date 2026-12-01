@@ -1,0 +1,119 @@
+{
+    "notice": "实际首饰款式及结构参考。图片不代表店铺实物库存及销售授权。",
+    "assets": [
+        {
+            "asset": "green-pendant.webp",
+            "source": "商家提供的《小程序问题整理》图 8",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "f8a243dcff9992e7648066d091106d1baa872baed247d7207927ecffa3eefc2a",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "center-pearl.webp",
+            "source": "商家提供的《小程序问题整理》图 9",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "92de081a8e9a670420a2a6cf2ea488e44d71a5b5815a957b6d819195bf5c4cac",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "full-strand.webp",
+            "source": "商家提供的《小程序问题整理》图 10",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "9ffbd9db89fc789086990eccbf68963bc63003dd651b43fe992b65b1068ae4b4",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "silver-pendant.webp",
+            "source": "商家提供的《小程序问题整理》图 11",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "5711248ab3b7a7c439226a5cf36b0896b7bcee9239214f2983edfe027220a31f",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "positioning-beads.webp",
+            "source": "商家提供的《小程序问题整理》图 12",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "d1fcada349d11b857d238c292c42afeadc61661ffe7b877e069061e18810d5a0",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "gourd-pendant.webp",
+            "source": "商家提供的《小程序问题整理》图 13",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "14533260c451928e8190ac86d16cbf1ae3ea5cc6961f105fca9b0aa59f5fdae8",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "golden-pendant.webp",
+            "source": "商家提供的《小程序问题整理》图 14",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "ba2d166662a543f2d6da19e83fd45d8434c68f350f78ba766d84427a4d925ae2",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "through-chain.webp",
+            "source": "商家提供的《小程序问题整理》图 15",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "6a99d71aabe47fcd4eea05a4ed0b339f592c7518c06df692945b68a761c926aa",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "mixed-beads.webp",
+            "source": "商家提供的《小程序问题整理》图 16",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "161059461fbf4abf4511c30468eb56e711d740100b684292f6d305cb65e8921b",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "cherry-pendant.webp",
+            "source": "商家提供的《小程序问题整理》图 17",
+            "author": "商家资料提供方",
+            "license": "本项目参考用途",
+            "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
+            "sha256": "d547ddbcec823df19306f9a87cb5dcd2d5fd45bc7f238206d5344e6ea9b66f20",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "silver-earrings.webp",
+            "source": "https://commons.wikimedia.org/wiki/File:Pearl_and_silver_earrings.jpg",
+            "author": "Ann-Sophie Qvarnström (W.carter)",
+            "license": "https://creativecommons.org/licenses/by/4.0/",
+            "sha256": "f23b142280a7c5859e8150bbb4dbfdb19a5134358116070d04db909ba2dd7473",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "pearl-bracelet.webp",
+            "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG",
+            "author": "Mauro Cateb",
+            "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+            "sha256": "c0582e32264e4069214dac5b4cc0efc222f81649e5daa5eb20695a567767d8af",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        },
+        {
+            "asset": "baroque-ring.webp",
+            "source": "https://commons.wikimedia.org/wiki/File:Finger_Ring_(USA),_1905%E2%80%9314_(CH_18669097-2).jpg",
+            "author": "Cooper Hewitt, Smithsonian Design Museum",
+            "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "sha256": "c81ce15c1457ae02b768f0ed7162e1cb850bfb081e8ae7bf96c1b7c7e9dc3d2b",
+            "change": "缩放、WebP 转码、去除 EXIF"
+        }
+    ]
+}

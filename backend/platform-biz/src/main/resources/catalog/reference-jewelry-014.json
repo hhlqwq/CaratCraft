@@ -1,0 +1,578 @@
+{
+    "materials": [
+        {
+            "code": "P45",
+            "type": "pearl",
+            "name": "淡水白珠 4–5 mm",
+            "photo": "full-strand",
+            "price": 2,
+            "stock": 1200,
+            "physical": {
+                "stockUnit": "颗",
+                "stockQuantity": 1,
+                "diameterMm": 4.5,
+                "axialMm": 4.5,
+                "holeDiameterMm": 0.7,
+                "shape": "近圆",
+                "color": "白色",
+                "luster": "强光"
+            }
+        },
+        {
+            "code": "P70",
+            "type": "pearl",
+            "name": "淡水白珠 7 mm",
+            "photo": "center-pearl",
+            "price": 8,
+            "stock": 520,
+            "physical": {
+                "stockUnit": "颗",
+                "stockQuantity": 1,
+                "diameterMm": 7,
+                "axialMm": 7,
+                "holeDiameterMm": 1.3,
+                "shape": "圆",
+                "color": "白色",
+                "luster": "强光"
+            }
+        },
+        {
+            "code": "P95",
+            "type": "pearl",
+            "name": "淡水白色水滴珠",
+            "photo": "silver-pendant",
+            "price": 20,
+            "stock": 160,
+            "physical": {
+                "stockUnit": "颗",
+                "stockQuantity": 1,
+                "diameterMm": 9.5,
+                "axialMm": 11,
+                "holeDiameterMm": 1.3,
+                "shape": "水滴",
+                "color": "白色",
+                "luster": "强光"
+            }
+        },
+        {
+            "code": "P82",
+            "type": "pearl",
+            "name": "淡水紫色近圆珠",
+            "photo": "cherry-pendant",
+            "price": 14,
+            "stock": 160,
+            "physical": {
+                "stockUnit": "颗",
+                "stockQuantity": 1,
+                "diameterMm": 8.2,
+                "axialMm": 8.5,
+                "holeDiameterMm": 1.3,
+                "shape": "近圆",
+                "color": "紫色",
+                "luster": "强光"
+            }
+        },
+        {
+            "code": "P105",
+            "type": "pearl",
+            "name": "海水金珠 10–11 mm",
+            "photo": "golden-pendant",
+            "price": 69,
+            "stock": 80,
+            "physical": {
+                "stockUnit": "颗",
+                "stockQuantity": 1,
+                "diameterMm": 10.5,
+                "axialMm": 10.6,
+                "holeDiameterMm": 1.35,
+                "shape": "圆",
+                "color": "金色",
+                "luster": "强光"
+            }
+        },
+        {
+            "code": "P110",
+            "type": "pearl",
+            "name": "淡水巴洛克珠",
+            "photo": "baroque-ring",
+            "price": 25,
+            "stock": 80,
+            "physical": {
+                "stockUnit": "颗",
+                "stockQuantity": 1,
+                "diameterMm": 11,
+                "axialMm": 12,
+                "holeDiameterMm": 1.5,
+                "shape": "巴洛克",
+                "color": "白色",
+                "luster": "强光"
+            }
+        },
+        {
+            "code": "W45",
+            "type": "chain",
+            "name": "参考钢丝 0.45 mm",
+            "photo": "full-strand",
+            "price": 0.02,
+            "stock": 18000,
+            "physical": {
+                "stockUnit": "mm",
+                "stockQuantity": 1,
+                "carrierKind": "WIRE",
+                "wireDiameterMm": 0.45,
+                "minUseLengthMm": 250,
+                "maxUseLengthMm": 680,
+                "chainStyle": "钢丝"
+            }
+        },
+        {
+            "code": "CO",
+            "type": "chain",
+            "name": "银色 O 字链 45 cm",
+            "photo": "positioning-beads",
+            "price": 58,
+            "stock": 80,
+            "physical": {
+                "stockUnit": "条",
+                "stockQuantity": 1,
+                "carrierKind": "CHAIN",
+                "lengthMm": 450,
+                "widthOfChainMm": 0.8,
+                "endDiameterMm": 1,
+                "chainStyle": "O字链",
+                "fixation": "STOPPER",
+                "material": "S925 银色"
+            }
+        },
+        {
+            "code": "CS",
+            "type": "chain",
+            "name": "银色肖邦链 45 cm",
+            "photo": "silver-pendant",
+            "price": 76,
+            "stock": 80,
+            "physical": {
+                "stockUnit": "条",
+                "stockQuantity": 1,
+                "carrierKind": "CHAIN",
+                "lengthMm": 450,
+                "widthOfChainMm": 1,
+                "endDiameterMm": 1.1,
+                "chainStyle": "肖邦链",
+                "fixation": "STOPPER",
+                "material": "S925 银色"
+            }
+        },
+        {
+            "code": "CG",
+            "type": "chain",
+            "name": "金色肖邦链 45 cm",
+            "photo": "golden-pendant",
+            "price": 89,
+            "stock": 60,
+            "physical": {
+                "stockUnit": "条",
+                "stockQuantity": 1,
+                "carrierKind": "CHAIN",
+                "lengthMm": 450,
+                "widthOfChainMm": 1,
+                "endDiameterMm": 1.1,
+                "chainStyle": "肖邦链",
+                "material": "金色镀层"
+            }
+        },
+        {
+            "code": "A1",
+            "type": "accessory",
+            "name": "银色睫毛扣头",
+            "photo": "silver-pendant",
+            "price": 11,
+            "stock": 120,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "lengthRole": "HANGING",
+                "mountSpanMm": 5,
+                "hangerPinDiameterMm": 0.55,
+                "color": "银色"
+            }
+        },
+        {
+            "code": "A2",
+            "type": "accessory",
+            "name": "银色葫芦吊挂扣",
+            "photo": "gourd-pendant",
+            "price": 20,
+            "stock": 120,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "lengthRole": "HANGING",
+                "mountSpanMm": 8,
+                "hangerPinDiameterMm": 0.65,
+                "color": "银色"
+            }
+        },
+        {
+            "code": "A3",
+            "type": "accessory",
+            "name": "三钻银色扣头",
+            "photo": "golden-pendant",
+            "price": 18,
+            "stock": 120,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "lengthRole": "HANGING",
+                "mountSpanMm": 6,
+                "hangerPinDiameterMm": 0.65,
+                "color": "银色"
+            }
+        },
+        {
+            "code": "A4",
+            "type": "accessory",
+            "name": "银色定位珠",
+            "photo": "positioning-beads",
+            "price": 3,
+            "stock": 360,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "lengthRole": "INLINE",
+                "spanMm": 3,
+                "holeDiameterMm": 1.3,
+                "fixation": "STOPPER",
+                "color": "银色"
+            }
+        },
+        {
+            "code": "A5",
+            "type": "accessory",
+            "name": "银色菠萝结隔珠",
+            "photo": "mixed-beads",
+            "price": 5,
+            "stock": 360,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "lengthRole": "INLINE",
+                "spanMm": 4,
+                "holeDiameterMm": 1.3,
+                "color": "银色"
+            }
+        },
+        {
+            "code": "C1",
+            "type": "clasp",
+            "name": "龙虾尾扣",
+            "photo": "center-pearl",
+            "price": 12,
+            "stock": 120,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "spanMm": 9,
+                "color": "银色"
+            }
+        },
+        {
+            "code": "C2",
+            "type": "clasp",
+            "name": "弹簧扣延长尾链",
+            "photo": "full-strand",
+            "price": 10,
+            "stock": 120,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "spanMm": 9,
+                "color": "银色"
+            }
+        },
+        {
+            "code": "C3",
+            "type": "clasp",
+            "name": "银色元宝尾扣",
+            "photo": "green-pendant",
+            "price": 19,
+            "stock": 120,
+            "physical": {
+                "stockUnit": "件",
+                "stockQuantity": 1,
+                "spanMm": 10,
+                "color": "银色"
+            }
+        }
+    ],
+    "goods": [
+        {
+            "code": "REF014-G01",
+            "name": "淡水满串绿玉髓项链",
+            "type": "NECKLACE",
+            "source": "FRESHWATER",
+            "photo": "green-pendant",
+            "price": 299,
+            "note": "钢丝穿串, 中央绿玉髓吊坠, 银色元宝尾扣。"
+        },
+        {
+            "code": "REF014-G02",
+            "name": "中央单珠淡水项链",
+            "type": "NECKLACE",
+            "source": "FRESHWATER",
+            "photo": "center-pearl",
+            "price": 259,
+            "note": "钢丝满串, 中央单珠由戴妃扣头悬挂, 配龙虾尾扣。"
+        },
+        {
+            "code": "REF014-G03",
+            "name": "淡水小珠满串项链",
+            "type": "NECKLACE",
+            "source": "FRESHWATER",
+            "photo": "full-strand",
+            "price": 169,
+            "note": "4–5 mm 淡水珠, 延长尾链配弹簧扣。"
+        },
+        {
+            "code": "REF014-G04",
+            "name": "银色睫毛扣头单珠吊坠",
+            "type": "PENDANT",
+            "source": "FRESHWATER",
+            "photo": "silver-pendant",
+            "price": 199,
+            "note": "针式尾扣肖邦链, 针扣便于取放吊坠。"
+        },
+        {
+            "code": "REF014-G05",
+            "name": "淡水葫芦吊坠项链",
+            "type": "NECKLACE",
+            "source": "FRESHWATER",
+            "photo": "gourd-pendant",
+            "price": 249,
+            "note": "淡水珠经葫芦配件悬挂, 参考银色肖邦链。"
+        },
+        {
+            "code": "REF014-G06",
+            "name": "海水金珠三钻吊坠",
+            "type": "PENDANT",
+            "source": "SEAWATER",
+            "photo": "golden-pendant",
+            "price": 569,
+            "note": "海水金珠、三钻银色扣头和金色肖邦链。"
+        },
+        {
+            "code": "REF014-G07",
+            "name": "淡水珠与银隔珠项链",
+            "type": "NECKLACE",
+            "source": "FRESHWATER",
+            "photo": "mixed-beads",
+            "price": 249,
+            "note": "淡水珠直接穿链, 搭配银菠萝结隔珠。"
+        },
+        {
+            "code": "REF014-G08",
+            "name": "淡水珍珠银色耳饰",
+            "type": "EARRINGS",
+            "source": "FRESHWATER",
+            "photo": "silver-earrings",
+            "price": 169,
+            "note": "自然色淡水珠配细银耳线, 区分吊坠与耳饰。"
+        },
+        {
+            "code": "REF014-G09",
+            "name": "淡水双行珍珠手链",
+            "type": "BRACELET",
+            "source": "FRESHWATER",
+            "photo": "pearl-bracelet",
+            "price": 189,
+            "note": "双行淡水珠与横棒扣结构参考。"
+        },
+        {
+            "code": "REF014-G10",
+            "name": "巴洛克三珠戒指",
+            "type": "RING",
+            "source": "FRESHWATER",
+            "photo": "baroque-ring",
+            "price": 499,
+            "note": "三颗异形淡水珠与叶纹戒托, 历史博物馆款式参考。"
+        }
+    ],
+    "templates": [
+        {
+            "code": "REF014-T01",
+            "name": "钢丝淡水小珠满串",
+            "photo": "full-strand",
+            "wire": true,
+            "body": [
+                [
+                    "W45",
+                    1
+                ],
+                [
+                    "P45",
+                    98
+                ],
+                [
+                    "C2",
+                    1
+                ]
+            ]
+        },
+        {
+            "code": "REF014-T02",
+            "name": "钢丝满串与中央单珠吊坠",
+            "photo": "center-pearl",
+            "wire": true,
+            "body": [
+                [
+                    "W45",
+                    1
+                ],
+                [
+                    "P70",
+                    31
+                ],
+                [
+                    "A1",
+                    1
+                ],
+                [
+                    "P95",
+                    1
+                ],
+                [
+                    "P70",
+                    32
+                ],
+                [
+                    "C1",
+                    1
+                ]
+            ]
+        },
+        {
+            "code": "REF014-T03",
+            "name": "O 字链单颗吊坠",
+            "photo": "gourd-pendant",
+            "wire": false,
+            "body": [
+                [
+                    "CO",
+                    1
+                ],
+                [
+                    "A2",
+                    1
+                ],
+                [
+                    "P95",
+                    1
+                ]
+            ]
+        },
+        {
+            "code": "REF014-T04",
+            "name": "肖邦链与三钻金珠",
+            "photo": "golden-pendant",
+            "wire": false,
+            "body": [
+                [
+                    "CG",
+                    1
+                ],
+                [
+                    "A3",
+                    1
+                ],
+                [
+                    "P105",
+                    1
+                ]
+            ]
+        },
+        {
+            "code": "REF014-T05",
+            "name": "肖邦链直接穿双珠",
+            "photo": "through-chain",
+            "wire": false,
+            "body": [
+                [
+                    "CS",
+                    1
+                ],
+                [
+                    "P95",
+                    1
+                ],
+                [
+                    "P70",
+                    1
+                ]
+            ]
+        },
+        {
+            "code": "REF014-T06",
+            "name": "O 字链定位珠及隔珠混搭",
+            "photo": "positioning-beads",
+            "wire": false,
+            "body": [
+                [
+                    "CO",
+                    1
+                ],
+                [
+                    "A4",
+                    1
+                ],
+                [
+                    "P70",
+                    1
+                ],
+                [
+                    "A5",
+                    1
+                ],
+                [
+                    "P105",
+                    1
+                ],
+                [
+                    "A4",
+                    1
+                ]
+            ]
+        },
+        {
+            "code": "REF014-T07",
+            "name": "多颗珍珠与不同扣头",
+            "photo": "mixed-beads",
+            "wire": false,
+            "body": [
+                [
+                    "CS",
+                    1
+                ],
+                [
+                    "A1",
+                    1
+                ],
+                [
+                    "P95",
+                    1
+                ],
+                [
+                    "P70",
+                    1
+                ],
+                [
+                    "A3",
+                    1
+                ],
+                [
+                    "P82",
+                    1
+                ]
+            ]
+        }
+    ]
+}

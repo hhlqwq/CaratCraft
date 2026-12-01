@@ -37,11 +37,7 @@ public final class CustomerMaterialCatalog {
             throw new IllegalArgumentException("请选择实际商城商品");
         }
         var catalog = readCatalog();
-        var options =
-                java.util.Arrays.asList(
-                        JsonContract.read(
-                                catalog.path("options").toString(),
-                                CustomComponentOptionEntity[].class));
+        var options = options();
         for (var option : options) {
             MaterialTypes.require(option.getComponentType());
             option.setGoodsId(goodsId);
@@ -70,5 +66,13 @@ public final class CustomerMaterialCatalog {
                 catalog.path("referenceImages"),
                 "sourceSha256",
                 catalog.path("sourceSha256").asText());
+    }
+
+    /** 读取完整客户参考目录, 每次返回独立选项且不要求先绑定商品. */
+    public static java.util.List<CustomComponentOptionEntity> options() {
+        return java.util.Arrays.asList(
+                JsonContract.read(
+                        readCatalog().path("options").toString(),
+                        CustomComponentOptionEntity[].class));
     }
 }

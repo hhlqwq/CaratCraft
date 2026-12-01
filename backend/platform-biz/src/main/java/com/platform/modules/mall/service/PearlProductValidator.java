@@ -12,7 +12,7 @@ import java.util.Set;
 @Service
 public class PearlProductValidator {
     public static final Set<String> SOURCES = Set.of("FRESHWATER", "SEAWATER");
-    public static final Set<String> TYPES = Set.of("NECKLACE", "EARRINGS", "BRACELET", "RING");
+    public static final Set<String> TYPES = Set.of("NECKLACE", "EARRINGS", "BRACELET", "RING", "PENDANT");
     private final JdbcTemplate jdbc;
 
     /** 注入已验证媒体记录的读取接口. */

@@ -91,6 +91,11 @@ public class CustomProductServiceImpl implements CustomProductService {
                 com.platform.modules.custom.service.CustomerMaterialCatalog.referenceImages());
         result.put("availableInstances", availableInstances(goodsId, options));
         result.put("primaryProductId", primaryProductId);
+        if (product.getPresetJson() != null) {
+            result.put(
+                    "preset",
+                    com.platform.common.utils.JsonContract.object(product.getPresetJson()));
+        }
         return result;
     }
 
@@ -110,7 +115,13 @@ public class CustomProductServiceImpl implements CustomProductService {
             if (quantity > 0) {
                 int balance =
                         java.util.Objects.requireNonNullElse(
-                                stock.get(ComponentRules.key(option)), 0);
+                                option.getMaterialId() == null
+                                        ? stock.get(ComponentRules.key(option))
+                                        : componentStockDao.sharedBalance(
+                                                goodsId,
+                                                option.getComponentType(),
+                                                option.getOptionCode()),
+                                0);
                 availability.put(option.getId(), Math.max(0, balance / quantity));
             }
         }
@@ -146,7 +157,13 @@ public class CustomProductServiceImpl implements CustomProductService {
                 .map(
                         goods ->
                                 Map.<String, Object>of(
-                                        "goodsId", goods.getId(), "name", goods.getName()))
+                                        "goodsId",
+                                        goods.getId(),
+                                        "name",
+                                        goods.getName(),
+                                        "cover",
+                                        java.util.Objects.requireNonNullElse(
+                                                goods.getPrimaryPicUrl(), "")))
                 .toList();
     }
 
@@ -166,6 +183,11 @@ public class CustomProductServiceImpl implements CustomProductService {
                 new LambdaQueryWrapper<CustomComponentOptionEntity>()
                         .eq(CustomComponentOptionEntity::getGoodsId, goodsId)
                         .eq(CustomComponentOptionEntity::getEnabled, 1)
+                        .apply(
+                                "(material_id IS NULL OR EXISTS (SELECT 1 FROM CC_MATERIAL m JOIN"
+                                    + " mall_goods g ON g.id=CC_COMPONENT_OPTION.goods_id AND"
+                                    + " g.scope_org_no=m.scope_org_no WHERE"
+                                    + " m.id=CC_COMPONENT_OPTION.material_id AND m.enabled=1))")
                         .in(
                                 CustomComponentOptionEntity::getComponentType,
                                 com.platform.modules.custom.service.MaterialTypes.ALL)

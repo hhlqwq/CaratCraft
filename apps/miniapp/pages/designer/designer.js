@@ -442,6 +442,7 @@ Page({
                         group.step = ++step;
                     }
                 });
+                restoredConfiguration = restoredConfiguration || res.data.preset;
                 const publicMaterials = restoredConfiguration?.publicMaterials;
                 const restoredOptionIds = publicMaterials ? publicMaterials.map((part) =>
                     Number(options.find((option) => !option.referenceOnly &&

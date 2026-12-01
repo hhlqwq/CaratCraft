@@ -1,5 +1,11 @@
 <template>
-    <div class="mod-custom-configuration">
+    <NecklaceTemplates />
+    <div class="legacy-custom-data">
+        <el-button text @click="showLegacy = !showLegacy">
+            {{ showLegacy ? '收起旧款配置' : '查看旧款配置' }}
+        </el-button>
+    </div>
+    <div v-if="showLegacy" class="mod-custom-configuration">
         <el-alert
             type="info"
             :closable="false"
@@ -689,11 +695,13 @@ const createOption = () => ({
     enabled: 0,
 });
 
+import NecklaceTemplates from './necklace-templates.vue';
 export default {
-    components: {MaterialVisual},
+    components: {MaterialVisual, NecklaceTemplates},
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
+            showLegacy: false,
             pageActive: true,
             pageEpoch: 0,
             writing: false,

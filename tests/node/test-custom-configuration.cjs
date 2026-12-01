@@ -27,6 +27,7 @@ function fixture() {
         source
             .match(/<script>([\s\S]*?)<\/script>/)[1]
             .replace(/^import MaterialVisual[^\n]+\n/m, 'const MaterialVisual = {};\n')
+            .replace(/^import NecklaceTemplates[^\n]+\n/m, 'const NecklaceTemplates = {};\n')
             .replace('export default', 'module.exports ='),
         {
             module: box,

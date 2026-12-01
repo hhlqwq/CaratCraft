@@ -1,0 +1,213 @@
+package com.platform.modules.custom.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.config.GlobalConfig;
+import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
+import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
+import com.platform.modules.custom.dao.ComponentStockDao;
+import com.platform.modules.sys.service.BusinessOrganization;
+import com.platform.modules.sys.service.OrgActionScope;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.List;
+
+/** 在随机独立 MySQL 库验证参考目录升级、手工资料保留和共享库存. */
+@EnabledIfEnvironmentVariable(named = "CARATCRAFT_DATABASE_TEST", matches = "true")
+class JewelryReferenceCatalogDatabaseTest {
+    /** 使用真实目录和模板关联核对生产机制, 所有记录在用例结束后回滚. */
+    @Test
+    void installsOnceAndSharesInventoryWithoutLegacyWrites() throws Exception {
+        String url = System.getenv("CARATCRAFT_DATABASE_TEST_URL");
+        if (url == null
+                || !url.matches(
+                        "jdbc:mariadb://127\\.0\\.0\\.1:[0-9]+/caratcraft_init_audit_[0-9]{8}_[a-f0-9]{6}")) {
+            throw new IllegalStateException("只允许随机隔离数据库");
+        }
+        var source =
+                new DriverManagerDataSource(
+                        url, "root", System.getenv("CARATCRAFT_DATABASE_TEST_PASSWORD"));
+        var jdbc = new JdbcTemplate(source);
+        var transactions = new TransactionTemplate(new DataSourceTransactionManager(source));
+        var factory = new MybatisSqlSessionFactoryBean();
+        var configuration = new MybatisConfiguration();
+        configuration.addMapper(ComponentStockDao.class);
+        factory.setConfiguration(configuration);
+        factory.setDataSource(source);
+        var global = new GlobalConfig();
+        global.setDbConfig(new GlobalConfig.DbConfig());
+        global.setIdentifierGenerator(new DefaultIdentifierGenerator(2L, 1L));
+        factory.setGlobalConfig(global);
+        factory.afterPropertiesSet();
+        var stocks = new SqlSessionTemplate(factory.getObject()).getMapper(ComponentStockDao.class);
+        transactions.executeWithoutResult(
+                status -> {
+                    status.setRollbackOnly();
+                    String local = "FIX-014-A";
+                    String production = "FIX-014-B";
+                    jdbc.update(
+                            "INSERT INTO SYS_ORG(ORG_NO,ORG_NAME,STATUS,CREATE_TIME) VALUES"
+                                    + " (?,'参考本机',1,NOW()),(?,'正式验收',1,NOW())",
+                            local,
+                            production);
+                    assertTrue(install(jdbc, local, "local"));
+                    assertTrue(install(jdbc, production, "production"));
+                    assertEquals(
+                            130,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM CC_MATERIAL WHERE scope_org_no=?",
+                                    local));
+                    assertEquals(
+                            18,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM CC_MATERIAL WHERE scope_org_no=? AND"
+                                            + " enabled=1",
+                                    local));
+                    assertEquals(
+                            17,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM mall_goods WHERE scope_org_no=? AND"
+                                            + " reference_sample=1 AND is_on_sale=1",
+                                    local));
+                    assertEquals(
+                            7,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM CC_CUSTOM_PRODUCT p JOIN mall_goods g ON"
+                                            + " g.id=p.goods_id WHERE g.scope_org_no=? AND"
+                                            + " p.preset_json IS NOT NULL",
+                                    local));
+                    assertEquals(
+                            10,
+                            count(
+                                    jdbc,
+                                    """
+                                    SELECT COUNT(*) FROM mall_product p
+                                    JOIN mall_goods g ON g.id=p.goods_id
+                                    JOIN mall_goods_specification s ON s.goods_id=g.id
+                                    WHERE g.scope_org_no=? AND g.goods_sn LIKE 'REF014-G%'
+                                      AND p.goods_specification_ids=CONCAT(s.specification_id,':',s.value)
+                                    """,
+                                    local));
+                    assertEquals(
+                            2,
+                            count(
+                                    jdbc,
+                                    """
+                                    SELECT COUNT(*) FROM mall_help_issue i JOIN mall_help_type t
+                                      ON t.id=i.type_id WHERE t.type_name=?
+                                    """,
+                                    "定制与保养"));
+                    assertEquals(
+                            0,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM mall_goods WHERE scope_org_no=? AND"
+                                            + " is_on_sale=1",
+                                    production));
+                    assertEquals(
+                            0,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM CC_MATERIAL WHERE scope_org_no=? AND"
+                                            + " stock>0",
+                                    production));
+                    assertEquals(
+                            3,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM CC_COMMUNITY_POST WHERE scope_org_no=?"
+                                            + " AND user_id=0 AND status='PUBLISHED'",
+                                    local));
+                    jdbc.update(
+                            "UPDATE mall_goods SET name='编辑后名称' WHERE scope_org_no=? AND"
+                                    + " goods_sn='REF014-G01'",
+                            local);
+                    assertFalse(install(jdbc, local, "local"));
+                    assertEquals(
+                            1,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM mall_goods WHERE scope_org_no=? AND"
+                                            + " name='编辑后名称'",
+                                    local));
+                    List<Integer> goods =
+                            jdbc.queryForList(
+                                    "SELECT id FROM mall_goods WHERE scope_org_no=? AND goods_sn IN"
+                                            + " ('REF014-T01','REF014-T02') ORDER BY id",
+                                    Integer.class,
+                                    local);
+                    int start = stocks.sharedBalance(goods.getFirst(), "pearl", "REF014-P70");
+                    assertEquals(1, stocks.deductStock(goods.getFirst(), "pearl", "REF014-P70", 2));
+                    assertEquals(
+                            start - 2,
+                            stocks.sharedBalance(goods.getLast(), "pearl", "REF014-P70"));
+                    assertEquals(
+                            1,
+                            stocks.logMovement(
+                                    goods.getFirst(),
+                                    "pearl",
+                                    "REF014-P70",
+                                    -2,
+                                    "fixture",
+                                    "共享材料测试"));
+                    assertEquals(1, stocks.restoreStock(goods.getLast(), "pearl", "REF014-P70", 2));
+                    assertEquals(
+                            start, stocks.sharedBalance(goods.getFirst(), "pearl", "REF014-P70"));
+                    assertEquals(
+                            0,
+                            count(
+                                    jdbc,
+                                    "SELECT COUNT(*) FROM CC_COMPONENT_STOCK WHERE option_code=?",
+                                    "REF014-P70"));
+                    long item =
+                            jdbc.queryForObject(
+                                    "SELECT id FROM CC_MATERIAL WHERE scope_org_no=? AND"
+                                            + " material_no='REF014-P70'",
+                                    Long.class,
+                                    local);
+                    var library = new MaterialLibrary(jdbc, new BusinessOrganization(jdbc, local));
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () ->
+                                    library.get(
+                                            item,
+                                            new OrgActionScope(false, List.of(production)),
+                                            false));
+                });
+    }
+
+    /** 材料与模板走真实 JDBC 事务, 只替换随机测试库中的部署环境. */
+    private boolean install(JdbcTemplate jdbc, String shop, String environment) {
+        var organization = new BusinessOrganization(jdbc, shop);
+        var materials = new MaterialLibrary(jdbc, organization);
+        try {
+            return new JewelryReferenceCatalog(
+                            jdbc,
+                            organization,
+                            new NecklaceTemplates(jdbc, organization, materials))
+                    .install(environment);
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    /** 执行测试只读计数. */
+    private int count(JdbcTemplate jdbc, String sql, String value) {
+        return jdbc.queryForObject(sql, Integer.class, value);
+    }
+}

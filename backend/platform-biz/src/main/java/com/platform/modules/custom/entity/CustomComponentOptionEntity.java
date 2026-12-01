@@ -28,6 +28,7 @@ public class CustomComponentOptionEntity implements Serializable {
     private String materialParams;
     private Integer zIndex;
     private Integer enabled;
+    private Long materialId;
 
     /** 固定图层JSON名称, 避免JavaBean将其推断为zindex. */
     @com.fasterxml.jackson.annotation.JsonProperty("zIndex")

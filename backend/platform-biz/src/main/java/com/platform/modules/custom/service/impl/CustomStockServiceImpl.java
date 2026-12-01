@@ -103,9 +103,16 @@ public class CustomStockServiceImpl implements CustomStockService {
                                                             option.getComponentType(),
                                                             option.getOptionCode()));
                                     view.setStock(
-                                            stock == null || stock.getStock() == null
-                                                    ? 0
-                                                    : stock.getStock());
+                                            option.getMaterialId() != null
+                                                    ? java.util.Objects.requireNonNullElse(
+                                                            componentStockDao.sharedBalance(
+                                                                    option.getGoodsId(),
+                                                                    option.getComponentType(),
+                                                                    option.getOptionCode()),
+                                                            0)
+                                                    : stock == null || stock.getStock() == null
+                                                            ? 0
+                                                            : stock.getStock());
                                     return view;
                                 })
                         .collect(java.util.stream.Collectors.toList());
@@ -133,6 +140,9 @@ public class CustomStockServiceImpl implements CustomStockService {
         CustomComponentOptionEntity option = componentOptionDao.selectById(optionId);
         if (option == null) {
             throw new IllegalArgumentException("组件选项不存在");
+        }
+        if (option.getMaterialId() != null) {
+            throw new IllegalArgumentException("请在独立材料库调整共享库存");
         }
         componentStockDao.initialize(
                 option.getGoodsId(), option.getComponentType(), option.getOptionCode());

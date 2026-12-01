@@ -44,6 +44,11 @@ public class CustomConfigurationService {
     @Transactional(rollbackFor = Exception.class)
     public void saveProduct(CustomProductEntity product) {
         lockGoods(product == null ? null : product.getGoodsId());
+        rejectManaged(product.getGoodsId());
+        if (product.getPresetJson() != null
+                || product.getManaged() != null && product.getManaged() != 0) {
+            throw new IllegalArgumentException("搭配模板请在模板管理中维护");
+        }
         if (product.getTemplateCode() == null || product.getTemplateCode().isBlank()) {
             throw new IllegalArgumentException("模板代码不能为空");
         }
@@ -75,6 +80,10 @@ public class CustomConfigurationService {
             throw new IllegalArgumentException("缺少材料配置");
         }
         lockGoods(option.getGoodsId());
+        rejectManaged(option.getGoodsId());
+        if (option.getMaterialId() != null) {
+            throw new IllegalArgumentException("共享材料必须从独立材料库选择");
+        }
         normalize(option);
         if (option.getId() != null) {
             CustomComponentOptionEntity old = options.selectById(option.getId());
@@ -124,6 +133,7 @@ public class CustomConfigurationService {
             throw new IllegalArgumentException("材料不存在");
         }
         lockGoods(old.getGoodsId());
+        rejectManaged(old.getGoodsId());
         options.update(
                 null,
                 new UpdateWrapper<CustomComponentOptionEntity>().eq("id", id).set("enabled", 0));
@@ -137,6 +147,7 @@ public class CustomConfigurationService {
             throw new IllegalArgumentException("请提供1到1000项材料");
         }
         lockGoods(product == null ? null : product.getGoodsId());
+        rejectManaged(product.getGoodsId());
         Set<String> keys = new HashSet<>();
         for (CustomComponentOptionEntity row : rows) {
             if (row == null) {
@@ -201,6 +212,17 @@ public class CustomConfigurationService {
         }
     }
 
+    /** 旧配置入口只维护没有使用共享材料的历史模板. */
+    private void rejectManaged(Integer goodsId) {
+        if (products.selectCount(
+                        new QueryWrapper<CustomProductEntity>()
+                                .eq("goods_id", goodsId)
+                                .eq("managed", 1))
+                > 0) {
+            throw new IllegalArgumentException("共享材料模板请在搭配模板中维护");
+        }
+    }
+
     /** 规范稳定标识和规则, 名称及价格有明确边界. */
     private void normalize(CustomComponentOptionEntity row) {
         MaterialTypes.require(row.getComponentType());
@@ -252,6 +274,21 @@ public class CustomConfigurationService {
 
     /** 从停用转为可售前核对实测、合同价格和真实余量, 不重写原库存. */
     private void validateActivation(CustomComponentOptionEntity option) {
+        validatePhysical(option);
+        var stock =
+                stocks.selectOne(
+                        new QueryWrapper<ComponentStockEntity>()
+                                .eq("goods_id", option.getGoodsId())
+                                .eq("component_type", option.getComponentType())
+                                .eq("option_code", option.getOptionCode()));
+        int minimum = Math.max(1, ComponentRules.minimumStock(option));
+        if (stock == null || stock.getStock() == null || stock.getStock() < minimum) {
+            throw new IllegalArgumentException("启用前请先保存为停用状态并录入库存");
+        }
+    }
+
+    /** 独立材料和历史选项沿用同一套实测与价格最低要求. */
+    static void validatePhysical(CustomComponentOptionEntity option) {
         var parameters =
                 com.platform.common.utils.JsonContract.object(
                         option.getMaterialParams() == null || option.getMaterialParams().isBlank()
@@ -276,16 +313,6 @@ public class CustomConfigurationService {
         if (fields.stream().anyMatch(field -> !parameters.path(field).isNumber())
                 || option.getPriceDelta().signum() <= 0) {
             throw new IllegalArgumentException("启用前请补齐实测尺寸、连接参数并确认材料价格");
-        }
-        var stock =
-                stocks.selectOne(
-                        new QueryWrapper<ComponentStockEntity>()
-                                .eq("goods_id", option.getGoodsId())
-                                .eq("component_type", option.getComponentType())
-                                .eq("option_code", option.getOptionCode()));
-        int minimum = Math.max(1, ComponentRules.minimumStock(option));
-        if (stock == null || stock.getStock() == null || stock.getStock() < minimum) {
-            throw new IllegalArgumentException("启用前请先保存为停用状态并录入库存");
         }
     }
 

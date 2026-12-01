@@ -1,0 +1,549 @@
+<template>
+    <section class="material-library">
+        <header class="library-title">
+            <div>
+                <h2>独立材料库</h2>
+                <p>同一材料可以用在多种搭配，库存统一计算。</p>
+            </div>
+            <el-button v-if="isAuth('custom:config:update')" type="primary" @click="edit(null)"
+                >新增材料</el-button
+            >
+        </header>
+        <div class="library-tools">
+            <el-radio-group v-model="type" @change="restart">
+                <el-radio-button value="">全部</el-radio-button>
+                <el-radio-button v-for="(label, key) in types" :key="key" :value="key">{{
+                    label
+                }}</el-radio-button>
+            </el-radio-group>
+            <el-input
+                v-model.trim="search"
+                maxlength="80"
+                placeholder="搜索材料名称或编号"
+                clearable
+                @keyup.enter="restart"
+                @clear="restart"
+            />
+            <el-button @click="restart">查询</el-button>
+            <el-switch
+                v-if="isAuth('custom:stock:update')"
+                v-model="low"
+                active-text="库存预警"
+                @change="restart"
+            />
+        </div>
+        <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" />
+        <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的材料" row-key="id">
+            <el-table-column label="材料" min-width="245">
+                <template #default="{row}">
+                    <div class="material-identity">
+                        <el-image
+                            v-if="row.photo"
+                            :src="row.photo"
+                            fit="cover"
+                            :preview-src-list="[row.photo]"
+                            preview-teleported
+                        />
+                        <div v-else class="no-photo">待上传</div>
+                        <div>
+                            <strong>{{ row.name }}</strong
+                            ><small>{{ types[row.type] }} · {{ row.code }}</small>
+                        </div>
+                    </div>
+                </template>
+            </el-table-column>
+            <el-table-column label="规格材质" min-width="150">
+                <template #default="{row}">{{ specs(row) }}</template>
+            </el-table-column>
+            <el-table-column label="参考单价" width="105">
+                <template #default="{row}">¥ {{ row.price }}</template>
+            </el-table-column>
+            <el-table-column label="可用库存" min-width="135">
+                <template #default="{row}">
+                    <strong>{{ row.stock }} {{ row.physical.stockUnit }}</strong>
+                    <el-tag
+                        v-if="row.enabled && row.stock <= row.warning"
+                        type="warning"
+                        size="small"
+                        >预警</el-tag
+                    >
+                </template>
+            </el-table-column>
+            <el-table-column label="状态" min-width="146">
+                <template #default="{row}">
+                    <el-tag :type="row.enabled ? 'success' : 'info'">{{
+                        row.enabled ? '启用' : '停用'
+                    }}</el-tag>
+                    <el-tag v-if="row.sample" type="info" effect="plain">参考</el-tag>
+                </template>
+            </el-table-column>
+            <el-table-column label="操作" fixed="right" min-width="170">
+                <template #default="{row}">
+                    <el-button
+                        v-if="isAuth('custom:config:update')"
+                        type="primary"
+                        link
+                        @click="edit(row)"
+                        >编辑</el-button
+                    >
+                    <el-button
+                        v-if="isAuth('custom:stock:update')"
+                        type="primary"
+                        link
+                        @click="stock(row)"
+                        >出入库</el-button
+                    >
+                    <el-button link @click="history(row)">流水</el-button>
+                </template>
+            </el-table-column>
+        </el-table>
+        <el-pagination
+            v-model:current-page="page"
+            :page-size="20"
+            :total="total"
+            layout="total, prev, pager, next"
+            @current-change="load"
+        />
+
+        <el-dialog
+            v-model="visible"
+            :title="selected ? '编辑材料' : '新增材料'"
+            width="min(730px, 95vw)"
+            class="studio-scroll-dialog"
+        >
+            <el-alert v-if="error" type="error" :title="error" :closable="false" />
+            <el-form label-position="top" :disabled="saving">
+                <div class="material-fields">
+                    <el-form-item label="材料名称" required
+                        ><el-input v-model.trim="form.name" maxlength="128"
+                    /></el-form-item>
+                    <el-form-item label="材料分类" required>
+                        <el-select
+                            v-model="form.type"
+                            :disabled="Boolean(selected)"
+                            @change="form.physical = {}"
+                        >
+                            <el-option
+                                v-for="(label, key) in types"
+                                :key="key"
+                                :label="label"
+                                :value="key"
+                            />
+                        </el-select>
+                    </el-form-item>
+                </div>
+                <el-form-item label="实物参考图片"
+                    ><ReferenceImageInput v-model="form.photo"
+                /></el-form-item>
+                <div class="material-fields">
+                    <el-form-item label="材质"
+                        ><el-input v-model.trim="form.physical.material" maxlength="40"
+                    /></el-form-item>
+                    <el-form-item label="颜色"
+                        ><el-input v-model.trim="form.physical.color" maxlength="40"
+                    /></el-form-item>
+                    <el-form-item v-if="form.type === 'pearl'" label="形状">
+                        <el-select v-model="form.physical.shape" clearable>
+                            <el-option
+                                v-for="shape in shapes"
+                                :key="shape"
+                                :label="shape"
+                                :value="shape"
+                            />
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item v-if="form.type === 'pearl'" label="光泽">
+                        <el-select v-model="form.physical.luster" clearable>
+                            <el-option
+                                v-for="label in ['极光', '强光', '中光', '弱光']"
+                                :key="label"
+                                :label="label"
+                                :value="label"
+                            />
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item v-if="form.type === 'chain'" label="链条样式">
+                        <el-select v-model="form.physical.chainStyle" clearable
+                            ><el-option label="O 字链" value="O字链" /><el-option
+                                label="肖邦链"
+                                value="肖邦链"
+                        /></el-select>
+                    </el-form-item>
+                    <el-form-item v-if="form.type === 'accessory'" label="连接方式">
+                        <el-select v-model="form.physical.lengthRole"
+                            ><el-option label="穿串或隔珠" value="INLINE" /><el-option
+                                label="吊挂扣头"
+                                value="HANGING"
+                        /></el-select>
+                    </el-form-item>
+                    <el-form-item
+                        v-if="['accessory', 'chain'].includes(form.type)"
+                        label="可用定位工艺"
+                    >
+                        <el-select v-model="form.physical.fixation" clearable
+                            ><el-option label="定位珠" value="STOPPER" /><el-option
+                                label="压扣"
+                                value="CRIMP" /><el-option label="固定链节" value="FIXED_LINK"
+                        /></el-select>
+                    </el-form-item>
+                    <el-form-item
+                        v-for="[key, label] in dimensions"
+                        :key="key"
+                        :label="label + '（毫米）'"
+                    >
+                        <el-input-number
+                            v-model="form.physical[key]"
+                            :min="0.001"
+                            :max="3000"
+                            :precision="3"
+                            :controls="false"
+                        />
+                    </el-form-item>
+                    <el-form-item :label="'参考单价（元 / ' + units[form.type] + '）'"
+                        ><el-input-number v-model="form.price" :min="0" :precision="2"
+                    /></el-form-item>
+                    <el-form-item :label="'库存预警（' + units[form.type] + '）'"
+                        ><el-input-number v-model="form.warning" :min="0" :precision="0"
+                    /></el-form-item>
+                    <el-form-item label="可用于搭配"
+                        ><el-switch v-model="form.enabled" active-text="启用"
+                    /></el-form-item>
+                </div>
+            </el-form>
+            <template #footer
+                ><el-button @click="visible = false">取消</el-button
+                ><el-button type="primary" :loading="saving" :disabled="!form.name" @click="save"
+                    >保存材料</el-button
+                ></template
+            >
+        </el-dialog>
+
+        <el-dialog v-model="stockVisible" title="材料出入库" width="min(460px, 92vw)">
+            <el-alert v-if="error" :title="error" type="error" :closable="false" />
+            <el-form label-position="top"
+                ><el-form-item
+                    :label="
+                        selected?.name +
+                        ' · 当前 ' +
+                        selected?.stock +
+                        ' ' +
+                        (selected?.physical.stockUnit || '')
+                    "
+                >
+                    <el-input-number
+                        v-model="adjustment.stock"
+                        :min="0"
+                        :precision="0"
+                    /> </el-form-item
+                ><el-form-item label="调整原因" required
+                    ><el-input
+                        v-model.trim="adjustment.reason"
+                        maxlength="160"
+                        placeholder="例如补货、制作领用或盘点" /></el-form-item
+            ></el-form>
+            <template #footer
+                ><el-button @click="stockVisible = false">取消</el-button
+                ><el-button
+                    type="primary"
+                    :loading="saving"
+                    :disabled="!adjustment.reason"
+                    @click="saveStock"
+                    >登记变动</el-button
+                ></template
+            >
+        </el-dialog>
+        <el-dialog v-model="historyVisible" title="库存流水" width="min(720px, 94vw)">
+            <el-alert v-if="error" :title="error" type="error" :closable="false" />
+            <el-table :data="movements" empty-text="暂无库存变动"
+                ><el-table-column prop="time" label="时间" min-width="155" /><el-table-column
+                    prop="delta"
+                    label="变动"
+                    width="85" /><el-table-column
+                    prop="balance"
+                    label="余额"
+                    width="85" /><el-table-column
+                    prop="operator"
+                    label="操作人"
+                    min-width="90" /><el-table-column prop="reason" label="原因" min-width="170"
+            /></el-table>
+        </el-dialog>
+    </section>
+</template>
+
+<script setup>
+import {computed, onMounted, ref} from 'vue';
+import {useRoute} from 'vue-router';
+import http from '@/utils/httpRequest';
+import {isAuth} from '@/utils';
+import ReferenceImageInput from './reference-image-input.vue';
+
+const types = {pearl: '珍珠', wire: '钢丝', chain: '链条', accessory: '配饰', clasp: '尾扣'};
+const units = {pearl: '颗', wire: 'mm', chain: '条', accessory: '件', clasp: '件'};
+const shapes = ['正圆', '圆', '近圆', '米珠', '水滴', '扁圆', '巴洛克'];
+const physicalKeys = [
+    'material',
+    'color',
+    'shape',
+    'luster',
+    'chainStyle',
+    'lengthRole',
+    'fixation',
+    'diameterMm',
+    'axialMm',
+    'holeDiameterMm',
+    'wireDiameterMm',
+    'minUseLengthMm',
+    'maxUseLengthMm',
+    'lengthMm',
+    'widthOfChainMm',
+    'endDiameterMm',
+    'mountSpanMm',
+    'hangerPinDiameterMm',
+    'spanMm',
+    'dropMm',
+];
+const route = useRoute();
+const rows = ref([]);
+const total = ref(0);
+const page = ref(1);
+const type = ref('');
+const search = ref('');
+const low = ref(route.query.todo === 'stockOut');
+const loading = ref(false);
+const loadError = ref('');
+const error = ref('');
+const saving = ref(false);
+const visible = ref(false);
+const stockVisible = ref(false);
+const historyVisible = ref(false);
+const form = ref({physical: {}});
+const selected = ref(null);
+const adjustment = ref({});
+const movements = ref([]);
+let generation = 0;
+const dimensions = computed(
+    () =>
+        ({
+            pearl: [
+                ['diameterMm', '直径'],
+                ['axialMm', '轴向占长'],
+                ['holeDiameterMm', '珠孔内径'],
+            ],
+            wire: [
+                ['wireDiameterMm', '钢丝直径'],
+                ['minUseLengthMm', '最短可裁'],
+                ['maxUseLengthMm', '最长可裁'],
+            ],
+            chain: [
+                ['lengthMm', '链身长度'],
+                ['widthOfChainMm', '链身宽度'],
+                ['endDiameterMm', '穿入端直径'],
+            ],
+            accessory:
+                form.value.physical.lengthRole === 'HANGING'
+                    ? [
+                          ['mountSpanMm', '连接宽度'],
+                          ['hangerPinDiameterMm', '连接针直径'],
+                          ['dropMm', '吊挂长度'],
+                      ]
+                    : [
+                          ['spanMm', '占长'],
+                          ['holeDiameterMm', '内孔'],
+                      ],
+            clasp: [['spanMm', '扣件占长']],
+        })[form.value.type] || []
+);
+
+/** 材料接口沿用现有认证和错误响应. */
+async function request(path = '', method = 'get', payload = {}) {
+    const {data} = await http({
+        url: '/custom/materials' + path,
+        method,
+        loading: false,
+        showError: false,
+        ...(method === 'get' ? {params: payload} : {data: payload}),
+    });
+    if (data?.code !== 0) {
+        throw new Error(data?.msg || '无法读取材料');
+    }
+    return data.data;
+}
+
+/** 分页读取真实材料与余额, 搜索切换不会接收已过期响应. */
+async function load() {
+    const attempt = ++generation;
+    loading.value = true;
+    loadError.value = '';
+    try {
+        const result = await request('', 'get', {
+            type: type.value,
+            search: search.value,
+            page: page.value,
+            low: low.value,
+        });
+        if (attempt === generation) {
+            rows.value = result.records;
+            total.value = result.total;
+        }
+    } catch (failure) {
+        if (attempt === generation) {
+            loadError.value = failure.response?.data?.msg || failure.message;
+        }
+    } finally {
+        if (attempt === generation) {
+            loading.value = false;
+        }
+    }
+}
+
+/** 查询或分类变化回到第一页. */
+function restart() {
+    page.value = 1;
+    return load();
+}
+
+/** 展示已经登记的物理规格, 保留未知状态. */
+function specs(row) {
+    const p = row.physical;
+    const length = p.diameterMm || p.wireDiameterMm || p.lengthMm || p.spanMm || p.mountSpanMm;
+    return (
+        [p.material, p.shape, length ? `${length} mm` : '', p.color].filter(Boolean).join(' · ') ||
+        '待补实测资料'
+    );
+}
+
+/** 表单只接收已定义的工艺字段, 样例的来源标志不由前端写入. */
+function edit(row) {
+    selected.value = row;
+    error.value = '';
+    form.value = row
+        ? {
+              ...row,
+              physical: Object.fromEntries(
+                  physicalKeys
+                      .filter((key) => row.physical[key] != null)
+                      .map((key) => [key, row.physical[key]])
+              ),
+          }
+        : {
+              name: '',
+              type: type.value || 'pearl',
+              price: 0,
+              photo: '',
+              physical: {},
+              enabled: false,
+              warning: 0,
+              revision: 0,
+          };
+    visible.value = true;
+}
+
+/** 保存验证失败不清空表单. */
+async function save() {
+    const {type, name, price, photo, physical, warning, enabled, revision} = form.value;
+    await write(
+        selected.value ? '/' + selected.value.id : '',
+        {type, name, price, photo, physical, warning, enabled, revision},
+        visible
+    );
+}
+
+/** 库存登记保留此次读取的实际余额, 防止覆盖其他操作. */
+function stock(row) {
+    selected.value = row;
+    adjustment.value = {expected: row.stock, stock: row.stock, reason: ''};
+    error.value = '';
+    stockVisible.value = true;
+}
+
+/** 保存实际出入库变动. */
+async function saveStock() {
+    await write('/' + selected.value.id + '/stock', adjustment.value, stockVisible);
+}
+
+/** 同时保护重复提交和可恢复的表单状态. */
+async function write(path, payload, dialog) {
+    if (saving.value) {
+        return;
+    }
+    saving.value = true;
+    error.value = '';
+    try {
+        await request(path, 'post', payload);
+        dialog.value = false;
+        await load();
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        saving.value = false;
+    }
+}
+
+/** 读取当前材料独立的库存流水. */
+async function history(row) {
+    movements.value = [];
+    error.value = '';
+    historyVisible.value = true;
+    try {
+        movements.value = await request('/' + row.id + '/history');
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    }
+}
+
+onMounted(load);
+</script>
+
+<style scoped>
+.library-title,
+.library-tools,
+.material-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.library-title {
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+.library-title h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+.library-title p,
+.material-identity small {
+    color: var(--el-text-color-secondary);
+    margin: 0;
+}
+.library-tools {
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.library-tools :deep(.el-input) {
+    width: 220px;
+}
+.material-identity :deep(.el-image),
+.no-photo {
+    width: 54px;
+    height: 54px;
+    flex: none;
+    border-radius: 6px;
+}
+.no-photo {
+    display: grid;
+    place-items: center;
+    background: #f2f1ee;
+    color: #63736c;
+    font-size: 12px;
+}
+.material-identity small {
+    display: block;
+    margin-top: 4px;
+    white-space: nowrap;
+}
+.material-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    column-gap: 16px;
+}
+</style>

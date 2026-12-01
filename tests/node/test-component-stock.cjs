@@ -26,6 +26,7 @@ function fixture() {
     vm.runInNewContext(
         source
             .match(/<script>([\s\S]*?)<\/script>/)[1]
+            .replace(/^import MaterialLibrary[^\n]+\n/m, 'const MaterialLibrary = {};\n')
             .replace('export default', 'module.exports ='),
         {module: box}
     );

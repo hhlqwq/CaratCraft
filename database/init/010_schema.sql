@@ -64,7 +64,9 @@ CREATE TABLE `CC_COMPONENT_OPTION` (
     `material_params` json DEFAULT NULL,
     `z_index` int NOT NULL DEFAULT '0',
     `enabled` tinyint NOT NULL DEFAULT '1',
+    `material_id` bigint DEFAULT NULL,
     PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_cc_template_material` (`goods_id`,`material_id`),
     UNIQUE KEY `uk_cc_option` (`goods_id`,`component_type`,`option_code`),
     KEY `idx_cc_option_goods` (`goods_id`,`enabled`)
 ) ENGINE=InnoDB AUTO_INCREMENT=240 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='CaratCraft组件选项 / component option';
@@ -90,6 +92,8 @@ CREATE TABLE `CC_CUSTOM_PRODUCT` (
     `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     `length_rules` text COMMENT '商家成品长度工艺规则JSON',
+    `preset_json` json DEFAULT NULL,
+    `managed` tinyint NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_cc_product_goods` (`goods_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='CaratCraft定制商品 / custom product';
@@ -278,7 +282,9 @@ CREATE TABLE `CC_STOCK_LOG` (
     `operator_name` varchar(100) NOT NULL,
     `reason` varchar(200) NOT NULL,
     `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `material_id` bigint DEFAULT NULL,
     PRIMARY KEY (`id`),
+    KEY `ix_cc_material_history` (`material_id`,`id`),
     KEY `ix_stock_history` (`goods_id`,`component_type`,`option_code`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 CREATE TABLE `CC_WORK_ORDER_LOG` (
@@ -954,6 +960,7 @@ CREATE TABLE `mall_goods` (
     `video_url` varchar(1000) NOT NULL DEFAULT '',
     `scope_org_no` varchar(10) DEFAULT NULL,
     KEY `ix_goods_scope_org` (`scope_org_no`),
+    `reference_sample` tinyint NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     KEY `goods_sn` (`goods_sn`),
     KEY `cat_id` (`category_id`),
@@ -1418,3 +1425,22 @@ CREATE TABLE CC_BUSINESS_SETTING_HISTORY (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (scope_org_no,setting_key,revision)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS CC_MATERIAL (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    scope_org_no VARCHAR(10) NOT NULL,
+    material_no VARCHAR(64) NOT NULL,
+    component_type VARCHAR(32) NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL DEFAULT 0,
+    photo_url VARCHAR(512) NULL,
+    physical_json JSON NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    warn_at INT NOT NULL DEFAULT 0,
+    enabled TINYINT NOT NULL DEFAULT 0,
+    sample TINYINT NOT NULL DEFAULT 0,
+    revision INT UNSIGNED NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_material_shop_code (scope_org_no,material_no),
+    KEY ix_material_shop_type (scope_org_no,component_type,enabled,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

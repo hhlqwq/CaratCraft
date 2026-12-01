@@ -160,13 +160,8 @@ public class MerchantDashboardController {
                 "stockOut",
                 "custom:stock:list",
                 "custom:stock:update",
-                "g.scope_org_no",
-                "CC_COMPONENT_OPTION o JOIN mall_goods g ON o.goods_id=g.id LEFT JOIN"
-                        + " CC_COMPONENT_STOCK s ON o.goods_id=s.goods_id AND"
-                        + " o.component_type=s.component_type AND o.option_code=s.option_code WHERE"
-                        + " g.is_delete=0 AND o.enabled=1 AND "
-                        + com.platform.modules.custom.service.CustomStockService
-                                .BELOW_REQUIRED_STOCK);
+                "m.scope_org_no",
+                "CC_MATERIAL m WHERE m.enabled=1 AND m.stock<=m.warn_at");
         return RestResponse.ok(data);
     }
 

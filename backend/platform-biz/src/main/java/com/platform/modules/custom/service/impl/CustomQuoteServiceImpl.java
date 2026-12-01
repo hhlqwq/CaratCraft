@@ -103,7 +103,14 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         List<CustomComponentOptionEntity> options =
                 componentOptionDao.selectList(
                         new LambdaQueryWrapper<CustomComponentOptionEntity>()
-                                .eq(CustomComponentOptionEntity::getGoodsId, request.getGoodsId()));
+                                .eq(CustomComponentOptionEntity::getGoodsId, request.getGoodsId())
+                                .apply(
+                                        "(material_id IS NULL OR EXISTS (SELECT 1 FROM CC_MATERIAL"
+                                            + " m JOIN mall_goods g ON"
+                                            + " g.id=CC_COMPONENT_OPTION.goods_id AND"
+                                            + " g.scope_org_no=m.scope_org_no WHERE"
+                                            + " m.id=CC_COMPONENT_OPTION.material_id AND"
+                                            + " m.enabled=1))"));
         Map<Long, CustomComponentOptionEntity> selected = new LinkedHashMap<>();
         Set<String> selectedTypes = new HashSet<>();
         for (Long optionId : counts.keySet()) {
@@ -224,6 +231,9 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             component.put("optionId", option.getId());
             component.put("componentType", option.getComponentType());
             component.put("optionCode", option.getOptionCode());
+            if (option.getMaterialId() != null) {
+                component.put("materialId", option.getMaterialId());
+            }
             component.put("name", option.getName());
             int instances = counts.get(optionId);
             boolean wire = ComponentRules.isWire(option);
@@ -249,18 +259,8 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             component.put("materialParams", option.getMaterialParams());
             components.add(component);
             // 校验组件库存 / Validate component stock
-            ComponentStockEntity stock =
-                    componentStockDao.selectOne(
-                            new LambdaQueryWrapper<ComponentStockEntity>()
-                                    .eq(ComponentStockEntity::getGoodsId, request.getGoodsId())
-                                    .eq(
-                                            ComponentStockEntity::getComponentType,
-                                            option.getComponentType())
-                                    .eq(
-                                            ComponentStockEntity::getOptionCode,
-                                            option.getOptionCode()));
-            if (quantity > 0
-                    && (stock == null || stock.getStock() == null || stock.getStock() < quantity)) {
+            Integer available = availableStock(request.getGoodsId(), option);
+            if (quantity > 0 && (available == null || available < quantity)) {
                 throw new IllegalArgumentException("组件 " + option.getName() + " 库存不足");
             }
             optionTotal = optionTotal.add(linePrice);
@@ -328,5 +328,22 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             }
         }
         return true;
+    }
+
+    /** 新模板读取工作室共享余额, 历史项继续使用原库存键. */
+    private Integer availableStock(Integer goodsId, CustomComponentOptionEntity option) {
+        if (option.getMaterialId() != null) {
+            return componentStockDao.sharedBalance(
+                    goodsId, option.getComponentType(), option.getOptionCode());
+        }
+        var stock =
+                componentStockDao.selectOne(
+                        new LambdaQueryWrapper<ComponentStockEntity>()
+                                .eq(ComponentStockEntity::getGoodsId, goodsId)
+                                .eq(
+                                        ComponentStockEntity::getComponentType,
+                                        option.getComponentType())
+                                .eq(ComponentStockEntity::getOptionCode, option.getOptionCode()));
+        return stock == null ? null : stock.getStock();
     }
 }

@@ -1279,5 +1279,15 @@
             "Windows、独立 Linux/AMD64 的实际发行",
             "GLB 资源应用到正式 DIY 渲染, 归入第四阶段"
         ]
+    },
+    "materialLibraryRound": {
+        "date": "2026-12-01",
+        "isolation": "MySQL 8.0.36 随机临时数据库，未更新实际运行服务",
+        "migration": "旧 13 项指纹及数据计数保持，空库基线、旧库增量和重复执行均登记 14 项",
+        "samples": {"referenceMaterials": 112, "workingMaterials": 18, "readyGoods": 10, "templates": 7, "officialInspiration": 3, "photos": 13},
+        "java": {"unitPassed": 26, "isolatedDatabasePassed": 1},
+        "nodePassed": 26,
+        "admin": "Vite 构建和五个关联页面 ESLint 通过",
+        "unverified": ["正式微信开发者工具中的样例选材和报价", "真实商家页面截图", "实际离线升级受控流程"]
     }
 }

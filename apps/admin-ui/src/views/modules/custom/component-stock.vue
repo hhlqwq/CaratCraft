@@ -1,5 +1,11 @@
 <template>
-    <div class="mod-custom-component-stock">
+    <MaterialLibrary />
+    <div class="legacy-custom-data">
+        <el-button text @click="showLegacy = !showLegacy">
+            {{ showLegacy ? '收起旧款库存记录' : '查看旧款库存记录' }}
+        </el-button>
+    </div>
+    <div v-if="showLegacy" class="mod-custom-component-stock">
         <el-form :inline="true" @keyup.enter="loadStock(1)">
             <el-form-item>
                 <el-input v-model="goodsId" placeholder="商品 ID" clearable></el-input>
@@ -92,10 +98,13 @@
 </template>
 
 <script>
+import MaterialLibrary from './material-library.vue';
 export default {
+    components: {MaterialLibrary},
     /** 保存列表与编辑上下文, 写入锁独立于读取状态. */
     data() {
         return {
+            showLegacy: false,
             pageActive: true,
             pageEpoch: 0,
             loading: false,
