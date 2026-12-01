@@ -1205,5 +1205,54 @@
             "自然03:00归档调度"
         ],
         "compatibility": "首次v0.1.1→v0.1.2受旧执行器限制，Nginx停机时进度不可查询，已删除旧容器的未采集日志不保证保留"
+    },
+    "phase3Release013": {
+        "date": "2026-12-01",
+        "candidateVersion": "0.1.3",
+        "minimumVersion": "0.1.2",
+        "automatic": {
+            "java": {
+                "command": "mvn -o -B -s /workspace/maven-settings.xml -Pdev -pl platform-admin,platform-api -am test",
+                "environment": "Docker Maven / Java 21, 缓存依赖, 未连业务服务",
+                "passed": 233,
+                "failed": 0,
+                "skipped": 59,
+                "skipReason": "单独的数据库集成、权限 HTTP 及 Redis 会话套件需显式提供测试环境"
+            },
+            "node": {
+                "command": "node --test tests/node/test-*.cjs",
+                "environment": "336 项在带前端依赖的 Node 容器运行; HTTP 健康探针另用暂时性的本地 HTTP 替身和 Docker JDK",
+                "passed": 337,
+                "failed": 0
+            },
+            "maintenance": {
+                "command": "python3 -m unittest discover -s tests/python -p 'test_platform_*.py'",
+                "passed": 32,
+                "failed": 0
+            },
+            "releaseEntry": {
+                "command": "CARATCRAFT_BASH=/bin/bash python3 -m unittest discover -s tests/python -p test_build_revision.py",
+                "environment": "Node 和 Docker 替身, 无实际 Release 或 Start",
+                "passed": 3,
+                "skipped": 1,
+                "skipReason": "本机无 PowerShell"
+            },
+            "adminUi": "Vite 构建及受影响页面 ESLint 通过"
+        },
+        "isolatedMysql": {
+            "paths": ["v0.1.2 旧结构及夹具增量升级", "全新初始化", "已登记迁移的指纹复核和重复执行"],
+            "appliedMigrations": 12,
+            "oldFixtureBeforeAndAfter": {"goods": 5, "communityPosts": 5, "roleMenuBindings": 50},
+            "historyOwnershipBackfilled": false,
+            "businessDatabaseChanged": false
+        },
+        "installedVersionUnchanged": "0.1.2",
+        "unverified": [
+            "开发机生成真实 v0.1.3 签名包及人工离线升级",
+            "商家管理员及员工浏览器实操, 和小程序真机完整购买流程",
+            "真实支付、退款及物流",
+            "Windows、独立 Linux/AMD64 的实际发行",
+            "GLB 资源应用到正式 DIY 渲染, 归入第四阶段"
+        ]
     }
 }
