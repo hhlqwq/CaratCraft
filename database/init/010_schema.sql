@@ -1250,6 +1250,7 @@ CREATE TABLE IF NOT EXISTS CC_CUSTOMER_PROFILE (
     scope_org_no VARCHAR(10) NOT NULL,
     user_id MEDIUMINT UNSIGNED NOT NULL,
     registered_at DATETIME NULL,
+    registration_verified TINYINT NOT NULL DEFAULT 0,
     tier_id BIGINT NULL,
     tags JSON NULL,
     note VARCHAR(500) NOT NULL DEFAULT '',

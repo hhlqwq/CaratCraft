@@ -115,9 +115,16 @@ const error = ref('');
 const trend = ref('amount');
 const focusDay = ref('');
 let generation = 0;
-const amountFormatter = new Intl.NumberFormat('zh-CN', {style: 'currency', currency: 'CNY'});
+const amountFormatter = new Intl.NumberFormat('zh-CN', {
+    style: 'currency',
+    currency: 'CNY',
+});
 const numberFormatter = new Intl.NumberFormat('zh-CN');
-const trendLabels = {amount: '实收金额', paidOrders: '支付订单', growth: '新增客户'};
+const trendLabels = {
+    amount: '实收金额',
+    paidOrders: '支付订单',
+    growth: '新增客户',
+};
 const trendLabel = computed(() => trendLabels[trend.value]);
 
 /** 货币和计数分别格式化, 不用零替代缺失指标. */
@@ -138,10 +145,18 @@ function displayPoint(value) {
 const cards = computed(() => {
     const {orders, revenue, customers, returning, active} = summary.value;
     const core = [
-        {label: '成交金额', value: money(revenue.paidAmount), note: '已支付订单金额'},
+        {
+            label: '成交金额',
+            value: money(revenue.paidAmount),
+            note: '已支付订单金额',
+        },
         {label: '下单量', value: number(orders.orders)},
         {label: '支付人数', value: number(revenue.paidCustomers)},
-        {label: '新增小程序客户', value: number(customers.newRegistrations), note: '启用统计后'},
+        {
+            label: '期间新增注册',
+            value: number(customers.newRegistrations),
+            note: '按实际创建账号统计',
+        },
     ];
     if (props.compact) {
         return core;
@@ -150,9 +165,22 @@ const cards = computed(() => {
         {label: '下单人数', value: number(orders.placedCustomers)},
         {label: '支付订单', value: number(revenue.paidOrders)},
         {label: '复购人数', value: number(returning)},
-        {label: '已登记注册客户', value: number(customers.registered)},
+        {
+            label: '累计注册客户',
+            value: number(customers.registered),
+            note: '有本工作室档案或订单关联',
+        },
+        {
+            label: '历史关联注册',
+            value: number(customers.historicalRegistrations),
+            note: '无已核实的本店注册事件',
+        },
         {label: '会员人数', value: number(customers.members)},
-        {label: '已登录活跃客户', value: number(active)},
+        {
+            label: '期间活跃客户',
+            value: number(active),
+            note: '按实际登录或进入小程序去重',
+        },
         {label: '访客统计', value: '未接入', note: '匿名访客尚无可用来源'},
     ]);
 });

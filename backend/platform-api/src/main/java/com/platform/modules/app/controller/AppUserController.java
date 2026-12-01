@@ -95,7 +95,7 @@ public class AppUserController extends AppBaseController {
     @PostMapping("activity")
     public RestResponse<Void> activity(@LoginUser WxUserEntity loginUser) {
         legalDocuments.requireAccepted(loginUser.getId());
-        if (loginUser.getMaOpenid() != null) {
+        if (loginUser.getMaOpenid() != null && !loginUser.getMaOpenid().isBlank()) {
             customers.visit(loginUser.getId(), false);
         }
         return RestResponse.ok();

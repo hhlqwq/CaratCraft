@@ -108,7 +108,7 @@ public class AccountLoginService {
             grantWelcomeCoupon(userId);
         }
         if (miniProgram) {
-            customers.visit(userId, found == null || found.get("MA_OPENID") == null);
+            customers.visit(userId, found == null);
         }
         WxUserEntity user = users.getById(userId);
         if (user == null) {

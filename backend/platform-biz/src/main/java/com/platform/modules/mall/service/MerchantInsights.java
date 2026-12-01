@@ -75,28 +75,41 @@ public class MerchantInsights {
                                 """,
                         Long.class,
                         actual.toArray());
-        var profiles = new ArrayList<Object>(List.of(start, end));
-        String profileScope = scope.andWhere("p.scope_org_no", profiles);
+        var profiles = new ArrayList<Object>();
+        String customerSet = MerchantCustomers.customerSet(scope, profiles);
+        String registrations =
+                """
+                SELECT c.user_id,MIN(CASE WHEN p.registration_verified=1 THEN p.registered_at END) AS registered_at,
+                  MAX(t.id IS NOT NULL) AS member
+                FROM (%s) c JOIN WX_USER u ON c.user_id=u.ID
+                LEFT JOIN CC_CUSTOMER_PROFILE p ON p.scope_org_no=c.scope_org_no AND p.user_id=c.user_id
+                LEFT JOIN CC_CUSTOMER_TIER t ON p.scope_org_no=t.scope_org_no AND p.tier_id=t.id AND t.enabled=1
+                WHERE %s GROUP BY c.user_id
+                """
+                        .formatted(customerSet, MerchantCustomers.MINI_ACCOUNT);
+        profiles.add(start);
+        profiles.add(end);
         var customers =
                 jdbc.queryForMap(
                         """
-                        SELECT COUNT(DISTINCT CASE WHEN p.registered_at IS NOT NULL THEN p.user_id END) AS registered,
-                          COUNT(DISTINCT CASE WHEN p.registered_at>=? AND p.registered_at<? THEN p.user_id END) AS newRegistrations,
-                          COUNT(DISTINCT CASE WHEN t.id IS NOT NULL THEN p.user_id END) AS members
-                        FROM CC_CUSTOMER_PROFILE p LEFT JOIN CC_CUSTOMER_TIER t
-                          ON p.scope_org_no=t.scope_org_no AND p.tier_id=t.id AND t.enabled=1
-                        WHERE 1=1
+                        WITH registrations AS (%s)
+                        SELECT COUNT(*) AS registered,
+                          COUNT(CASE WHEN registered_at IS NULL THEN 1 END) AS historicalRegistrations,
+                          COUNT(CASE WHEN registered_at>=? AND registered_at<? THEN 1 END) AS newRegistrations,
+                          COUNT(CASE WHEN member=1 THEN 1 END) AS members
+                        FROM registrations
                         """
-                                + profileScope,
+                                .formatted(registrations),
                         profiles.toArray());
         var growth =
                 jdbc.queryForList(
                         """
-                        SELECT DATE(p.registered_at) AS day,COUNT(DISTINCT p.user_id) AS customers
-                        FROM CC_CUSTOMER_PROFILE p WHERE p.registered_at>=? AND p.registered_at<?
+                        WITH registrations AS (%s)
+                        SELECT DATE(registered_at) AS day,COUNT(*) AS customers
+                        FROM registrations WHERE registered_at>=? AND registered_at<?
+                        GROUP BY DATE(registered_at) ORDER BY day
                         """
-                                + profileScope
-                                + " GROUP BY DATE(p.registered_at) ORDER BY day",
+                                .formatted(registrations),
                         profiles.toArray());
         var activity = new ArrayList<Object>(List.of(start, end));
         String activityScope = scope.andWhere("a.scope_org_no", activity);
@@ -104,8 +117,10 @@ public class MerchantInsights {
                 jdbc.queryForObject(
                         """
                         SELECT COUNT(DISTINCT a.user_id)
-                        FROM CC_CUSTOMER_ACTIVE_DAY a WHERE a.activity_day>=? AND a.activity_day<?
+                        FROM CC_CUSTOMER_ACTIVE_DAY a JOIN WX_USER u ON u.ID=a.user_id
+                        WHERE a.activity_day>=? AND a.activity_day<? AND %s
                         """
+                                        .formatted(MerchantCustomers.MINI_ACCOUNT)
                                 + activityScope,
                         Long.class,
                         activity.toArray());

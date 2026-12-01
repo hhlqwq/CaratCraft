@@ -18,6 +18,14 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class MerchantCustomers {
+    static final String MINI_ACCOUNT = "CHAR_LENGTH(TRIM(u.MA_OPENID))>0";
+    private static final String ACCOUNT_DATE =
+            "CASE WHEN u.REGISTER_TIME>= '1000-01-01' AND u.REGISTER_TIME<=NOW()"
+                    + " THEN u.REGISTER_TIME END";
+    private static final String REGISTERED_AT =
+            "CASE WHEN p.registration_verified=1 THEN p.registered_at ELSE "
+                    + ACCOUNT_DATE
+                    + " END";
     private static final String MOBILE =
             """
             CASE WHEN CHAR_LENGTH(TRIM(u.PHONE)) >= 7
@@ -28,23 +36,41 @@ public class MerchantCustomers {
     private final JdbcTemplate jdbc;
     private final BusinessOrganization organizations;
 
-    /** 按工作室记录刚完成的微信小程序注册, 已有身份只在实际访问后创建联系. */
+    /** 仅新建账号记录工作室注册, 旧账号只补充已有关系内可信的原注册日期. */
     @Transactional
     public void visit(Long userId, boolean registered) {
         String org = organizations.defaultOrganization();
         if (org == null) {
             return;
         }
-        jdbc.update(
-                """
-                INSERT INTO CC_CUSTOMER_PROFILE(scope_org_no,user_id,registered_at)
-                VALUES (?,?,IF(?,NOW(),NULL))
-                ON DUPLICATE KEY UPDATE registered_at=COALESCE(registered_at,IF(?,NOW(),NULL))
-                """,
-                org,
-                userId,
-                registered,
-                registered);
+        if (registered) {
+            jdbc.update(
+                    """
+                    INSERT INTO CC_CUSTOMER_PROFILE(scope_org_no,user_id,registered_at,registration_verified)
+                    SELECT ?,u.ID,register_date,IF(register_date IS NULL,0,1)
+                    FROM (SELECT u.ID,%s AS register_date FROM WX_USER u WHERE u.ID=? AND %s) u
+                    ON DUPLICATE KEY UPDATE registered_at=VALUES(registered_at),
+                        registration_verified=VALUES(registration_verified)
+                    """
+                            .formatted(ACCOUNT_DATE, MINI_ACCOUNT),
+                    org,
+                    userId);
+        } else {
+            jdbc.update(
+                    """
+                    INSERT INTO CC_CUSTOMER_PROFILE(scope_org_no,user_id,registered_at)
+                    SELECT ?,u.ID,%s FROM WX_USER u WHERE u.ID=? AND %s AND %s IS NOT NULL
+                      AND (EXISTS(SELECT 1 FROM CC_CUSTOMER_PROFILE p WHERE p.user_id=u.ID AND p.scope_org_no=?)
+                        OR EXISTS(SELECT 1 FROM mall_order o WHERE o.user_id=u.ID AND o.scope_org_no=?))
+                    ON DUPLICATE KEY UPDATE registered_at=IF(registration_verified=1,
+                        CC_CUSTOMER_PROFILE.registered_at,VALUES(registered_at))
+                    """
+                            .formatted(ACCOUNT_DATE, MINI_ACCOUNT, ACCOUNT_DATE),
+                    org,
+                    userId,
+                    org,
+                    org);
+        }
         jdbc.update(
                 """
                 INSERT INTO CC_CUSTOMER_ACTIVE_DAY(scope_org_no,activity_day,user_id)
@@ -71,9 +97,9 @@ public class MerchantCustomers {
                 FROM (%s) c JOIN WX_USER u ON c.user_id=u.ID
                 LEFT JOIN CC_CUSTOMER_PROFILE p ON p.scope_org_no=c.scope_org_no AND p.user_id=c.user_id
                 LEFT JOIN CC_CUSTOMER_TIER t ON t.scope_org_no=c.scope_org_no AND t.id=p.tier_id
-                WHERE u.MA_OPENID IS NOT NULL
+                WHERE %s
                 """
-                        .formatted(customerSet);
+                        .formatted(customerSet, MINI_ACCOUNT);
         if (search != null && !search.isBlank()) {
             from += " AND INSTR(u.NICKNAME,?)>0";
             args.add(search.trim());
@@ -89,7 +115,9 @@ public class MerchantCustomers {
                 jdbc.queryForList(
                         "SELECT c.user_id AS id,c.scope_org_no AS organization,u.NICKNAME AS name,"
                                 + MOBILE
-                                + " AS maskedPhone,t.name AS tierName,p.registered_at AS"
+                                + " AS maskedPhone,t.name AS tierName,"
+                                + REGISTERED_AT
+                                + " AS"
                                 + " registeredAt,p.tags "
                                 + from
                                 + " ORDER BY c.user_id DESC,c.scope_org_no LIMIT ? OFFSET ?",
@@ -119,12 +147,12 @@ public class MerchantCustomers {
                 jdbc.queryForMap(
                         """
                         SELECT u.ID AS id,u.NICKNAME AS name,%s AS maskedPhone,
-                          p.registered_at AS registeredAt,p.tier_id AS tierId,
+                          %s AS registeredAt,p.tier_id AS tierId,
                           p.tags, p.note, COALESCE(p.version,0) AS version
                         FROM WX_USER u LEFT JOIN CC_CUSTOMER_PROFILE p ON p.user_id=u.ID AND p.scope_org_no=?
                         WHERE u.ID=?
                         """
-                                .formatted(MOBILE),
+                                .formatted(MOBILE, REGISTERED_AT),
                         org,
                         id);
         detail.put("organization", org);
@@ -382,10 +410,11 @@ public class MerchantCustomers {
         Integer found =
                 jdbc.queryForObject(
                         """
-                        SELECT COUNT(*) FROM WX_USER u WHERE u.ID=? AND u.MA_OPENID IS NOT NULL AND (
+                        SELECT COUNT(*) FROM WX_USER u WHERE u.ID=? AND %s AND (
                           EXISTS(SELECT 1 FROM CC_CUSTOMER_PROFILE p WHERE p.user_id=u.ID AND p.scope_org_no=?)
                           OR EXISTS(SELECT 1 FROM mall_order o WHERE o.user_id=u.ID AND o.scope_org_no=?))
-                        """,
+                        """
+                                .formatted(MINI_ACCOUNT),
                         Integer.class,
                         id,
                         org,
@@ -403,7 +432,7 @@ public class MerchantCustomers {
     }
 
     /** 使用 UNION 去重同一工作室通过登录和订单形成的客户关系. */
-    private static String customerSet(OrgActionScope scope, List<Object> args) {
+    static String customerSet(OrgActionScope scope, List<Object> args) {
         String profiles = scope.andWhere("p.scope_org_no", args);
         String orders = scope.andWhere("o.scope_org_no", args);
         return "SELECT p.scope_org_no,p.user_id FROM CC_CUSTOMER_PROFILE p WHERE 1=1"

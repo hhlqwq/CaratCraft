@@ -26,7 +26,9 @@
                     }}</el-tag>
                 </template>
             </el-table-column>
-            <el-table-column prop="registeredAt" label="小程序注册时间" min-width="180" />
+            <el-table-column prop="registeredAt" label="账号注册时间" min-width="180">
+                <template #default="{row}">{{ row.registeredAt || '未知' }}</template>
+            </el-table-column>
             <el-table-column v-if="isAuth('mall:customer:info')" label="操作" width="100">
                 <template #default="{row}"
                     ><el-button size="small" @click="open(row)">详情</el-button></template
@@ -289,7 +291,10 @@ async function open(row) {
                     detail.value.tierId &&
                     !tiers.value.some((tier) => tier.id === detail.value.tierId)
                 ) {
-                    tiers.value.push({id: detail.value.tierId, name: '已有停用等级（保留）'});
+                    tiers.value.push({
+                        id: detail.value.tierId,
+                        name: '已有停用等级（保留）',
+                    });
                 }
                 editingReady.value = true;
             }

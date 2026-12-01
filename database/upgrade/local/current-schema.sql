@@ -369,3 +369,9 @@ SET @cc_complete=@cc_compatible AND @cc_business_history_valid=1;
 CREATE TEMPORARY TABLE cc_business_history_schema_check(ok TINYINT NOT NULL CHECK(ok=1));
 INSERT INTO cc_business_history_schema_check VALUES(@cc_complete);
 DROP TEMPORARY TABLE cc_business_history_schema_check;
+
+CREATE TEMPORARY TABLE cc_registration_schema_check(ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO cc_registration_schema_check VALUES((SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CC_CUSTOMER_PROFILE' AND COLUMN_NAME='registration_verified'
+        AND COLUMN_TYPE='tinyint' AND IS_NULLABLE='NO' AND COLUMN_DEFAULT='0'));
+DROP TEMPORARY TABLE cc_registration_schema_check;
