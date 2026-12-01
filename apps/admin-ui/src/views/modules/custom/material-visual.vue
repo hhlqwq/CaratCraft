@@ -43,7 +43,7 @@
                     <span v-if="!model && previousModel"
                         >将复用第 {{ selectedVersion }} 版模型</span
                     >
-                    <span v-else-if="!model">选择一个含内嵌纹理的 GLB 2 文件，最大 5 MB。</span>
+                    <span v-else-if="!model">上传包含法线的静态 GLB 2 模型（最多 5 MB、12,000 个顶点）。预览采用这里填写的颜色与光泽。</span>
                     <span v-else>{{ model.name }}</span>
                 </div>
             </el-form-item>

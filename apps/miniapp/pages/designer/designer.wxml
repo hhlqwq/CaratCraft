@@ -31,7 +31,7 @@
                     <view class="stage-title">编辑项链</view>
                     <view class="stage-links"><merchant-contact inline="{{true}}" /><button class="style-back" bindtap="changeStyle">换款</button></view>
                 </view>
-                <view class="stage-price">当前报价 ¥ {{quoting ? '…' : (quote.totalPrice || '--')}}</view>
+                <view class="stage-price">参考估价 ¥ {{quoting ? '…' : (quote.totalPrice || '--')}}</view>
             </view>
             <necklace-3d option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
                         length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}" wire-length-mm="{{quote.sizing.wireCutLengthMm || 0}}" selected="{{activeIndex}}" bindpick="pickPreview" />
@@ -81,6 +81,7 @@
                     <text wx:if="{{option.photoCredit}}" class="option-info" data-id="{{option.id}}" catchtap="referenceCredit">摄影出处</text>
                     <view class="option-info">{{option.sizeLabel}}</view>
                     <view wx:if="{{!option.referenceOnly && option.addable != null}}" class="option-info">{{option.addable === 0 ? option.limitReason : '可再添加 ' + option.addable + ' 件'}}</view>
+                    <view wx:if="{{!option.referenceOnly && targetLengthMm && option.lengthCapacity != null && option.lengthCapacity > 0}}" class="option-info">当前长度余量可容纳同规格约 {{option.lengthCapacity}} 颗</view>
                     <view class="option-price">{{option.referenceOnly ? '参考 · 待确认' : (option.priceDelta > 0 ? '+¥' + option.priceDelta : '不加价')}}</view>
                 </view>
             </scroll-view>
@@ -107,6 +108,7 @@
             </view>
             <view class="stage-tools">
                 <text class="tool {{canUndo && !saving ? '' : 'tool-disabled'}}" bindtap="undoArrangement">撤回</text>
+                <text class="tool {{canRedo && !saving ? '' : 'tool-disabled'}}" bindtap="redoArrangement">重做</text>
                 <text class="tool {{arrangementNodes.length && !saving ? '' : 'tool-disabled'}}" data-action="clear" bindtap="editInstance">清除搭配</text>
                 <text class="tool" bindtap="toggleDetail">{{showDetail ? '收起明细' : '间距与报价明细'}}</text>
             </view>

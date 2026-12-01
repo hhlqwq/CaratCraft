@@ -4,12 +4,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
+import com.platform.common.utils.JsonContract;
 import com.platform.modules.custom.dao.ComponentStockDao;
+import com.platform.modules.custom.dao.CustomComponentOptionDao;
+import com.platform.modules.custom.dao.CustomProductDao;
+import com.platform.modules.custom.dto.CustomQuoteRequest;
+import com.platform.modules.custom.service.impl.CustomQuoteServiceImpl;
+import com.platform.modules.mall.dao.MallGoodsDao;
+import com.platform.modules.mall.service.MallGoodsService;
 import com.platform.modules.sys.service.BusinessOrganization;
 import com.platform.modules.sys.service.OrgActionScope;
 
@@ -22,6 +32,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.Map;
 
 /** 在随机独立 MySQL 库验证参考目录升级、手工资料保留和共享库存. */
 @EnabledIfEnvironmentVariable(named = "CARATCRAFT_DATABASE_TEST", matches = "true")
@@ -43,6 +54,9 @@ class JewelryReferenceCatalogDatabaseTest {
         var factory = new MybatisSqlSessionFactoryBean();
         var configuration = new MybatisConfiguration();
         configuration.addMapper(ComponentStockDao.class);
+        configuration.addMapper(CustomComponentOptionDao.class);
+        configuration.addMapper(CustomProductDao.class);
+        configuration.addMapper(MallGoodsDao.class);
         factory.setConfiguration(configuration);
         factory.setDataSource(source);
         var global = new GlobalConfig();
@@ -50,7 +64,8 @@ class JewelryReferenceCatalogDatabaseTest {
         global.setIdentifierGenerator(new DefaultIdentifierGenerator(2L, 1L));
         factory.setGlobalConfig(global);
         factory.afterPropertiesSet();
-        var stocks = new SqlSessionTemplate(factory.getObject()).getMapper(ComponentStockDao.class);
+        var session = new SqlSessionTemplate(factory.getObject());
+        var stocks = session.getMapper(ComponentStockDao.class);
         transactions.executeWithoutResult(
                 status -> {
                     status.setRollbackOnly();
@@ -63,6 +78,7 @@ class JewelryReferenceCatalogDatabaseTest {
                             production);
                     assertTrue(install(jdbc, local, "local"));
                     assertTrue(install(jdbc, production, "production"));
+                    verifyQuotes(jdbc, session, transactions, local);
                     assertEquals(
                             130,
                             count(
@@ -189,6 +205,54 @@ class JewelryReferenceCatalogDatabaseTest {
                                             new OrgActionScope(false, List.of(production)),
                                             false));
                 });
+    }
+
+    /** 七款本地模板从持久化排列走真实报价与库存查询, 不下单也不写款. */
+    private void verifyQuotes(
+            JdbcTemplate jdbc,
+            SqlSessionTemplate session,
+            TransactionTemplate transactions,
+            String shop) {
+        var goods = mock(MallGoodsService.class);
+        var goodsDao = session.getMapper(MallGoodsDao.class);
+        when(goods.getById(anyInt()))
+                .thenAnswer(call -> goodsDao.selectById((Integer) call.getArgument(0)));
+        var visuals = new MaterialVisualService(jdbc, transactions);
+        var quote =
+                new CustomQuoteServiceImpl(
+                        goods,
+                        session.getMapper(CustomComponentOptionDao.class),
+                        session.getMapper(CustomProductDao.class),
+                        session.getMapper(ComponentStockDao.class),
+                        visuals);
+        jdbc.query(
+                """
+                SELECT p.preset_json,g.id,g.goods_sn FROM CC_CUSTOM_PRODUCT p
+                JOIN mall_goods g ON g.id=p.goods_id WHERE g.scope_org_no=? AND g.goods_sn LIKE 'REF014-T%'
+                """,
+                row -> {
+                    var preset = JsonContract.object(row.getString(1));
+                    var request = new CustomQuoteRequest();
+                    var ids = new java.util.ArrayList<Long>();
+                    preset.path("arrangementOptionIds").forEach(item -> ids.add(item.asLong()));
+                    request.setArrangementOptionIds(ids);
+                    request.setTargetLengthMm(preset.path("targetLengthMm").decimalValue());
+                    request.setGoodsId(row.getInt(2));
+                    String code = row.getString(3);
+                    var result = quote.quote(request);
+                    assertEquals(
+                            Boolean.TRUE,
+                            result.get("checkoutReady"),
+                            () -> code + " " + result.get("sizing"));
+                    var lines = (List<?>) result.get("components");
+                    if ("REF014-T02".equals(code)) {
+                        assertTrue(
+                                lines.stream()
+                                        .anyMatch(
+                                                line -> ((Map<?, ?>) line).containsKey("visual")));
+                    }
+                },
+                shop);
     }
 
     /** 材料与模板走真实 JDBC 事务, 只替换随机测试库中的部署环境. */

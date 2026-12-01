@@ -196,25 +196,84 @@ public class JewelryReferenceCatalog {
                 throw new IllegalStateException("参考模板材料引用不完整");
             for (int i = 0; i < amount; i++) arrangement.add(material);
         }
-        templates.createCatalog(
-                new NecklaceTemplates.Form(
-                        "参考 · " + item.path("name").asText(),
-                        image(item),
-                        BigDecimal.valueOf(25),
-                        local,
-                        wire,
-                        List.copyOf(ids.values()),
-                        arrangement,
-                        wire ? BigDecimal.valueOf(260) : LENGTH,
-                        wire ? BigDecimal.valueOf(680) : LENGTH,
-                        LENGTH,
-                        BigDecimal.ZERO,
-                        BigDecimal.ZERO,
-                        BigDecimal.ZERO,
-                        BigDecimal.valueOf(6)),
-                shop,
-                code,
-                true);
+        int goods =
+                templates.createCatalog(
+                        new NecklaceTemplates.Form(
+                                "参考 · " + item.path("name").asText(),
+                                image(item),
+                                BigDecimal.valueOf(25),
+                                local,
+                                wire,
+                                List.copyOf(ids.values()),
+                                arrangement,
+                                wire ? BigDecimal.valueOf(260) : LENGTH,
+                                wire ? BigDecimal.valueOf(680) : LENGTH,
+                                LENGTH,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.ZERO,
+                                BigDecimal.valueOf(6)),
+                        shop,
+                        code,
+                        true);
+        addReferenceModels(goods);
+    }
+
+    /** 四个项目自制模型配合参考材料, 连接点单位为毫米. */
+    private void addReferenceModels(int goods) {
+        addReferenceModel(goods, "P95", "drop-pearl", "#F6EDE3", 0, 0.25, 8, 9.5, 7.5);
+        addReferenceModel(goods, "A1", "pendant-bail", "#ECECF2", 1, 0.2, 5, 7, 2.5);
+        addReferenceModel(goods, "C1", "lobster-clasp", "#E1E5F0", 1, 0.18, 9, 4, 2.8);
+        addReferenceModel(goods, "CS", "chopin-link", "#E1E5F0", 1, 0.21, 3.8, 2.1, 1.9);
+    }
+
+    /** 只为这次新建的样例选项登记可追溯版本. */
+    private void addReferenceModel(
+            int goods,
+            String code,
+            String asset,
+            String tint,
+            int metallic,
+            double roughness,
+            double width,
+            double height,
+            double depth) {
+        var w = BigDecimal.valueOf(width);
+        var h = BigDecimal.valueOf(height);
+        var half = BigDecimal.valueOf(code.equals("A1") ? height / 2 : width / 2);
+        var zero = BigDecimal.ZERO;
+        var points =
+                code.equals("A1")
+                        ? List.of(
+                                new MaterialVisualService.Connection("上端", zero, half, zero),
+                                new MaterialVisualService.Connection(
+                                        "下端", zero, half.negate(), zero))
+                        : List.of(
+                                new MaterialVisualService.Connection(
+                                        "左端", half.negate(), zero, zero),
+                                new MaterialVisualService.Connection("右端", half, zero, zero));
+        var form =
+                new MaterialVisualService.Form(
+                        "GLB",
+                        tint,
+                        BigDecimal.valueOf(metallic),
+                        BigDecimal.valueOf(roughness),
+                        w,
+                        h,
+                        BigDecimal.valueOf(depth),
+                        points,
+                        null);
+        var resource =
+                new MaterialVisualService.Version(
+                        1, form, IMAGE_ROOT + "models/" + asset + "-r1.glb");
+        jdbc.update(
+                """
+                INSERT INTO CC_MATERIAL_VISUAL_REVISION(option_id,revision,resource_json)
+                SELECT id,1,? FROM CC_COMPONENT_OPTION WHERE goods_id=? AND option_code=?
+                """,
+                JsonContract.write(resource),
+                goods,
+                "REF014-" + code);
     }
 
     /** 补齐独立于账号、订单和营销优惠的可编辑经营参考资料. */

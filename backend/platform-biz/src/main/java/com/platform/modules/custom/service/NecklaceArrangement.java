@@ -67,12 +67,13 @@ public final class NecklaceArrangement {
                 if (hole != null) {
                     item.put("holeDiameterMm", hole);
                 }
-                if ("HANGING".equals(item.get("lengthRole")) && !arrangement.isEmpty()) {
+                if (!"INLINE".equals(item.get("lengthRole")) && !arrangement.isEmpty()) {
                     var holder = arrangement.getLast();
                     if (holder.get("hangerPinDiameterMm") instanceof BigDecimal pin) {
                         if (hole == null || hole.compareTo(pin) < 0) {
                             throw new IllegalArgumentException("悬挂珍珠孔径不足或未实测, 请选择相符的配饰");
                         }
+                        item.put("lengthRole", "HANGING");
                         item.put("attachedToPosition", holder.get("position"));
                     }
                 }
@@ -91,12 +92,14 @@ public final class NecklaceArrangement {
             BigDecimal drop = dimension(params, "dropMm");
             if (drop != null) item.put("dropMm", drop);
             arrangement.add(item);
-            if (size == null) {
+            if (size == null
+                    && !("HANGING".equals(item.get("lengthRole"))
+                            && item.get("mountSpanMm") != null)) {
                 complete = false;
             } else if (isChain) {
                 chain = chain.add(size);
             } else if (!item.containsKey("attachedToPosition")) {
-                occupied = occupied.add(size);
+                occupied = occupied.add(size == null ? (BigDecimal) item.get("mountSpanMm") : size);
             }
         }
         Map<String, Object> result = new LinkedHashMap<>();

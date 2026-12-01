@@ -215,7 +215,12 @@ class CustomDesignServiceImplTest {
         stock.setStock(100);
         when(stockDao.selectOne(any())).thenReturn(stock);
         CustomQuoteServiceImpl realQuoteService =
-                new CustomQuoteServiceImpl(goodsService, optionDao, productDao, stockDao);
+                new CustomQuoteServiceImpl(
+                        goodsService,
+                        optionDao,
+                        productDao,
+                        stockDao,
+                        mock(MaterialVisualService.class));
         CustomDesignServiceImpl workflowService =
                 new CustomDesignServiceImpl(
                         snapshotDao,
@@ -281,7 +286,13 @@ class CustomDesignServiceImplTest {
         when(optionDao.selectList(any()))
                 .thenReturn(java.util.List.of(workflowOption(1L, "pearl", "pearl-test", "0.00")));
         when(stockDao.selectOne(any())).thenReturn(null);
-        var prices = new CustomQuoteServiceImpl(goodsService, optionDao, productDao, stockDao);
+        var prices =
+                new CustomQuoteServiceImpl(
+                        goodsService,
+                        optionDao,
+                        productDao,
+                        stockDao,
+                        mock(MaterialVisualService.class));
         var designs =
                 new CustomDesignServiceImpl(
                         snapshotDao,

@@ -1289,5 +1289,17 @@
         "nodePassed": 26,
         "admin": "Vite 构建和五个关联页面 ESLint 通过",
         "unverified": ["正式微信开发者工具中的样例选材和报价", "真实商家页面截图", "实际离线升级受控流程"]
+    },
+    "formalWebglRound": {
+        "date": "2026-12-01",
+        "java": {"unitPassed": 33, "isolatedDatabasePassed": 1, "quotedTemplates": 7},
+        "nodePassed": 53,
+        "officialWcc": "定制页及 3D 组件 WXML/WXSS 离线编译通过",
+        "renderProbe": {
+            "environment": "无界面 Chrome，使用正式原生 WebGL 渲染器和实际 GLB，非微信模拟器",
+            "patterns": ["钢丝满串配中央吊坠", "O 字链单颗吊坠", "肖邦链多珠混搭"],
+            "webglError": 0
+        },
+        "unverified": ["微信开发者工具服务端口未开启，待连接验证", "微信真机交互及帧率"]
     }
 }

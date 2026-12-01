@@ -10,6 +10,7 @@ import com.platform.modules.custom.entity.CustomComponentOptionEntity;
 import com.platform.modules.custom.entity.CustomProductEntity;
 import com.platform.modules.custom.service.ComponentRules;
 import com.platform.modules.custom.service.CustomQuoteService;
+import com.platform.modules.custom.service.MaterialVisualService;
 import com.platform.modules.mall.entity.MallGoodsEntity;
 import com.platform.modules.mall.service.MallGoodsService;
 
@@ -30,17 +31,20 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
     private final CustomComponentOptionDao componentOptionDao;
     private final CustomProductDao customProductDao;
     private final ComponentStockDao componentStockDao;
+    private final MaterialVisualService visuals;
 
     /** 注入可信商品、材料与库存来源, 报价不采用客户端传入的价格或尺寸. */
     public CustomQuoteServiceImpl(
             MallGoodsService mallGoodsService,
             CustomComponentOptionDao componentOptionDao,
             CustomProductDao customProductDao,
-            ComponentStockDao componentStockDao) {
+            ComponentStockDao componentStockDao,
+            MaterialVisualService visuals) {
         this.mallGoodsService = mallGoodsService;
         this.componentOptionDao = componentOptionDao;
         this.customProductDao = customProductDao;
         this.componentStockDao = componentStockDao;
+        this.visuals = visuals;
     }
 
     /**
@@ -106,11 +110,11 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
                                 .eq(CustomComponentOptionEntity::getGoodsId, request.getGoodsId())
                                 .apply(
                                         "(material_id IS NULL OR EXISTS (SELECT 1 FROM CC_MATERIAL"
-                                            + " m JOIN mall_goods g ON"
-                                            + " g.id=CC_COMPONENT_OPTION.goods_id AND"
-                                            + " g.scope_org_no=m.scope_org_no WHERE"
-                                            + " m.id=CC_COMPONENT_OPTION.material_id AND"
-                                            + " m.enabled=1))"));
+                                                + " m JOIN mall_goods g ON"
+                                                + " g.id=CC_COMPONENT_OPTION.goods_id AND"
+                                                + " g.scope_org_no=m.scope_org_no WHERE"
+                                                + " m.id=CC_COMPONENT_OPTION.material_id AND"
+                                                + " m.enabled=1))"));
         Map<Long, CustomComponentOptionEntity> selected = new LinkedHashMap<>();
         Set<String> selectedTypes = new HashSet<>();
         for (Long optionId : counts.keySet()) {
@@ -219,6 +223,7 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         Map<String, Object> sizing =
                 com.platform.modules.custom.service.FinishedLengthRules.evaluate(
                         customProduct.getLengthRules(), request, arrangement);
+        Map<Long, MaterialVisualService.Version> visualVersions = visuals.latest(selected.keySet());
         for (CustomComponentOptionEntity option : selected.values()) {
             Long optionId = option.getId();
             selectedTypes.add(option.getComponentType());
@@ -257,6 +262,9 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             component.put("assetUrl", option.getAssetUrl());
             component.put("zIndex", option.getZIndex());
             component.put("materialParams", option.getMaterialParams());
+            if (visualVersions.containsKey(optionId)) {
+                component.put("visual", visualVersions.get(optionId));
+            }
             components.add(component);
             // 校验组件库存 / Validate component stock
             Integer available = availableStock(request.getGoodsId(), option);
@@ -267,7 +275,17 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         }
         boolean requiredComplete = hasRequiredTypes(customProduct, selectedTypes);
         ComponentRules.validate(selectedOptions);
-        ComponentRules.validateFit(selectedOptions);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> placements =
+                (List<Map<String, Object>>) arrangement.get("arrangement");
+        Set<Long> directPearls = new HashSet<>();
+        for (var placement : placements) {
+            if ("pearl".equals(placement.get("componentType"))
+                    && !"HANGING".equals(placement.get("lengthRole"))) {
+                directPearls.add((Long) placement.get("optionId"));
+            }
+        }
+        ComponentRules.validateFit(selectedOptions, directPearls);
         BigDecimal totalPrice = basePrice.add(optionTotal);
         if (totalPrice.compareTo(new BigDecimal("0.01")) < 0) {
             throw new IllegalArgumentException("定制商品价格配置无效");

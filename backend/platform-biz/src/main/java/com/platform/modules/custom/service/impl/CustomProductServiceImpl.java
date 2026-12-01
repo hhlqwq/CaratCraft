@@ -9,6 +9,7 @@ import com.platform.modules.custom.entity.CustomComponentOptionEntity;
 import com.platform.modules.custom.entity.CustomProductEntity;
 import com.platform.modules.custom.service.ComponentRules;
 import com.platform.modules.custom.service.CustomProductService;
+import com.platform.modules.custom.service.MaterialVisualService;
 import com.platform.modules.mall.entity.MallGoodsEntity;
 import com.platform.modules.mall.entity.MallProductEntity;
 import com.platform.modules.mall.service.MallGoodsService;
@@ -28,6 +29,7 @@ public class CustomProductServiceImpl implements CustomProductService {
     private final ComponentStockDao componentStockDao;
     private final MallGoodsService mallGoodsService;
     private final MallProductService mallProductService;
+    private final MaterialVisualService visuals;
 
     /** 注入定制商品配置及其商品和库存查询依赖. */
     public CustomProductServiceImpl(
@@ -35,12 +37,14 @@ public class CustomProductServiceImpl implements CustomProductService {
             CustomComponentOptionDao componentOptionDao,
             ComponentStockDao componentStockDao,
             MallGoodsService mallGoodsService,
-            MallProductService mallProductService) {
+            MallProductService mallProductService,
+            MaterialVisualService visuals) {
         this.customProductDao = customProductDao;
         this.componentOptionDao = componentOptionDao;
         this.componentStockDao = componentStockDao;
         this.mallGoodsService = mallGoodsService;
         this.mallProductService = mallProductService;
+        this.visuals = visuals;
     }
 
     /** 获取定制器配置 / Gets customizer configuration. */
@@ -73,6 +77,9 @@ public class CustomProductServiceImpl implements CustomProductService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("product", product);
         result.put("options", options);
+        result.put(
+                "visualVersions",
+                visuals.latest(options.stream().map(CustomComponentOptionEntity::getId).toList()));
         var referenceOptions =
                 componentOptionDao
                         .selectList(
@@ -185,9 +192,9 @@ public class CustomProductServiceImpl implements CustomProductService {
                         .eq(CustomComponentOptionEntity::getEnabled, 1)
                         .apply(
                                 "(material_id IS NULL OR EXISTS (SELECT 1 FROM CC_MATERIAL m JOIN"
-                                    + " mall_goods g ON g.id=CC_COMPONENT_OPTION.goods_id AND"
-                                    + " g.scope_org_no=m.scope_org_no WHERE"
-                                    + " m.id=CC_COMPONENT_OPTION.material_id AND m.enabled=1))")
+                                        + " mall_goods g ON g.id=CC_COMPONENT_OPTION.goods_id AND"
+                                        + " g.scope_org_no=m.scope_org_no WHERE"
+                                        + " m.id=CC_COMPONENT_OPTION.material_id AND m.enabled=1))")
                         .in(
                                 CustomComponentOptionEntity::getComponentType,
                                 com.platform.modules.custom.service.MaterialTypes.ALL)

@@ -27,7 +27,7 @@ CaratCraft 提供「珍会玩」微信小程序和「珍会玩 · 商家工作�
 
 珍珠项链 3D 技术验证见[独立小程序样机](apps/pearl-3d-poc/README.md)，预 Alpha 版本及变更记录见[样机 Changelog](apps/pearl-3d-poc/CHANGELOG.md)。
 
-正式小程序的「定制项链」使用原生 WebGL 三维编辑, 详见[正式 DIY 三维预览](docs/项目开发文档.md#正式-diy-三维预览)。
+正式小程序的「定制项链」使用原生 WebGL 三维编辑，支持版本化 GLB 网格、毫米尺寸与挂点。素材能力和验证范围见 [正式 DIY 三维预览](docs/项目开发文档.md#正式-diy-三维预览)。
 
 ## 仓库结构
 

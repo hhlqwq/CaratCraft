@@ -275,6 +275,19 @@ function baroqueMesh() {
     return mesh;
 }
 
+/** 用可重复的水滴轮廓展示异形珠, 不把参考模型描述为实物扫描. */
+function dropMesh() {
+    const mesh = meshData();
+    appendSphere(mesh, [0, 0, 0], [0.82, 1, 0.79], 18, 26);
+    for (let i = 0; i < mesh.vertices.length; i += 6) {
+        const spread = 0.82 - 0.31 * mesh.vertices[i + 1];
+        mesh.vertices[i] *= spread;
+        mesh.vertices[i + 2] *= spread;
+        mesh.vertices[i + 4] += 0.30 * Math.hypot(mesh.vertices[i + 3], mesh.vertices[i + 5]);
+    }
+    return mesh;
+}
+
 /** 构建商家选择的尾扣类别, 保证两端均留出链材连接环. */
 function fastenerMesh(style) {
     const mesh = meshData();
@@ -334,6 +347,7 @@ function threadMesh() {
 
 module.exports = {
     baroqueMesh,
+    dropMesh,
     accessoryMesh,
     fastenerMesh,
     threadMesh,

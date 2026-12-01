@@ -187,7 +187,8 @@ public record ComponentRules(
     }
 
     /** 穿链与连续串接使用实际孔径校验, 垂挂件沿用商家配置的连接件约束. */
-    public static void validateFit(List<CustomComponentOptionEntity> selected) {
+    public static void validateFit(
+            List<CustomComponentOptionEntity> selected, Set<Long> directPearls) {
         var carrier =
                 selected.stream()
                         .filter(option -> "chain".equals(option.getComponentType()))
@@ -197,7 +198,7 @@ public record ComponentRules(
             return;
         }
         for (CustomComponentOptionEntity option : selected) {
-            if (!"pearl".equals(option.getComponentType())) {
+            if (!directPearls.contains(option.getId())) {
                 continue;
             }
             JsonNode params = parameters(option);

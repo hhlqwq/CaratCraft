@@ -1,6 +1,24 @@
 const TRACK_STEPS = 512;
 const SIZE_FIELDS = {pearl: 'diameterMm', chain: 'lengthMm', clasp: 'spanMm', accessory: 'spanMm'};
 
+/** 从已有视觉版本提取真实三轴尺寸、颜色和光泽, 工艺尺寸仍来自材料参数. */
+function appearance(visual) {
+    const form = visual?.form;
+    if (!form || !['ROUND', 'ELLIPSOID', 'GLB'].includes(form.template)) return null;
+    const axes = [form.widthMm, form.heightMm, form.depthMm].map(measure);
+    if (axes.some((value) => value === null)) return null;
+    const color = /^#[0-9a-f]{6}$/i.test(form.tint) ? form.tint.match(/[0-9a-f]{2}/gi)
+        .map((channel) => parseInt(channel, 16) / 255) : null;
+    return {
+        axes,
+        color,
+        roughness: Number.isFinite(form.roughness) ? Math.min(1, Math.max(0, form.roughness)) : null,
+        metallic: Number.isFinite(form.metallic) ? Math.min(1, Math.max(0, form.metallic)) : null,
+        model: form.template === 'GLB' && visual.modelUrl ? visual.modelUrl : null,
+        connections: Array.isArray(form.connections) ? form.connections : [],
+    };
+}
+
 /** 只接受商家配置的有效尺寸, 未知尺寸保留为空. */
 function measure(value) {
     return Number.isFinite(value) && value > 0 && value <= 3000 ? value : null;
@@ -25,12 +43,14 @@ function readMaterials(optionIds, groups) {
         }
         const actualSize = measure(params[SIZE_FIELDS[type]]);
         const rangeMax = type === 'pearl' && option?.referenceOnly ? measure(params.candidateDiameterMaxMm) : null;
-        const sizeMm = actualSize || rangeMax;
+        const sizeMm = actualSize || rangeMax ||
+            (type === 'accessory' ? measure(params.mountSpanMm) : null);
         const hanging = (type === 'pearl' || type === 'accessory') && params.lengthRole === 'HANGING';
         const spanMm = hanging ? measure(params.mountSpanMm) || sizeMm :
             (type === 'pearl' ? measure(params.axialMm) || sizeMm : sizeMm);
         return {
             index, optionId, type, sizeMm, spanMm, hanging,
+            mounting: params.lengthRole || '',
             wire: type === 'chain' && params.carrierKind === 'WIRE',
             hole: type === 'pearl' ? measure(params.holeDiameterMm) : null,
             hangerPin: type === 'accessory' && hanging ? measure(params.hangerPinDiameterMm) : null,
@@ -38,8 +58,10 @@ function readMaterials(optionIds, groups) {
             extender: params.claspRole === 'EXTENDER' || option?.optionCode === 'client-extension',
             chainStyle: params.chainStyle || '',
             dropMm: measure(params.dropMm),
+            claspSpanMm: type === 'chain' ? measure(params.integratedClaspSpanMm) : null,
             shape: params.shape || '',
             previewShape: params.previewShape || '',
+            visual: appearance(option?.visual),
             name: option?.name || '',
             color: [params.color, params.variety, option?.name].filter(Boolean).join(' '),
             metal: params.metal || params.material || option?.name || '',
@@ -114,13 +136,33 @@ function chainMesh(item) {
 /** 使用可辨识的类别轮廓, 材料无对应外观时保留通用示意. */
 function itemMesh(item) {
     if (item.type === 'pearl' && item.sizeMm !== null) {
-        return /巴洛克|异形|baroque/i.test(item.shape + item.name) ? 'baroque' : 'pearl';
+        if (/巴洛克|异形|baroque/i.test(item.shape + item.name)) return 'baroque';
+        if (/水滴|drop/i.test(item.shape + item.name)) return 'drop';
+        return 'pearl';
     }
     if (item.type !== 'accessory') return 'decoration';
     if (['crown', 'clover', 'marquise'].includes(item.previewShape)) return item.previewShape;
     if (/皇冠/.test(item.name)) return 'crown';
     if (/四叶草/.test(item.name)) return 'clover';
     return /戴妃/.test(item.name) ? 'marquise' : 'decoration';
+}
+
+/** 为一个渲染部件绑定可选模型. 延迟加载中仍保留现有原生三维网格. */
+function display(part, item, usePathScale = false) {
+    const visual = item.visual;
+    if (!visual) return part;
+    const stretch = visual.axes.map((size) => size / (2 * part.radius));
+    if (usePathScale) stretch[0] = part.stretch?.[0] || 1;
+    return {
+        ...part,
+        tint: visual.color || part.tint,
+        roughness: visual.roughness,
+        metallic: visual.metallic,
+        model: visual.model,
+        modelStretch: stretch,
+        stretch: visual.model ? part.stretch : stretch,
+        pickRadius: Math.max(part.pickRadius || part.radius, ...visual.axes.map((size) => size / 2)),
+    };
 }
 
 /** 选择有明确款式的尾扣轮廓, 未知款式使用通用示意. */
@@ -145,7 +187,7 @@ function connect(parts, at, item, start, end, step, through = false) {
         const mesh = through ? 'thread' : chainMesh(item);
         const radius = span / (mesh === 'thread' ? 2 : 1.65);
         const thickness = mesh === 'thread' ? Math.min(1, (through ? 0.13 : 0.35) / (radius * 0.18)) : 1;
-        parts.push({
+        const part = {
             index: item ? item.index : -1,
             mesh,
             material: item && !/棉线/.test(item.chainStyle || '') ? 1 : 3,
@@ -158,7 +200,8 @@ function connect(parts, at, item, start, end, step, through = false) {
             pickRadius: through ? 0 : Math.max(0.85, span / 2),
             hiddenFromPick: through,
             extent: span / 2,
-        });
+        };
+        parts.push(!through && item ? display(part, item, true) : part);
     }
 }
 
@@ -174,7 +217,12 @@ function attachment(parts, item, anchor, radius) {
         radius: drop / 1.65,
         extent: drop,
     });
-    return [anchor[0], anchor[1] - radius - drop, anchor[2]];
+    const top = item.visual?.connections.find((point) => point.name === '上端');
+    return [
+        anchor[0] - (Number(top?.x) || 0),
+        anchor[1] - drop - (Number(top?.y) || radius),
+        anchor[2] - (Number(top?.z) || 0),
+    ];
 }
 
 /** 投影当前排列, 少量珠子居中, 串接部件占用的链线区间不再生成链环. */
@@ -189,7 +237,8 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     for (let index = 1; index < items.length; index++) {
         const bead = items[index];
         const holder = items[index - 1];
-        if (bead.type === 'pearl' && bead.hanging && holder.hangerPin && bead.hole >= holder.hangerPin) {
+        if (bead.type === 'pearl' && bead.mounting !== 'INLINE' && holder.hangerPin &&
+            bead.hole >= holder.hangerPin) {
             attached.set(holder.index, bead);
             children.add(bead.index);
         }
@@ -199,17 +248,20 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     const beads = items.filter((item) => item.type !== 'chain' && item.type !== 'clasp' && !children.has(item.index));
     const spacing = Math.max(measure(rules.spacingMm) || 0, measure(placement.spacingMm) || 0);
     const occupied = beads.reduce((total, item) => total + item.span, 0) + Math.max(0, beads.length - 1) * spacing;
-    const claspSpan = clasps.reduce((total, item) => total + item.span, 0);
+    const integrated = !clasps.length && chains.find((item) => item.claspSpanMm);
+    const claspSpan = clasps.reduce((total, item) => total + item.span, 0)
+        + (integrated ? integrated.claspSpanMm : 0);
     const chainSpan = chains.reduce((total, item) => total + item.span, 0);
     const useSum = rules.mode === 'SUM';
     const inline = beads.filter((item) => !item.hanging);
     const inlineLength = inline.reduce((total, item) => total + item.span, 0) +
         Math.max(0, inline.length - 1) * spacing;
-    const usable = Math.max(occupied, chainSpan + (useSum ? inlineLength : 0), !chains.length && !beads.length ? 0 : 20);
+    const usable = Math.max(occupied, chainSpan - (integrated ? integrated.claspSpanMm : 0) +
+        (useSum ? inlineLength : 0), !chains.length && !beads.length ? 0 : 20);
     if (!usable) {
         return {parts: [], optionIds: optionIds.slice(), extent: 12, limitation: ''};
     }
-    const hasClosure = clasps.some((item) => !item.extender);
+    const hasClosure = integrated || clasps.some((item) => !item.extender);
     const openMm = chains.length && !hasClosure ? Math.min(8, usable / 8) : 0;
     const at = createTrack(usable + claspSpan + openMm);
     const start = (claspSpan + openMm) / 2;
@@ -221,6 +273,15 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     const parts = [];
     const chainStep = Math.max(3.2, Math.max(chainSpan, usable - occupied) / 100);
     let cusp = start - claspSpan;
+    if (integrated) {
+        const from = at(cusp), to = at(start);
+        parts.push({
+            index: integrated.index, mesh: claspMesh(integrated.claspStyle),
+            material: 1, tint: metalTint(integrated.metal),
+            point: at(cusp + claspSpan / 2), radius: claspSpan / 2,
+            rotation: Math.atan2(to[1] - from[1], to[0] - from[0]),
+        });
+    }
     for (const clasp of clasps) {
         if (clasp.extender) {
             connect(parts, at, clasp, cusp, cusp + clasp.span, 3.2);
@@ -230,12 +291,12 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
         const center = cusp + clasp.span / 2;
         const from = at(cusp);
         const to = at(cusp + clasp.span);
-        parts.push({
+        parts.push(display({
             index: clasp.index, mesh: claspMesh(clasp.claspStyle),
             material: clasp.sizeMm === null ? 2 : 1, tint: metalTint(clasp.metal),
             point: at(center), radius: Math.hypot(to[0] - from[0], to[1] - from[1]) / 2,
             rotation: Math.atan2(to[1] - from[1], to[0] - from[0]),
-        });
+        }, clasp));
         cusp += clasp.span;
     }
 
@@ -270,7 +331,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
             connect(parts, at, chains[0], cursor, cursor + item.span, 2.7, true);
         }
         const renderedPoint = item.hanging ? attachment(parts, item, point, radius) : point;
-        parts.push({
+        parts.push(display({
             index: item.index,
             mesh: itemMesh(item),
             material: item.sizeMm === null ? 2 : item.type === 'pearl' ? 0 : 1,
@@ -280,13 +341,18 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
             stretch: item.hanging ? [1, 1, 1] : [axial, 1, 1],
             radius,
             pickRadius: Math.max(radius, axial * radius),
-        });
+        }, item));
         if (item.hanging) {
             const child = attached.get(item.index);
             if (child) {
                 const childRadius = (child.sizeMm || child.span) / 2;
-                const anchor = [renderedPoint[0], renderedPoint[1] - radius, renderedPoint[2]];
-                parts.push({
+                const bottom = item.visual?.connections.find((point) => point.name === '下端');
+                const anchor = [
+                    renderedPoint[0] + (Number(bottom?.x) || 0),
+                    renderedPoint[1] + (Number(bottom?.y) || -radius),
+                    renderedPoint[2] + (Number(bottom?.z) || 0),
+                ];
+                parts.push(display({
                     index: child.index,
                     mesh: itemMesh(child),
                     material: child.sizeMm === null ? 2 : 0,
@@ -296,7 +362,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
                     rotation: 0,
                     stretch: [1, 1, 1],
                     pickRadius: childRadius,
-                });
+                }, child));
             }
             connect(parts, at, chains[0], cursor, cursor + item.span, chainStep);
         }

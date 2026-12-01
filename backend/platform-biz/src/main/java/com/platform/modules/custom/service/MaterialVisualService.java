@@ -16,8 +16,12 @@ import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /** 为稳定材料选项管理独立且不可覆盖的视觉资源版本. */
@@ -49,6 +53,32 @@ public class MaterialVisualService {
     /** 同一版本包含完整参数和持久资源, 可由设计及生产稳定引用. */
     public record Version(int revision, Form form, String modelUrl) {}
 
+    /** 批量读取由调用方已校验归属的材料资源, 避免逐个读取配置. */
+    public Map<Long, Version> latest(Collection<Long> optionIds) {
+        if (optionIds.isEmpty()) {
+            return Map.of();
+        }
+        String keys = String.join(",", Collections.nCopies(optionIds.size(), "?"));
+        return jdbc.query(
+                """
+                SELECT v.option_id,v.resource_json FROM CC_MATERIAL_VISUAL_REVISION v
+                JOIN (SELECT option_id,MAX(revision) AS revision
+                    FROM CC_MATERIAL_VISUAL_REVISION WHERE option_id IN (%s) GROUP BY option_id) r
+                ON r.option_id=v.option_id AND r.revision=v.revision
+                """
+                        .formatted(keys),
+                rows -> {
+                    Map<Long, Version> result = new LinkedHashMap<>();
+                    while (rows.next()) {
+                        result.put(
+                                rows.getLong("option_id"),
+                                JsonContract.read(rows.getString("resource_json"), Version.class));
+                    }
+                    return result;
+                },
+                optionIds.toArray());
+    }
+
     /** 最新结果最多返回一页, 可按指定版本读取历史. */
     public List<Version> history(long optionId, Integer revision) {
         if (revision != null && revision < 1) {
@@ -79,7 +109,7 @@ public class MaterialVisualService {
                     int revision =
                             jdbc.queryForObject(
                                     "SELECT COALESCE(MAX(revision),0)+1 FROM"
-                                        + " CC_MATERIAL_VISUAL_REVISION WHERE option_id=?",
+                                            + " CC_MATERIAL_VISUAL_REVISION WHERE option_id=?",
                                     Integer.class,
                                     optionId);
                     Form fixed =

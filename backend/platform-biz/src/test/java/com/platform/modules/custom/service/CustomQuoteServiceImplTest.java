@@ -40,7 +40,13 @@ class CustomQuoteServiceImplTest {
         optionDao = mock(CustomComponentOptionDao.class);
         productDao = mock(CustomProductDao.class);
         stockDao = mock(ComponentStockDao.class);
-        service = new CustomQuoteServiceImpl(goodsService, optionDao, productDao, stockDao);
+        service =
+                new CustomQuoteServiceImpl(
+                        goodsService,
+                        optionDao,
+                        productDao,
+                        stockDao,
+                        mock(MaterialVisualService.class));
 
         MallGoodsEntity goods = new MallGoodsEntity();
         goods.setId(10);
@@ -159,8 +165,9 @@ class CustomQuoteServiceImplTest {
         goods.setJewelryType("NECKLACE");
         var product = new CustomProductEntity();
         product.setRequiredComponentTypes("chain");
-        product.setLengthRules("{\"mode\":\"OVERLAY_MAX\",\"claspMm\":10,\"connectionMm\":0,"
-                + "\"lossMm\":0,\"toleranceMm\":5,\"minLengthMm\":300,\"maxLengthMm\":600}");
+        product.setLengthRules(
+                "{\"mode\":\"OVERLAY_MAX\",\"claspMm\":10,\"connectionMm\":0,"
+                    + "\"lossMm\":0,\"toleranceMm\":5,\"minLengthMm\":300,\"maxLengthMm\":600}");
         when(productDao.selectOne(any())).thenReturn(product);
         var chain = option(1L, "chain", "20.00");
         chain.setMaterialParams("{\"lengthMm\":440}");

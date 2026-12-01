@@ -25,6 +25,7 @@ const MESHES = {
     hug: () => geometry.fastenerMesh('hug'),
     ingot: () => geometry.fastenerMesh('ingot'),
     baroque: geometry.baroqueMesh,
+    drop: geometry.dropMesh,
     thread: geometry.threadMesh,
 };
 
@@ -41,6 +42,7 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
 
     const buffers = [];
     const programs = [];
+    const models = new Map();
     const high =
         typeof gl.getShaderPrecisionFormat === 'function'
             ? gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)
@@ -172,7 +174,25 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
             radius: part.radius * unitScale,
             pickRadius: part.pickRadius ? part.pickRadius * unitScale : undefined,
         }));
+        const needed = new Set(parts.map((part) => part.model));
+        for (const [key, mesh] of models) {
+            if (!needed.has(key)) {
+                for (const handle of [mesh.vertex, mesh.index]) {
+                    gl.deleteBuffer(handle);
+                    buffers.splice(buffers.indexOf(handle), 1);
+                }
+                models.delete(key);
+            }
+        }
         pickedPart = null;
+    }
+
+    /** 每款实际用到的已验证 GLB 网格最多保留一套 GPU 缓冲. */
+    function putModel(key, data) {
+        if (disposed || models.has(key) || !parts.some((part) => part.model === key)) return;
+        const mesh = {vertex: buffer(), index: buffer()};
+        uploadMesh(data, mesh, gl.STATIC_DRAW);
+        models.set(key, mesh);
     }
 
     /** 由页面选中的实例索引确定高亮对象. */
@@ -282,22 +302,26 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
         const dense = parts.filter((part) => part.mesh === 'pearl').length > 48;
         let boundMesh;
         parts.forEach((part) => {
-            const mesh = dense && part.mesh === 'pearl' ? 'smallPearl' : part.mesh;
+            const name = dense && part.mesh === 'pearl' ? 'smallPearl' : part.mesh;
+            const model = models.get(part.model);
+            const mesh = model || scene.meshes[name];
             if (mesh !== boundMesh) {
-                bindMesh(scene.meshes[mesh]);
+                bindMesh(mesh);
                 boundMesh = mesh;
             }
             const turn = part.rotation || 0;
             const twist = part.twist || 0;
             gl.uniform2f(uniforms.uTurn, Math.cos(turn), Math.sin(turn));
             gl.uniform2f(uniforms.uTwist, Math.cos(twist), Math.sin(twist));
-            gl.uniform3f(uniforms.uScale, ...(part.stretch || [1, 1, 1]));
+            gl.uniform3f(uniforms.uScale, ...((model && part.modelStretch) || part.stretch || [1, 1, 1]));
             gl.uniform1f(uniforms.uMaterial, part.material);
             gl.uniform3f(uniforms.uTint, ...(part.tint || [1, 1, 1]));
+            gl.uniform1f(uniforms.uRoughness, part.roughness ?? 0.2);
+            gl.uniform1f(uniforms.uMetallic, part.metallic ?? (part.material === 1 ? 1 : 0));
             gl.uniform3f(uniforms.uCenter, ...part.point);
             gl.uniform1f(uniforms.uRadius, part.radius);
             gl.uniform1f(uniforms.uSeed, part.index * 0.037);
-            gl.drawElements(gl.TRIANGLES, scene.meshes[mesh].count, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
         });
         const pearl =
             pickedPart?.index === selection
@@ -372,6 +396,7 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
         programs.forEach((value) => gl.deleteProgram(value));
         buffers.forEach((value) => gl.deleteBuffer(value));
+        models.clear();
     }
 
     try {
@@ -395,6 +420,8 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
                     'uTurn',
                     'uTwist',
                     'uScale',
+                    'uRoughness',
+                    'uMetallic',
                 ]
             ),
             backdrop: program(shaders.backdropVertex, shaders.backdropFragment, ['aPosition'], []),
@@ -432,7 +459,7 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
         projection[8] = projection[9] = 0;
     }
 
-    return {fit, draw, rotate, scale, select, setScene, setSelection, resetView, dispose};
+    return {fit, draw, rotate, scale, select, setScene, setSelection, resetView, putModel, dispose};
 }
 
 module.exports = {createRenderer};

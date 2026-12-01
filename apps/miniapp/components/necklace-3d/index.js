@@ -1,10 +1,24 @@
 const {createRenderer} = require('./renderer.js');
 const {previewScene} = require('./scene.js');
+const {parseGlb, LIMIT_BYTES} = require('./glb.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
+const MAX_MODELS = 12;
+const MAX_CONCURRENT_DOWNLOADS = 2;
 // 渲染器保存在模块私有空间, 避开微信组件实例属性.
 const renderers = new WeakMap();
+const modelLoads = new WeakMap();
+
+/** GLB 只读同一微信 API 站点的发行资源或上传模型, 不附加登录凭据. */
+function modelAddress(path, origin) {
+    if (typeof path !== 'string') return null;
+    const local = path.startsWith(origin + '/') ? path.slice(origin.length) : path;
+    if (!/^\/(?:upload\/model\/[0-9]{8}\/[0-9a-f]{32}|static\/images\/reference-jewelry\/models\/[a-z0-9-]+)\.glb$/.test(local)) {
+        return null;
+    }
+    return origin + local;
+}
 
 /** 取 Canvas 输入的本地坐标, 兼容只报告 x/y 的基础库. */
 function point(touch, bounds) {
@@ -190,7 +204,79 @@ Component({
             renderer.setScene(result);
             renderer.setSelection(this.properties.selected);
             this.renderedIds = result.optionIds;
-            this.setData({limitation: result.limitation});
+            this.syncModels(result, renderer);
+        },
+
+        /** 只加载当前画面使用的不同模型, 切换材料时取消失效下载. */
+        syncModels(scene, renderer) {
+            const keys = Array.from(new Set(scene.parts.map((part) => part.model).filter(Boolean)));
+            const active = new Set(keys.slice(0, MAX_MODELS));
+            const state = modelLoads.get(this) || {entries: new Map()};
+            state.scene = scene;
+            state.omitted = keys.length > MAX_MODELS;
+            modelLoads.set(this, state);
+            for (const [key, entry] of state.entries) {
+                if (!active.has(key)) {
+                    state.entries.delete(key);
+                    entry.task?.abort();
+                }
+            }
+            for (const key of active) {
+                if (!state.entries.has(key)) state.entries.set(key, {status: 'waiting'});
+            }
+            this.loadModels(state, renderer);
+        },
+
+        /** 下载上限、对象生命周期和二进制校验共同保护编辑交互. */
+        loadModels(state, renderer) {
+            let running = Array.from(state.entries.values()).filter((entry) => entry.status === 'loading').length;
+            for (const [key, entry] of state.entries) {
+                if (running >= MAX_CONCURRENT_DOWNLOADS) break;
+                if (entry.status !== 'waiting') continue;
+                const url = modelAddress(key, require('../../config/api.js').ApiOrigin);
+                if (!url) {
+                    entry.status = 'rejected';
+                    continue;
+                }
+                entry.status = 'loading';
+                running++;
+                /** 异步回包仅更新发起时的场景和同一个渲染器. */
+                const complete = (response) => {
+                    if (renderers.get(this) !== renderer || state.entries.get(key) !== entry) return;
+                    entry.task = null;
+                    try {
+                        if (response?.statusCode !== 200 || !(response.data.byteLength <= LIMIT_BYTES)) {
+                            throw new Error('未获取模型');
+                        }
+                        renderer.putModel(key, parseGlb(response.data));
+                        entry.status = 'ready';
+                        this.queue();
+                    } catch (error) {
+                        entry.status = 'rejected';
+                        console.warn('[CaratCraft DIY GLB]', error.message);
+                    }
+                    this.loadModels(state, renderer);
+                };
+                try {
+                    entry.task = wx.request({
+                        url,
+                        method: 'GET',
+                        responseType: 'arraybuffer',
+                        timeout: 6500,
+                        success: complete,
+                        fail: () => complete(null),
+                    });
+                } catch (error) {
+                    entry.status = 'rejected';
+                    running--;
+                }
+            }
+            const unavailable = state.omitted || Array.from(state.entries.values())
+                .some((entry) => entry.status === 'rejected');
+            this.setData({limitation: [
+                state.scene.limitation,
+                unavailable ? '部分独立模型不可用，仍可使用参数预览编辑。' : '',
+            ].filter(Boolean).join(' ')});
         },
 
         /** 把渲染失败限制在预览区域, 不修改设计. */
@@ -277,6 +363,11 @@ Component({
             this.gesture = null;
             const renderer = renderers.get(this);
             renderers.delete(this);
+            const models = modelLoads.get(this);
+            modelLoads.delete(this);
+            for (const entry of models?.entries.values() || []) {
+                entry.task?.abort();
+            }
             if (renderer) {
                 try {
                     renderer.dispose();
