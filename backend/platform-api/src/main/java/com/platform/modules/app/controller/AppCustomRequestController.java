@@ -25,7 +25,7 @@ public class AppCustomRequestController {
     private final FormalCustomization requests;
 
     /** 顾客主动提交所选草稿. */
-    public record Submission(long snapshotId) {}
+    public record Submission(long snapshotId, Long sourcePostId) {}
 
     /** 查看本人最近的定制申请. */
     @GetMapping
@@ -37,7 +37,8 @@ public class AppCustomRequestController {
     @PostMapping
     public RestResponse<FormalCustomization.Request> submit(
             @LoginUser WxUserEntity user, @RequestBody Submission body) {
-        return RestResponse.ok(requests.submit(body.snapshotId(), user.getId()));
+        return RestResponse.ok(
+                requests.submit(body.snapshotId(), user.getId(), body.sourcePostId()));
     }
 
     /** 查看本人申请、报价和处理记录. */

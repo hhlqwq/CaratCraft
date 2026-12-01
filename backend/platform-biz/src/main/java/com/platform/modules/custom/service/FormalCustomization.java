@@ -29,6 +29,7 @@ public class FormalCustomization {
     private final CustomDesignSnapshotDao designs;
     private final CustomQuoteService estimates;
     private final BusinessOrganization organizations;
+    private final com.platform.modules.community.InspirationService inspiration;
 
     /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
     public record Request(
@@ -63,7 +64,7 @@ public class FormalCustomization {
 
     /** 顾客明确提交后复制设计, 私人草稿及库存保持原样. */
     @Transactional
-    public Request submit(long snapshotId, long userId) {
+    public Request submit(long snapshotId, long userId, Long sourcePostId) {
         lockSnapshot(snapshotId, userId);
         var snapshot = ownSnapshot(snapshotId, userId);
         if (!"DRAFT".equals(snapshot.getStatus())) {
@@ -129,6 +130,11 @@ public class FormalCustomization {
                 snapshot.getVersion(),
                 snapshot.getConfigurationJson());
         event(current, "SUBMITTED", "");
+        if (sourcePostId != null) {
+            inspiration.linkRequest(
+                    current.id(),
+                    inspiration.trustedSource(sourcePostId, userId, snapshot.getGoodsId(), true));
+        }
         return current;
     }
 
@@ -348,6 +354,7 @@ public class FormalCustomization {
         }
         jdbc.update("UPDATE CC_CUSTOM_REQUEST SET order_id=? WHERE id=?", orderId, row.id());
         transition(row, "ORDERED", "");
+        inspiration.inheritRequest(row.id(), orderId);
     }
 
     /** 有 DIY 模板的商品全部走正式报价, 防止绕过设计直接按普通SKU下单. */
@@ -411,7 +418,7 @@ public class FormalCustomization {
                 jdbc
                         .queryForList(
                                 "SELECT primary_product_id FROM mall_goods WHERE id=? AND"
-                                    + " is_delete=0 AND is_on_sale=1",
+                                        + " is_delete=0 AND is_on_sale=1",
                                 Integer.class,
                                 row.goodsId())
                         .stream()
@@ -447,7 +454,7 @@ public class FormalCustomization {
         return JsonContract.read(
                 jdbc.queryForObject(
                         "SELECT configuration_json FROM CC_CUSTOM_REQUEST_DESIGN WHERE request_id=?"
-                            + " AND revision=?",
+                                + " AND revision=?",
                         String.class,
                         row.id(),
                         row.designRevision()),
@@ -458,7 +465,7 @@ public class FormalCustomization {
     private long designVersion(Request row) {
         return jdbc.queryForObject(
                 "SELECT snapshot_version FROM CC_CUSTOM_REQUEST_DESIGN WHERE request_id=? AND"
-                    + " revision=?",
+                        + " revision=?",
                 Long.class,
                 row.id(),
                 row.designRevision());
@@ -582,12 +589,12 @@ public class FormalCustomization {
     private void transition(Request row, String state, String note) {
         jdbc.update(
                 "UPDATE CC_CUSTOM_REQUEST SET status=?,revision=revision+1,updated_at=NOW() WHERE"
-                    + " id=?",
+                        + " id=?",
                 state,
                 row.id());
         jdbc.update(
                 "INSERT INTO CC_CUSTOM_REQUEST_EVENT(request_id,revision,action,note) VALUES"
-                    + " (?,?,?,?)",
+                        + " (?,?,?,?)",
                 row.id(),
                 row.revision() + 1,
                 state,
@@ -598,7 +605,7 @@ public class FormalCustomization {
     private void event(Request row, String state, String note) {
         jdbc.update(
                 "INSERT INTO CC_CUSTOM_REQUEST_EVENT(request_id,revision,action,note) VALUES"
-                    + " (?,?,?,?)",
+                        + " (?,?,?,?)",
                 row.id(),
                 row.revision(),
                 state,

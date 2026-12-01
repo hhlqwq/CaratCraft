@@ -27,6 +27,21 @@ function request(path, data, method, json) {
         });
 }
 
+/** 读取公开灵感目标或更新当前顾客的去重互动. */
+async function inspiration(path, data, method = 'GET', background = false) {
+    const res = await util.request(
+        api.Inspiration + path,
+        data || {},
+        method,
+        'application/json',
+        background
+    );
+    if (res.code !== 0) {
+        throw new Error(res.msg || '灵感操作失败');
+    }
+    return res.data;
+}
+
 /** 将JSON字段转为仅包含展示数据的对象, 图片只允许已审核站内或HTTPS地址. */
 function present(item, includeScene = false) {
     let images = [];
@@ -42,30 +57,32 @@ function present(item, includeScene = false) {
         /* 不显示损坏的设计副本. */
     }
     const parts = Array.isArray(design.arrangement) ? design.arrangement : [];
-    const options = includeScene ? parts.map(function (part, index) {
-        return {
-            id: index + 1,
-            componentType: part.componentType,
-            name: part.name,
-            materialParams: JSON.stringify({
-                diameterMm: part.sizeMm,
-                spanMm: part.sizeMm,
-                lengthMm: part.sizeMm,
-                lengthRole: part.lengthRole,
-                axialMm: part.axialMm,
-                mountSpanMm: part.mountSpanMm,
-                claspRole: part.claspRole,
-                chainStyle: part.chainStyle,
-                shape: part.shape,
-                color: part.color,
-                variety: part.variety,
-                claspStyle: part.claspStyle,
-                metal: part.metal,
-                material: part.material,
-                dropMm: part.dropMm,
-            }),
-        };
-    }) : [];
+    const options = includeScene
+        ? parts.map(function (part, index) {
+              return {
+                  id: index + 1,
+                  componentType: part.componentType,
+                  name: part.name,
+                  materialParams: JSON.stringify({
+                      diameterMm: part.sizeMm,
+                      spanMm: part.sizeMm,
+                      lengthMm: part.sizeMm,
+                      lengthRole: part.lengthRole,
+                      axialMm: part.axialMm,
+                      mountSpanMm: part.mountSpanMm,
+                      claspRole: part.claspRole,
+                      chainStyle: part.chainStyle,
+                      shape: part.shape,
+                      color: part.color,
+                      variety: part.variety,
+                      claspStyle: part.claspStyle,
+                      metal: part.metal,
+                      material: part.material,
+                      dropMm: part.dropMm,
+                  }),
+              };
+          })
+        : [];
     return Object.assign({}, item, {
         kindText:
             {DESIGN: '设计分享', FINISHED: '成品分享', SUGGESTION: '公开交流'}[item.kind] || '分享',
@@ -83,8 +100,11 @@ function present(item, includeScene = false) {
                 return /^\/upload\//.test(url) ? api.ApiOrigin + url : url;
             }),
         arrangement: parts,
-        canRecreate: Number.isSafeInteger(design.goodsId) && design.goodsId > 0 &&
-            parts.length > 0 && parts.every((part) => part.optionCode && part.componentType),
+        canRecreate:
+            Number.isSafeInteger(design.goodsId) &&
+            design.goodsId > 0 &&
+            parts.length > 0 &&
+            parts.every((part) => part.optionCode && part.componentType),
         publicOptionIds: options.map((option) => option.id),
         publicGroups: options.length ? [{options}] : [],
     });
@@ -128,6 +148,7 @@ function upload(filePath) {
 }
 
 module.exports = {
+    inspiration,
     loggedIn: loggedIn,
     request: request,
     present: present,

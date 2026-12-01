@@ -53,7 +53,11 @@ const merchantSections = [
             'mall/helpissue',
         ],
     },
-    {title: '灵感管理', icon: 'studio-community', urls: ['community/posts']},
+    {
+        title: '灵感管理',
+        icon: 'studio-community',
+        urls: ['community/inspiration', 'community/posts'],
+    },
     {
         title: '系统设置',
         icon: 'studio-settings',

@@ -3,6 +3,7 @@ package com.platform.modules.community;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.platform.modules.custom.service.CustomDesignService;
+import com.platform.modules.sys.service.BusinessOrganization;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -30,13 +31,16 @@ public class CommunityService {
     private final JdbcTemplate jdbc;
     private final CustomDesignService designs;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    private com.platform.modules.sys.service.BusinessOrganization businessOrganization;
+    private final BusinessOrganization businessOrganization;
 
     /** 注入社区数据与本人设计读取服务. */
-    public CommunityService(JdbcTemplate jdbc, CustomDesignService designs) {
+    public CommunityService(
+            JdbcTemplate jdbc,
+            CustomDesignService designs,
+            BusinessOrganization businessOrganization) {
         this.jdbc = jdbc;
         this.designs = designs;
+        this.businessOrganization = businessOrganization;
     }
 
     /** 登录用户锁串行化发布限额与幂等键, 防止并发重复发布. */
@@ -110,7 +114,8 @@ public class CommunityService {
             throw new IllegalArgumentException("分享类型无效");
         }
         String title = text(request.getTitle(), 1, 60, "标题");
-        String content = text(request.getContent(), "DESIGN".equals(request.getKind()) ? 0 : 1, 2000, "内容");
+        String content =
+                text(request.getContent(), "DESIGN".equals(request.getKind()) ? 0 : 1, 2000, "内容");
         Long count =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM CC_COMMUNITY_POST WHERE user_id=? AND"
@@ -228,8 +233,11 @@ public class CommunityService {
         if (kind != null && !kind.isBlank() && !KINDS.contains(kind)) {
             throw new IllegalArgumentException("分享类型无效");
         }
-        String filter = " FROM CC_COMMUNITY_POST p WHERE p.status='PUBLISHED'";
+        String filter =
+                " FROM CC_COMMUNITY_POST p LEFT JOIN CC_INSPIRATION_FEATURE f ON f.post_id=p.id"
+                        + " WHERE p.status='PUBLISHED' AND p.scope_org_no=?";
         List<Object> args = new ArrayList<>();
+        args.add(businessOrganization.defaultOrganization());
         if (kind != null && !kind.isBlank()) {
             filter += " AND p.kind=?";
             args.add(kind);
@@ -242,8 +250,10 @@ public class CommunityService {
                 jdbc.queryForList(
                         "SELECT "
                                 + PUBLIC_COLUMNS
+                                + ",COALESCE(f.official,0) AS official,COALESCE(f.recommend_rank,0)"
+                                + " AS recommendRank"
                                 + filter
-                                + " ORDER BY p.id DESC LIMIT ? OFFSET ?",
+                                + " ORDER BY recommendRank DESC,p.id DESC LIMIT ? OFFSET ?",
                         args.toArray()),
                 "total",
                 total == null ? 0 : total);
@@ -279,8 +289,10 @@ public class CommunityService {
                 jdbc.queryForList(
                         "SELECT "
                                 + PUBLIC_COLUMNS
-                                + " FROM CC_COMMUNITY_POST p WHERE p.id=? AND p.status='PUBLISHED'",
-                        id);
+                                + " FROM CC_COMMUNITY_POST p WHERE p.id=? AND p.status='PUBLISHED'"
+                                + " AND p.scope_org_no=?",
+                        id,
+                        businessOrganization.defaultOrganization());
         if (rows.isEmpty()) {
             throw new IllegalArgumentException("内容不存在或尚未公开");
         }
@@ -297,11 +309,12 @@ public class CommunityService {
         }
         String placeholders = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
         List<Object> args = new ArrayList<>(List.of(userId, userId));
+        args.add(businessOrganization.defaultOrganization());
         args.addAll(ids);
         return jdbc.queryForList(
                 "SELECT p.id,(p.user_id=?) AS owned,EXISTS(SELECT 1 FROM CC_COMMUNITY_LIKE l WHERE"
                         + " l.post_id=p.id AND l.user_id=?) AS liked FROM CC_COMMUNITY_POST p WHERE"
-                        + " p.status='PUBLISHED' AND p.id IN ("
+                        + " p.status='PUBLISHED' AND p.scope_org_no=? AND p.id IN ("
                         + placeholders
                         + ")",
                 args.toArray());
@@ -311,7 +324,10 @@ public class CommunityService {
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> like(Long userId, Long id, boolean liked) {
         var post = locked(id);
-        if (!"PUBLISHED".equals(post.get("status"))) {
+        if (!"PUBLISHED".equals(post.get("status"))
+                || !java.util.Objects.equals(
+                        businessOrganization.defaultOrganization(), post.get("scope_org_no"))
+                || post.get("scope_org_no") == null) {
             throw new IllegalArgumentException("该内容不可点赞");
         }
         if (liked) {
@@ -418,8 +434,8 @@ public class CommunityService {
     private Map<String, Object> locked(Long id) {
         var rows =
                 jdbc.queryForList(
-                        "SELECT id,user_id,status,version,staff_deleted FROM CC_COMMUNITY_POST"
-                                + " WHERE id=? FOR UPDATE",
+                        "SELECT id,user_id,status,version,staff_deleted,scope_org_no FROM"
+                            + " CC_COMMUNITY_POST WHERE id=? FOR UPDATE",
                         id);
         if (rows.isEmpty()) {
             throw new IllegalArgumentException("内容不存在");

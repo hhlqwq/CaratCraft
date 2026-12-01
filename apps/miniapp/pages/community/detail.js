@@ -2,7 +2,17 @@ const community = require('../../services/community.js');
 
 /** 分享详情仅展示审核后的公开副本. */
 Page({
-    data: {id: 0, post: null, loading: false, error: '', liked: false, owned: false, busy: false},
+    data: {
+        id: 0,
+        post: null,
+        loading: false,
+        error: '',
+        liked: false,
+        owned: false,
+        busy: false,
+        favorite: false,
+        target: null,
+    },
     /** 读取公开帖子ID, 非法参数交给服务端统一拒绝. */
     onLoad(options) {
         this.setData({id: Number(options.id || 0)});
@@ -14,7 +24,7 @@ Page({
     /** 不保留旧详情到新请求失败之后, 隐藏内容立即显示不可用. */
     load() {
         const seq = (this._seq = (this._seq || 0) + 1);
-        this.setData({loading: true, error: '', post: null});
+        this.setData({loading: true, error: '', post: null, target: null, favorite: false});
         return community
             .request('detail', {id: this.data.id})
             .then((post) => {
@@ -22,6 +32,7 @@ Page({
                     return;
                 }
                 this.setData({post: community.present(post, true)});
+                this.loadTarget(seq);
                 if (wx.getStorageSync('token')) {
                     return community
                         .request('states', [this.data.id], 'POST', true)
@@ -47,11 +58,94 @@ Page({
                 wx.stopPullDownRefresh();
             });
     },
-    /** 仅传公开帖子编号, 编辑器重新读取审核状态和当前物料. */
-    recreate() {
-        if (!this.data.post?.canRecreate) return;
-        wx.setStorageSync('designerCommunityPostId', this.data.id);
-        wx.switchTab({url: '/pages/designer/designer'});
+    /** 已登录时计入本人访问, 游客仍可浏览真实同款. */
+    async loadTarget(seq) {
+        const id = this.data.id;
+        try {
+            const token = wx.getStorageSync('token');
+            const target = await (token
+                ? community.inspiration(String(id), {action: 'VIEW', enabled: true}, 'POST', true)
+                : community.inspiration(String(id), {}, 'GET', true));
+            if (seq === this._seq) {
+                this.setData({target, favorite: Boolean(target.favorite)});
+            }
+        } catch {
+            if (seq === this._seq) {
+                this.setData({target: null});
+            }
+        }
+    },
+
+    /** 收藏是本人的独立状态, 与点赞及浏览区分. */
+    async favorite() {
+        if (!community.loggedIn() || this.data.busy) {
+            return;
+        }
+        const seq = this._seq;
+        this.setData({busy: true});
+        try {
+            const result = await community.inspiration(
+                String(this.data.id),
+                {action: 'FAVORITE', enabled: !this.data.favorite},
+                'POST'
+            );
+            if (seq === this._seq) {
+                this.setData({favorite: Boolean(result.favorite)});
+            }
+        } catch (error) {
+            wx.showToast({title: error.message, icon: 'none'});
+        } finally {
+            if (seq === this._seq) {
+                this.setData({busy: false});
+            }
+        }
+    },
+
+    /** 同款入口只发送公开编号, 目标由服务端重新确认. */
+    async recreate() {
+        if (this.data.busy || !this.data.target?.goodsId) {
+            return;
+        }
+        const id = this.data.id;
+        const before = this.data.target;
+        const design =
+            Boolean(Number(before.customTemplate)) || Boolean(this.data.post?.canRecreate);
+        this.setData({busy: true});
+        try {
+            const signedIn = Boolean(wx.getStorageSync('token'));
+            const target = signedIn
+                ? await community.inspiration(
+                      String(id),
+                      {action: design ? 'DESIGN' : 'BUY', enabled: true},
+                      'POST'
+                  )
+                : before;
+            if (!target.goodsId) {
+                throw new Error('该同款已下架');
+            }
+            if (design) {
+                if (this.data.post?.canRecreate) {
+                    wx.setStorageSync('designerCommunityPostId', id);
+                } else {
+                    wx.setStorageSync('designerGoodsId', target.goodsId);
+                    if (signedIn) {
+                        wx.setStorageSync('designerSourcePostId', id);
+                    }
+                }
+                wx.switchTab({url: '/pages/designer/designer'});
+            } else {
+                wx.navigateTo({
+                    url:
+                        '/pages/goods/goods?id=' +
+                        target.goodsId +
+                        (signedIn ? '&source=' + id : ''),
+                });
+            }
+        } catch (error) {
+            wx.showToast({title: error.message, icon: 'none'});
+        } finally {
+            this.setData({busy: false});
+        }
     },
 
     /** 图片点击使用平台预览, 不打开任意外部网页. */

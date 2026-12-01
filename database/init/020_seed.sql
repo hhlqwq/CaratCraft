@@ -638,3 +638,9 @@ INSERT INTO SYS_MENU(MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUE
 ('964003','9640','验收维修改款质量',NULL,'mall:care:quality',2,NULL,3),
 ('964004','9640','维护维修规则',NULL,'mall:care:policy',2,NULL,4)
 ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;
+
+INSERT INTO SYS_MENU(MENU_ID,PARENT_ID,NAME,URL,PERMS,TYPE,ICON,ORDER_NUM) VALUES
+('9301','0','作品推荐与转化','community/inspiration','community:inspiration:list',1,'studio-community',46),
+('930101','9301','推荐灵感与关联商品',NULL,'community:inspiration:curate',2,NULL,1),
+('930102','9301','发布官方作品',NULL,'community:inspiration:publish',2,NULL,2)
+ON DUPLICATE KEY UPDATE MENU_ID=MENU_ID;

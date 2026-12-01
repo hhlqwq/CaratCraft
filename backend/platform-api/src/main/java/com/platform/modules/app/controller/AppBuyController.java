@@ -33,6 +33,7 @@ public class AppBuyController extends AppBaseController {
     private final PurchaseContextService purchaseContexts;
     private final CustomDesignService customDesignService;
     private final CheckoutPricingService checkoutPricing;
+    private final com.platform.modules.community.InspirationService inspiration;
 
     /**
      * 创建立即购买上下文, 并将定制快照与商品一起保存在服务端 / Creates a server-side buy context with its design snapshot.
@@ -72,6 +73,11 @@ public class AppBuyController extends AppBaseController {
         goodsVo.setProductId(productId);
         goodsVo.setNumber(number);
         goodsVo.setDesignSnapshotId(designSnapshotId);
+        if (designSnapshotId == null && request.getSourcePostId() != null) {
+            goodsVo.setSourcePostId(
+                    inspiration.trustedSource(
+                            request.getSourcePostId(), loginUser.getId(), goodsId, false));
+        }
         String checkoutId = purchaseContexts.create(loginUser.getId(), goodsVo);
         return RestResponse.ok(Map.of("checkoutId", checkoutId));
     }

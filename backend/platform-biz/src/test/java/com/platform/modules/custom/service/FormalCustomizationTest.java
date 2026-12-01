@@ -32,7 +32,12 @@ class FormalCustomizationTest {
     private final CustomDesignSnapshotDao snapshots = mock(CustomDesignSnapshotDao.class);
     private final CustomQuoteService estimates = mock(CustomQuoteService.class);
     private final FormalCustomization service =
-            new FormalCustomization(jdbc, snapshots, estimates, mock(BusinessOrganization.class));
+            new FormalCustomization(
+                    jdbc,
+                    snapshots,
+                    estimates,
+                    mock(BusinessOrganization.class),
+                    mock(com.platform.modules.community.InspirationService.class));
     private final OrgActionScope studio = new OrgActionScope(false, List.of("01"));
 
     /** 商家报价只能写入本工作室, 越权或陈旧版本时保留原状态. */

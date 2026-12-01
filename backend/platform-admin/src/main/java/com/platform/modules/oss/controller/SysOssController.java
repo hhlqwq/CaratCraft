@@ -166,7 +166,12 @@ public class SysOssController extends AbstractController {
     @Operation(summary = "上传文件", description = "上传文件")
     @PostMapping("/upload")
     @RequiresPermissions(
-            value = {"sys:oss:list", "mall:goods:save", "mall:goods:update"},
+            value = {
+                "sys:oss:list",
+                "mall:goods:save",
+                "mall:goods:update",
+                "community:inspiration:publish"
+            },
             logical = Logical.OR)
     public RestResponse<Map<String, Object>> upload(
             @RequestParam(value = "file", required = false) MultipartFile file) throws Exception {
@@ -175,7 +180,12 @@ public class SysOssController extends AbstractController {
         }
 
         SysUserEntity user = getUser();
-        var scope = assetScope("sys:oss:list", "mall:goods:save", "mall:goods:update");
+        var scope =
+                assetScope(
+                        "sys:oss:list",
+                        "mall:goods:save",
+                        "mall:goods:update",
+                        "community:inspiration:publish");
         String organization = scope.permits(user.getOrgNo()) ? user.getOrgNo() : null;
         if (!scope.emergency() && organization == null) {
             if (scope.organizations().size() != 1) {

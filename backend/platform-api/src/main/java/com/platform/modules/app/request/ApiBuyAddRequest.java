@@ -8,4 +8,5 @@ public class ApiBuyAddRequest {
     private Integer productId;
     private Integer number;
     private Long designSnapshotId;
+    private Long sourcePostId;
 }

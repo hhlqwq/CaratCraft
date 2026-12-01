@@ -57,7 +57,12 @@ class AppBuyControllerTest {
         when(catalog.getById(10)).thenReturn(goods);
         CheckoutPricingService pricing =
                 new CheckoutPricingService(mock(MallCouponDao.class), products, catalog);
-        controller = new AppBuyController(contexts, designs, pricing);
+        controller =
+                new AppBuyController(
+                        contexts,
+                        designs,
+                        pricing,
+                        mock(com.platform.modules.community.InspirationService.class));
         request = new ApiBuyAddRequest();
         request.setGoodsId(10);
         request.setProductId(20);
@@ -136,6 +141,6 @@ class AppBuyControllerTest {
         assertEquals(10, captured.getValue().getGoodsId());
         assertEquals(20, captured.getValue().getProductId());
         assertEquals(1, captured.getValue().getNumber());
-        verifyNoInteractions(designs);
+        verify(designs).isTemplate(10);
     }
 }

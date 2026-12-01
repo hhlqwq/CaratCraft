@@ -253,6 +253,7 @@ Page({
         if (this.data.goodsId || !this.data.styles.some((style) => style.goodsId === goodsId)) {
             return;
         }
+        this._sourcePost = null;
         this.setData({goodsId});
         return this.loadConfig();
     },
@@ -322,6 +323,7 @@ Page({
                 !design.arrangement.every((part) => part.componentType && part.optionCode)) {
                 throw new Error(response.msg || '该公开作品暂不可制作同款');
             }
+            this._sourcePost = postId;
             this.setData({goodsId, draftId: null, draftVersion: null});
             return this.loadConfig({
                 publicMaterials: design.arrangement,
@@ -1139,7 +1141,7 @@ Page({
                 return util
                     .request(
                         api.CustomRequests,
-                        {snapshotId: res.data.snapshotId},
+                        {snapshotId: res.data.snapshotId, sourcePostId: this._sourcePost || null},
                         'POST',
                         'application/json'
                     )
@@ -1213,6 +1215,7 @@ Page({
             this._snapshotSeq = (this._snapshotSeq || 0) + 1;
             this._quoteSeq = (this._quoteSeq || 0) + 1;
             this._history = [];
+            this._sourcePost = null;
             if (this._engravingTimer) {
                 clearTimeout(this._engravingTimer);
             }
@@ -1238,12 +1241,16 @@ Page({
         const goodsId = Number(wx.getStorageSync('designerGoodsId') || 0);
         const snapshotId = Number(wx.getStorageSync('designerSnapshotId') || 0);
         if (snapshotId) {
+            this._sourcePost = null;
+            wx.removeStorageSync('designerSourcePostId');
             wx.removeStorageSync('designerGoodsId');
             wx.removeStorageSync('designerSnapshotId');
             this.loadDesignSnapshot(snapshotId);
             return;
         }
         if (goodsId) {
+            this._sourcePost = Number(wx.getStorageSync('designerSourcePostId') || 0) || null;
+            wx.removeStorageSync('designerSourcePostId');
             wx.removeStorageSync('designerGoodsId');
             if (goodsId === this.data.goodsId && !this.data.draftId) {
                 return;

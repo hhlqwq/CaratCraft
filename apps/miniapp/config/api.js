@@ -82,6 +82,7 @@ module.exports = {
     CommentCount: API_BASE_URL + 'comment/count', //评论总数
     CommentPost: API_BASE_URL + 'comment/post', //发表评论
 
+    Inspiration: API_BASE_URL + 'inspiration/',
     CommunityBase: API_BASE_URL + 'community/', // 社区发布和点赞
 
     TopicList: API_BASE_URL + 'topic/list', //专题列表

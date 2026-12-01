@@ -73,6 +73,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
     @org.springframework.beans.factory.annotation.Autowired
     private com.platform.modules.sys.service.BusinessOrganization businessOrganization;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.platform.modules.community.InspirationService inspiration;
+
     private final MallAddressDao addressDao;
     private final MallCartDao cartDao;
     private final MallProductDao productDao;
@@ -207,6 +210,7 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
         String postscript = request.getPostscript();
         Long requestedDesignSnapshotId = request.getDesignSnapshotId();
         Long designSnapshotId = requestedDesignSnapshotId;
+        Long sourcePostId = null;
         MallAddressEntity addressVo = addressDao.selectById(request.getAddressId());
         if (addressVo == null || !loginUser.getId().equals(addressVo.getUserId())) {
             throw new IllegalArgumentException("收货地址不存在或无权使用");
@@ -264,6 +268,7 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
                 throw new IllegalArgumentException("定制设计与当前结算信息不一致，请重新结算");
             }
             designSnapshotId = contextDesignSnapshotId;
+            sourcePostId = goodsVo.getSourcePostId();
             if (designSnapshotId == null && customDesignService.isTemplate(goodsVo.getGoodsId())) {
                 throw new IllegalArgumentException("定制款式需先提交设计并确认商家报价");
             }
@@ -411,6 +416,8 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
                     loginUser.getId(),
                     orderInfo.getId(),
                     orderGoodsData.get(0).getId());
+        } else if (sourcePostId != null) {
+            inspiration.linkOrder(orderInfo.getId(), sourcePostId);
         }
 
         // 清理本次购买上下文 / Clears the current purchase context.

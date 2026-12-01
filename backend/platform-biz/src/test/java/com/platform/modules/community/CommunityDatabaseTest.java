@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.platform.modules.custom.entity.CustomDesignSnapshotEntity;
 import com.platform.modules.custom.service.CustomDesignService;
+import com.platform.modules.sys.service.BusinessOrganization;
 import com.platform.support.ResponseAssertions;
 import com.platform.support.TransactionTestSupport;
 
@@ -51,7 +52,9 @@ class CommunityDatabaseTest {
                         System.getenv("CARATCRAFT_DATABASE_TEST_PASSWORD"));
         jdbc = new JdbcTemplate(source);
         designs = mock(CustomDesignService.class);
-        ProxyFactory proxy = new ProxyFactory(new CommunityService(jdbc, designs));
+        var studio = mock(BusinessOrganization.class);
+        when(studio.defaultOrganization()).thenReturn("01");
+        ProxyFactory proxy = new ProxyFactory(new CommunityService(jdbc, designs, studio));
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(
                 TransactionTestSupport.interceptor(new DataSourceTransactionManager(source)));

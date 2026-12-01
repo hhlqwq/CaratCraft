@@ -64,6 +64,8 @@ Page({
             this.setData({goodsError: '商品编号无效', loading: false});
             return;
         }
+        const source = Number(options.source);
+        this._sourcePost = Number.isSafeInteger(source) && source > 0 ? source : null;
         this.setData({id});
         this.refreshPage();
     },
@@ -423,7 +425,8 @@ Page({
         try {
             const res = await util.request(
                 buyNow ? api.BuyAdd : api.CartAdd,
-                {goodsId: this.data.goods.id, number: this.data.number, productId: product.id},
+                {goodsId: this.data.goods.id, number: this.data.number, productId: product.id,
+                    ...(buyNow && this._sourcePost ? {sourcePostId: this._sourcePost} : {})},
                 'POST',
                 'application/json'
             );

@@ -1371,3 +1371,31 @@ CREATE TABLE CC_AFTER_CARE_PHOTO (
     KEY ix_care_photo (care_id,id),
     CONSTRAINT fk_after_care_photo FOREIGN KEY (care_id) REFERENCES CC_AFTER_CARE(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE CC_INSPIRATION_FEATURE (
+    post_id BIGINT NOT NULL,
+    goods_id INT NULL,
+    official TINYINT NOT NULL DEFAULT 0,
+    recommend_rank INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (post_id),
+    CONSTRAINT fk_inspiration_feature FOREIGN KEY (post_id) REFERENCES CC_COMMUNITY_POST(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE CC_INSPIRATION_MARK (
+    post_id BIGINT NOT NULL,
+    customer_id BIGINT NOT NULL,
+    action VARCHAR(16) NOT NULL,
+    last_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (post_id,customer_id,action),
+    KEY ix_inspiration_customer (customer_id,action,last_at),
+    CONSTRAINT fk_inspiration_mark FOREIGN KEY (post_id) REFERENCES CC_COMMUNITY_POST(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE CC_INSPIRATION_LINK (
+    entity_kind VARCHAR(12) NOT NULL,
+    entity_id BIGINT NOT NULL,
+    post_id BIGINT NOT NULL,
+    PRIMARY KEY (entity_kind,entity_id),
+    KEY ix_inspiration_link (post_id,entity_kind),
+    CONSTRAINT fk_inspiration_link FOREIGN KEY (post_id) REFERENCES CC_COMMUNITY_POST(id)
+) ENGINE=InnoDB;

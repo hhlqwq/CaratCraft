@@ -28,4 +28,7 @@ public class BuyGoodsRequest implements Serializable {
 
     @Schema(description = "定制设计快照ID", example = "1")
     private Long designSnapshotId;
+
+    @Schema(description = "服务端验证的灵感来源")
+    private Long sourcePostId;
 }

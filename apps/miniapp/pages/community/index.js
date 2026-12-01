@@ -10,6 +10,7 @@ Page({
         error: '',
         kind: '',
         mine: false,
+        favorites: false,
         kinds: [
             {key: '', name: '全部'},
             {key: 'DESIGN', name: '设计'},
@@ -25,7 +26,7 @@ Page({
 
     /** 切换分类后从第一页重新读取. */
     filter(event) {
-        this.setData({kind: event.currentTarget.dataset.kind, mine: false});
+        this.setData({kind: event.currentTarget.dataset.kind, mine: false, favorites: false});
         this.load(true);
     },
 
@@ -34,8 +35,16 @@ Page({
         if (!community.loggedIn()) {
             return;
         }
-        this.setData({mine: !this.data.mine});
+        this.setData({mine: !this.data.mine, favorites: false});
         this.load(true);
+    },
+
+    /** 收藏列表仅显示本人仍公开的作品. */
+    toggleFavorites() {
+        if (community.loggedIn()) {
+            this.setData({favorites: !this.data.favorites, mine: false});
+            this.load(true);
+        }
     },
 
     /** 分页响应带请求序号, 分类切换时丢弃旧响应. */
@@ -47,8 +56,16 @@ Page({
         const page = reset ? 1 : this.data.page + 1;
         const mine = this.data.mine;
         this.setData({loading: true, error: ''});
-        return community
-            .request(mine ? 'mine' : 'list', {kind: this.data.kind, page: page, limit: 20})
+        const request = this.data.favorites
+            ? community
+                  .inspiration('favorites')
+                  .then((records) => ({records, total: records.length}))
+            : community.request(mine ? 'mine' : 'list', {
+                  kind: this.data.kind,
+                  page: page,
+                  limit: 20,
+              });
+        return request
             .then((data) => {
                 if (seq !== this._seq) {
                     return;
