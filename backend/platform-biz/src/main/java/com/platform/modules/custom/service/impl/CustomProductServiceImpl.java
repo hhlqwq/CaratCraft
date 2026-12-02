@@ -153,7 +153,10 @@ public class CustomProductServiceImpl implements CustomProductService {
         return mallGoodsService
                 .list(
                         new LambdaQueryWrapper<MallGoodsEntity>()
-                                .select(MallGoodsEntity::getId, MallGoodsEntity::getName)
+                                .select(
+                                        MallGoodsEntity::getId,
+                                        MallGoodsEntity::getName,
+                                        MallGoodsEntity::getPrimaryPicUrl)
                                 .in(MallGoodsEntity::getId, ids)
                                 .eq(MallGoodsEntity::getIsOnSale, 1)
                                 .eq(MallGoodsEntity::getIsDelete, 0)

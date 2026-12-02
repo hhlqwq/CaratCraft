@@ -1,16 +1,27 @@
 <view class="catalog-page">
-    <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
     <view class="intro" wx:if="{{isStoreHome}}">
-        <text class="title">{{storefront.name || '珍会玩'}}</text>
-        <navigator class="search" url="/pages/search/search">搜索珠宝</navigator>
+        <view class="store-brand">
+            <image wx:if="{{storefront.logoUrl}}" src="{{storefront.logoUrl}}" mode="aspectFit" />
+            <text class="title">{{storefront.name || '珍会玩'}}</text>
+        </view>
+        <view class="catalog-utilities">
+            <navigator class="search" url="/pages/search/search">搜索珠宝</navigator>
+            <merchant-contact inline="{{true}}" />
+        </view>
     </view>
     <view wx:if="{{isStoreHome && storefront.description}}" class="store-intro">{{storefront.description}}</view>
-    <navigator wx:if="{{isStoreHome && storefront.heroUrl && storefront.heroGoodsId}}" class="promotion"
+    <swiper wx:if="{{isStoreHome && storefront.carousel.length}}" class="promotion storefront-banner"
+        indicator-dots="{{storefront.carousel.length > 1}}" circular="{{storefront.carousel.length > 1}}">
+        <swiper-item wx:for="{{storefront.carousel}}" wx:key="*this">
+            <image class="promotion-image" src="{{item}}" mode="aspectFit" aria-label="店铺实拍" />
+        </swiper-item>
+    </swiper>
+    <navigator wx:elif="{{isStoreHome && storefront.heroUrl && storefront.heroGoodsId}}" class="promotion storefront-hero"
         url="/pages/goods/goods?id={{storefront.heroGoodsId}}">
-        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="aspectFill" aria-label="店铺实拍" />
+        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="widthFix" aria-label="店铺实拍" />
     </navigator>
-    <view wx:elif="{{isStoreHome && storefront.heroUrl}}" class="promotion">
-        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="aspectFill" aria-label="店铺实拍" />
+    <view wx:elif="{{isStoreHome && storefront.heroUrl}}" class="promotion storefront-hero">
+        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="widthFix" aria-label="店铺实拍" />
     </view>
     <swiper wx:elif="{{promotions.length}}" class="promotion" indicator-dots="{{promotions.length > 1}}" circular="{{promotions.length > 1}}">
         <swiper-item wx:for="{{promotions}}" wx:key="id">
@@ -20,7 +31,38 @@
             <image wx:else class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}" />
         </swiper-item>
     </swiper>
+    <view class="home-inspiration" wx:if="{{isStoreHome && storefront.recommendations.length}}">
+        <view class="home-inspiration-title"><text>店铺精选</text></view>
+        <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
+            <navigator wx:for="{{storefront.recommendations}}" wx:key="id" url="/pages/goods/goods?id={{item.id}}">
+                <image wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" lazy-load="{{true}}" />
+                <view wx:else class="reference-empty">图片待上传</view>
+                <text>{{item.name}}</text>
+            </navigator>
+        </scroll-view>
+    </view>
+    <view class="home-inspiration" wx:if="{{isStoreHome && storefront.templateRecommendations.length}}">
+        <view class="home-inspiration-title">
+            <text>推荐定制</text><navigator url="/pages/designer/designer" open-type="switchTab">更多款式 ›</navigator>
+        </view>
+        <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
+            <navigator wx:for="{{storefront.templateRecommendations}}" wx:key="id" url="/pages/goods/goods?id={{item.id}}">
+                <image wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" lazy-load="{{true}}" />
+                <view wx:else class="reference-empty">图片待上传</view>
+                <text>{{item.name}}</text>
+            </navigator>
+        </scroll-view>
+    </view>
     <view wx:if="{{isStoreHome && storefront.delivery.description}}" class="store-intro">{{storefront.delivery.description}}</view>
+    <view class="store-paths" wx:if="{{isStoreHome}}">
+        <navigator url="/pages/designer/designer" open-type="switchTab">
+            <text>定制你的项链</text><text class="path-arrow">›</text>
+        </navigator>
+        <navigator url="/pages/community/index" open-type="switchTab">
+            <text>浏览搭配灵感</text><text class="path-arrow">›</text>
+        </navigator>
+    </view>
+    <view class="collection-heading"><text>珍珠首饰</text></view>
     <view class="filters">
         <view class="filter-row source-row">
             <button wx:for="{{sources}}" wx:key="id" class="chip {{source === item.id ? 'selected' : ''}}"
@@ -47,4 +89,16 @@
     <view wx:elif="{{error}}" class="status" role="alert"><text>{{error}}</text><button class="retry" bindtap="loadMore">重试</button></view>
     <view wx:elif="{{!goods.length}}" class="status">当前分类暂无在售商品</view>
     <button wx:elif="{{hasMore}}" class="more" bindtap="loadMore">加载更多</button>
+    <view class="home-inspiration" wx:if="{{isStoreHome && inspiration.length}}">
+        <view class="home-inspiration-title">
+            <text>店铺灵感</text>
+            <navigator url="/pages/community/index" open-type="switchTab">查看全部 ›</navigator>
+        </view>
+        <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
+            <navigator wx:for="{{inspiration}}" wx:key="id" url="/pages/community/detail?id={{item.id}}">
+                <image src="{{item.images[0]}}" mode="aspectFill" lazy-load="{{true}}" />
+                <text>{{item.title}}</text>
+            </navigator>
+        </scroll-view>
+    </view>
 </view>

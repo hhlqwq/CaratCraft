@@ -1,4 +1,6 @@
-<button class="contact-entry {{inline ? 'contact-inline' : ''}}" bindtap="open" aria-label="联系客服">联系客服</button>
+<button class="contact-entry {{inline ? 'contact-inline' : ''}} {{row ? 'contact-menu-row' : ''}}" bindtap="open" aria-label="联系客服">
+    <text>联系客服</text><text wx:if="{{row}}" class="contact-arrow">›</text>
+</button>
 <view wx:if="{{visible}}" class="contact-mask" bindtap="close"></view>
 <view wx:if="{{visible}}" class="contact-sheet" catchtap="stopPropagation">
     <view class="contact-heading"><text>{{contact.merchantName || '商家客服'}}</text><button class="close" bindtap="close">关闭</button></view>

@@ -115,6 +115,7 @@ module.exports = {
     FeedbackAdd: API_BASE_URL + 'feedback/save', //添加反馈
     SmsCode: API_BASE_URL + 'user/smscode', //发送短信
     BindMobile: API_BASE_URL + 'user/bindMobile', //绑定手机
+    UserLevel: API_BASE_URL + 'user/getUserLevel',
     UserProfile: API_BASE_URL + 'user/profile', //获取个人资料
     UserActivity: API_BASE_URL + 'user/activity',
     UpdateUserProfile: API_BASE_URL + 'user/profile/update', //更新个人资料

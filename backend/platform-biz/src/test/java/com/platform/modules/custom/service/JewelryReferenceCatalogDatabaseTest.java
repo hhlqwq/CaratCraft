@@ -20,6 +20,7 @@ import com.platform.modules.custom.dto.CustomQuoteRequest;
 import com.platform.modules.custom.service.impl.CustomQuoteServiceImpl;
 import com.platform.modules.mall.dao.MallGoodsDao;
 import com.platform.modules.mall.service.MallGoodsService;
+import com.platform.modules.mall.service.StorefrontSettings;
 import com.platform.modules.sys.service.BusinessOrganization;
 import com.platform.modules.sys.service.OrgActionScope;
 
@@ -79,6 +80,11 @@ class JewelryReferenceCatalogDatabaseTest {
                     assertTrue(install(jdbc, local, "local"));
                     assertTrue(install(jdbc, production, "production"));
                     verifyQuotes(jdbc, session, transactions, local);
+                    var storefront =
+                            new StorefrontSettings(jdbc, new BusinessOrganization(jdbc, local));
+                    var landing = storefront.current();
+                    assertEquals(3, ((List<?>) landing.get("recommendations")).size());
+                    assertEquals(3, ((List<?>) landing.get("templateRecommendations")).size());
                     assertEquals(
                             130,
                             count(

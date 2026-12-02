@@ -755,3 +755,25 @@
     padding: 16rpx;
     background: #f3f0ea;
 }
+
+.product-service {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18rpx;
+    padding: 22rpx 28rpx;
+    background: #f8f6f0;
+    color: #20332a;
+}
+.service-label {
+    display: block;
+    font-size: 27rpx;
+    font-weight: 600;
+}
+.service-copy {
+    display: block;
+    color: #53655c;
+    font-size: 23rpx;
+    margin-top: 8rpx;
+    line-height: 1.5;
+}

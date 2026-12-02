@@ -8,27 +8,46 @@ Page({
         userInfo: {},
         hasMobile: '',
         avatarUrl: DEFAULT_AVATAR,
-        nicknameText: 'Hi, 游客',
+        nicknameText: '游客',
         profileVisible: false,
         profileForm: {
             nickname: '',
             avatarUrl: '',
         },
         profileSaving: false,
-        menuItems: [
-            {title: '购物车', url: '/pages/cart/cart', badge: '购'},
-            {title: '我的订单', url: '/pages/ucenter/order/order', badge: '单'},
-            {title: '退换货与退款', url: '/pages/ucenter/aftersales/index', badge: '售'},
-            {title: '维修与改款', url: '/pages/ucenter/care/index', badge: '修'},
-            {title: '我的设计', url: '/pages/ucenter/design/design', badge: '设'},
-            {title: '定制申请', url: '/pages/ucenter/customRequests/index', badge: '定'},
-            {title: '优惠券', url: '/pages/ucenter/coupon/coupon', badge: '券'},
-            {title: '我的收藏', url: '/pages/ucenter/collect/collect', badge: '藏'},
-            {title: '我的足迹', url: '/pages/ucenter/footprint/footprint', badge: '迹'},
-            {title: '地址管理', url: '/pages/ucenter/address/address', badge: '址'},
-            {title: '协议与隐私', url: '/pages/ucenter/legal/index', badge: '协'},
-            {title: '帮助中心', url: '/pages/ucenter/help/help', badge: '助'},
-            {title: '意见反馈', url: '/pages/ucenter/feedback/feedback', badge: '评'},
+        signedIn: false,
+        memberLevel: '',
+        orderLinks: [
+            {title: '待付款', stage: 'payment'},
+            {title: '待制作', stage: 'making'},
+            {title: '待发货', stage: 'shipping'},
+            {title: '待收货', stage: 'delivery'},
+        ],
+        menuGroups: [
+            {title: '我的定制', icon: 'sort', links: [
+                {title: '我的设计', url: '/pages/ucenter/design/design'},
+                {title: '定制申请与报价', url: '/pages/ucenter/customRequests/index'},
+            ]},
+            {title: '售后服务', icon: 'topic', links: [
+                {title: '退换货与退款', url: '/pages/ucenter/aftersales/index'},
+                {title: '维修与改款', url: '/pages/ucenter/care/index'},
+            ]},
+            {title: '我的权益', icon: 'choice', links: [
+                {title: '优惠券', url: '/pages/ucenter/coupon/coupon'},
+                {title: '商品收藏', url: '/pages/ucenter/collect/collect'},
+            ]},
+            {title: '常用服务', icon: 'shoping', links: [
+                {title: '购物车', url: '/pages/cart/cart'},
+                {title: '浏览记录', url: '/pages/ucenter/footprint/footprint'},
+                {title: '收货地址', url: '/pages/ucenter/address/address'},
+            ]},
+            {title: '客户服务', icon: 'topic', contact: true, links: [
+                {title: '帮助中心', url: '/pages/ucenter/help/help'},
+                {title: '意见反馈', url: '/pages/ucenter/feedback/feedback'},
+            ]},
+            {title: '账户设置', icon: 'me', account: true, links: [
+                {title: '协议与隐私', url: '/pages/ucenter/legal/index'},
+            ]},
         ],
     },
 
@@ -110,9 +129,16 @@ Page({
         this.setData({
             userInfo: userInfo,
             avatarUrl: userInfo.avatar || DEFAULT_AVATAR,
-            nicknameText: userInfo.nickname || 'Hi, 游客',
+            nicknameText: token ? userInfo.nickname : '游客',
+            signedIn: Boolean(token),
+            memberLevel: '',
         });
         if (token) {
+            util.request(api.UserLevel, {}, 'POST', 'application/json', true).then((result) => {
+                if (this.isCurrentProfileRequest(token, version) && result.code === 0) {
+                    this.setData({memberLevel: result.data || ''});
+                }
+            }).catch(() => {});
             util.request(api.UserProfile)
                 .then((res) => {
                     if (

@@ -573,3 +573,80 @@
 .quote-detail .stage-tools {
     flex-wrap: wrap;
 }
+
+.design-intro {
+    padding: 18rpx 0 28rpx;
+    border-bottom: 1rpx solid #e5dfd3;
+}
+.design-intro .stage-title {
+    font-size: 48rpx;
+    font-family: Georgia, serif;
+}
+.design-shortcuts {
+    display: flex;
+    gap: 16rpx;
+    margin-top: 18rpx;
+}
+.design-shortcuts button,
+.free-design {
+    margin: 0;
+    padding: 8rpx 16rpx;
+    line-height: 58rpx;
+    color: #284b3e;
+    background: #ebefe7;
+    border-radius: 6rpx;
+    font-size: 25rpx;
+}
+.free-design {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin: 24rpx 0 32rpx;
+    padding: 12rpx 22rpx;
+    background: #285243;
+    color: #fff;
+}
+.design-list-title {
+    color: #20352c;
+    margin-bottom: 20rpx;
+    font-size: 34rpx;
+    font-weight: 600;
+}
+.design-style-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18rpx;
+}
+.design-style-grid .style-choice {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 1rpx solid #e5dfd3;
+    border-radius: 6rpx;
+    overflow: hidden;
+    background: #fffdf9;
+    text-align: left;
+}
+.design-style-grid image,
+.style-photo-empty {
+    display: block;
+    width: 100%;
+    height: 242rpx;
+}
+.style-photo-empty {
+    display: grid;
+    place-items: center;
+    background: #ede9df;
+    font-size: 23rpx;
+    color: #55665d;
+}
+.style-card-name {
+    display: flex;
+    justify-content: space-between;
+    gap: 8rpx;
+    align-items: center;
+    padding: 12rpx 16rpx;
+    line-height: 1.55;
+    font-size: 25rpx;
+}

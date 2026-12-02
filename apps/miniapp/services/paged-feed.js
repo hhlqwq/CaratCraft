@@ -1,7 +1,7 @@
 const util = require('../utils/util.js');
 
 /** 按明确接口字段提供列表分页, 总数始终表示记录数, 不猜测旧响应格式. */
-function createPagedFeed({url, listField, responseField, replace = false, refreshOnShow = false}) {
+function createPagedFeed({url, listField, responseField, replace = false, refreshOnShow = false, filter}) {
     return {
         data: {
             [listField]: [],
@@ -19,8 +19,9 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
             nomoreText: '全部加载完成',
         },
         /** 首次读取第一页, 展示阶段不重复发起同一个请求. */
-        onLoad() {
+        onLoad(options = {}) {
             this._alive = true;
+            this._feedFilter = filter ? filter(options) : {};
             this._sessionToken = wx.getStorageSync('token') || '';
             this._firstShow = true;
             return this.resetFeed();
@@ -82,7 +83,7 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
             this._requestedPage = page;
             this.setData({loading: true, error: ''});
             return util
-                .request(url, {page, size: this.data.size})
+                .request(url, {page, size: this.data.size, ...this._feedFilter})
                 .then((res) => {
                     if (!current()) {
                         return false;

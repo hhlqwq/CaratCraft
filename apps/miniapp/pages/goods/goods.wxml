@@ -2,7 +2,7 @@
 <view wx:elif="{{loading}}" class="goods-error">正在加载商品...</view>
 <scroll-view wx:else class="container" scroll-y="true">
     <view wx:if="{{!openAttr}}">
-        <swiper class="goodsimgs" indicator-dots="true" autoplay="true" interval="3000" duration="1000">
+        <swiper class="goodsimgs" indicator-dots="{{gallery.length > 1}}" autoplay="{{false}}">
             <swiper-item wx:for="{{gallery}}" wx:key="id">
                 <image src="{{item.imgUrl}}" background-size="cover" webp="{{true}}" binderror="handleImageError"
                     data-image-type="gallery" data-index="{{index}}"></image>
@@ -28,7 +28,16 @@
             <image class="i" src="../../static/images/address_right.png" background-size="cover"></image>
         </view>
 
-        <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
+        <view class="product-service">
+            <view>
+                <text class="service-label">配送与售后</text>
+                <text wx:if="{{delivery && purchaseMode === 'STANDARD'}}" class="service-copy">
+                    {{delivery.dispatchDays > 0 ? '预计 ' + delivery.dispatchDays + ' 天内发货' : '发货安排详见店铺说明'}}{{delivery.description ? ' · ' + delivery.description : ''}}
+                </text>
+                <text wx:elif="{{purchaseMode === 'CUSTOM'}}" class="service-copy">制作安排与费用以商家正式报价为准。</text>
+            </view>
+            <merchant-contact inline="{{true}}" />
+        </view>
         <view class="comments">
             <view class="h">
                 <navigator url="../comment/comment?valueId={{goods.id}}&typeId=0">

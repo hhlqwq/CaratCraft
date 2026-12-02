@@ -3,26 +3,36 @@
         <button class="profile-btn" bindtap="getUserProfile">
             <image class="avatar" src="{{ avatarUrl }}" mode="aspectFill"></image>
             <view class="meta">
-                <text class="nickname">{{ nicknameText }}</text>
+                <text class="nickname">{{ signedIn ? nicknameText : '微信登录' }}</text>
+                <text class="profile-caption">{{ signedIn ? (memberLevel || '编辑个人资料') : '登录后查看订单和定制进度' }}</text>
             </view>
         </button>
     </view>
 
-    <view class="menu-card">
-        <navigator wx:for="{{menuItems}}" wx:key="url" class="menu-item" url="{{item.url}}">
-            <view class="icon-badge">{{ item.badge }}</view>
-            <text class="txt">{{ item.title }}</text>
-        </navigator>
-
-        <view class="menu-item contact-btn"><merchant-contact inline="{{true}}" /></view>
-
-        <navigator wx:if="{{!hasMobile}}" class="menu-item" url="/pages/auth/mobile/mobile">
-            <view class="icon-badge">绑</view>
-            <text class="txt">绑定手机</text>
-        </navigator>
+    <view class="account-section">
+        <view class="account-heading">
+            <view><image src="/static/images/ic_menu_shoping_nor.png" />我的订单</view>
+            <navigator url="/pages/ucenter/order/order">全部订单 ›</navigator>
+        </view>
+        <view class="order-shortcuts">
+            <navigator wx:for="{{orderLinks}}" wx:key="stage"
+                url="/pages/ucenter/order/order?stage={{item.stage}}">{{item.title}}</navigator>
+        </view>
     </view>
-
-    <view class="logout" wx:if="{{ userInfo.userName != '点击去登录' }}" bindtap="exitLogin">退出登录</view>
+    <view class="account-section" wx:for="{{menuGroups}}" wx:key="title">
+        <view class="account-heading"><view><image src="/static/images/ic_menu_{{item.icon}}_nor.png" />{{item.title}}</view></view>
+        <navigator wx:for="{{item.links}}" wx:for-item="link" wx:key="url" class="account-row" url="{{link.url}}">
+            <text>{{link.title}}</text><text class="row-arrow">›</text>
+        </navigator>
+        <view wx:if="{{item.contact}}" class="account-row contact-row-inline"><merchant-contact inline="{{true}}" row="{{true}}" /></view>
+        <block wx:if="{{item.account}}">
+            <button class="account-row profile-row" bindtap="getUserProfile">{{signedIn ? '编辑个人资料' : '微信登录'}}</button>
+            <navigator wx:if="{{signedIn}}" class="account-row" url="/pages/auth/mobile/mobile">
+                <text>{{hasMobile ? '管理手机号' : '绑定手机号'}}</text><text class="row-arrow">›</text>
+            </navigator>
+        </block>
+    </view>
+    <button class="logout" wx:if="{{signedIn}}" bindtap="exitLogin">退出登录</button>
 
     <view class="profile-mask" wx:if="{{profileVisible}}" bindtap="closeProfileEditor"></view>
     <view class="profile-editor" wx:if="{{profileVisible}}">

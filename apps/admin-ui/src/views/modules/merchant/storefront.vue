@@ -24,6 +24,19 @@
                                 show-word-limit
                             />
                         </el-form-item>
+                        <el-form-item label="品牌标志">
+                            <label class="picture-control"
+                                >上传标志
+                                <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    @change="upload($event, 'logoUrl')"
+                                />
+                            </label>
+                            <el-button v-if="landing.logoUrl" link @click="landing.logoUrl = ''"
+                                >移除标志</el-button
+                            >
+                        </el-form-item>
                         <el-form-item label="首页主图">
                             <div class="picture-control">
                                 <label
@@ -31,7 +44,7 @@
                                     <input
                                         type="file"
                                         accept="image/png,image/jpeg,image/gif"
-                                        @change="upload"
+                                        @change="upload($event, 'heroUrl')"
                                 /></label>
                                 <el-button
                                     v-if="landing.heroUrl"
@@ -41,6 +54,68 @@
                                     >移除主图</el-button
                                 >
                             </div>
+                        </el-form-item>
+                        <el-form-item label="轮播实拍">
+                            <label class="picture-control"
+                                >添加照片（最多五张）
+                                <input
+                                    :disabled="landing.carousel.length >= 5"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    @change="upload($event, 'carousel')"
+                                />
+                            </label>
+                            <div class="landing-gallery">
+                                <div v-for="(photo, index) in landing.carousel" :key="photo">
+                                    <img :src="photo" alt="首页轮播" />
+                                    <el-button
+                                        link
+                                        type="danger"
+                                        @click="landing.carousel.splice(index, 1)"
+                                        >移除</el-button
+                                    >
+                                </div>
+                            </div>
+                        </el-form-item>
+                        <el-form-item label="精选商品">
+                            <el-select
+                                v-model="landing.featuredGoods"
+                                multiple
+                                filterable
+                                remote
+                                clearable
+                                :multiple-limit="12"
+                                :remote-method="searchGoods"
+                                @visible-change="$event && searchGoods('')"
+                                placeholder="搜索本店在售商品"
+                            >
+                                <el-option
+                                    v-for="item in choices.filter((item) => !item.customized)"
+                                    :key="item.id"
+                                    :value="item.id"
+                                    :label="item.name"
+                                />
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item label="推荐定制模板">
+                            <el-select
+                                v-model="landing.featuredTemplates"
+                                multiple
+                                filterable
+                                remote
+                                clearable
+                                :multiple-limit="12"
+                                :remote-method="searchGoods"
+                                @visible-change="$event && searchGoods('')"
+                                placeholder="搜索在售定制模板"
+                            >
+                                <el-option
+                                    v-for="item in choices.filter((item) => item.customized)"
+                                    :key="item.id"
+                                    :value="item.id"
+                                    :label="item.name"
+                                />
+                            </el-select>
                         </el-form-item>
                         <el-form-item label="主图链接商品">
                             <el-select
@@ -73,10 +148,30 @@
                         >
                     </el-form>
                     <aside class="landing-preview" aria-label="当前首页固定布局预览">
+                        <img
+                            v-if="landing.logoUrl"
+                            :src="landing.logoUrl"
+                            alt="品牌标志"
+                            class="preview-logo"
+                        />
                         <div class="preview-name">{{ landing.name || '珍会玩' }}</div>
                         <p v-if="landing.description">{{ landing.description }}</p>
                         <img v-if="landing.heroUrl" :src="landing.heroUrl" alt="实际首页实拍" />
                         <div v-else class="preview-empty">待上传首页图片</div>
+                        <div v-if="landing.carousel.length" class="landing-gallery">
+                            <img
+                                v-for="photo in landing.carousel"
+                                :key="photo"
+                                :src="photo"
+                                alt="首页轮播"
+                            />
+                        </div>
+                        <p
+                            v-for="id in landing.featuredGoods.concat(landing.featuredTemplates)"
+                            :key="id"
+                        >
+                            {{ choices.find((item) => item.id === id)?.name || '商品推荐' }}
+                        </p>
                     </aside>
                 </div>
             </el-tab-pane>
@@ -349,7 +444,14 @@ async function load() {
             heroUrl: '',
             ...home,
             heroGoodsId: home.heroGoodsId || undefined,
+            logoUrl: home.logoUrl || '',
+            carousel: Array.isArray(home.carousel) ? home.carousel : [],
+            featuredGoods: (home.recommendations || []).map((item) => item.id),
+            featuredTemplates: (home.templateRecommendations || []).map((item) => item.id),
         };
+        choices.value = (home.recommendations || []).concat(
+            (home.templateRecommendations || []).map((item) => ({...item, customized: true}))
+        );
         delivery.value = {
             fee: 0,
             dispatchDays: 0,
@@ -366,7 +468,7 @@ async function load() {
 }
 
 /** 内容可以先预览, 只有明确发布会改变小程序. */
-async function upload(event) {
+async function upload(event, slot) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !isAuth('merchant:storefront:publish')) {
@@ -385,7 +487,13 @@ async function upload(event) {
             data,
             headers: {'Content-Type': 'multipart/form-data'},
         });
-        landing.value.heroUrl = image.url;
+        if (slot === 'carousel') {
+            if (!landing.value.carousel.includes(image.url) && landing.value.carousel.length < 5) {
+                landing.value.carousel.push(image.url);
+            }
+        } else {
+            landing.value[slot] = image.url;
+        }
     } catch (failure) {
         error.value = failure.response?.data?.msg || failure.message;
     } finally {
@@ -419,7 +527,28 @@ async function save(path, form) {
 
 /** 发布店铺首页固定内容. */
 function saveLanding() {
-    return save('landing', landing.value);
+    const {
+        revision,
+        name,
+        description,
+        heroUrl,
+        heroGoodsId,
+        logoUrl,
+        carousel,
+        featuredGoods,
+        featuredTemplates,
+    } = landing.value;
+    return save('landing', {
+        revision,
+        name,
+        description,
+        heroUrl,
+        heroGoodsId,
+        logoUrl,
+        carousel,
+        featuredGoods,
+        featuredTemplates,
+    });
 }
 
 /** 只影响之后提交的新订单配送费. */
@@ -503,6 +632,23 @@ onMounted(load);
 </script>
 
 <style scoped>
+.landing-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.landing-gallery img {
+    width: 68px;
+    height: 68px;
+    object-fit: cover;
+    display: block;
+}
+.landing-preview .preview-logo {
+    height: 54px;
+    width: 54px;
+    object-fit: contain;
+}
 .asset-thumb {
     display: block;
     width: 60px;

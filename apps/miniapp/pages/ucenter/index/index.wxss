@@ -1,17 +1,17 @@
 page {
-    background: #f8f6f3;
+    background: #faf8f3;
     min-height: 100%;
 }
 
 .container {
-    background: #f8f6f3;
+    background: #faf8f3;
     min-height: 100vh;
     padding-bottom: 42rpx;
 }
 
 .header {
-    background: #f4eef6;
-    padding: 48rpx 30rpx 76rpx;
+    background: #e9eee6;
+    padding: 36rpx 30rpx;
     position: relative;
 }
 
@@ -29,7 +29,7 @@ page {
 }
 
 .avatar {
-    border: 4rpx solid #e6e0e8;
+    border: 1rpx solid #d8e0d5;
     border-radius: 50%;
     height: 126rpx;
     padding: 6rpx;
@@ -41,101 +41,86 @@ page {
 }
 
 .nickname {
-    color: #292337;
+    color: #20332a;
     font-family: serif;
     font-size: 38rpx;
     font-weight: 600;
 }
 
-.nickname::after {
-    color: #665a70;
-    content: '编辑资料 →';
+.profile-caption {
     display: block;
-    font-family: sans-serif;
-    font-size: 20rpx;
+    color: #526257;
+    font-size: 24rpx;
+    margin-top: 8rpx;
+}
+.account-section {
+    background: #fffdf9;
+    margin: 20rpx 24rpx 0;
+    border: 1rpx solid #ebe5db;
+    border-radius: 8rpx;
+    padding: 8rpx 20rpx;
+}
+.account-heading, .account-heading view, .account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10rpx;
+    min-height: 68rpx;
+    color: #20332a;
+}
+.account-heading {
+    font-size: 29rpx;
+    font-weight: 600;
+}
+.account-heading image {
+    width: 32rpx;
+    height: 32rpx;
+}
+.account-heading navigator, .row-arrow {
     font-weight: 400;
-    letter-spacing: 2rpx;
-    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: #53655c;
 }
-
-.menu-card {
-    background: #fff;
+.account-row {
+    box-sizing: border-box;
+    width: 100%;
+    font-size: 26rpx;
+    border-top: 1rpx solid #eee9df;
+    padding: 0 5rpx;
+}
+.order-shortcuts {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    margin: -38rpx 24rpx 0;
-    position: relative;
-    z-index: 2;
-}
-
-.menu-item {
-    align-items: center;
-    background: #fff;
-    border: 0;
-    border-bottom: 1rpx solid #e5dfd5;
-    display: flex;
-    height: 124rpx;
-    margin: 0;
-    padding: 0 22rpx;
-    position: relative;
-    text-align: left;
-}
-
-.menu-item:nth-child(odd) {
-    border-right: 1rpx solid #e5dfd5;
-}
-
-.menu-item::after {
-    border: 0;
-    color: #b1a99d;
-    content: '›';
-    font-size: 34rpx;
-    position: absolute;
-    right: 18rpx;
-}
-
-.icon-badge {
-    align-items: center;
-    background: #edf0eb;
-    border-radius: 50%;
-    color: #486157;
-    display: flex;
-    font-family: serif;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8rpx;
+    padding: 8rpx 0 16rpx;
+    text-align: center;
+    color: #285243;
     font-size: 25rpx;
-    height: 58rpx;
-    justify-content: center;
-    width: 58rpx;
 }
-
-.menu-item:nth-child(4n + 2) .icon-badge,
-.menu-item:nth-child(4n + 3) .icon-badge {
-    background: #f1e8da;
-    color: #926a39;
+.order-shortcuts navigator {
+    padding: 15rpx 0;
+    background: #e9eee7;
+    border-radius: 6rpx;
 }
-
-.txt {
-    color: #292337;
-    font-size: 24rpx;
-    font-weight: 500;
-    margin-left: 16rpx;
+.profile-row {
+    border-radius: 0;
+    margin: 0;
+    text-align: left;
+    background: transparent;
+    line-height: 68rpx;
 }
-
-.company {
-    color: #8a8278;
-    font-size: 20rpx;
-    margin-top: 34rpx;
-    text-align: center;
+.profile-row::after, .logout::after {
+    border: 0;
 }
-
+.contact-row-inline {
+    display: block;
+}
 .logout {
-    border-bottom: 1rpx solid #c9c1b5;
-    color: #99645b;
-    font-size: 24rpx;
-    margin: 28rpx auto 0;
-    padding: 14rpx 4rpx;
-    text-align: center;
-    width: 150rpx;
+    color: #6b4943;
+    font-size: 25rpx;
+    background: transparent;
+    margin: 24rpx auto 0;
 }
-
 .profile-mask {
     background: rgba(12, 20, 17, 0.68);
     bottom: 0;
@@ -158,7 +143,7 @@ page {
 }
 
 .profile-editor-title {
-    color: #292337;
+    color: #20332a;
     font-family: serif;
     font-size: 36rpx;
     font-weight: 600;

@@ -7,6 +7,11 @@ Page({
         listField: 'orderList',
         responseField: 'records',
         refreshOnShow: true,
+        /** 接收个人中心传入的订单阶段, 后端按同一条件返回分页与总数. */
+        filter(options) {
+            const stage = options.stage;
+            return ['payment', 'making', 'shipping', 'delivery'].includes(stage) ? {stage} : {};
+        },
     }),
     /** 只从当前已读取的可支付订单进入支付页, 金额由支付页重新核对. */
     payOrder(event) {

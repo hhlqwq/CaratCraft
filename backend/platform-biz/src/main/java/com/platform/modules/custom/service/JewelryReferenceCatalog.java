@@ -326,7 +326,17 @@ public class JewelryReferenceCatalog {
                                     "heroUrl",
                                     IMAGE_ROOT + "green-pendant.webp",
                                     "heroGoodsId",
-                                    existingGoods(shop, "REF014-G01"))));
+                                    existingGoods(shop, "REF014-G01"),
+                                    "featuredGoods",
+                                    List.of(
+                                            existingGoods(shop, "REF014-G01"),
+                                            existingGoods(shop, "REF014-G08"),
+                                            existingGoods(shop, "REF014-G10")),
+                                    "featuredTemplates",
+                                    List.of(
+                                            existingGoods(shop, "REF014-T02"),
+                                            existingGoods(shop, "REF014-T03"),
+                                            existingGoods(shop, "REF014-T07")))));
         }
     }
 

@@ -1,5 +1,6 @@
 const util = require('../utils/util.js');
 const api = require('../config/api.js');
+const community = require('./community.js');
 
 /** 为商城与历史分类入口创建独立筛选状态, 共用相同商品服务. */
 function pearlStore(isStoreHome) {
@@ -19,6 +20,7 @@ function pearlStore(isStoreHome) {
             isStoreHome,
             promotions: [],
             storefront: {},
+            inspiration: [],
             source: 'FRESHWATER',
             type: '',
             goods: [],
@@ -79,6 +81,20 @@ function pearlStore(isStoreHome) {
                 }
             }
             await storefront;
+            if (version !== this.promotionVersion || !this.data.isStoreHome) return;
+            try {
+                const response = await util.request(api.CommunityBase + 'list', {page: 1, limit: 8},
+                    'GET', 'application/json', true);
+                if (response.code === 0 && version === this.promotionVersion) {
+                    const inspiration = (response.data?.records || [])
+                        .map((entry) => community.present(entry))
+                        .filter((entry) => entry.official && entry.images.length)
+                        .slice(0, 3);
+                    this.setData({inspiration});
+                }
+            } catch (error) {
+                if (version === this.promotionVersion) this.setData({inspiration: []});
+            }
         },
 
         /** 切换一个维度保留另一个维度, 不允许迟到请求覆盖新的筛选结果. */

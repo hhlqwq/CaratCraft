@@ -13,9 +13,8 @@ Page({
         favorites: false,
         kinds: [
             {key: '', name: '全部'},
-            {key: 'DESIGN', name: '设计'},
-            {key: 'FINISHED', name: '成品'},
-            {key: 'SUGGESTION', name: '建议'},
+            {key: 'DESIGN', name: '定制搭配'},
+            {key: 'FINISHED', name: '成品佩戴'},
         ],
     },
 

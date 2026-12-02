@@ -1310,5 +1310,13 @@
         "admin": "Vite 和受影响九页面 ESLint 通过",
         "browser": "隔离 Compose 中真实商家账号登录验收工作台、商品、材料、模板、经营概览、订单、生产、退款、店铺设置并截图",
         "unverified": ["实际渠道退款和外部实物物流"]
+    },
+    "miniappExperienceRound": {
+        "date": "2026-12-02",
+        "nodePassed": 63,
+        "isolatedMysql": "参考成品及定制模板的三项推荐均可读取",
+        "admin": "Vite 构建和受影响页面 ESLint 通过",
+        "offlineWeChatCompile": "开发者工具 WCC/WCSC 可离线生成 WXML 与 WXSS 产物",
+        "unverified": ["微信开发者工具提示自动化服务端口关闭", "真机、实际支付与物流"]
     }
 }

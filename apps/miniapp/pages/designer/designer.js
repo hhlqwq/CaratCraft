@@ -64,6 +64,7 @@ function initialDesignerState() {
         styles: [],
         loadingStyles: false,
         stylesError: '',
+        hasSavedDesign: false,
         editMode: 'insert',
         activeType: '',
         draftId: null,
@@ -256,8 +257,19 @@ Page({
             return;
         }
         this._sourcePost = null;
+        this._freeStyle = event.currentTarget.dataset.free === true;
         this.setData({goodsId});
         return this.loadConfig();
+    },
+
+    /** 自有草稿由服务端校验归属, 不复用上一位用户的本地信息. */
+    resumeDesign() {
+        const id = Number(wx.getStorageSync('lastSavedDesignSnapshotId') || 0);
+        if (wx.getStorageSync('token') && Number.isSafeInteger(id) && id > 0) {
+            this._freeStyle = false;
+            return this.loadDesignSnapshot(id);
+        }
+        return this.openDesigns();
     },
 
     /** 用原始输入比较未保存变更, 不把异步报价当作用户编辑. */
@@ -448,7 +460,7 @@ Page({
                         group.step = ++step;
                     }
                 });
-                restoredConfiguration = restoredConfiguration || res.data.preset;
+                restoredConfiguration = restoredConfiguration || (this._freeStyle ? null : res.data.preset);
                 const publicMaterials = restoredConfiguration?.publicMaterials;
                 const restoredOptionIds = publicMaterials ? publicMaterials.map((part) =>
                     Number(options.find((option) => !option.referenceOnly &&
@@ -1294,6 +1306,7 @@ Page({
             this.loadStyles();
         }
         this._sessionToken = token;
+        this.setData({hasSavedDesign: Boolean(token && wx.getStorageSync('lastSavedDesignSnapshotId'))});
         const postId = Number(wx.getStorageSync('designerCommunityPostId') || 0);
         if (Number.isSafeInteger(postId) && postId > 0) {
             wx.removeStorageSync('designerCommunityPostId');

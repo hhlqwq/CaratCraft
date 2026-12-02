@@ -95,7 +95,9 @@ function present(item, includeScene = false) {
         images: (Array.isArray(images) ? images : [])
             .filter(function (url) {
                 return (
-                    typeof url === 'string' && (/^https:\/\//i.test(url) || /^\/upload\//.test(url))
+                    typeof url === 'string' && (/^https:\/\//i.test(url) ||
+                        /^\/upload\//.test(url) ||
+                        /^\/static\/images\/reference-jewelry\/[a-z0-9-]+\.webp$/.test(url))
                 );
             })
             .map(function (url) {

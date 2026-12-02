@@ -39,6 +39,7 @@ Page({
         openAttr: false,
         purchaseMode: '',
         customizationState: '',
+        delivery: null,
         noCollectImage: '/static/images/icon_collect.png',
         hasCollectImage: '/static/images/icon_collect_checked.png',
         collectBackImage: '/static/images/icon_collect.png',
@@ -69,6 +70,18 @@ Page({
         this._sourcePost = Number.isSafeInteger(source) && source > 0 ? source : null;
         this.setData({id});
         this.refreshPage();
+        this.loadDelivery();
+    },
+    /** 配送说明来自当前店铺已发布配置, 读取失败仍保留商品详情. */
+    async loadDelivery() {
+        try {
+            const response = await util.request(api.Storefront, {}, 'GET', 'application/json', true);
+            if (!this._unloaded && response.code === 0 && response.data?.delivery?.revision > 0) {
+                this.setData({delivery: response.data.delivery});
+            }
+        } catch (error) {
+            // 可通过客服获取配送资料, 不阻塞商品加载.
+        }
     },
     /** 返回时更新购物车数量, 账号变化则清除个人状态并重新读取详情. */
     onShow() {

@@ -1,8 +1,8 @@
 package com.platform.modules.app.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.platform.annotation.LoginUser;
-import com.platform.common.utils.Query;
 import com.platform.common.utils.RestResponse;
 import com.platform.modules.app.request.ApiOrderSubmitRequest;
 import com.platform.modules.custom.dao.CustomDesignSnapshotDao;
@@ -62,21 +62,38 @@ public class AppOrderController extends AppBaseController {
     public RestResponse<Map<String, Object>> list(
             @LoginUser WxUserEntity loginUser,
             @RequestParam(value = "page") Integer page,
-            @RequestParam(value = "size") Integer size) {
-        //
-        Map<String, Object> params = new HashMap<>();
-        params.put("userId", loginUser.getId());
-        params.put("page", page);
-        params.put("limit", size);
-        params.put("sidx", "add_time");
-        params.put("order", "desc");
-        // 查询列表数据
-        Query<MallOrderEntity> query = new Query<>(params);
-        List<MallOrderEntity> orderEntityList = orderService.queryList(query);
-        long total =
-                orderService.count(
-                        new LambdaQueryWrapper<MallOrderEntity>()
-                                .eq(MallOrderEntity::getUserId, loginUser.getId()));
+            @RequestParam(value = "size") Integer size,
+            @RequestParam(required = false) String stage) {
+        if (page == null || page < 1 || size == null || size < 1 || size > 100) {
+            throw new IllegalArgumentException("订单分页参数无效");
+        }
+        var totals =
+                new LambdaQueryWrapper<MallOrderEntity>()
+                        .eq(MallOrderEntity::getUserId, loginUser.getId());
+        if (stage != null && !stage.isBlank()) {
+            int status =
+                    switch (stage) {
+                        case "payment" -> 0;
+                        case "making", "shipping" -> 201;
+                        case "delivery" -> 300;
+                        default -> throw new IllegalArgumentException("请选择有效的订单阶段");
+                    };
+            totals.eq(MallOrderEntity::getOrderStatus, status);
+            if ("making".equals(stage) || "shipping".equals(stage)) {
+                String work =
+                        "SELECT 1 FROM CC_PRODUCTION_WORK_ORDER w WHERE"
+                                + " w.order_id=mall_order.id AND w.status<>'COMPLETED'";
+                if ("making".equals(stage)) {
+                    totals.exists(work);
+                } else {
+                    totals.notExists(work);
+                }
+            }
+        }
+        totals.orderByDesc(MallOrderEntity::getAddTime, MallOrderEntity::getId);
+        var selected = orderService.page(new Page<>(page, size), totals);
+        List<MallOrderEntity> orderEntityList = selected.getRecords();
+        long total = selected.getTotal();
         Map<String, Object> pageData = new HashMap<>();
         List<Integer> orderIds = new ArrayList<>();
         for (MallOrderEntity order : orderEntityList) {

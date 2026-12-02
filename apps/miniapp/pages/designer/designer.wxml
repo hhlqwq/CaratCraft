@@ -10,18 +10,33 @@
     </view>
 
     <view class="style-picker" wx:if="{{!goodsId && !loadingConfig && !configError}}">
-        <view class="stage-title">选择基础项链</view>
-        <view class="style-help">选好款式后，就可以搭配珍珠和配饰。</view>
+        <view class="design-intro">
+            <view class="stage-title">设计你的珍珠项链</view>
+            <view class="style-help">选一款开始，试试不同珠径、链条和吊坠。</view>
+            <view class="design-shortcuts">
+                <button wx:if="{{hasSavedDesign}}" bindtap="resumeDesign">继续上次设计</button>
+                <button bindtap="openDesigns">我的设计</button>
+            </view>
+        </view>
         <view class="style-help" wx:if="{{loadingStyles}}">正在加载款式…</view>
         <view wx:elif="{{stylesError}}">
             <view class="style-help">{{stylesError}}</view>
             <button class="config-retry" bindtap="loadStyles">重新加载</button>
         </view>
         <view class="style-help" wx:elif="{{!styles.length}}">店铺暂未开放项链定制。</view>
-        <button wx:for="{{styles}}" wx:key="goodsId" class="style-choice" data-id="{{item.goodsId}}" bindtap="chooseStyle">
-            <text>{{item.name}}</text><text class="style-arrow">›</text>
-        </button>
-        <button class="designs-link" bindtap="openDesigns">继续我的设计</button>
+        <block wx:if="{{styles.length}}">
+            <button class="free-design" data-free="{{true}}" data-id="{{styles[0].goodsId}}" bindtap="chooseStyle">
+                <text>从空白开始</text><text>自由设计 ›</text>
+            </button>
+            <view class="design-list-title">搭配模板</view>
+            <view class="design-style-grid">
+                <button wx:for="{{styles}}" wx:key="goodsId" class="style-choice" data-id="{{item.goodsId}}" bindtap="chooseStyle">
+                    <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" lazy-load="{{true}}" />
+                    <view wx:else class="style-photo-empty">图片待上传</view>
+                    <view class="style-card-name"><text>{{item.name}}</text><text class="style-arrow">›</text></view>
+                </button>
+            </view>
+        </block>
     </view>
 
     <block wx:if="{{goodsId && !loadingConfig && !configError}}">

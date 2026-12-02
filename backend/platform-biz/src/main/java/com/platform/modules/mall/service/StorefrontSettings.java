@@ -23,7 +23,15 @@ public class StorefrontSettings {
 
     /** 首页固定内容槽, 实物图和关联合规商品从服务端记录验证. */
     public record Landing(
-            int revision, String name, String description, String heroUrl, Integer heroGoodsId) {}
+            int revision,
+            String name,
+            String description,
+            String heroUrl,
+            Integer heroGoodsId,
+            String logoUrl,
+            List<String> carousel,
+            List<Integer> featuredGoods,
+            List<Integer> featuredTemplates) {}
 
     /** 现有订单的运费列使用整数元, 满额包邮门槛支持分. */
     public record Delivery(
@@ -38,7 +46,40 @@ public class StorefrontSettings {
             result.put("heroGoodsId", null);
         }
         result.put("delivery", read(shop, "DELIVERY"));
+        if (shop != null) {
+            result.put("recommendations", links(shop, result.remove("featuredGoods"), false));
+            result.put(
+                    "templateRecommendations",
+                    links(shop, result.remove("featuredTemplates"), true));
+        }
         return result;
+    }
+
+    /** 仅返回同店且目前在售的配置项, 保留店铺自行设置的顺序. */
+    private List<Map<String, Object>> links(String shop, Object raw, boolean custom) {
+        if (!(raw instanceof List<?> values)) {
+            return List.of();
+        }
+        return values.stream()
+                .limit(12)
+                .filter(Number.class::isInstance)
+                .map(Number.class::cast)
+                .flatMap(id -> linkedGoods(shop, id.intValue(), custom).stream())
+                .toList();
+    }
+
+    /** 以现有定制配置区分购物入口, 且不公开下架或范围外的商品. */
+    private List<Map<String, Object>> linkedGoods(String shop, int id, boolean custom) {
+        return jdbc.queryForList(
+                """
+                SELECT g.id,g.name,g.primary_pic_url AS photo,g.retail_price AS price
+                FROM mall_goods g LEFT JOIN CC_CUSTOM_PRODUCT p ON p.goods_id=g.id
+                WHERE g.scope_org_no=? AND g.id=? AND g.is_delete=0 AND g.is_on_sale=1
+                AND (CASE WHEN ? THEN COALESCE(p.enabled,0)=1 ELSE p.goods_id IS NULL END)
+                """,
+                shop,
+                id,
+                custom);
     }
 
     /** 经营界面只从当前已授权工作室的目录选择在售、可链接记录. */
@@ -132,17 +173,28 @@ public class StorefrontSettings {
     @Transactional
     public void landing(Landing form) {
         String shop = requireShop();
-        String url = text(form.heroUrl(), 1000);
-        if (!url.isEmpty()
-                && !Boolean.TRUE.equals(
-                        jdbc.queryForObject(
-                                "SELECT EXISTS(SELECT 1 FROM SYS_OSS WHERE URL=? AND"
-                                        + " CREATE_USER_ORG_NO=?)",
-                                Boolean.class,
-                                url,
-                                shop))) {
-            throw new IllegalArgumentException("首页图必须是本店登记的实拍图");
+        var previous = read(shop, "LANDING");
+        String url = picture(shop, form.heroUrl(), previous.get("heroUrl"));
+        String logo = picture(shop, form.logoUrl(), previous.get("logoUrl"));
+        var album = form.carousel() == null ? List.<String>of() : form.carousel();
+        if (album.size() > 5) {
+            throw new IllegalArgumentException("首页轮播最多5张照片");
         }
+        List<String> images =
+                album.stream()
+                        .filter(java.util.Objects::nonNull)
+                        .map(
+                                image ->
+                                        picture(
+                                                shop,
+                                                image,
+                                                previous.get("carousel") instanceof List<?> old
+                                                                && old.contains(image)
+                                                        ? image
+                                                        : null))
+                        .filter(image -> !image.isEmpty())
+                        .distinct()
+                        .toList();
         if (form.heroGoodsId() != null && !available(shop, form.heroGoodsId())) {
             throw new IllegalArgumentException("请选择本店在售商品");
         }
@@ -151,7 +203,39 @@ public class StorefrontSettings {
         body.put("description", text(form.description(), 320));
         body.put("heroUrl", url);
         body.put("heroGoodsId", url.isEmpty() ? null : form.heroGoodsId());
+        body.put("logoUrl", logo);
+        body.put("carousel", images);
+        body.put("featuredGoods", recommend(shop, form.featuredGoods(), false));
+        body.put("featuredTemplates", recommend(shop, form.featuredTemplates(), true));
         store(shop, "LANDING", form.revision(), body);
+    }
+
+    /** 新图必须登记在本店, 商家可保留该首页已发布的参考图. */
+    private String picture(String shop, String value, Object current) {
+        String url = text(value, 1000);
+        if (!url.isEmpty()
+                && !url.equals(current)
+                && !Boolean.TRUE.equals(
+                        jdbc.queryForObject(
+                                "SELECT EXISTS(SELECT 1 FROM SYS_OSS WHERE BINARY URL=? AND"
+                                    + " CREATE_USER_ORG_NO=?)",
+                                Boolean.class,
+                                url,
+                                shop))) {
+            throw new IllegalArgumentException("首页图必须是本店已登记的实拍图");
+        }
+        return url;
+    }
+
+    /** 推荐只使用实际有权发布的类型和在售项目. */
+    private List<Integer> recommend(String shop, List<Integer> requested, boolean custom) {
+        var ids = requested == null ? List.<Integer>of() : requested;
+        if (ids.size() > 12
+                || ids.stream()
+                        .anyMatch(id -> id == null || linkedGoods(shop, id, custom).isEmpty())) {
+            throw new IllegalArgumentException("推荐列表只接受本店在售的相应商品或定制模板，最多12项");
+        }
+        return ids.stream().distinct().toList();
     }
 
     /** 配送配置只改变之后的结算, 已有订单保持原资费. */
