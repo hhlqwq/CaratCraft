@@ -53,11 +53,12 @@
             <el-button link @click="openProgress">在当前标签页查看执行进度</el-button>
             <p v-if="connection">{{ connection }}</p>
             <p v-if="currentStage">
-                {{ progressLabel(currentStage.stage) }} ·
                 {{
-                    currentStage.recoveryRequired
-                        ? '需要人工恢复'
-                        : progressLabel(currentStage.status)
+                    stageText(
+                        currentStage.stage,
+                        currentStage.status,
+                        currentStage.recoveryRequired
+                    )
                 }}
             </p>
             <el-progress
@@ -86,7 +87,9 @@
             >
             <el-table-column label="阶段" min-width="170"
                 ><template #default="{row}">{{
-                    progressLabel(row.stage)
+                    progressLabel(row.stage) === progressLabel(row.status)
+                        ? '—'
+                        : progressLabel(row.stage)
                 }}</template></el-table-column
             >
             <el-table-column label="最近变化" min-width="175"
@@ -94,7 +97,9 @@
             >
             <el-table-column label="操作"
                 ><template #default="{row}"
-                    ><el-button link @click="viewTask(row)">查看进度</el-button
+                    ><el-button type="primary" link @click="viewTask(row)">{{
+                        isHistorical(row) ? '查看记录' : '查看进度'
+                    }}</el-button
                     ><el-button
                         v-if="row.status === 'VALIDATED'"
                         link
@@ -115,6 +120,8 @@
             @close="showDetails = false"
         >
             <div class="platform-dialog-scroll">
+                <div v-if="connection" class="platform-muted">{{ connection }}</div>
+                <el-empty v-if="!events.length" description="暂无阶段记录" :image-size="44" />
                 <el-timeline>
                     <el-timeline-item
                         v-for="(event, index) in events"
@@ -126,12 +133,23 @@
                         <p
                             v-if="
                                 event.message &&
-                                progressMessage(event.message) !== progressLabel(event.stage)
+                                progressMessage(event.message) !== progressLabel(event.stage) &&
+                                progressMessage(event.message) !== progressLabel(event.status)
                             "
                         >
                             {{ progressMessage(event.message) }}
                         </p>
-                        <small v-if="event.end">耗时 {{ event.duration }}</small>
+                        <div class="task-event-meta">
+                            <span>{{
+                                event.failed ? '执行失败' : event.end ? '已结束' : '执行中'
+                            }}</span>
+                            <span v-if="event.end && event.end !== event.time"
+                                >结束 {{ eventTime(event.end) }}</span
+                            >
+                            <span v-if="event.end && event.end !== event.time"
+                                >耗时 {{ event.duration }}</span
+                            >
+                        </div>
                     </el-timeline-item>
                 </el-timeline>
             </div>
@@ -147,6 +165,7 @@ import {
     eventTime,
     progressLabel,
     progressMessage,
+    stageText,
     timeline,
     activeTaskKey,
 } from '@/../static/maintenance/progress-model';
@@ -187,6 +206,18 @@ const active = computed(
                 )
         )
 );
+
+/** 终态从已加载的任务记录读取, 不签发进度凭证或重新打开后台. */
+function isHistorical(job) {
+    return [
+        'SUCCEEDED',
+        'FAILED_RECOVERED',
+        'FAILED',
+        'RESTORED',
+        'VALIDATED',
+        'VALIDATION_FAILED',
+    ].includes(job.status);
+}
 let timer;
 let polling = false;
 
@@ -235,11 +266,16 @@ function openProgress() {
     window.location.assign('/maintenance-progress');
 }
 
-/** 从任务历史重新取得只读权限并查看执行详情. */
+/** 只有仍在执行的任务才需要独立进度连接. */
 async function viewTask(row) {
     selectedId.value = row.id;
     currentStage.value = null;
     showDetails.value = true;
+    connection.value = '';
+    watching.value = false;
+    if (isHistorical(row)) {
+        return;
+    }
     try {
         await watchTask(row.id);
     } catch (failure) {
@@ -360,3 +396,22 @@ async function recover(id) {
     }
 }
 </script>
+
+<style scoped>
+.task-event-meta {
+    display: flex;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+    margin-top: 7px;
+    font-size: 12px;
+    color: var(--studio-muted);
+}
+.platform-dialog-scroll .el-timeline {
+    padding-inline-start: 10px;
+}
+.platform-dialog-scroll p {
+    margin: 7px 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+</style>

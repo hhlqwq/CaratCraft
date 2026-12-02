@@ -190,7 +190,7 @@ public class MallAfterCareController {
     @Transactional
     public RestResponse<Void> updatePolicy(@RequestBody AfterCareService.Policy input) {
         care.savePolicy(shop.defaultOrganization(), authority.scope(POLICY), input);
-        authority.audit("修改保修规则", shop.defaultOrganization(), "保存保修期限及起算方式");
+        authority.audit("修改保修规则", "售后服务", shop.defaultOrganization(), "保存保修期限及起算方式");
         return RestResponse.ok();
     }
 }

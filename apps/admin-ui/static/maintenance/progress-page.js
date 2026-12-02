@@ -70,8 +70,12 @@ function render() {
         const explanation = progressMessage(event.message);
         detail.textContent = [
             eventTime(event.time),
-            event.end ? event.duration : '',
-            explanation !== progressLabel(event.stage) ? explanation : '',
+            event.end && event.end !== event.time ? '结束 ' + eventTime(event.end) : '',
+            event.end && event.end !== event.time ? '耗时 ' + event.duration : '',
+            explanation !== progressLabel(event.stage) &&
+            explanation !== progressLabel(event.status)
+                ? explanation
+                : '',
         ]
             .filter(Boolean)
             .join(' · ');

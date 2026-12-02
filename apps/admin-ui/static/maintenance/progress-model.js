@@ -79,6 +79,13 @@ export function progressMessage(value) {
     return String(value || '').replace(/[A-Z][A-Z_]{2,}/g, (word) => labels[word] || word);
 }
 
+/** 展示实际阶段及状态, 译名相同时只保留一次. */
+export function stageText(stage, status, recoveryRequired = false) {
+    const phase = progressLabel(stage);
+    const state = recoveryRequired ? '需要人工恢复' : progressLabel(status);
+    return phase === state ? state : phase + ' · ' + state;
+}
+
 /** 按实际阶段开始结束时间计算已耗时, 未结束阶段使用当前时钟. */
 export function elapsed(start, end) {
     const seconds = Math.max(

@@ -8,7 +8,18 @@
             </small>
         </div>
         <el-empty v-if="validCount === 0" description="等待真实采样" :image-size="48" />
-        <svg v-else viewBox="0 0 720 193" role="img" aria-label="真实资源折线图">
+        <svg
+            v-else
+            ref="chart"
+            viewBox="0 0 720 193"
+            role="img"
+            aria-label="真实资源折线图，方向键查看采样"
+            tabindex="0"
+            @pointermove="inspect"
+            @pointerleave="selectedTime = null"
+            @keydown.left.prevent="step(-1)"
+            @keydown.right.prevent="step(1)"
+        >
             <rect x="45" y="20" width="655" height="135" rx="3" class="plot-background" />
             <g
                 v-for="tick in [0, maximum / 4, maximum / 2, maximum * 0.75, maximum]"
@@ -21,18 +32,20 @@
             <g v-for="series in definitions" :key="series.key" :class="series.key">
                 <path v-for="(path, index) in paths(series.key)" :key="index" :d="path" />
                 <circle
-                    v-for="point in points.filter((item) => Number.isFinite(item[series.key]))"
-                    :key="point.time"
-                    :cx="x(point.time)"
-                    :cy="y(point[series.key])"
-                    r="2"
-                >
-                    <title>
-                        {{ timeLabel(Date.parse(point.time)) }} · {{ series.label }}
-                        {{ point[series.key] }}%
-                    </title>
-                </circle>
+                    v-if="focus && Number.isFinite(focus[series.key])"
+                    :cx="x(focus.time)"
+                    :cy="y(focus[series.key])"
+                    r="4"
+                />
             </g>
+            <line
+                v-if="focus"
+                class="hover-line"
+                :x1="x(focus.time)"
+                :x2="x(focus.time)"
+                y1="20"
+                y2="155"
+            />
             <text
                 v-for="(tick, index) in ticks"
                 :key="tick"
@@ -43,15 +56,21 @@
                 {{ timeLabel(tick) }}
             </text>
         </svg>
+        <div v-if="focus" class="trend-readout" role="status">
+            {{ timeLabel(Date.parse(focus.time)) }} · CPU {{ sampleValue(focus.cpuPercent) }} · 内存
+            {{ sampleValue(focus.memoryPercent) }}
+        </div>
     </section>
 </template>
 <script setup>
-import {computed} from 'vue';
+import {computed, ref} from 'vue';
 const props = defineProps({samples: {type: Array, default: () => []}});
 const definitions = [
     {key: 'cpuPercent', label: 'CPU占用'},
     {key: 'memoryPercent', label: '内存使用率'},
 ];
+const chart = ref(null);
+const selectedTime = ref(null);
 const points = computed(() =>
     props.samples
         .filter((item) => Number.isFinite(Date.parse(item.time)))
@@ -67,6 +86,7 @@ const valid = computed(() =>
 );
 const validCount = computed(() => valid.value.length);
 const latest = computed(() => valid.value.at(-1));
+const focus = computed(() => valid.value.find((item) => item.time === selectedTime.value));
 
 const maximum = computed(() =>
     Math.max(
@@ -88,6 +108,42 @@ function x(value) {
 /** 按实际CPU上限缩放纵轴, 容器多核CPU允许超过100%. */
 function y(value) {
     return 155 - (value * 135) / maximum.value;
+}
+
+/** 触控或鼠标选择最近的实际采样, 断点处不显示估计值. */
+function inspect(event) {
+    const svg = chart.value;
+    const transform = svg?.getScreenCTM();
+    if (!transform) {
+        return;
+    }
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const location = point.matrixTransform(transform.inverse()).x;
+    const target = start.value + ((location - 45) * 3600000) / 655;
+    let distance = 45000;
+    let closest = null;
+    for (const item of valid.value) {
+        const delta = Math.abs(Date.parse(item.time) - target);
+        if (delta < distance) {
+            distance = delta;
+            closest = item.time;
+        }
+    }
+    selectedTime.value = closest;
+}
+
+/** 用方向键在当前真实采样列表里移动. */
+function step(offset) {
+    const index = valid.value.findIndex((item) => item.time === selectedTime.value);
+    selectedTime.value =
+        valid.value[Math.min(valid.value.length - 1, Math.max(0, index + offset))]?.time;
+}
+
+/** 单项缺采样保留空档, 百分比读数使用原始采样值. */
+function sampleValue(value) {
+    return Number.isFinite(value) ? value + '%' : '无采样';
 }
 /** 缺值和长时间停机都分段绘制, 不连线伪装连续采样. */
 function paths(key) {
@@ -126,5 +182,17 @@ function timeLabel(value) {
 <style scoped>
 .plot-background {
     fill: #f8faf8;
+}
+.hover-line {
+    stroke: #718379;
+    stroke-dasharray: 3 4;
+}
+.trend-readout {
+    font-size: 13px;
+    color: #385448;
+    background: #eef3ef;
+    padding: 8px 10px;
+    border-radius: 5px;
+    width: fit-content;
 }
 </style>

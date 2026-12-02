@@ -30,12 +30,23 @@ JAVA = re.compile(r'^\S+ \S+ (TRACE|DEBUG|INFO|WARN|ERROR)\s+(platform-admin|pla
 SAFE_JAVA_CAUSE = re.compile(
     r'^\s+(CC_(?:UNHANDLED|DATABASE_DUPLICATE|WECHAT_REQUEST_FAILED)) '
     r'(?:cause=([A-Za-z][A-Za-z0-9]{1,79})|code=(-?\d{1,8})) site=(com\.platform\.[a-zA-Z0-9_.$<>]{1,185}:\d{1,8}|-)$')
+DATABASE = re.compile(r'^\s+CC_DATABASE_FAILURE cause=([A-Za-z][A-Za-z0-9]{1,79}) '
+                      r'site=(com\.platform\.[a-zA-Z0-9_.$<>]{1,185}:\d{1,8}|-) '
+                      r'code=(\d{1,6}) sqlState=([A-Z0-9]{5}) '
+                      r'category=(CONNECTION|CONSTRAINT|TRANSACTION|STATEMENT|DATABASE)$')
 STACK = re.compile(r'^\s*(?:(?:Caused by: )?([a-zA-Z][\w.$]{2,150}(?:Exception|Error))(?::|$)|at ([\w.$]{2,200})\(([\w.$]{1,100}:\d{1,7}|Native Method|Unknown Source)\)$)')
 
 
 def stamp(delta=timedelta()):
     """使用统一UTC排序及保留时间边界."""
     return (datetime.now(timezone.utc) + delta).strftime('%Y-%m-%dT%H:%M:%S.%f000Z')
+
+
+def window(hours, until=None):
+    """一个导出任务共用同一 UTC 边界, 窗口包含起止时间."""
+    end = until if until is not None else datetime.now(timezone.utc)
+    template = '%Y-%m-%dT%H:%M:%S.%f000Z'
+    return (end - timedelta(hours=hours)).strftime(template), end.strftime(template)
 
 
 def root():
@@ -121,6 +132,11 @@ def project(service, message):
                 detail['providerCode'] = int(summary[3])
             if summary[4] != '-':
                 detail['source'] = summary[4]
+        elif database := DATABASE.fullmatch(message[match.end():]):
+            detail.update(type='数据库', cause=database[1], databaseCode=int(database[3]),
+                          sqlState=database[4], category=database[5])
+            if database[2] != '-':
+                detail['source'] = database[2]
     elif match := STACK.match(message):
         error, frame, source = match.groups()
         level = 'ERROR'
@@ -252,14 +268,15 @@ def record_worker(level, operation, error, line, mysql_code=None):
         return
 
 
-def query(service=None, hours=24, level=None, keyword='', trace='', page=1, size=100):
+def query(service=None, hours=24, level=None, keyword='', trace='', page=1, size=100, *, until=None):
     """固定条件和有界分页适用于后台查询及诊断导出."""
     if (service is not None and service not in {*docker_api.NAMES, 'web', 'miniapp'}
             or hours not in (1, 6, 24, MAX_HOURS) or level and level not in LEVELS
             or not isinstance(keyword, str) or len(keyword) > 80
             or trace and not TRACE.fullmatch(trace) or not 1 <= page <= 100):
         raise ValueError('日志查询条件无效')
-    where, params = ['time >= ?'], [stamp(timedelta(hours=-hours))]
+    start, end = window(hours, until)
+    where, params = ['time >= ?', 'time <= ?'], [start, end]
     for key, value in (('service', service), ('level', level), ('trace', trace)):
         if value:
             where.append(key + '=?')
@@ -273,4 +290,4 @@ def query(service=None, hours=24, level=None, keyword='', trace='', page=1, size
                           (*params, size + 1, (page - 1) * size)).fetchall()
         states = {row['service']: row['state'] for row in db.execute('SELECT service,state FROM cursor')}
     return {'records': [{**dict(row), 'detail': json.loads(row['detail'])} for row in rows[:size]],
-            'more': len(rows) > size, 'collection': states}
+            'more': len(rows) > size, 'collection': states, 'from': start, 'through': end}

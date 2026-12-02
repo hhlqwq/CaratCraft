@@ -20,7 +20,12 @@ public class OperationAudit {
 
     /** 在业务事务内记录成功变更, 并标识同请求已记录以避免切面重复. */
     public void success(String action, String target, String summary) {
-        write(action, "账户与权限", "CHANGE", target, "SUCCESS", summary, null, 0, null);
+        success(action, "账户与权限", target, summary);
+    }
+
+    /** 业务调用明确传入模块, 避免经营配置被归到账号安全. */
+    public void success(String action, String module, String target, String summary) {
+        write(action, module, "CHANGE", target, "SUCCESS", summary, null, 0, null);
         HttpServletRequest request = currentRequest();
         if (request != null) {
             request.setAttribute(RECORDED, true);

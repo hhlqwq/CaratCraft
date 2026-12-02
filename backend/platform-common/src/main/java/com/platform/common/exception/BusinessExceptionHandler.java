@@ -32,6 +32,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
+import java.sql.SQLException;
+
 /**
  * 异常处理器
  *
@@ -78,10 +80,12 @@ public class BusinessExceptionHandler {
     /** 将数据库唯一约束冲突映射为明确的业务错误. */
     @ExceptionHandler(DuplicateKeyException.class)
     public RestResponse<String> handleDuplicateKeyException(DuplicateKeyException e) {
-        log.warn(
-                "CC_DATABASE_DUPLICATE cause={} site={}",
-                e.getClass().getSimpleName(),
-                applicationFrame(e));
+        if (!databaseEvent(e)) {
+            log.warn(
+                    "CC_DATABASE_DUPLICATE cause={} site={}",
+                    e.getClass().getSimpleName(),
+                    applicationFrame(e));
+        }
         return RestResponse.fail("数据库中已存在该记录");
     }
 
@@ -132,9 +136,44 @@ public class BusinessExceptionHandler {
     /** 将未处理异常转换为统一错误响应, 不向客户端暴露堆栈. */
     @ExceptionHandler(Exception.class)
     public RestResponse<String> handleException(Exception e) {
-        log.error(
-                "CC_UNHANDLED cause={} site={}", e.getClass().getSimpleName(), applicationFrame(e));
+        if (!databaseEvent(e)) {
+            log.error(
+                    "CC_UNHANDLED cause={} site={}",
+                    e.getClass().getSimpleName(),
+                    applicationFrame(e));
+        }
         return RestResponse.fail(500, "服务器内部错误，请稍后再试");
+    }
+
+    /** 只记录 JDBC 提供的数字错误码与五位 SQLState, 不读取异常文本或 SQL 参数. */
+    private boolean databaseEvent(Exception error) {
+        Throwable cause = error;
+        for (int depth = 0; cause != null && depth < 16; depth++, cause = cause.getCause()) {
+            if (cause instanceof SQLException sql) {
+                String state = sql.getSQLState();
+                int code = sql.getErrorCode();
+                if (state == null || !state.matches("[A-Z0-9]{5}") || code < 0 || code > 999999) {
+                    continue;
+                }
+                String category =
+                        switch (state.substring(0, 2)) {
+                            case "08" -> "CONNECTION";
+                            case "23" -> "CONSTRAINT";
+                            case "40" -> "TRANSACTION";
+                            case "42" -> "STATEMENT";
+                            default -> "DATABASE";
+                        };
+                log.warn(
+                        "CC_DATABASE_FAILURE cause={} site={} code={} sqlState={} category={}",
+                        sql.getClass().getSimpleName(),
+                        applicationFrame(error),
+                        code,
+                        state,
+                        category);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 将微信SDK异常转换为当前接口的错误响应. */

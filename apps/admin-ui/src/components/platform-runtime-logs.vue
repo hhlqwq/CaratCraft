@@ -1,5 +1,10 @@
 <template>
-    <el-dialog v-model="open" title="运行日志与故障诊断" width="min(1060px, calc(100vw - 32px))">
+    <el-dialog
+        v-model="open"
+        title="运行日志与故障诊断"
+        class="studio-scroll-dialog"
+        width="min(1160px, calc(100vw - 32px))"
+    >
         <div class="platform-console platform-dialog-scroll">
             <el-alert v-if="failure" :title="failure" type="error" :closable="false" />
             <p class="platform-muted">
@@ -85,6 +90,13 @@
                     >
                 </el-table-column>
             </el-table>
+            <p v-if="data.from" class="platform-muted">
+                当前日志 {{ time(data.from) }} 至 {{ time(data.through) }}
+            </p>
+            <p v-if="exportRange" class="platform-muted" role="status">
+                诊断包已采集 {{ exportRange.hours }} 小时 · {{ time(exportRange.from) }} 至
+                {{ time(exportRange.through) }}
+            </p>
             <div class="platform-toolbar" style="margin-top: 12px">
                 <span>第 {{ filters.page }} 段</span>
                 <span>
@@ -107,7 +119,9 @@
             <el-button :disabled="!data.records.length" @click="downloadLogs"
                 >下载本段日志</el-button
             >
-            <el-button :loading="exporting" @click="exportPackage">导出诊断包</el-button>
+            <el-button type="primary" :loading="exporting" @click="exportPackage"
+                >导出最近 {{ filters.hours }} 小时诊断</el-button
+            >
             <el-button v-if="exported" @click="downloadPackage">重新下载</el-button>
             <el-button @click="open = false">关闭</el-button>
         </template>
@@ -152,6 +166,7 @@ const data = ref({records: [], more: false});
 const failure = ref('');
 const exporting = ref(false);
 const exported = ref('');
+const exportRange = ref(null);
 const loading = ref(false);
 
 /** 按当前条件获取一段安全投影, 保留可重试的错误提示. */
@@ -194,6 +209,9 @@ function summary(value) {
         frame: '调用位置',
         source: '源码',
         mysqlCode: '数据库错误码',
+        databaseCode: '数据库错误码',
+        sqlState: 'SQLState',
+        category: '分类',
         providerCode: '渠道错误码',
     };
     return [
@@ -202,11 +220,26 @@ function summary(value) {
             .filter(([key]) => key !== 'type')
             .map(
                 ([key, text]) =>
-                    (titles[key] ? titles[key] + ' ' : '') + text + (key === 'seconds' ? ' 秒' : '')
+                    (titles[key] ? titles[key] + ' ' : '') +
+                    (key === 'category' ? databaseCategory(text) : text) +
+                    (key === 'seconds' ? ' 秒' : '')
             ),
     ]
         .filter(Boolean)
         .join(' · ');
+}
+
+/** 只翻译维护服务已识别的 SQLState 分类. */
+function databaseCategory(value) {
+    return (
+        {
+            CONNECTION: '连接',
+            CONSTRAINT: '数据约束',
+            TRANSACTION: '事务冲突',
+            STATEMENT: '语句或结构',
+            DATABASE: '数据库异常',
+        }[value] || '未分类'
+    );
 }
 
 /** 在所有六服务和客户端中查询同一个已知请求编号. */
@@ -239,6 +272,7 @@ async function exportPackage() {
             {timeout: 45000}
         );
         exported.value = result.id;
+        exportRange.value = result.from ? result : null;
         await downloadPackage();
     } catch (error) {
         failure.value = error.message || '诊断包生成失败';

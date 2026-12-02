@@ -146,6 +146,11 @@ public class StaffAuthority {
         operationAudit.success(action, target, change);
     }
 
+    /** 记录明确归类的经营规则变更. */
+    public void audit(String action, String module, String target, String change) {
+        operationAudit.success(action, module, target, change);
+    }
+
     /** 仅合并明确持有本动作的现存角色所配置的启用机构, 不在此展开旧通配. */
     public OrgActionScope scope(String action) {
         var user = ShiroUtils.getUserEntity();

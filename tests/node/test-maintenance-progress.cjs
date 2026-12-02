@@ -24,3 +24,12 @@ test('未完成任务保留实际阶段及未知结束时间', async () => {
     assert.equal(events[0].end, null);
     assert.equal(events[0].failed, false);
 });
+
+test('阶段与状态译名不重复且保持恢复提示', async () => {
+    const {progressLabel, stageText} = await model;
+    assert.equal(stageText('SUCCEEDED', 'SUCCEEDED'), progressLabel('SUCCEEDED'));
+    assert.equal(
+        stageText('RECOVERY_FAILED', 'FAILED', true),
+        progressLabel('RECOVERY_FAILED') + ' · 需要人工恢复'
+    );
+});

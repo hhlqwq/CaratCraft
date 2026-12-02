@@ -1288,7 +1288,7 @@
         "java": {"unitPassed": 26, "isolatedDatabasePassed": 1},
         "nodePassed": 26,
         "admin": "Vite 构建和五个关联页面 ESLint 通过",
-        "unverified": ["正式微信开发者工具中的样例选材和报价", "真实商家页面截图", "实际离线升级受控流程"]
+        "unverified": ["正式微信开发者工具中的样例选材和报价", "实际离线升级受控流程"]
     },
     "formalWebglRound": {
         "date": "2026-12-01",
@@ -1326,5 +1326,24 @@
         "scope": "覆盖商品分类与搜索、购物车、结算、定制入口和售后领料。隔离数据库核对实际商品过滤以及新旧库存、审核快照和开工幂等。",
         "admin": "Vite 构建及售后页面 ESLint 通过",
         "unverified": ["真实微信支付与退款", "真实物流", "旧版微信客户端实际交易"]
+    },
+    "releaseCandidate014": {
+        "date": "2026-12-02",
+        "version": "0.1.4",
+        "minimumVersion": "0.1.3",
+        "environment": "macOS ARM64 上随机命名的隔离 Compose、MySQL 8.0.36 和无界面 Chrome",
+        "automation": {
+            "python": {"command": "python3 -m unittest discover -s tests/python -p 'test_platform_*.py'", "passed": 34},
+            "node": {"command": "node --test tests/node/test-maintenance-progress.cjs", "passed": 3},
+            "java": "JewelryReferenceCatalogDatabaseTest 使用隔离 MySQL，覆盖 7 套项链进入可用查询、草稿隔离与写入版本冲突、配送隐私、协议草稿和原发布版本",
+            "migration": "旧库增量、重复执行、新装基线均登记 14 项。0001 至 0013 指纹、原商品/微信账号/角色授权计数一致",
+            "admin": "Vite 构建和受影响页面 ESLint 通过"
+        },
+        "http": ["小程序商城首页", "GET customization/styles 返回 7 套样例", "GET customization/config 返回材料和模型", "私有首页草稿可重开且未改公开内容", "后台授权读取内部配送设置，匿名拒绝，公开端不泄漏地址", "六项服务监控", "1 小时和 24 小时诊断生成及下载"],
+        "browser": ["平台总览", "系统监控", "运行日志与诊断", "版本与更新", "系统日志"],
+        "unverified": ["微信开发者工具自动化服务端口关闭，正式小程序模拟器截图及编辑闭环未验证", "微信真机与旧客户端交易", "真实支付退款及物流", "签名包与实际离线升级", "Windows Release 和独立 Linux AMD64"],
+        "remainingDevelopment": ["工单实时 3D 预览"],
+        "businessDatabaseChanged": false,
+        "realReleaseExecuted": false
     }
 }

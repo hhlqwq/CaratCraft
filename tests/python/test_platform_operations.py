@@ -1,6 +1,6 @@
 """验证环节凭证、日志去重及私有诊断包的边界."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sys
@@ -142,6 +142,30 @@ class OperationsTest(unittest.TestCase):
         self.assertIn('&lt;img onerror=bad&gt;', report)
         self.assertNotIn('<img onerror=', report)
 
+    def test_diagnostic_archive_respects_selected_window(self):
+        """同一截止时间导出一小时和一天, 只统计对应时间窗口内的真实记录."""
+        cutoff = datetime.now(timezone.utc)
+        latest = (cutoff - timedelta(minutes=30)).strftime('%Y-%m-%dT%H:%M:%S.%f000Z')
+        with runtime_logs.database() as db:
+            for key, timestamp in (
+                ('old', runtime_logs.window(2, cutoff)[0]),
+                ('recent', latest),
+                ('future', runtime_logs.window(1, cutoff + timedelta(minutes=1))[1]),
+            ):
+                db.execute('INSERT INTO entry VALUES(?,?,?,?,?,?)',
+                           (key, 'nginx', timestamp, 'ERROR', '', '{}'))
+        with patch.object(diagnostics, 'snapshot', return_value={}), \
+                patch.object(diagnostics, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = cutoff
+            for hours, count in ((1, 1), (24, 2)):
+                result = diagnostics.create(hours)
+                with diagnostics.download(result['id'])[0] as source, zipfile.ZipFile(source) as archive:
+                    manifest = json.loads(archive.read('manifest.json'))
+                    coverage = next(item for item in manifest['logCoverage'] if item['service'] == 'nginx')
+                    self.assertEqual(coverage['records'], count)
+                    self.assertEqual(coverage['lastRecordAt'], latest)
+                    self.assertEqual(manifest['hours'], hours)
+
     def test_safe_java_failure_location_drops_unstructured_detail(self):
         """结构化错误保留异常类别和项目行号, 同行原始文本不会进入诊断."""
         header = '2026-12-01 12:00:00.000 ERROR platform-admin com.platform.Service trace=-'
@@ -152,6 +176,18 @@ class OperationsTest(unittest.TestCase):
         noisy = runtime_logs.project('platform-admin',
             header + ' CC_UNHANDLED cause=IllegalStateException site=com.platform.Service.save:51 secret=fixture-secret')
         self.assertNotIn('fixture-secret', json.dumps(noisy))
+
+    def test_database_projection_retains_sqlstate_without_statement(self):
+        """SQLState 和错误码保留, 诊断内容只包含明确允许的字段."""
+        header = '2026-12-01 12:00:00.000 ERROR platform-admin com.platform.Service trace=-'
+        safe = ' CC_DATABASE_FAILURE cause=SQLException site=com.platform.Service.save:51 code=1064 sqlState=42000 category=STATEMENT'
+        detail = runtime_logs.project('platform-admin', header + safe)[2]
+        self.assertEqual(detail['databaseCode'], 1064)
+        self.assertEqual(detail['sqlState'], '42000')
+        self.assertEqual(detail['category'], 'STATEMENT')
+        extra = runtime_logs.project('platform-admin', header + safe + ' SQL secret=fixture-secret')[2]
+        self.assertNotIn('databaseCode', extra)
+        self.assertNotIn('fixture-secret', json.dumps(extra))
 
     def test_service_versions_do_not_fall_back_to_tags_or_secrets(self):
         """应用版本取实际镜像标签, 数据服务只读取实际组件版本变量."""

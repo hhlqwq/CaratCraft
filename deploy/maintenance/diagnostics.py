@@ -131,13 +131,15 @@ def create(hours):
         if shutil.disk_usage(folder()).free < runtime_logs.MIN_FREE + MAX_BYTES:
             raise ValueError('私有维护卷空间不足')
         identifier = str(uuid.uuid4())
+        until = datetime.now(timezone.utc)
+        start, end = runtime_logs.window(hours, until)
         temporary = folder() / (identifier + '.tmp')
         destination = folder() / (identifier + '.zip')
         files = {'system.json': snapshot()}
         entries = []
         for service in (*docker_api.NAMES, 'web', 'miniapp'):
             try:
-                logs = runtime_logs.query(service, hours, size=500)
+                logs = runtime_logs.query(service, hours, size=500, until=until)
                 rows = logs['records']
                 path = f'logs/{service}.json' if rows else None
                 if path:
@@ -147,6 +149,7 @@ def create(hours):
                 entries.append({'service': service, 'state': '不可采集', 'reason': type(error).__name__,
                                 'records': 0, 'truncated': False, 'duplicateErrors': 0, 'file': None})
         files['manifest.json'] = {'createdAt': upgrades.timestamp(), 'hours': hours,
+                                  'from': start, 'through': end,
                                   'files': sorted([*files, 'manifest.json', 'report.html']),
                                   'logCoverage': entries}
         try:
@@ -159,7 +162,8 @@ def create(hours):
             temporary.rename(destination)
         finally:
             temporary.unlink(missing_ok=True)
-        return {'id': identifier, 'bytes': destination.stat().st_size, 'expiresIn': int(TTL.total_seconds())}
+        return {'id': identifier, 'bytes': destination.stat().st_size, 'expiresIn': int(TTL.total_seconds()),
+                'hours': hours, 'from': start, 'through': end}
 
 
 def log_summary(service, logs, path):
@@ -175,6 +179,8 @@ def log_summary(service, logs, path):
         'service': service, 'records': len(rows), 'state': state,
         'truncated': bool(logs.get('more') or '截断' in state),
         'duplicateErrors': sum(max(0, count - 1) for count in distinct.values()), 'file': path,
+        'firstRecordAt': rows[-1].get('time') if rows else None,
+        'lastRecordAt': rows[0].get('time') if rows else None,
     }
 
 
@@ -198,8 +204,10 @@ def html_report(system, manifest):
         (SERVICE_NAMES.get(row.get('service'), '未知服务'), display_state(row.get('status')), display_state(row.get('health')),
          row.get('version'), row.get('startedAt')) for row in system.get('services', [])
     ])
-    coverage = html_table(('数据来源', '采集情况', '保留日志条数', '存在截断', '重复异常条数', '记录文件'), [
-        (SERVICE_NAMES[row['service']], row['state'], row['records'], '是' if row['truncated'] else '否',
+    coverage = html_table(('数据来源', '采集情况', '首条与末条时间', '日志条数', '存在截断', '重复异常', '记录文件'), [
+        (SERVICE_NAMES[row['service']], row['state'],
+         (str(row['firstRecordAt']) + ' 至 ' + str(row['lastRecordAt'])) if row.get('firstRecordAt') else '无样本',
+         row['records'], '是' if row['truncated'] else '否',
          row['duplicateErrors'], row['file'] or '无可导出记录') for row in manifest['logCoverage']
     ])
     tasks = html_table(('目标版本', '状态', '实际阶段', '最近更新时间'), [
@@ -219,6 +227,7 @@ th{{background:#edf3ee}}.note{{color:#526459}}section{{overflow:auto}}
 <main>
 <h1>CaratCraft 离线诊断报告</h1>
 <p class="note">生成时间 {escape(str(manifest['createdAt']))} · 最近 {manifest['hours']} 小时</p>
+<p class="note">日志查询窗口 {escape(str(manifest.get('from', '待采集')))} 至 {escape(str(manifest.get('through', '待采集')))}（UTC）。</p>
 <section><h2>环境与资源</h2>{overview}</section>
 <section><h2>实际服务状态</h2>{services}</section>
 <section><h2>采集范围和缺失</h2>{coverage}</section>
