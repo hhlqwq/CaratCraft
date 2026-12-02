@@ -36,7 +36,13 @@ public class StorefrontSettings {
 
     /** 现有订单的运费列使用整数元, 满额包邮门槛支持分. */
     public record Delivery(
-            int revision, int fee, BigDecimal freeAt, int dispatchDays, String description) {}
+            int revision,
+            int fee,
+            BigDecimal freeAt,
+            int dispatchDays,
+            String description,
+            String shipFrom,
+            String returnAddress) {}
 
     /** 公开展示当前发布内容, 未配置时保留既有店名与零运费. */
     public Map<String, Object> current() {
@@ -46,7 +52,10 @@ public class StorefrontSettings {
                 && !available(shop, goods.intValue())) {
             result.put("heroGoodsId", null);
         }
-        result.put("delivery", read(shop, "DELIVERY"));
+        var delivery = new LinkedHashMap<>(read(shop, "DELIVERY"));
+        delivery.remove("shipFrom");
+        delivery.remove("returnAddress");
+        result.put("delivery", delivery);
         if (shop != null) {
             result.put("recommendations", links(shop, result.remove("featuredGoods"), false));
             result.put(
@@ -54,6 +63,11 @@ public class StorefrontSettings {
                     links(shop, result.remove("featuredTemplates"), true));
         }
         return result;
+    }
+
+    /** 发货和售后寄回地址只用于授权后台, 商城保留公开运费及配送说明. */
+    public Map<String, Object> deliveryDetails() {
+        return read(requireShop(), "DELIVERY");
     }
 
     /** 仅返回同店且目前在售的配置项, 保留店铺自行设置的顺序. */
@@ -274,7 +288,16 @@ public class StorefrontSettings {
         body.put("freeAt", form.freeAt());
         body.put("dispatchDays", form.dispatchDays());
         body.put("description", text(form.description(), 500));
-        store(requireShop(), "DELIVERY", form.revision(), body, true);
+        String shop = requireShop();
+        var previous = read(shop, "DELIVERY");
+        body.put("shipFrom", address(form.shipFrom(), previous.get("shipFrom")));
+        body.put("returnAddress", address(form.returnAddress(), previous.get("returnAddress")));
+        store(shop, "DELIVERY", form.revision(), body, true);
+    }
+
+    /** 旧客户端未提交新字段时保留原地址, 明确提交空字符串时清空. */
+    private String address(String value, Object previous) {
+        return value == null && previous instanceof String stored ? stored : text(value, 300);
     }
 
     /** 标准商品的金额统一用于结算预览和正式建单, 定制运费进入正式报价快照. */

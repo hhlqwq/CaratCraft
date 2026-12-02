@@ -1,5 +1,7 @@
 package com.platform.modules.custom.service;
 
+import com.platform.modules.mall.service.LegalDocumentService;
+
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -12,13 +14,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class JewelryReferenceBootstrap implements ApplicationRunner {
     private final JewelryReferenceCatalog referenceCatalog;
+    private final LegalDocumentService legalDocuments;
     private final String environment;
 
     /** 使用部署原有环境配置控制参考商品是否适用于验收销售. */
     public JewelryReferenceBootstrap(
             JewelryReferenceCatalog referenceCatalog,
+            LegalDocumentService legalDocuments,
             @Value("${caratcraft.environment:production}") String environment) {
         this.referenceCatalog = referenceCatalog;
+        this.legalDocuments = legalDocuments;
         this.environment = environment;
     }
 
@@ -26,5 +31,6 @@ public class JewelryReferenceBootstrap implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
         if (referenceCatalog.install(environment)) log.info("珍会玩参考商品、材料和模板已登记");
+        legalDocuments.prepareBrandDrafts();
     }
 }

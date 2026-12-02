@@ -19,6 +19,7 @@ import com.platform.modules.custom.dao.CustomProductDao;
 import com.platform.modules.custom.dto.CustomQuoteRequest;
 import com.platform.modules.custom.service.impl.CustomQuoteServiceImpl;
 import com.platform.modules.mall.dao.MallGoodsDao;
+import com.platform.modules.mall.service.LegalDocumentService;
 import com.platform.modules.mall.service.MallGoodsService;
 import com.platform.modules.mall.service.ShopCatalogAccess;
 import com.platform.modules.mall.service.StorefrontSettings;
@@ -117,6 +118,30 @@ class JewelryReferenceCatalogDatabaseTest {
                             new StorefrontSettings(jdbc, new BusinessOrganization(jdbc, production))
                                     .landingDraft()
                                     .get("revision"));
+                    storefront.delivery(
+                            new StorefrontSettings.Delivery(
+                                    0, 8, null, 2, "按预计周期发货", "发货地址", "退件地址"));
+                    storefront.delivery(
+                            new StorefrontSettings.Delivery(1, 0, null, 0, "旧端更新运费", null, null));
+                    assertEquals("发货地址", storefront.deliveryDetails().get("shipFrom"));
+                    assertEquals("退件地址", storefront.deliveryDetails().get("returnAddress"));
+                    var publicDelivery = (Map<?, ?>) storefront.current().get("delivery");
+                    assertFalse(publicDelivery.containsKey("shipFrom"));
+                    assertFalse(publicDelivery.containsKey("returnAddress"));
+                    var legal = new LegalDocumentService(jdbc);
+                    var published = legal.published();
+                    legal.prepareBrandDrafts();
+                    legal.prepareBrandDrafts();
+                    assertEquals(published, legal.published());
+                    assertEquals(
+                            2,
+                            count(
+                                    jdbc,
+                                    """
+                                    SELECT COUNT(*) FROM CC_LEGAL_DOCUMENT WHERE version=2 AND status='DRAFT'
+                                    AND operator_id=? AND title LIKE '珍会玩%' AND content LIKE '版本：2%'
+                                    """,
+                                    "system-brand-draft"));
                     assertEquals(
                             130,
                             count(

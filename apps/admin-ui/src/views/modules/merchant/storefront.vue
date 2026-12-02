@@ -185,6 +185,15 @@
                     :disabled="saving || !isAuth('merchant:delivery:update')"
                     class="delivery-form"
                 >
+                    <p class="muted">
+                        {{
+                            !delivery.revision
+                                ? '配送规则尚未设置'
+                                : delivery.fee === 0
+                                  ? '普通商品免运费'
+                                  : '普通商品按设置的基础运费计费'
+                        }}
+                    </p>
                     <div class="delivery-fields">
                         <el-form-item label="普通商品基础运费（元）">
                             <el-input-number
@@ -209,6 +218,26 @@
                                 :min="0"
                                 :max="90"
                                 :precision="0"
+                            />
+                        </el-form-item>
+                    </div>
+                    <div v-if="isAuth('merchant:delivery:update')" class="delivery-fields">
+                        <el-form-item label="发货地址">
+                            <el-input
+                                v-model.trim="delivery.shipFrom"
+                                type="textarea"
+                                :rows="2"
+                                maxlength="300"
+                                placeholder="省市区、街道、门牌号"
+                            />
+                        </el-form-item>
+                        <el-form-item label="售后寄回地址">
+                            <el-input
+                                v-model.trim="delivery.returnAddress"
+                                type="textarea"
+                                :rows="2"
+                                maxlength="300"
+                                placeholder="省市区、街道、门牌号"
                             />
                         </el-form-item>
                     </div>
@@ -269,7 +298,9 @@
             <el-tab-pane label="发布记录" name="history">
                 <el-radio-group v-model="historySection" @change="loadHistory">
                     <el-radio-button value="LANDING">店铺首页</el-radio-button>
-                    <el-radio-button value="DELIVERY">配送规则</el-radio-button>
+                    <el-radio-button v-if="isAuth('merchant:delivery:update')" value="DELIVERY"
+                        >配送规则</el-radio-button
+                    >
                     <el-radio-button v-if="isAuth('mall:care:policy')" value="WARRANTY"
                         >维修保修</el-radio-button
                     >
@@ -442,7 +473,10 @@ async function load() {
     loading.value = true;
     error.value = '';
     try {
-        const {delivery: rules, ...home} = await request('/merchant/storefront');
+        const {delivery: publicRules, ...home} = await request('/merchant/storefront');
+        const rules = isAuth('merchant:delivery:update')
+            ? await request('/merchant/storefront/delivery')
+            : publicRules;
         landing.value = {
             name: '',
             description: '',
@@ -461,6 +495,8 @@ async function load() {
             fee: 0,
             dispatchDays: 0,
             description: '',
+            shipFrom: '',
+            returnAddress: '',
             ...rules,
             freeAt: rules.freeAt || undefined,
         };

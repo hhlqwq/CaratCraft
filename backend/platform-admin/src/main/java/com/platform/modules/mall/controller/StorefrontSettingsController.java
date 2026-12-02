@@ -75,6 +75,9 @@ public class StorefrontSettingsController {
         if ("WARRANTY".equals(section)) {
             authority.requireWorkspace("mall:care:policy");
         }
+        if ("DELIVERY".equals(section)) {
+            authority.requireWorkspace(DELIVERY);
+        }
         return RestResponse.ok(settings.history(section));
     }
 
@@ -107,6 +110,14 @@ public class StorefrontSettingsController {
         var draft = settings.saveLandingDraft(form);
         authority.audit("保存店铺首页草稿", "商城首页", "保存工作室内部草稿");
         return RestResponse.ok(draft);
+    }
+
+    /** 配送负责人读取当前工作室的运费和内部收发货地址. */
+    @GetMapping("/delivery")
+    @RequiresPermissions(DELIVERY)
+    public RestResponse<Map<String, Object>> deliveryDetails() {
+        authority.requireWorkspace(DELIVERY);
+        return RestResponse.ok(settings.deliveryDetails());
     }
 
     /** 限定经营配送定价权限, 已有订单价款继续保留. */

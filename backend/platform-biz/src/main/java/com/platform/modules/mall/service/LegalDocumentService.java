@@ -112,6 +112,36 @@ public class LegalDocumentService {
         return editor(draft.kind());
     }
 
+    /** 为未改动的内置首版生成品牌草稿, 保留已发布正文及消费者确认版本. */
+    @Transactional
+    public void prepareBrandDrafts() {
+        for (String kind : List.of("TERMS", "PRIVACY")) {
+            var version = head(kind, true);
+            if (((Number) version.get("revision")).intValue() != 1
+                    || ((Number) version.get("published_version")).intValue() != 1) {
+                continue;
+            }
+            var documents =
+                    jdbc.queryForList(
+                            """
+                            SELECT title,content FROM CC_LEGAL_DOCUMENT
+                            WHERE kind=? AND version=1 AND status='PUBLISHED' AND operator_id='system-init'
+                            """,
+                            kind);
+            for (var document : documents) {
+                String title = ((String) document.get("title")).replace("克拉匠造", "珍会玩");
+                String content =
+                        ((String) document.get("content"))
+                                .replace("克拉匠造", "珍会玩")
+                                .replace("社区", "灵感")
+                                .replaceFirst(
+                                        "^版本：1\\R发布日期：[^\\r\\n]+\\R生效日期：[^\\r\\n]+",
+                                        "版本：2\n发布日期：待商家审核\n生效日期：待商家确认");
+                save(new Draft(kind, 1, title, content), "system-brand-draft");
+            }
+        }
+    }
+
     /** 发布仅接受当前最新草稿, 防止迟到窗口误发布其他人正在编辑的版本. */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> publish(String kind, int version, String operator) {
