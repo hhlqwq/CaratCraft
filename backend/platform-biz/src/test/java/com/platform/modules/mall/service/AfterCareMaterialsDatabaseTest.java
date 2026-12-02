@@ -56,12 +56,14 @@ class AfterCareMaterialsDatabaseTest {
         var stocks = new SqlSessionTemplate(factory.getObject()).getMapper(ComponentStockDao.class);
         var materials =
                 transactional(new AfterCareMaterials(jdbc, stocks), AfterCareMaterials.class);
+        var workspace = mock(BusinessOrganization.class);
+        org.mockito.Mockito.when(workspace.defaultOrganization()).thenReturn(SHOP);
         care =
                 transactional(
                         new AfterCareService(
                                 jdbc,
                                 mock(MallOrderService.class),
-                                mock(BusinessOrganization.class),
+                                workspace,
                                 mock(LegalDocumentService.class),
                                 mock(CustomDesignService.class),
                                 mock(MallOrderGoodsDao.class),
@@ -69,6 +71,64 @@ class AfterCareMaterialsDatabaseTest {
                                 mock(OrderRefundService.class),
                                 materials),
                         AfterCareService.class);
+    }
+
+    /** 独立材料无需先挂到模板, 只对本店实际用料扣减一次. */
+    @Test
+    void independentMaterialIsSharedAndNeverReturnsCustomerPartsToStock() {
+        long order = caseFor("independent-material", "INSPECTED");
+        for (String shop : List.of(SHOP, OTHER)) {
+            jdbc.update(
+                    """
+                    INSERT INTO CC_MATERIAL(scope_org_no,material_no,component_type,name,physical_json,stock,enabled)
+                    VALUES (?,'care-reference','accessory','独立维修配饰',JSON_OBJECT('stockUnit','件'),8,1)
+                    """,
+                    shop);
+        }
+        long id =
+                jdbc.queryForObject(
+                        "SELECT id FROM CC_MATERIAL WHERE scope_org_no=? AND"
+                            + " material_no='care-reference'",
+                        Long.class,
+                        SHOP);
+        long foreign =
+                jdbc.queryForObject(
+                        "SELECT id FROM CC_MATERIAL WHERE scope_org_no=? AND"
+                            + " material_no='care-reference'",
+                        Long.class,
+                        OTHER);
+        assertEquals(
+                List.of(id),
+                care.materialChoices(order, "独立维修配饰", SCOPE).stream()
+                        .map(AfterCareMaterials.Choice::materialId)
+                        .toList());
+        var wrong =
+                new AfterCareMaterials.Selection(
+                        0, AfterCareMaterials.Usage.REPLACE, 2, BigDecimal.ZERO, foreign);
+        assertThrows(
+                IllegalArgumentException.class, () -> care.quote(order, offer(1, wrong), SCOPE));
+        var right =
+                new AfterCareMaterials.Selection(
+                        0, AfterCareMaterials.Usage.REPLACE, 2, BigDecimal.ZERO, id);
+        care.quote(order, offer(1, right), SCOPE);
+        care.decide(order, 7L, new AfterCareService.Decision(2, true, true));
+        act(order, 3, "START", false);
+        assertThrows(IllegalArgumentException.class, () -> act(order, 3, "START", false));
+        assertEquals(
+                6,
+                jdbc.queryForObject("SELECT stock FROM CC_MATERIAL WHERE id=?", Integer.class, id));
+        assertEquals(
+                8,
+                jdbc.queryForObject(
+                        "SELECT stock FROM CC_MATERIAL WHERE id=?", Integer.class, foreign));
+        assertEquals(1, movements(order));
+        assertEquals(
+                -2,
+                jdbc.queryForObject(
+                        "SELECT quantity_delta FROM CC_STOCK_LOG WHERE material_id=? AND reason=?",
+                        Integer.class,
+                        id,
+                        reason(order)));
     }
 
     /** 归属、实际数量与单位核对后只在开工扣减, 重试及返工保持原余额. */
@@ -123,7 +183,7 @@ class AfterCareMaterialsDatabaseTest {
                 List.of(-100, -2),
                 jdbc.queryForList(
                         "SELECT quantity_delta FROM CC_STOCK_LOG WHERE reason=? AND"
-                            + " operator_name='test-maker' ORDER BY quantity_delta",
+                                + " operator_name='test-maker' ORDER BY quantity_delta",
                         Integer.class,
                         reason(order)));
     }
@@ -209,7 +269,7 @@ class AfterCareMaterialsDatabaseTest {
                 unit);
         jdbc.update(
                 "INSERT INTO CC_COMPONENT_STOCK(goods_id,component_type,option_code,stock) VALUES"
-                    + " (?,'accessory',?,?)",
+                        + " (?,'accessory',?,?)",
                 goods,
                 code,
                 quantity);
@@ -248,8 +308,8 @@ class AfterCareMaterialsDatabaseTest {
     private int balance(long option) {
         return jdbc.queryForObject(
                 "SELECT s.stock FROM CC_COMPONENT_STOCK s JOIN CC_COMPONENT_OPTION o ON"
-                    + " o.goods_id=s.goods_id AND o.component_type=s.component_type AND"
-                    + " o.option_code=s.option_code WHERE o.id=?",
+                        + " o.goods_id=s.goods_id AND o.component_type=s.component_type AND"
+                        + " o.option_code=s.option_code WHERE o.id=?",
                 Integer.class,
                 option);
     }

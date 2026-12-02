@@ -272,6 +272,12 @@ public class OrderRefundService {
     /** 用户中心分页只返回本人的售后公开字段, 不泄露支付侧标识、内部重试或租约. */
     @Transactional(readOnly = true)
     public Map<String, Object> mine(Long userId, int page, int limit) {
+        return mine(userId, page, limit, null);
+    }
+
+    /** 商城按部署工作室过滤已归属记录, 保留本人未回填的旧订单. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> mine(Long userId, int page, int limit, String workspace) {
         if (userId == null || page < 1 || page > 100000 || limit < 1 || limit > 50) {
             throw new IllegalArgumentException("售后分页参数无效");
         }
@@ -280,17 +286,19 @@ public class OrderRefundService {
                         "SELECT r.order_id AS orderId,o.order_sn AS orderSn,r.status,r.amount_fen"
                             + " AS amountFen,r.reason,r.create_time AS createTime,r.update_time AS"
                             + " updateTime FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id"
-                            + " WHERE o.user_id=? ORDER BY r.create_time DESC,r.order_id DESC LIMIT"
-                            + " ? OFFSET ?",
+                            + " WHERE o.user_id=? AND (o.scope_org_no IS NULL OR o.scope_org_no=?)"
+                            + " ORDER BY r.create_time DESC,r.order_id DESC LIMIT ? OFFSET ?",
                         userId,
+                        workspace,
                         limit,
                         (page - 1) * limit);
         Long total =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id"
-                                + " WHERE o.user_id=?",
+                            + " WHERE o.user_id=? AND (o.scope_org_no IS NULL OR o.scope_org_no=?)",
                         Long.class,
-                        userId);
+                        userId,
+                        workspace);
         return Map.of("records", records, "total", total == null ? 0L : total);
     }
 

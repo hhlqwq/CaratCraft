@@ -141,9 +141,11 @@ public class FormalCustomization {
     /** 本人页面只返回自己的申请, 不需要运营权限. */
     public List<Request> mine(long userId) {
         return jdbc.query(
-                "SELECT * FROM CC_CUSTOM_REQUEST WHERE user_id=? ORDER BY id DESC LIMIT 50",
+                "SELECT * FROM CC_CUSTOM_REQUEST WHERE user_id=? AND scope_org_no=? ORDER BY id"
+                    + " DESC LIMIT 50",
                 (row, index) -> request(row),
-                userId);
+                userId,
+                organizations.defaultOrganization());
     }
 
     /** 工作室队列按授权机构分页及状态筛选. */
@@ -332,6 +334,7 @@ public class FormalCustomization {
         if (row == null || !"ACCEPTED".equals(row.status())) {
             throw new IllegalArgumentException("请先提交定制申请并确认商家正式报价");
         }
+        requireOwner(row, userId);
         var snapshot = ownSnapshot(snapshotId, userId);
         if (!"DRAFT".equals(snapshot.getStatus()) || snapshot.getVersion() != designVersion(row)) {
             throw new IllegalArgumentException("当前设计已修改, 请重新提交报价申请");
@@ -572,8 +575,9 @@ public class FormalCustomization {
     }
 
     /** 用户归属从登录后实际用户编号判断. */
-    private static void requireOwner(Request row, long userId) {
-        if (row.userId() != userId) {
+    private void requireOwner(Request row, long userId) {
+        if (row.userId() != userId
+                || !row.organization().equals(organizations.defaultOrganization())) {
             throw new IllegalArgumentException("定制申请不存在");
         }
     }

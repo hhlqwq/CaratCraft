@@ -9,7 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.platform.modules.mall.entity.MallGoodsEntity;
 import com.platform.modules.mall.entity.MallGoodsSpecificationEntity;
 import com.platform.modules.mall.entity.MallRelatedGoodsEntity;
 
@@ -42,6 +43,14 @@ class CatalogApplicationServiceTest {
         var goods = mock(MallGoodsService.class);
         ReflectionTestUtils.setField(service, "relatedGoodsService", related);
         ReflectionTestUtils.setField(service, "goodsService", goods);
+        var workspace = mock(com.platform.modules.sys.service.BusinessOrganization.class);
+        when(workspace.defaultOrganization()).thenReturn("FIXTURE");
+        ReflectionTestUtils.setField(service, "shopAccess", new ShopCatalogAccess(workspace));
+        var anchor = new MallGoodsEntity();
+        anchor.setScopeOrgNo("FIXTURE");
+        anchor.setIsDelete(0);
+        anchor.setIsOnSale(1);
+        when(goods.getById(10)).thenReturn(anchor);
         var link = new MallRelatedGoodsEntity();
         link.setRelatedGoodsId(42);
         when(related.listByMap(anyMap())).thenReturn(List.of(link));
@@ -76,11 +85,18 @@ class CatalogApplicationServiceTest {
         var service = new CatalogApplicationService();
         var goods = mock(MallGoodsService.class);
         ReflectionTestUtils.setField(service, "goodsService", goods);
+        var workspace = mock(com.platform.modules.sys.service.BusinessOrganization.class);
+        when(workspace.defaultOrganization()).thenReturn("FIXTURE");
+        ReflectionTestUtils.setField(service, "shopAccess", new ShopCatalogAccess(workspace));
         when(goods.count(any())).thenReturn(0L);
 
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), "fixture"),
+                MallGoodsEntity.class);
         service.count();
 
-        var wrapper = org.mockito.ArgumentCaptor.forClass(QueryWrapper.class);
+        var wrapper = org.mockito.ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(goods).count(wrapper.capture());
         String sql = wrapper.getValue().getSqlSegment();
         assertTrue(sql.contains("is_on_sale"));

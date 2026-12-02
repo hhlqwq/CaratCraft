@@ -1,9 +1,11 @@
 package com.platform.modules.app.controller;
 
-import com.platform.common.utils.RestResponse;
 import com.platform.annotation.IgnoreAuth;
 import com.platform.annotation.LoginUser;
+import com.platform.common.utils.RestResponse;
 import com.platform.modules.mall.service.GoodsQuestionService;
+import com.platform.modules.mall.service.MallGoodsService;
+import com.platform.modules.mall.service.ShopCatalogAccess;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,8 @@ import java.util.Map;
 @RequestMapping("/app/goods/questions")
 public class AppGoodsQuestionController {
     private final GoodsQuestionService questions;
+    private final MallGoodsService goods;
+    private final ShopCatalogAccess shopAccess;
 
     public record Question(Integer goodsId, String question) {}
 
@@ -31,12 +35,17 @@ public class AppGoodsQuestionController {
     @GetMapping
     public RestResponse<Map<String, Object>> list(
             @RequestParam Integer goodsId, @RequestParam(defaultValue = "1") int page) {
+        shopAccess.requireVisible(goods.getById(goodsId));
         return RestResponse.ok(questions.published(goodsId, page));
     }
 
     /** 留言人只来自认证会话. */
     @PostMapping
     public RestResponse<Void> ask(@LoginUser WxUserEntity user, @RequestBody Question request) {
+        if (request.goodsId() == null) {
+            throw new IllegalArgumentException("商品不存在");
+        }
+        shopAccess.requireVisible(goods.getById(request.goodsId()));
         questions.ask(user.getId(), request.goodsId(), request.question());
         return RestResponse.ok();
     }

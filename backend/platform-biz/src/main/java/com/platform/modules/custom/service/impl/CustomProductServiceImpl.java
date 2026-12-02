@@ -14,6 +14,8 @@ import com.platform.modules.mall.entity.MallGoodsEntity;
 import com.platform.modules.mall.entity.MallProductEntity;
 import com.platform.modules.mall.service.MallGoodsService;
 import com.platform.modules.mall.service.MallProductService;
+import com.platform.modules.mall.service.ShopCatalogAccess;
+import com.platform.modules.sys.service.BusinessOrganization;
 
 import org.springframework.stereotype.Service;
 
@@ -30,6 +32,8 @@ public class CustomProductServiceImpl implements CustomProductService {
     private final MallGoodsService mallGoodsService;
     private final MallProductService mallProductService;
     private final MaterialVisualService visuals;
+    private final ShopCatalogAccess shopAccess;
+    private final BusinessOrganization organization;
 
     /** 注入定制商品配置及其商品和库存查询依赖. */
     public CustomProductServiceImpl(
@@ -38,13 +42,17 @@ public class CustomProductServiceImpl implements CustomProductService {
             ComponentStockDao componentStockDao,
             MallGoodsService mallGoodsService,
             MallProductService mallProductService,
-            MaterialVisualService visuals) {
+            MaterialVisualService visuals,
+            ShopCatalogAccess shopAccess,
+            BusinessOrganization organization) {
         this.customProductDao = customProductDao;
         this.componentOptionDao = componentOptionDao;
         this.componentStockDao = componentStockDao;
         this.mallGoodsService = mallGoodsService;
         this.mallProductService = mallProductService;
         this.visuals = visuals;
+        this.shopAccess = shopAccess;
+        this.organization = organization;
     }
 
     /** 获取定制器配置 / Gets customizer configuration. */
@@ -53,13 +61,7 @@ public class CustomProductServiceImpl implements CustomProductService {
         if (goodsId == null) {
             throw new IllegalArgumentException("定制商品ID不能为空");
         }
-        MallGoodsEntity goods = mallGoodsService.getById(goodsId);
-        if (goods == null || Integer.valueOf(1).equals(goods.getIsDelete())) {
-            throw new IllegalArgumentException("定制商品不存在或已进入回收站");
-        }
-        if (!Integer.valueOf(1).equals(goods.getIsOnSale())) {
-            throw new IllegalArgumentException("定制商品已下架，请联系商家");
-        }
+        MallGoodsEntity goods = shopAccess.requireVisible(mallGoodsService.getById(goodsId));
         CustomProductEntity product = getByGoodsId(goodsId);
         if (product == null) {
             throw new IllegalArgumentException("该商品暂未开放定制");
@@ -138,6 +140,10 @@ public class CustomProductServiceImpl implements CustomProductService {
     /** 使用当前定制模板和商城状态提供款式, 避免客户端依赖示例编号. */
     @Override
     public List<Map<String, Object>> listNecklaceStyles() {
+        String shop = organization.defaultOrganization();
+        if (shop == null) {
+            return List.of();
+        }
         List<Integer> ids =
                 customProductDao
                         .selectList(
@@ -158,6 +164,7 @@ public class CustomProductServiceImpl implements CustomProductService {
                                         MallGoodsEntity::getName,
                                         MallGoodsEntity::getPrimaryPicUrl)
                                 .in(MallGoodsEntity::getId, ids)
+                                .eq(MallGoodsEntity::getScopeOrgNo, shop)
                                 .eq(MallGoodsEntity::getIsOnSale, 1)
                                 .eq(MallGoodsEntity::getIsDelete, 0)
                                 .eq(MallGoodsEntity::getJewelryType, "NECKLACE")

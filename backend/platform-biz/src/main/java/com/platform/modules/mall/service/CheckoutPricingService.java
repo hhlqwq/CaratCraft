@@ -18,14 +18,19 @@ public class CheckoutPricingService {
     private final MallCouponDao coupons;
     private final MallProductDao products;
     private final MallGoodsService goods;
+    private final ShopCatalogAccess shopAccess;
     @org.springframework.beans.factory.annotation.Autowired private StorefrontSettings storefront;
 
     /** 注入包含用户归属的优惠券查询. */
     public CheckoutPricingService(
-            MallCouponDao coupons, MallProductDao products, MallGoodsService goods) {
+            MallCouponDao coupons,
+            MallProductDao products,
+            MallGoodsService goods,
+            ShopCatalogAccess shopAccess) {
         this.coupons = coupons;
         this.products = products;
         this.goods = goods;
+        this.shopAccess = shopAccess;
     }
 
     /** 普通商品使用当前配送规则, 定制报价自带约定运费. */
@@ -42,9 +47,7 @@ public class CheckoutPricingService {
         var item = goods.getById(goodsId);
         if (product == null
                 || !goodsId.equals(product.getGoodsId())
-                || item == null
-                || Integer.valueOf(1).equals(item.getIsDelete())
-                || !Integer.valueOf(1).equals(item.getIsOnSale())
+                || !shopAccess.visible(item)
                 || product.getGoodsNumber() == null
                 || product.getGoodsNumber() < number
                 || product.getRetailPrice() == null

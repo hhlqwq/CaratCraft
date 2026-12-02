@@ -14,6 +14,8 @@ import com.platform.modules.custom.entity.CustomDesignSnapshotEntity;
 import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.custom.service.CustomProductService;
 import com.platform.modules.custom.service.CustomQuoteService;
+import com.platform.modules.mall.service.MallGoodsService;
+import com.platform.modules.mall.service.ShopCatalogAccess;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import org.junit.jupiter.api.Test;
@@ -31,7 +33,12 @@ class AppCustomizationControllerTest {
         CustomDesignService designService = mock(CustomDesignService.class);
         when(quoteService.quote(any())).thenThrow(new IllegalArgumentException("请选择必选组件：style"));
         AppCustomizationController controller =
-                new AppCustomizationController(productService, quoteService, designService);
+                new AppCustomizationController(
+                        productService,
+                        quoteService,
+                        designService,
+                        mock(MallGoodsService.class),
+                        mock(ShopCatalogAccess.class));
 
         org.junit.jupiter.api.Assertions.assertThrows(
                 IllegalArgumentException.class, () -> controller.quote(new CustomQuoteRequest()));
@@ -49,7 +56,12 @@ class AppCustomizationControllerTest {
         snapshot.setConfigurationJson("{\"goodsId\":1999105,\"optionIds\":[1,2]}");
         when(designService.getOwned(88L, 7L)).thenReturn(snapshot);
         AppCustomizationController controller =
-                new AppCustomizationController(productService, quoteService, designService);
+                new AppCustomizationController(
+                        productService,
+                        quoteService,
+                        designService,
+                        mock(MallGoodsService.class),
+                        mock(ShopCatalogAccess.class));
         WxUserEntity user = new WxUserEntity();
         user.setId(7L);
 
@@ -67,7 +79,11 @@ class AppCustomizationControllerTest {
         var mvc =
                 org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
                                 new AppCustomizationController(
-                                        products, quotes, mock(CustomDesignService.class)))
+                                        products,
+                                        quotes,
+                                        mock(CustomDesignService.class),
+                                        mock(MallGoodsService.class),
+                                        mock(ShopCatalogAccess.class)))
                         .setControllerAdvice(
                                 new com.platform.common.exception.BusinessExceptionHandler(),
                                 new com.platform.common.exception.RestStatusAdvice())

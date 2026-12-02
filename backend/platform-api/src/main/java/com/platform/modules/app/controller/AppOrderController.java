@@ -15,6 +15,7 @@ import com.platform.modules.mall.service.CustomerReviewService;
 import com.platform.modules.mall.service.LegalDocumentService;
 import com.platform.modules.mall.service.MallOrderGoodsService;
 import com.platform.modules.mall.service.MallOrderService;
+import com.platform.modules.sys.service.BusinessOrganization;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,6 +56,7 @@ public class AppOrderController extends AppBaseController {
 
     private final CustomOrderCustomizationDao customOrderCustomizationDao;
     private final CustomDesignSnapshotDao customDesignSnapshotDao;
+    private final BusinessOrganization workspace;
 
     /** 获取订单列表 */
     @Operation(summary = "获取订单列表")
@@ -70,6 +72,12 @@ public class AppOrderController extends AppBaseController {
         var totals =
                 new LambdaQueryWrapper<MallOrderEntity>()
                         .eq(MallOrderEntity::getUserId, loginUser.getId());
+        String shop = workspace.defaultOrganization();
+        totals.and(
+                scope ->
+                        scope.isNull(MallOrderEntity::getScopeOrgNo)
+                                .or(shop != null)
+                                .eq(shop != null, MallOrderEntity::getScopeOrgNo, shop));
         if (stage != null && !stage.isBlank()) {
             int status =
                     switch (stage) {
@@ -141,7 +149,8 @@ public class AppOrderController extends AppBaseController {
             return RestResponse.fail("订单不存在");
         }
 
-        if (!loginUser.getId().equals(orderInfo.getUserId())) {
+        if (!loginUser.getId().equals(orderInfo.getUserId())
+                || !workspace.permitsOwnedHistory(orderInfo.getScopeOrgNo())) {
             return RestResponse.fail("越权操作！");
         }
         Map<String, Object> orderGoodsParam = new HashMap<>();
@@ -258,7 +267,8 @@ public class AppOrderController extends AppBaseController {
         if (null == orderVo) {
             return RestResponse.fail("订单不存在！");
         }
-        if (!loginUser.getId().equals(orderVo.getUserId())) {
+        if (!loginUser.getId().equals(orderVo.getUserId())
+                || !workspace.permitsOwnedHistory(orderVo.getScopeOrgNo())) {
             return RestResponse.fail("越权操作！");
         }
         if (orderVo.getOrderStatus() == 300) {
@@ -280,6 +290,12 @@ public class AppOrderController extends AppBaseController {
     @Operation(summary = "确认收货")
     @PostMapping("confirmOrder")
     public RestResponse<String> confirmOrder(Integer orderId, @LoginUser WxUserEntity loginUser) {
+        var order = orderService.getById(orderId);
+        if (order == null
+                || !loginUser.getId().equals(order.getUserId())
+                || !workspace.permitsOwnedHistory(order.getScopeOrgNo())) {
+            return RestResponse.fail("订单不存在或无权访问");
+        }
         lifecycleService.confirmReceipt(orderId, loginUser.getId());
         return RestResponse.ok("确认收货成功");
     }

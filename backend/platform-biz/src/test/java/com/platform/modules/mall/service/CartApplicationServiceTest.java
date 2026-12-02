@@ -55,6 +55,14 @@ class CartApplicationServiceTest {
         specifications = mock(MallGoodsSpecificationService.class);
         coupons = mock(MallCouponService.class);
         designs = mock(CustomDesignService.class);
+        var workspace = mock(com.platform.modules.sys.service.BusinessOrganization.class);
+        when(workspace.defaultOrganization()).thenReturn("FIXTURE");
+        var goods = mock(MallGoodsService.class);
+        var visible = new MallGoodsEntity();
+        visible.setScopeOrgNo("FIXTURE");
+        visible.setIsDelete(0);
+        visible.setIsOnSale(1);
+        when(goods.getById(10)).thenReturn(visible);
         WxUserService users = mock(WxUserService.class);
         user = new WxUserEntity();
         user.setId(7L);
@@ -65,7 +73,9 @@ class CartApplicationServiceTest {
                         "goodsSpecificationService", specifications,
                         "userService", users,
                         "customDesignService", designs,
-                        "apiCouponService", coupons)
+                        "apiCouponService", coupons,
+                        "goodsService", goods,
+                        "shopAccess", new ShopCatalogAccess(workspace))
                 .forEach((name, value) -> ReflectionTestUtils.setField(service, name, value));
         doReturn(Map.of()).when(service).getCart(user);
         cart = new MallCartEntity();
@@ -171,6 +181,7 @@ class CartApplicationServiceTest {
         MallGoodsService goods = mock(MallGoodsService.class);
         ReflectionTestUtils.setField(service, "goodsService", goods);
         MallGoodsEntity item = new MallGoodsEntity();
+        item.setScopeOrgNo("FIXTURE");
         item.setIsDelete(0);
         item.setIsOnSale(1);
         when(goods.getById(10)).thenReturn(item);

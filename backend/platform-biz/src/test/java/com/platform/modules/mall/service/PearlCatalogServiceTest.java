@@ -39,13 +39,14 @@ class PearlCatalogServiceTest {
         response.setTotal(15);
         when(goods.page(org.mockito.ArgumentMatchers.<Page<MallGoodsEntity>>notNull(), notNull()))
                 .thenReturn(response);
-        var result = new PearlCatalogService(goods).page("FRESHWATER", "NECKLACE", 3, 7);
+        var result = new PearlCatalogService(goods, access()).page("FRESHWATER", "NECKLACE", 3, 7);
         ArgumentCaptor<Page<MallGoodsEntity>> page = ArgumentCaptor.captor();
         ArgumentCaptor<LambdaQueryWrapper<MallGoodsEntity>> filter = ArgumentCaptor.captor();
         verify(goods).page(page.capture(), filter.capture());
         assertEquals(3, page.getValue().getCurrent());
         assertEquals(7, page.getValue().getSize());
         String sql = filter.getValue().getSqlSegment();
+        assertTrue(sql.contains("scope_org_no"));
         assertTrue(sql.contains("is_delete"));
         assertTrue(sql.contains("is_on_sale"));
         assertTrue(sql.contains("ORDER BY id DESC"));
@@ -61,7 +62,7 @@ class PearlCatalogServiceTest {
     @Test
     void rejectsInvalidDimensionsBeforeQuerying() {
         MallGoodsService goods = mock(MallGoodsService.class);
-        var catalog = new PearlCatalogService(goods);
+        var catalog = new PearlCatalogService(goods, access());
         assertThrows(IllegalArgumentException.class, () -> catalog.page("UNKNOWN", "", 1, 20));
         assertThrows(IllegalArgumentException.class, () -> catalog.page("", "UNKNOWN", 1, 20));
         assertThrows(IllegalArgumentException.class, () -> catalog.page("", "", 0, 20));
@@ -75,8 +76,10 @@ class PearlCatalogServiceTest {
         MallGoodsService goods = mock(MallGoodsService.class);
         var service = new CatalogApplicationService();
         ReflectionTestUtils.setField(service, "goodsService", goods);
+        ReflectionTestUtils.setField(service, "shopAccess", access());
         assertThrows(IllegalArgumentException.class, () -> service.detail(null, 12, null));
         MallGoodsEntity item = new MallGoodsEntity();
+        item.setScopeOrgNo("FIXTURE");
         item.setIsDelete(0);
         item.setIsOnSale(0);
         when(goods.getById(12)).thenReturn(item);
@@ -84,5 +87,12 @@ class PearlCatalogServiceTest {
         item.setIsDelete(1);
         item.setIsOnSale(1);
         assertThrows(IllegalArgumentException.class, () -> service.detail(null, 12, null));
+    }
+
+    /** 使用明确工作室约束公开查询. */
+    private ShopCatalogAccess access() {
+        var workspace = mock(com.platform.modules.sys.service.BusinessOrganization.class);
+        when(workspace.defaultOrganization()).thenReturn("FIXTURE");
+        return new ShopCatalogAccess(workspace);
     }
 }

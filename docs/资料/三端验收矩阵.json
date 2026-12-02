@@ -1318,5 +1318,13 @@
         "admin": "Vite 构建和受影响页面 ESLint 通过",
         "offlineWeChatCompile": "开发者工具 WCC/WCSC 可离线生成 WXML 与 WXSS 产物",
         "unverified": ["微信开发者工具提示自动化服务端口关闭", "真机、实际支付与物流"]
+    },
+    "commerceIsolationRound": {
+        "date": "2026-12-02",
+        "javaUnitPassed": 46,
+        "isolatedMysqlPassed": 19,
+        "scope": "覆盖商品分类与搜索、购物车、结算、定制入口和售后领料。隔离数据库核对实际商品过滤以及新旧库存、审核快照和开工幂等。",
+        "admin": "Vite 构建及售后页面 ESLint 通过",
+        "unverified": ["真实微信支付与退款", "真实物流", "旧版微信客户端实际交易"]
     }
 }

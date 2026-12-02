@@ -49,6 +49,7 @@ public class CartApplicationService {
     @Autowired private MallCouponService apiCouponService;
     @Autowired private PurchaseContextService purchaseContexts;
     @Autowired private CheckoutPricingService checkoutPricing;
+    @Autowired private ShopCatalogAccess shopAccess;
     @Autowired private CustomDesignService customDesignService;
     @Autowired private LegalDocumentService legalDocuments;
 
@@ -56,9 +57,7 @@ public class CartApplicationService {
     public Map<String, Object> getCart(WxUserEntity loginUser) {
         Map<String, Object> resultObj = new HashMap<>();
         // 用户条件必须保留, 不允许查询其他账号的购物车.
-        Map<String, Object> param = new HashMap<>();
-        param.put("userId", loginUser.getId());
-        List<MallCartEntity> cartList = cartService.queryList(param);
+        List<MallCartEntity> cartList = currentCart(loginUser.getId());
         // 展示金额来自购物车快照, 正式结算另行读取当前规格价格.
         int goodsCount = 0;
         BigDecimal goodsAmount = new BigDecimal("0.00");
@@ -87,6 +86,14 @@ public class CartApplicationService {
         resultObj.put("cartList", cartList);
         resultObj.put("couponInfoList", couponHints(checkedGoodsAmount));
         return resultObj;
+    }
+
+    /** 隐藏其他工作室购物车行, 保留历史行供原工作室和原用户使用. */
+    private List<MallCartEntity> currentCart(Long userId) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("userId", userId);
+        shopAccess.constrain(params);
+        return cartService.queryList(params);
     }
 
     /** 优惠提示只用于展示, 不作为优惠券适用性及最终扣款依据. */
@@ -208,7 +215,7 @@ public class CartApplicationService {
         }
         // 判断商品是否可以购买
         MallGoodsEntity goodsInfo = goodsService.getById(goodsId);
-        if (null == goodsInfo || goodsInfo.getIsDelete() == 1 || goodsInfo.getIsOnSale() != 1) {
+        if (!shopAccess.visible(goodsInfo)) {
             return RestResponse.fail(400, "商品已下架");
         }
         // 取得规格的信息,判断规格库存
@@ -296,6 +303,14 @@ public class CartApplicationService {
             return RestResponse.fail(400, "商品、规格和数量无效, 数量须为1到9999");
         }
         Integer id = request.getId();
+        MallCartEntity cartInfo = cartService.getById(id);
+        if (cartInfo == null
+                || !loginUser.getId().equals(cartInfo.getUserId())
+                || !goodsId.equals(cartInfo.getGoodsId())
+                || !shopAccess.visible(goodsService.getById(goodsId))
+                || customDesignService.isTemplate(goodsId)) {
+            return RestResponse.fail(403, "购物车记录不存在或无权修改");
+        }
         // 取得规格的信息,判断规格库存
         MallProductEntity productInfo = productService.getById(productId);
         if (null == productInfo
@@ -304,12 +319,6 @@ public class CartApplicationService {
             return RestResponse.fail(400, "库存不足");
         }
         // 判断是否已经存在product_id购物车商品
-        MallCartEntity cartInfo = cartService.getById(id);
-        if (cartInfo == null
-                || !loginUser.getId().equals(cartInfo.getUserId())
-                || !goodsId.equals(cartInfo.getGoodsId())) {
-            return RestResponse.fail(403, "购物车记录不存在或无权修改");
-        }
         // 只是更新number
         if (cartInfo.getProductId().equals(productId)) {
             cartInfo.setNumber(number);
@@ -352,7 +361,17 @@ public class CartApplicationService {
                 || (isChecked != 0 && isChecked != 1)) {
             return RestResponse.fail(400, "请选择商品并提供有效的勾选状态");
         }
-        String[] productIdArray = productIds.split(",");
+        var allowed =
+                currentCart(loginUser.getId()).stream()
+                        .map(line -> String.valueOf(line.getProductId()))
+                        .collect(java.util.stream.Collectors.toSet());
+        String[] productIdArray =
+                java.util.Arrays.stream(productIds.split(","))
+                        .filter(allowed::contains)
+                        .toArray(String[]::new);
+        if (productIdArray.length == 0) {
+            return RestResponse.fail(403, "没有可修改的购物车商品");
+        }
         cartService.updateCheck(productIdArray, isChecked, loginUser.getId());
         return RestResponse.ok(getCart(loginUser));
     }
@@ -381,9 +400,7 @@ public class CartApplicationService {
         }
         Map<String, Object> resultObj = new HashMap<>();
         // 查询列表数据
-        Map<String, Object> param = new HashMap<>();
-        param.put("userId", loginUser.getId());
-        List<MallCartEntity> cartList = cartService.queryList(param);
+        List<MallCartEntity> cartList = currentCart(loginUser.getId());
         // 获取购物车统计信息
         int goodsCount = 0;
         for (MallCartEntity cartItem : cartList) {
@@ -422,8 +439,7 @@ public class CartApplicationService {
         List<MallCartEntity> checkedGoodsList = new ArrayList<>();
         BigDecimal goodsTotalPrice;
         if ("cart".equals(type)) {
-            List<MallCartEntity> cartItems =
-                    cartService.queryList(Map.of("userId", loginUser.getId()));
+            List<MallCartEntity> cartItems = currentCart(loginUser.getId());
             for (MallCartEntity cartEntity : cartItems) {
                 if (cartEntity.getChecked() == 1) {
                     if (customDesignService.isTemplate(cartEntity.getGoodsId())) {

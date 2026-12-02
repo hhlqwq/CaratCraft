@@ -276,7 +276,7 @@
                                     class="care-material"
                                 >
                                     <el-select
-                                        v-model="item.optionId"
+                                        v-model="item.selectionKey"
                                         filterable
                                         remote
                                         clearable
@@ -289,25 +289,25 @@
                                     >
                                         <el-option
                                             v-if="
-                                                item.optionId &&
+                                                item.selectionKey &&
                                                 !materialChoices.some(
-                                                    (row) => row.optionId === item.optionId
+                                                    (row) => materialKey(row) === item.selectionKey
                                                 )
                                             "
-                                            :value="item.optionId"
+                                            :value="item.selectionKey"
                                             :label="`${item.description} · ${item.optionCode}`"
                                         />
                                         <el-option
                                             v-for="choice in materialChoices"
-                                            :key="choice.optionId"
-                                            :value="choice.optionId"
+                                            :key="materialKey(choice)"
+                                            :value="materialKey(choice)"
                                             :label="`${choice.description} · ${choice.optionCode} · ${choice.goodsName} · 库存 ${choice.available} ${choice.unit}`"
                                             :disabled="
                                                 !choice.available ||
                                                 offer.materials.some(
                                                     (row) =>
                                                         row !== item &&
-                                                        row.optionId === choice.optionId
+                                                        row.selectionKey === materialKey(choice)
                                                 )
                                             "
                                         />
@@ -374,7 +374,7 @@
                                             !offer.plan ||
                                             offer.materials.some(
                                                 (row) =>
-                                                    !row.optionId ||
+                                                    !row.selectionKey ||
                                                     !row.quantity ||
                                                     row.unitPrice == null
                                             )
@@ -751,6 +751,7 @@ async function open(id, selectedTab = 'workflow') {
             materials: (data.offer?.materials || []).map((row) => ({
                 ...row,
                 usage: row.usage || 'REPLACE',
+                selectionKey: materialKey(row),
             })),
         };
     } catch (failure) {
@@ -835,9 +836,16 @@ async function searchMaterials(search) {
     }
 }
 
+/** 选择控件在数字重叠时仍区分独立材料与旧款选项. */
+function materialKey(row) {
+    return row.materialId ? 'm:' + row.materialId : row.optionId ? 'o:' + row.optionId : '';
+}
+
 /** 界面用真实材料显示名称、单位及编号, 发布时由服务端重新核对. */
 function selectMaterial(item, id) {
-    const choice = materialChoices.value.find((row) => row.optionId === id);
+    const choice = materialChoices.value.find((row) => materialKey(row) === id);
+    item.materialId = choice?.materialId || null;
+    item.optionId = choice?.optionId || 0;
     item.description = choice?.description || '';
     item.optionCode = choice?.optionCode || '';
     item.unit = choice?.unit || '';
@@ -846,7 +854,9 @@ function selectMaterial(item, id) {
 /** 向报价表加入待选材的实际用料行. */
 function addMaterial() {
     offer.value.materials.push({
-        optionId: null,
+        optionId: 0,
+        materialId: null,
+        selectionKey: '',
         usage: 'REPLACE',
         unitPrice: 0,
         quantity: 1,
@@ -859,12 +869,15 @@ async function publish() {
     const input = {
         ...offer.value,
         revision: detail.value.revision,
-        materials: offer.value.materials.map(({optionId, usage, quantity, unitPrice}) => ({
-            optionId,
-            usage,
-            quantity,
-            unitPrice,
-        })),
+        materials: offer.value.materials.map(
+            ({optionId, materialId, usage, quantity, unitPrice}) => ({
+                optionId,
+                materialId,
+                usage,
+                quantity,
+                unitPrice,
+            })
+        ),
     };
     try {
         await ElMessageBox.confirm(

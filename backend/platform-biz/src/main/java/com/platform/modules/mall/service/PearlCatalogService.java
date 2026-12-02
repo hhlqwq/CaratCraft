@@ -1,6 +1,5 @@
 package com.platform.modules.mall.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.platform.modules.mall.entity.MallGoodsEntity;
 
@@ -12,10 +11,12 @@ import java.util.Map;
 @Service
 public class PearlCatalogService {
     private final MallGoodsService goods;
+    private final ShopCatalogAccess shopAccess;
 
     /** 注入商品分页查询接口. */
-    public PearlCatalogService(MallGoodsService goods) {
+    public PearlCatalogService(MallGoodsService goods, ShopCatalogAccess shopAccess) {
         this.goods = goods;
+        this.shopAccess = shopAccess;
     }
 
     /** 两个分类维度可独立组合, 分页总数与可售过滤使用同一查询. */
@@ -32,9 +33,8 @@ public class PearlCatalogService {
             throw new IllegalArgumentException("成品品类无效");
         }
         var filter =
-                new LambdaQueryWrapper<MallGoodsEntity>()
-                        .eq(MallGoodsEntity::getIsDelete, 0)
-                        .eq(MallGoodsEntity::getIsOnSale, 1)
+                shopAccess
+                        .listing()
                         .in(MallGoodsEntity::getPearlSource, PearlProductValidator.SOURCES)
                         .in(MallGoodsEntity::getJewelryType, PearlProductValidator.TYPES)
                         .eq(

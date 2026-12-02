@@ -7,6 +7,8 @@ import com.platform.modules.custom.dto.CustomQuoteRequest;
 import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.custom.service.CustomProductService;
 import com.platform.modules.custom.service.CustomQuoteService;
+import com.platform.modules.mall.service.MallGoodsService;
+import com.platform.modules.mall.service.ShopCatalogAccess;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +31,8 @@ public class AppCustomizationController {
     private final CustomProductService customProductService;
     private final CustomQuoteService customQuoteService;
     private final CustomDesignService customDesignService;
+    private final MallGoodsService goods;
+    private final ShopCatalogAccess shopAccess;
 
     /**
      * 获取定制器配置 / Gets customizer configuration.
@@ -53,6 +57,7 @@ public class AppCustomizationController {
     @Operation(summary = "定制报价")
     @PostMapping("quote")
     public RestResponse<Object> quote(@RequestBody CustomQuoteRequest request) {
+        shopAccess.requireVisible(goods.getById(request.getGoodsId()));
         return RestResponse.ok(customQuoteService.quote(request));
     }
 
@@ -69,6 +74,7 @@ public class AppCustomizationController {
     @PostMapping("save")
     public RestResponse<Object> save(
             @LoginUser WxUserEntity loginUser, @RequestBody CustomQuoteRequest request) {
+        shopAccess.requireVisible(goods.getById(request.getGoodsId()));
         return RestResponse.ok(customDesignService.saveDraft(loginUser.getId(), request));
     }
 

@@ -60,7 +60,14 @@ class CheckoutIntegrityTest {
         products = mock(MallProductDao.class);
         coupons = mock(MallCouponDao.class);
         MallGoodsService goods = mock(MallGoodsService.class);
-        pricing = new CheckoutPricingService(coupons, products, goods);
+        var workspace = mock(com.platform.modules.sys.service.BusinessOrganization.class);
+        when(workspace.defaultOrganization()).thenReturn("FIXTURE");
+        pricing =
+                new CheckoutPricingService(
+                        coupons,
+                        products,
+                        goods,
+                        new com.platform.modules.mall.service.ShopCatalogAccess(workspace));
         MallProductEntity product = new MallProductEntity();
         product.setId(20);
         product.setGoodsId(10);
@@ -68,6 +75,8 @@ class CheckoutIntegrityTest {
         product.setGoodsNumber(10);
         MallGoodsEntity item = new MallGoodsEntity();
         item.setId(10);
+        item.setScopeOrgNo("FIXTURE");
+        item.setIsDelete(0);
         item.setIsOnSale(1);
         when(products.selectById(20)).thenReturn(product);
         when(products.deductStock(20, 1)).thenReturn(1);

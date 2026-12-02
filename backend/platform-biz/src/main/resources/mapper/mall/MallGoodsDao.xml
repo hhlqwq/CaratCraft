@@ -212,6 +212,10 @@
             left join mall_goods_group gg on gg.goods_id = a.id
         </if>
         where 1 = 1 and b.id is not null and c.id is null and a.is_delete != 1
+        <if test="publicWorkspace == true">
+            and a.scope_org_no = #{workspaceOrgNo} and a.is_on_sale=1
+            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=a.id and p.managed=1)
+        </if>
         <if test="isNew != null and isNew != ''">
             and a.is_new = #{isNew}
         </if>
@@ -251,7 +255,7 @@
                 order by a.retail_price
             </when>
             <when test="sidx == 'orderNum'">
-                order by orderNum
+                order by order_num
             </when>
             <otherwise>
                 order by a.id
@@ -272,6 +276,16 @@
 
     <sql id="wherePage">
         where is_delete = 0
+        <if test="publicWorkspace == true">
+            and scope_org_no = #{workspaceOrgNo} and is_on_sale=1
+            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=mall_goods.id and p.managed=1)
+        </if>
+        <if test="catalogProducts == true">
+            and exists (select 1 from mall_product p where p.goods_id=mall_goods.id)
+            <if test="is_group == true">
+                and exists (select 1 from mall_goods_group gg where gg.goods_id=mall_goods.id)
+            </if>
+        </if>
         <if test="isNew != null and isNew != ''">
             and is_new = #{isNew}
         </if>

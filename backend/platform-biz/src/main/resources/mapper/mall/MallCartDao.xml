@@ -67,6 +67,9 @@
         left join mall_goods b on a.goods_id = b.id
         left join mall_product c on c.goods_id = a.goods_id and c.id = a.product_id
         where b.is_delete = 0
+        <if test="publicWorkspace == true">
+            AND b.scope_org_no=#{workspaceOrgNo}
+        </if>
         <if test="userId != null">
             AND a.user_id = #{userId}
         </if>

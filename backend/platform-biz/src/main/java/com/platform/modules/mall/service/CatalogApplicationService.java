@@ -68,18 +68,21 @@ public class CatalogApplicationService {
     @Autowired private MallCartService cartService;
     @Autowired private CustomerReviewService reviews;
     @Autowired private FormalCustomization customization;
+    @Autowired private ShopCatalogAccess shopAccess;
 
     /** 查询当前未删除且在售的商品. */
     public RestResponse<Object> index() {
         Map<String, Object> param = new HashMap<>();
         param.put("isDelete", 0);
         param.put("isOnSale", 1);
+        shopAccess.constrain(param);
         List<MallGoodsEntity> goodsList = goodsService.queryList(param);
         return RestResponse.ok(goodsList);
     }
 
     /** 获取商品规格信息，用于购物车编辑时选择规格 */
     public RestResponse<Object> sku(Integer id) {
+        shopAccess.requireVisible(goodsService.getById(id));
         Map<String, Object> resultObj = new HashMap<>();
         Map<String, Object> param = new HashMap<>();
         param.put("goodsId", id);
@@ -114,12 +117,7 @@ public class CatalogApplicationService {
     public RestResponse<Object> detail(WxUserEntity loginUser, Integer id, Long referrer) {
         Map<String, Object> resultObj = new HashMap<>();
         Long userId = loginUser == null ? null : loginUser.getId();
-        MallGoodsEntity info = goodsService.getById(id);
-        if (info == null
-                || !Integer.valueOf(0).equals(info.getIsDelete())
-                || !Integer.valueOf(1).equals(info.getIsOnSale())) {
-            throw new IllegalArgumentException("商品已下架或不存在");
-        }
+        MallGoodsEntity info = shopAccess.requireVisible(goodsService.getById(id));
         Map<String, Object> param = new HashMap<>();
         param.put("goodsId", id);
         Map<String, Object> specificationParam = new HashMap<>();
@@ -322,6 +320,7 @@ public class CatalogApplicationService {
         Map<String, Object> params = new HashMap<>();
         params.put("isDelete", 0);
         params.put("isOnSale", 1);
+        shopAccess.constrain(params);
         params.put("brandId", brandId);
         params.put("keyword", keyword);
         params.put("isNew", isNew);
@@ -429,6 +428,7 @@ public class CatalogApplicationService {
         Map<String, Object> params = new HashMap<>();
         params.put("isDelete", 0);
         params.put("isOnSale", 1);
+        shopAccess.constrain(params);
         params.put("categoryId", categoryId);
         params.put("keyword", keyword);
         params.put("isNew", isNew);
@@ -498,6 +498,7 @@ public class CatalogApplicationService {
 
     /** 　　商品详情页的大家都在看的商品 */
     public RestResponse<Object> related(Integer id) {
+        MallGoodsEntity requested = shopAccess.requireVisible(goodsService.getById(id));
         Map<String, Object> resultObj = new HashMap<>();
         Map<String, Object> param = new HashMap<>();
         param.put("GOODS_ID", id);
@@ -512,18 +513,16 @@ public class CatalogApplicationService {
 
         if (relatedGoodsIds.isEmpty()) {
             // 查找同分类下的商品
-            MallGoodsEntity goodsCategory = goodsService.getById(id);
-            if (goodsCategory == null) {
-                throw new IllegalArgumentException("商品不存在");
-            }
             Map<String, Object> paramRelated = new HashMap<>();
+            shopAccess.constrain(paramRelated);
             paramRelated.put("fields", "id, name, list_pic_url, retail_price");
             paramRelated.put("isDelete", 0);
             paramRelated.put("isOnSale", 1);
-            paramRelated.put("categoryId", goodsCategory.getCategoryId());
+            paramRelated.put("categoryId", requested.getCategoryId());
             relatedGoods = goodsService.queryList(paramRelated);
         } else {
             Map<String, Object> paramRelated = new HashMap<>();
+            shopAccess.constrain(paramRelated);
             paramRelated.put("goodsIds", relatedGoodsIds);
             paramRelated.put("fields", "id, name, list_pic_url, retail_price");
             paramRelated.put("isDelete", 0);
@@ -537,9 +536,7 @@ public class CatalogApplicationService {
     /** 　　在售的商品总数 */
     public RestResponse<Object> count() {
         Map<String, Object> resultObj = new HashMap<>();
-        long goodsCount =
-                goodsService.count(
-                        new QueryWrapper<MallGoodsEntity>().eq("is_on_sale", 1).eq("is_delete", 0));
+        long goodsCount = goodsService.count(shopAccess.listing());
         resultObj.put("goodsCount", goodsCount);
         return RestResponse.ok(resultObj);
     }
@@ -558,6 +555,7 @@ public class CatalogApplicationService {
             throw new IllegalArgumentException("分页参数不正确");
         }
         Map<String, Object> params = new HashMap<>();
+        shopAccess.constrain(params);
         params.put("isNew", isNew);
         params.put("page", page);
         params.put("limit", size);
@@ -597,7 +595,9 @@ public class CatalogApplicationService {
         Query<MallGoodsEntity> query = new Query<>(params);
         List<MallGoodsEntity> list = goodsService.queryCatalogProductList(query);
         Page<MallGoodsEntity> data = new Page<MallGoodsEntity>().setRecords(list);
-        data.setTotal(goodsService.count());
+        params.put("catalogProducts", true);
+        params.remove("sidx");
+        data.setTotal(goodsService.queryTotal(params));
         data.setCurrent(page);
 
         Long userId = loginUser == null ? null : loginUser.getId();

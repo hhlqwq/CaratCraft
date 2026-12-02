@@ -37,11 +37,12 @@ class AfterCareServiceTest {
     private final com.platform.modules.mall.dao.MallProductDao products =
             mock(com.platform.modules.mall.dao.MallProductDao.class);
     private final OrderRefundService refunds = mock(OrderRefundService.class);
+    private final BusinessOrganization workspace = mock(BusinessOrganization.class);
     private final AfterCareService service =
             new AfterCareService(
                     jdbc,
                     orders,
-                    mock(BusinessOrganization.class),
+                    workspace,
                     agreements,
                     mock(CustomDesignService.class),
                     orderLines,
@@ -49,6 +50,12 @@ class AfterCareServiceTest {
                     refunds,
                     new AfterCareMaterials(jdbc, mock(ComponentStockDao.class)));
     private final OrgActionScope shop = new OrgActionScope(false, List.of("01"));
+
+    /** 当前顾客流程在单工作室配置下运行, 不伪造其他店铺的归属. */
+    @org.junit.jupiter.api.BeforeEach
+    void configureWorkspace() {
+        when(workspace.defaultOrganization()).thenReturn("01");
+    }
 
     /** 商家报价后仍不能建单, 只有顾客确认有金额的报价才生成独立账单. */
     @Test

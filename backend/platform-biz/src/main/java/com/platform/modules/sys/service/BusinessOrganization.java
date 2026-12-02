@@ -44,4 +44,9 @@ public class BusinessOrganization {
         }
         return organization;
     }
+
+    /** 已验明本人身份后, 允许继续查阅未回填归属的旧成交记录. */
+    public boolean permitsOwnedHistory(String organization) {
+        return organization == null || organization.equals(defaultOrganization());
+    }
 }

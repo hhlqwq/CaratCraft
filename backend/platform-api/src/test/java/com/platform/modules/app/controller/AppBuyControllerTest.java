@@ -51,12 +51,19 @@ class AppBuyControllerTest {
         product.setGoodsNumber(2);
         product.setRetailPrice(new BigDecimal("80.00"));
         goods = new MallGoodsEntity();
+        goods.setScopeOrgNo("FIXTURE");
         goods.setIsDelete(0);
         goods.setIsOnSale(1);
         when(products.selectById(20)).thenReturn(product);
         when(catalog.getById(10)).thenReturn(goods);
+        var workspace = mock(com.platform.modules.sys.service.BusinessOrganization.class);
+        when(workspace.defaultOrganization()).thenReturn("FIXTURE");
         CheckoutPricingService pricing =
-                new CheckoutPricingService(mock(MallCouponDao.class), products, catalog);
+                new CheckoutPricingService(
+                        mock(MallCouponDao.class),
+                        products,
+                        catalog,
+                        new com.platform.modules.mall.service.ShopCatalogAccess(workspace));
         controller =
                 new AppBuyController(
                         contexts,
@@ -102,6 +109,8 @@ class AppBuyControllerTest {
     void unavailableGoodsNeverCreateContext() {
         goods.setIsOnSale(0);
         assertNotEquals(0, controller.addBuy(user, request).getCode());
+        goods.setScopeOrgNo("FIXTURE");
+        goods.setIsDelete(0);
         goods.setIsOnSale(1);
         goods.setIsDelete(1);
         assertNotEquals(0, controller.addBuy(user, request).getCode());

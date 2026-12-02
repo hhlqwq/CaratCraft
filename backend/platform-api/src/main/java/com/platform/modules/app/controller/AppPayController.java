@@ -44,6 +44,7 @@ import java.util.Map;
 public class AppPayController extends AppBaseController {
     @Autowired private com.platform.modules.mall.service.OrderRefundService refundService;
     @Autowired private MallOrderService orderService;
+    @Autowired private com.platform.modules.sys.service.BusinessOrganization workspace;
 
     @Autowired(required = false)
     private WechatPaymentGateway weixinPayService;
@@ -64,6 +65,9 @@ public class AppPayController extends AppBaseController {
     @PostMapping("prepay")
     public RestResponse<Object> payPrepay(@LoginUser WxUserEntity loginUser, Integer orderId) {
         try {
+            if (owned(orderId, loginUser) == null) {
+                return RestResponse.fail("订单不存在或无权访问");
+            }
             return RestResponse.ok(prepaymentService.prepare(orderId, loginUser));
         } catch (IllegalArgumentException | IllegalStateException error) {
             return RestResponse.fail(error.getMessage());
@@ -78,8 +82,8 @@ public class AppPayController extends AppBaseController {
             return RestResponse.fail("订单不存在");
         }
 
-        MallOrderEntity orderDetail = orderService.getById(orderId);
-        if (orderDetail == null || !loginUser.getId().equals(orderDetail.getUserId())) {
+        MallOrderEntity orderDetail = owned(orderId, loginUser);
+        if (orderDetail == null) {
             return RestResponse.fail("订单不存在或无权访问");
         }
         if (weixinPayService == null) {
@@ -159,8 +163,21 @@ public class AppPayController extends AppBaseController {
     @Operation(summary = "订单退款请求")
     @PostMapping("refund")
     public RestResponse<String> refund(@LoginUser WxUserEntity loginUser, Integer orderId) {
+        if (owned(orderId, loginUser) == null) {
+            return RestResponse.fail("订单不存在或无权访问");
+        }
         refundService.request(orderId, loginUser.getId(), "用户申请售后退款");
         return RestResponse.ok("退款申请已提交, 等待审核和支付侧确认");
+    }
+
+    /** 支付或退款申请发往渠道前核对客户和工作室, 回调走原签名校验. */
+    private MallOrderEntity owned(Integer orderId, WxUserEntity user) {
+        var order = orderId == null ? null : orderService.getById(orderId);
+        return order != null
+                        && user.getId().equals(order.getUserId())
+                        && workspace.permitsOwnedHistory(order.getScopeOrgNo())
+                ? order
+                : null;
     }
 
     /**

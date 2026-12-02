@@ -1,6 +1,5 @@
 package com.platform.modules.app.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.platform.annotation.IgnoreAuth;
 import com.platform.common.utils.Query;
@@ -19,6 +18,7 @@ import com.platform.modules.mall.service.MallCategoryService;
 import com.platform.modules.mall.service.MallChannelService;
 import com.platform.modules.mall.service.MallGoodsService;
 import com.platform.modules.mall.service.MallTopicService;
+import com.platform.modules.mall.service.ShopCatalogAccess;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -45,6 +45,7 @@ public class AppIndexController extends AppBaseController {
     @Autowired private MallAdService adService;
     @Autowired private MallChannelService channelService;
     @Autowired private MallGoodsService goodsService;
+    @Autowired private ShopCatalogAccess shopAccess;
     @Autowired private MallBrandService brandService;
     @Autowired private MallTopicService topicService;
     @Autowired private MallCategoryService categoryService;
@@ -68,18 +69,22 @@ public class AppIndexController extends AppBaseController {
         List<MallChannelEntity> channel = channelService.queryList(param);
         resultObj.put("channel", channel);
         //
-        QueryWrapper<MallGoodsEntity> newGoodsWrapper = new QueryWrapper<>();
+        var newGoodsWrapper = shopAccess.listing();
         newGoodsWrapper
-                .select("id", "name", "list_pic_url", "retail_price")
-                .eq("IS_NEW", 1)
-                .eq("IS_DELETE", 0)
-                .orderByDesc("ID");
+                .select(
+                        MallGoodsEntity::getId, MallGoodsEntity::getName,
+                        MallGoodsEntity::getListPicUrl, MallGoodsEntity::getRetailPrice)
+                .eq(MallGoodsEntity::getIsNew, 1)
+                .orderByDesc(MallGoodsEntity::getId);
         Page<MallGoodsEntity> newGoodsPage = goodsService.page(new Page<>(1, 4), newGoodsWrapper);
         List<MallGoodsEntity> newGoods = newGoodsPage.getRecords();
         resultObj.put("newGoodsList", newGoods);
         //
-        QueryWrapper<MallGoodsEntity> hotGoodsWrapper = new QueryWrapper<>();
-        hotGoodsWrapper.eq("IS_HOT", 1).eq("IS_DELETE", 0).orderByDesc("ID");
+        var hotGoodsWrapper =
+                shopAccess
+                        .listing()
+                        .eq(MallGoodsEntity::getIsHot, 1)
+                        .orderByDesc(MallGoodsEntity::getId);
         Page<MallGoodsEntity> hotGoodsPage = goodsService.page(new Page<>(1, 4), hotGoodsWrapper);
         List<MallGoodsEntity> hotGoods = hotGoodsPage.getRecords();
         resultObj.put("hotGoodsList", hotGoods);
@@ -135,12 +140,19 @@ public class AppIndexController extends AppBaseController {
             }
             //
             param = new HashMap<String, Object>();
-            QueryWrapper<MallGoodsEntity> categoryGoodsWrapper = new QueryWrapper<>();
+            var categoryGoodsWrapper = shopAccess.listing();
             categoryGoodsWrapper
-                    .in(!childCategoryIds.isEmpty(), "CATEGORY_ID", childCategoryIds)
-                    .select("id, name, list_pic_url, retail_price")
-                    .eq("IS_DELETE", 0)
-                    .orderByDesc("ID");
+                    .in(
+                            !childCategoryIds.isEmpty(),
+                            MallGoodsEntity::getCategoryId,
+                            childCategoryIds)
+                    .select(
+                            MallGoodsEntity::getId, MallGoodsEntity::getName,
+                            MallGoodsEntity::getListPicUrl, MallGoodsEntity::getRetailPrice)
+                    .orderByDesc(MallGoodsEntity::getId);
+            if (childCategoryIds.isEmpty()) {
+                categoryGoodsWrapper.eq(MallGoodsEntity::getCategoryId, categoryItem.getId());
+            }
             Page<MallGoodsEntity> categoryGoodsPage =
                     goodsService.page(new Page<>(1, 7), categoryGoodsWrapper);
             List<MallGoodsEntity> categoryGoods = categoryGoodsPage.getRecords();
@@ -164,8 +176,11 @@ public class AppIndexController extends AppBaseController {
         Map<String, Object> param = new HashMap<String, Object>();
         param.put("isNew", 1);
         param.put("isDelete", 0);
-        QueryWrapper<MallGoodsEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("IS_NEW", 1).eq("IS_DELETE", 0).orderByDesc("ID");
+        var queryWrapper =
+                shopAccess
+                        .listing()
+                        .eq(MallGoodsEntity::getIsNew, 1)
+                        .orderByDesc(MallGoodsEntity::getId);
         List<MallGoodsEntity> newGoods =
                 goodsService.page(new Page<>(1, 4), queryWrapper).getRecords();
         resultObj.put("newGoodsList", newGoods);
@@ -184,8 +199,11 @@ public class AppIndexController extends AppBaseController {
         Map<String, Object> param = new HashMap<String, Object>();
         param.put("isHot", "1");
         param.put("isDelete", 0);
-        QueryWrapper<MallGoodsEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("IS_HOT", 1).eq("IS_DELETE", 0).orderByDesc("ID");
+        var queryWrapper =
+                shopAccess
+                        .listing()
+                        .eq(MallGoodsEntity::getIsHot, 1)
+                        .orderByDesc(MallGoodsEntity::getId);
         List<MallGoodsEntity> hotGoods =
                 goodsService.page(new Page<>(1, 4), queryWrapper).getRecords();
         resultObj.put("hotGoodsList", hotGoods);
@@ -258,15 +276,19 @@ public class AppIndexController extends AppBaseController {
             }
             //
             param = new HashMap<String, Object>();
-            QueryWrapper<MallGoodsEntity> categoryGoodsWrapper = new QueryWrapper<>();
+            var categoryGoodsWrapper = shopAccess.listing();
             categoryGoodsWrapper
                     .in(
                             childCategoryIds != null && !childCategoryIds.isEmpty(),
-                            "CATEGORY_ID",
+                            MallGoodsEntity::getCategoryId,
                             childCategoryIds)
-                    .eq("IS_DELETE", 0)
-                    .select("id, name, list_pic_url, retail_price")
-                    .orderByDesc("ID");
+                    .select(
+                            MallGoodsEntity::getId, MallGoodsEntity::getName,
+                            MallGoodsEntity::getListPicUrl, MallGoodsEntity::getRetailPrice)
+                    .orderByDesc(MallGoodsEntity::getId);
+            if (childCategoryIds == null || childCategoryIds.isEmpty()) {
+                categoryGoodsWrapper.eq(MallGoodsEntity::getCategoryId, categoryItem.getId());
+            }
             List<MallGoodsEntity> categoryGoods =
                     goodsService.page(new Page<>(1, 7), categoryGoodsWrapper).getRecords();
             Map<String, Object> newCategory = new HashMap<String, Object>();

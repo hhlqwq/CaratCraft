@@ -134,8 +134,9 @@ public class AfterCareService {
         var args = new ArrayList<Object>();
         String where = " WHERE 1=1";
         if (owner != null) {
-            where += " AND customer_id=?";
+            where += " AND customer_id=? AND scope_org_no=?";
             args.add(owner);
+            args.add(organizations.defaultOrganization());
         } else {
             where += scope.andWhere("scope_org_no", args);
         }
@@ -855,7 +856,8 @@ public class AfterCareService {
     /** 商家动作检查该权限的实际范围, 顾客动作仅按本人身份匹配. */
     private void checkAccess(Case care, OrgActionScope scope, Long owner) {
         if (owner != null) {
-            if (!owner.equals(care.customer())) {
+            if (!owner.equals(care.customer())
+                    || !care.organization().equals(organizations.defaultOrganization())) {
                 throw new IllegalArgumentException("售后记录不存在");
             }
         } else {

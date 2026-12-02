@@ -112,7 +112,14 @@ class GoodsAggregateDatabaseTest {
         var proxy = new ProxyFactory(target);
         proxy.addAdvice(TransactionTestSupport.interceptor(manager));
         aggregate = (MallGoodsAggregateService) proxy.getProxy();
-        pricing = new CheckoutPricingService(null, sessions.getMapper(MallProductDao.class), goods);
+        pricing =
+                new CheckoutPricingService(
+                        null,
+                        sessions.getMapper(MallProductDao.class),
+                        goods,
+                        new ShopCatalogAccess(
+                                new com.platform.modules.sys.service.BusinessOrganization(
+                                        jdbc, "CC0001")));
     }
 
     /** 将实际MyBatis映射器注入仓库真实服务, 不替换持久化行为. */
@@ -141,6 +148,7 @@ class GoodsAggregateDatabaseTest {
         goods.setCategoryId(1);
         goods.setRetailPrice(new BigDecimal("80.00"));
         goods.setGoodsNumber(8);
+        goods.setScopeOrgNo("CC0001");
         goods.setIsOnSale(1);
         goods.setIsDelete(0);
         goods.setPearlSource("FRESHWATER");
