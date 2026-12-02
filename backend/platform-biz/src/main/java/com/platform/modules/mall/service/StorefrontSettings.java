@@ -18,6 +18,7 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class StorefrontSettings {
+    private static final String LANDING_DRAFT = "LANDING_DRAFT";
     private final JdbcTemplate jdbc;
     private final BusinessOrganization studio;
 
@@ -173,6 +174,23 @@ public class StorefrontSettings {
     @Transactional
     public void landing(Landing form) {
         String shop = requireShop();
+        store(shop, "LANDING", form.revision(), landingContent(shop, form), true);
+    }
+
+    /** 读取工作室私有草稿, 商城和发布记录均不使用该配置. */
+    public Map<String, Object> landingDraft() {
+        return read(requireShop(), LANDING_DRAFT);
+    }
+
+    /** 保存与已发布版本隔离的草稿, 并返回新版本用于继续编辑. */
+    public Map<String, Object> saveLandingDraft(Landing form) {
+        String shop = requireShop();
+        store(shop, LANDING_DRAFT, form.revision(), landingContent(shop, form), false);
+        return read(shop, LANDING_DRAFT);
+    }
+
+    /** 草稿和发布都验证图片及引用是否属于当前工作室. */
+    private Map<String, Object> landingContent(String shop, Landing form) {
         var previous = read(shop, "LANDING");
         String url = picture(shop, form.heroUrl(), previous.get("heroUrl"));
         String logo = picture(shop, form.logoUrl(), previous.get("logoUrl"));
@@ -207,7 +225,7 @@ public class StorefrontSettings {
         body.put("carousel", images);
         body.put("featuredGoods", recommend(shop, form.featuredGoods(), false));
         body.put("featuredTemplates", recommend(shop, form.featuredTemplates(), true));
-        store(shop, "LANDING", form.revision(), body);
+        return body;
     }
 
     /** 新图必须登记在本店, 商家可保留该首页已发布的参考图. */
@@ -218,7 +236,7 @@ public class StorefrontSettings {
                 && !Boolean.TRUE.equals(
                         jdbc.queryForObject(
                                 "SELECT EXISTS(SELECT 1 FROM SYS_OSS WHERE BINARY URL=? AND"
-                                    + " CREATE_USER_ORG_NO=?)",
+                                        + " CREATE_USER_ORG_NO=?)",
                                 Boolean.class,
                                 url,
                                 shop))) {
@@ -256,7 +274,7 @@ public class StorefrontSettings {
         body.put("freeAt", form.freeAt());
         body.put("dispatchDays", form.dispatchDays());
         body.put("description", text(form.description(), 500));
-        store(requireShop(), "DELIVERY", form.revision(), body);
+        store(requireShop(), "DELIVERY", form.revision(), body, true);
     }
 
     /** 标准商品的金额统一用于结算预览和正式建单, 定制运费进入正式报价快照. */
@@ -319,7 +337,8 @@ public class StorefrontSettings {
     }
 
     /** 使用真实版本防止并行编辑覆盖, 初次添加也禁止覆盖已存在记录. */
-    private void store(String shop, String section, int revision, Map<String, Object> body) {
+    private void store(
+            String shop, String section, int revision, Map<String, Object> body, boolean publish) {
         String json = JsonContract.write(body);
         int changed =
                 revision == 0
@@ -341,6 +360,9 @@ public class StorefrontSettings {
                                 revision);
         if (changed != 1) {
             throw new IllegalArgumentException("设置已更新, 请刷新后重试");
+        }
+        if (!publish) {
+            return;
         }
         jdbc.update(
                 """

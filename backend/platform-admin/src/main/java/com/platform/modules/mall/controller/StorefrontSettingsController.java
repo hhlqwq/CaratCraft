@@ -89,6 +89,26 @@ public class StorefrontSettingsController {
         return RestResponse.ok();
     }
 
+    /** 使用首页维护权限重新打开本工作室的私有草稿. */
+    @GetMapping("/landing/draft")
+    @RequiresPermissions(PUBLISH)
+    public RestResponse<Map<String, Object>> landingDraft() {
+        authority.requireWorkspace(PUBLISH);
+        return RestResponse.ok(settings.landingDraft());
+    }
+
+    /** 草稿沿用首页素材及商品校验, 不改当前公开内容. */
+    @PostMapping("/landing/draft")
+    @RequiresPermissions(PUBLISH)
+    @Transactional
+    public RestResponse<Map<String, Object>> saveLandingDraft(
+            @RequestBody StorefrontSettings.Landing form) {
+        authority.requireWorkspace(PUBLISH);
+        var draft = settings.saveLandingDraft(form);
+        authority.audit("保存店铺首页草稿", "商城首页", "保存工作室内部草稿");
+        return RestResponse.ok(draft);
+    }
+
     /** 限定经营配送定价权限, 已有订单价款继续保留. */
     @PostMapping("/delivery")
     @RequiresPermissions(DELIVERY)

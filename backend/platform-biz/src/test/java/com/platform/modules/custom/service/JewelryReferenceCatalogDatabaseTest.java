@@ -93,6 +93,31 @@ class JewelryReferenceCatalogDatabaseTest {
                     assertEquals(3, ((List<?>) landing.get("recommendations")).size());
                     assertEquals(3, ((List<?>) landing.get("templateRecommendations")).size());
                     assertEquals(
+                            7,
+                            count(
+                                    jdbc,
+                                    """
+                                    SELECT COUNT(*) FROM mall_goods g JOIN CC_CUSTOM_PRODUCT p ON p.goods_id=g.id
+                                    WHERE g.scope_org_no=? AND g.jewelry_type='NECKLACE'
+                                      AND p.enabled=1 AND g.is_on_sale=1 AND g.is_delete=0 AND g.primary_product_id>0
+                                    """,
+                                    local));
+                    var form =
+                            new StorefrontSettings.Landing(
+                                    0, "尚未发布的店铺", "", "", null, "", List.of(), List.of(),
+                                    List.of());
+                    assertEquals(1, storefront.saveLandingDraft(form).get("revision"));
+                    assertEquals("尚未发布的店铺", storefront.landingDraft().get("name"));
+                    assertEquals(landing, storefront.current());
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> storefront.saveLandingDraft(form));
+                    assertEquals(
+                            0,
+                            new StorefrontSettings(jdbc, new BusinessOrganization(jdbc, production))
+                                    .landingDraft()
+                                    .get("revision"));
+                    assertEquals(
                             130,
                             count(
                                     jdbc,

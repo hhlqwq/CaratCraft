@@ -90,7 +90,8 @@ public class NecklaceTemplates {
                             connection.prepareStatement(
                                     """
                                     INSERT INTO mall_goods(name,goods_sn,scope_org_no,primary_pic_url,list_pic_url,
-                                       retail_price,is_on_sale,is_delete,reference_sample) VALUES(?,?,?,?,?,?,0,0,?)
+                                       retail_price,jewelry_type,is_on_sale,is_delete,reference_sample)
+                                    VALUES(?,?,?,?,?,?,'NECKLACE',0,0,?)
                                     """,
                                     Statement.RETURN_GENERATED_KEYS);
                     sql.setString(1, form.name().trim());
@@ -113,12 +114,12 @@ public class NecklaceTemplates {
                 form.labor());
         jdbc.update(
                 "UPDATE mall_goods SET primary_product_id=(SELECT id FROM mall_product WHERE"
-                    + " goods_id=?) WHERE id=?",
+                        + " goods_id=?) WHERE id=?",
                 goods,
                 goods);
         jdbc.update(
                 "INSERT INTO CC_CUSTOM_PRODUCT(goods_id,template_code,enabled,managed)"
-                    + " VALUES(?,?,0,1)",
+                        + " VALUES(?,?,0,1)",
                 goods,
                 code);
         saveConfiguration(goods, shop, form);
@@ -173,7 +174,7 @@ public class NecklaceTemplates {
         FinishedLengthRules.parse(rules);
         jdbc.update(
                 "UPDATE CC_COMPONENT_OPTION SET enabled=0 WHERE goods_id=? AND material_id IS NOT"
-                    + " NULL",
+                        + " NULL",
                 goods);
         var options = new LinkedHashMap<Long, Long>();
         for (var material : selected.values()) {
@@ -211,8 +212,8 @@ public class NecklaceTemplates {
                                 form.target()));
         jdbc.update(
                 "UPDATE CC_CUSTOM_PRODUCT SET"
-                    + " required_component_types=?,length_rules=?,preset_json=?,enabled=? WHERE"
-                    + " goods_id=?",
+                        + " required_component_types=?,length_rules=?,preset_json=?,enabled=? WHERE"
+                        + " goods_id=?",
                 form.separateClasp() ? "pearl,clasp,chain" : "pearl,chain",
                 rules,
                 preset,
@@ -231,7 +232,7 @@ public class NecklaceTemplates {
                 shop);
         jdbc.update(
                 "UPDATE mall_product SET retail_price=? WHERE id=(SELECT primary_product_id FROM"
-                    + " mall_goods WHERE id=?)",
+                        + " mall_goods WHERE id=?)",
                 form.labor(),
                 goods);
     }
@@ -278,7 +279,7 @@ public class NecklaceTemplates {
                 && !Boolean.TRUE.equals(
                         jdbc.queryForObject(
                                 "SELECT EXISTS(SELECT 1 FROM SYS_OSS WHERE URL=? AND"
-                                    + " CREATE_USER_ORG_NO=?)",
+                                        + " CREATE_USER_ORG_NO=?)",
                                 Boolean.class,
                                 form.photo(),
                                 shop))) throw new IllegalArgumentException("请选择本工作室的已上传图片");

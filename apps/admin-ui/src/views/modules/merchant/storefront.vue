@@ -139,13 +139,17 @@
                                 </el-option>
                             </el-select>
                         </el-form-item>
-                        <el-button
-                            v-if="isAuth('merchant:storefront:publish')"
-                            type="primary"
-                            :loading="saving"
-                            @click="saveLanding"
-                            >发布店铺首页</el-button
-                        >
+                        <div v-if="isAuth('merchant:storefront:publish')">
+                            <el-button :disabled="saving" @click="openLandingDraft"
+                                >读取草稿</el-button
+                            >
+                            <el-button :disabled="saving" @click="saveLandingDraft"
+                                >保存草稿</el-button
+                            >
+                            <el-button type="primary" :loading="saving" @click="saveLanding"
+                                >发布店铺首页</el-button
+                            >
+                        </div>
                     </el-form>
                     <aside class="landing-preview" aria-label="当前首页固定布局预览">
                         <img
@@ -358,6 +362,7 @@ const loaded = ref(false);
 const saving = ref(false);
 const error = ref('');
 const landing = ref({});
+const draftRevision = ref(0);
 const delivery = ref({});
 const payment = ref(null);
 const paymentLoading = ref(false);
@@ -525,10 +530,9 @@ async function save(path, form) {
     }
 }
 
-/** 发布店铺首页固定内容. */
-function saveLanding() {
+/** 两个写入口使用相同首页字段, 各自携带对应的版本号. */
+function landingForm(revision) {
     const {
-        revision,
         name,
         description,
         heroUrl,
@@ -538,7 +542,7 @@ function saveLanding() {
         featuredGoods,
         featuredTemplates,
     } = landing.value;
-    return save('landing', {
+    return {
         revision,
         name,
         description,
@@ -548,7 +552,50 @@ function saveLanding() {
         carousel,
         featuredGoods,
         featuredTemplates,
-    });
+    };
+}
+
+/** 发布店铺首页固定内容. */
+function saveLanding() {
+    return save('landing', landingForm(landing.value.revision));
+}
+
+/** 从工作室恢复保存草稿, 保留当前公开版本用于后续发布. */
+async function openLandingDraft() {
+    saving.value = true;
+    error.value = '';
+    try {
+        const {revision, ...draft} = await request('/merchant/storefront/landing/draft');
+        if (!revision) {
+            ElMessage.info('暂无已保存的草稿');
+            return;
+        }
+        draftRevision.value = revision;
+        landing.value = {...landing.value, ...draft};
+        await searchGoods('');
+        ElMessage.success('已读取首页草稿');
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        saving.value = false;
+    }
+}
+
+/** 私有草稿写入成功后更新版本, 商城仍使用当前发布的内容. */
+async function saveLandingDraft() {
+    saving.value = true;
+    error.value = '';
+    try {
+        const draft = await request('/merchant/storefront/landing/draft', 'post', {
+            data: landingForm(draftRevision.value),
+        });
+        draftRevision.value = draft.revision;
+        ElMessage.success('店铺首页草稿已保存');
+    } catch (failure) {
+        error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        saving.value = false;
+    }
 }
 
 /** 只影响之后提交的新订单配送费. */
