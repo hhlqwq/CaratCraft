@@ -48,7 +48,7 @@
                 </view>
                 <view class="stage-price">参考估价 ¥ {{quoting ? '…' : (quote.totalPrice || '--')}}</view>
             </view>
-            <necklace-3d option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
+            <necklace-3d id="design-preview" option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
                         length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}" wire-length-mm="{{quote.sizing.wireCutLengthMm || 0}}" selected="{{activeIndex}}" bindpick="pickPreview" />
             <view class="length-summary">
                 <view><text>珍珠</text><text class="metric">{{pearlCount}} 颗</text></view>

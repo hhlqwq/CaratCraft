@@ -606,6 +606,9 @@
     background: #285243;
     color: #fff;
 }
+.free-design text {
+    color: inherit;
+}
 .design-list-title {
     color: #20352c;
     margin-bottom: 20rpx;

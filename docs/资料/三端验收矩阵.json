@@ -1341,9 +1341,25 @@
         },
         "http": ["小程序商城首页", "GET customization/styles 返回 7 套样例", "GET customization/config 返回材料和模型", "私有首页草稿可重开且未改公开内容", "后台授权读取内部配送设置，匿名拒绝，公开端不泄漏地址", "六项服务监控", "1 小时和 24 小时诊断生成及下载"],
         "browser": ["平台总览", "系统监控", "运行日志与诊断", "版本与更新", "系统日志"],
-        "unverified": ["微信开发者工具自动化服务端口关闭，正式小程序模拟器截图及编辑闭环未验证", "微信真机与旧客户端交易", "真实支付退款及物流", "签名包与实际离线升级", "Windows Release 和独立 Linux AMD64"],
+        "unverified": ["微信真机与旧客户端交易", "真实支付退款及物流", "签名包与实际离线升级", "Windows Release 和独立 Linux AMD64"],
         "remainingDevelopment": ["工单实时 3D 预览"],
         "businessDatabaseChanged": false,
         "realReleaseExecuted": false
+    },
+    "wechatSimulator014": {
+        "date": "2026-12-02",
+        "environment": "正式 apps/miniapp 源码的隔离副本，微信开发者工具 iPhone 12/13 (Pro) 模拟器，基础库 3.18.2，隔离 v0.1.4 后端与 MySQL",
+        "render": {
+            "templatesRendered": 7,
+            "webglErrors": 0,
+            "http200Models": ["lobster-clasp-r1.glb", "pendant-bail-r1.glb", "drop-pearl-r1.glb", "chopin-link-r1.glb"],
+            "interaction": "向实际微信画布处理器送入模拟触摸事件，单指旋转和双指缩放均改变截图中的画布像素，点选回写设计选中项。复位按钮移到画布下方后可见，复位恢复原始构图。"
+        },
+        "design": "替换一颗珍珠保持其他位置及顺序；撤回、重做、保存及重新进入的草稿顺序一致。将目标长度改为 470 mm 后服务端重新估算。",
+        "quote": "隔离顾客在微信提交设计，商家通过真实接口发布第 1 版正式报价，微信显示并确认。参考估价 123 元，正式报价 140 元。执行到确认报价结束。",
+        "account": "隔离顾客凭证只用于本次模拟器内存，微信渠道登录未验。",
+        "node": {"command": "node --test tests/node/test-necklace-glb.cjs tests/node/test-miniapp-page-contracts.cjs", "passed": 45},
+        "screenshots": "使用微信开发者工具 App.captureScreenshot 导出。",
+        "unverified": ["微信真机性能与实际手势", "真实渠道登录、下单支付、退款、物流与签名离线升级"]
     }
 }

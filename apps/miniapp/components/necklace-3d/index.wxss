@@ -36,13 +36,26 @@
     margin-top: 8rpx;
 }
 
+.scene-toolbar {
+    align-items: center;
+    display: flex;
+    gap: 12rpx;
+    justify-content: space-between;
+    margin-top: 8rpx;
+}
+
+.scene-toolbar .caption {
+    margin: 0;
+}
+
 .view-reset {
     background: #fff;
-    border-radius: 12rpx;
-    bottom: 14rpx;
-    color: #4d345b;
-    position: absolute;
-    right: 14rpx;
+    border: 1rpx solid #dcded8;
+    border-radius: 6rpx;
+    color: #285243;
+    flex-shrink: 0;
+    padding: 0 12rpx;
+    margin: 0;
 }
 
 .view-reset::after {
