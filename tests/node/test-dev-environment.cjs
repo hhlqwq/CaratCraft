@@ -11,6 +11,30 @@ const {
     inspectStartup,
     repairConfig,
 } = require('../../tools/maintenance/dev-env.cjs');
+
+/** 发布配置作为完整快照覆盖旧地址, 保留部署模式和原配置对象. */
+test('已生效地址快照无需改写部署配置, 无效快照拒绝回退', () => {
+    const config = {
+        CARATCRAFT_ENV: 'lan',
+        NGINX_PORT: '8888',
+        MINIAPP_LAN_ORIGIN: 'http://192.0.2.10',
+        MINIAPP_TRIAL_ORIGIN: 'https://legacy.example.test',
+    };
+    const profile = {
+        schemaVersion: 1,
+        revision: 2,
+        origins: {local: '', lan: 'http://192.0.2.20:8888', trial: '', release: 'https://shop.example.test'},
+    };
+    assert.deepEqual(resolveMiniapp(config, profile), {
+        developBaseUrl: 'http://192.0.2.20:8888/platform-framework-api/app/',
+        trialBaseUrl: '',
+        releaseBaseUrl: 'https://shop.example.test/platform-framework-api/app/',
+    });
+    assert.equal(config.MINIAPP_TRIAL_ORIGIN, 'https://legacy.example.test');
+    assert.throws(() => resolveMiniapp(config, {...profile, secret: 'unexpected'}));
+    assert.throws(() => resolveMiniapp(config, {...profile, revision: 0}));
+    assert.throws(() => resolveMiniapp(config, {...profile, origins: {...profile.origins, trial: 'https://shop.example.test/other'}}));
+});
 const configureSkip =
     process.platform !== 'linux' || process.getuid?.() !== 0
         ? '首次配置文件属主测试需要Docker内的Linux root, 按维护文档执行容器专项'

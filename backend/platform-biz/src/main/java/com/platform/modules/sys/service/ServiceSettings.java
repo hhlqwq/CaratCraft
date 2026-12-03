@@ -178,7 +178,7 @@ public class ServiceSettings {
 
     /** 由超管显式生效或回退; 版本检查保护并发写入. */
     @Transactional(rollbackFor = Exception.class)
-    public void apply(String channel, long revision, boolean rollback) {
+    public long apply(String channel, long revision, boolean rollback) {
         Row row = lock(channel, revision);
         if (rollback ? row.previousRevision() == 0 : row.draft() == null) {
             throw new IllegalArgumentException(rollback ? "没有可回退的配置" : "没有待生效的配置");
@@ -198,17 +198,25 @@ public class ServiceSettings {
                         + "active_revision=?,previous_revision=?,applied_at=CURRENT_TIMESTAMP(3) WHERE channel=?",
                 next, original ? null : encode(channel, next, values), row.active(),
                 original ? 0 : next, row.active() == null ? -1 : row.activeRevision(), channel);
+        return next;
     }
 
     /** 真实关键账号不能借配置热更新改写现有身份或交易所属渠道. */
     private void enforceIdentity(String channel, Map<String, String> old, Map<String, String> next) {
-        if ((MINI.equals(channel) || MP.equals(channel)) && !old.get("appid").isBlank()
-                && !old.get("appid").equals(next.get("appid"))
-                && (!next.get("appid").isBlank() || Boolean.TRUE.equals(jdbc.queryForObject(
-                        MINI.equals(channel) ? "SELECT EXISTS(SELECT 1 FROM WX_USER WHERE MA_OPENID IS NOT NULL AND MA_OPENID<>'')"
-                            : "SELECT EXISTS(SELECT 1 FROM WX_USER WHERE OPENID IS NOT NULL AND OPENID<>'')",
-                        Boolean.class)))) {
-            throw new IllegalArgumentException("已生效的微信 AppID 不能直接切换，请先核对历史微信身份");
+        if ((MINI.equals(channel) || MP.equals(channel)) && !old.get("appid").equals(next.get("appid"))) {
+            if (Boolean.TRUE.equals(jdbc.queryForObject(
+                    MINI.equals(channel) ? "SELECT EXISTS(SELECT 1 FROM WX_USER WHERE MA_OPENID IS NOT NULL AND MA_OPENID<>'')"
+                        : "SELECT EXISTS(SELECT 1 FROM WX_USER WHERE OPENID IS NOT NULL AND OPENID<>'')",
+                    Boolean.class))) {
+                throw new IllegalArgumentException("存在历史微信身份，请核对并恢复原部署 AppID 后再使用在线配置");
+            }
+            if (!old.get("appid").isBlank() && !next.get("appid").isBlank()) {
+                throw new IllegalArgumentException("已生效的微信 AppID 不能直接切换");
+            }
+            String paymentApp = MINI.equals(channel) ? active(PAY).get("appid") : "";
+            if (!paymentApp.isBlank() && !paymentApp.equals(next.get("appid"))) {
+                throw new IllegalArgumentException("小程序 AppID 变更不得使支付应用失配");
+            }
         }
         if (PAY.equals(channel)) {
             if (!active(MINI).get("appid").equals(next.get("appid")) && !next.get("appid").isBlank()) {
@@ -351,7 +359,7 @@ public class ServiceSettings {
                 }
             }
             case ADDRESSES -> values.forEach((key, value) -> {
-                if (!value.isBlank() && !legalAddress(value, Set.of("trial", "release").contains(key))) {
+                if (!value.isBlank() && !miniappOrigin(value, key)) {
                     issues.add("请核对 " + Map.of("local", "本地", "lan", "局域网", "trial", "体验版", "release", "正式版").get(key) + "地址");
                 }
             });
@@ -380,6 +388,20 @@ public class ServiceSettings {
         }
     }
 
+    /** 发布地址应与编译工具使用的站点源兼容, 不调用目标地址. */
+    private static boolean miniappOrigin(String value, String environment) {
+        boolean httpsOnly = "trial".equals(environment) || "release".equals(environment);
+        if (!legalAddress(value, httpsOnly)) return false;
+        URI uri = URI.create(value);
+        String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+        boolean loopback = host.matches("localhost\\.?|127\\..*|\\[::1\\]");
+        return (uri.getRawPath().isEmpty() || "/".equals(uri.getRawPath()))
+                && uri.getPort() != 0 && uri.getPort() <= 65535
+                && !Set.of("0.0.0.0", "[::]").contains(host)
+                && (!"lan".equals(environment) || !loopback)
+                && (!httpsOnly || (!loopback && host.matches("(?:[a-z0-9-]+\\.)+[a-z][a-z0-9-]*")));
+    }
+
     /** 短信提供方的编号需要落在现有 SDK 的 int 范围内. */
     private static boolean positiveNumber(String value) {
         try {
@@ -398,9 +420,14 @@ public class ServiceSettings {
 
     /** 避免未知渠道通过字符串参数访问通用数据库配置. */
     private static List<String> keys(String channel) {
-        List<String> fields = CHANNELS.get(channel);
+        List<String> fields = channel == null ? null : CHANNELS.get(channel);
         if (fields == null) throw new IllegalArgumentException("未知服务");
         return fields;
+    }
+
+    /** 审计只接收已知渠道, 未知输入不能写入日志. */
+    public static String auditChannel(String channel) {
+        return channel != null && CHANNELS.containsKey(channel) ? channel : "unknown";
     }
 
     /** 返回的秘密字段只有布尔值, 不返回截断密钥、文件或密文. */

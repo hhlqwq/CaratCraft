@@ -6,7 +6,14 @@ const {randomBytes} = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const envFile = path.join(root, 'deploy/.env');
 const target = path.join(root, 'apps/miniapp/config/environment.local.js');
+const releaseProfile = path.join(root, 'deploy/private/miniapp-release-profile.json');
 const apiPath = '/platform-framework-api/app/';
+const profileOrigins = {
+    local: 'MINIAPP_LOCAL_ORIGIN',
+    lan: 'MINIAPP_LAN_ORIGIN',
+    trial: 'MINIAPP_TRIAL_ORIGIN',
+    release: 'MINIAPP_PRODUCTION_ORIGIN',
+};
 
 /** 校验离线安装指针, 只输出固定格式的镜像身份给两平台脚本. */
 function installedDeployment() {
@@ -29,38 +36,6 @@ function installedDeployment() {
         }
         console.log(item.id + ' ' + item.sourceDigest);
     }
-}
-
-/** 准备独立服务设置根密钥, 标记存在时拒绝静默生成替换密钥. */
-function provisionServiceKey(folder, runtime) {
-    const source = path.join(folder, 'service-settings.key');
-    const marker = path.join(folder, 'service-settings.key.created');
-    const targetFile = path.join(runtime, 'service-settings.key');
-    for (const file of [source, marker, targetFile]) {
-        const entry = fs.lstatSync(file, {throwIfNoEntry: false});
-        if (entry && (!entry.isFile() || entry.isSymbolicLink())) {
-            throw new Error('服务设置的私有根密钥和登记必须为独立文件');
-        }
-    }
-    if (!fs.existsSync(source)) {
-        if (fs.existsSync(marker) || fs.existsSync(targetFile)) {
-            throw new Error('服务设置加密根密钥丢失，请从独立备份恢复，禁止生成替代密钥');
-        }
-        fs.writeFileSync(source, randomBytes(32).toString('base64'), {flag: 'wx', mode: 0o600});
-    }
-    const contents = fs.readFileSync(source, 'utf8').trim();
-    if (!/^[A-Za-z0-9+/]{43}=$/.test(contents) || Buffer.from(contents, 'base64').length !== 32) {
-        throw new Error('服务设置加密根密钥格式异常');
-    }
-    if (!fs.existsSync(marker)) fs.writeFileSync(marker, 'created\n', {flag: 'wx', mode: 0o600});
-    if (!fs.existsSync(targetFile)) {
-        fs.writeFileSync(targetFile, contents, {flag: 'wx', mode: 0o600});
-    } else if (fs.readFileSync(targetFile, 'utf8').trim() !== contents) {
-        throw new Error('服务设置运行密钥与私有备份不一致，请核对后恢复');
-    }
-    fs.chmodSync(source, 0o600);
-    fs.chownSync(targetFile, 999, 999);
-    fs.chmodSync(targetFile, 0o600);
 }
 
 /** 为独立维护服务准备专用令牌及受限运行证书副本, 不更改源证书或现有配置. */
@@ -129,7 +104,6 @@ function provisionMaintenance() {
         fs.chownSync(targetFile, 999, 999);
         fs.chmodSync(targetFile, 0o600);
     }
-    provisionServiceKey(folder, runtime);
     fs.chownSync(runtime, 999, 999);
     fs.chmodSync(runtime, 0o700);
     console.log('维护凭据与容器运行证书准备完成, 私有源文件保持原内容');
@@ -183,7 +157,6 @@ function configureEnvironment() {
     fs.chownSync(bootstrap, uid, gid);
     // 与Dockerfile中的应用用户保持一致, 运行副本仅应用用户可读.
     fs.writeFileSync(runtime, password, {flag: 'wx', mode: 0o600});
-    provisionServiceKey(folder, runtime);
     fs.chownSync(runtime, 999, 999);
     fs.writeFileSync(envFile, template, {flag: 'wx', mode: 0o600});
     fs.chownSync(envFile, uid, gid);
@@ -353,7 +326,7 @@ function origin(value, name, mode) {
     } catch {
         throw new Error(`${name} 缺失或无效, 请填写完整站点地址`);
     }
-    const loopback = /^(localhost|127\.|\[::1\]$)/i.test(url.hostname);
+    const loopback = /^(localhost\.?$|127\.|\[::1\]$)/i.test(url.hostname);
     const dnsName = /^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i.test(url.hostname);
     if (
         !['http:', 'https:'].includes(url.protocol) ||
@@ -362,7 +335,7 @@ function origin(value, name, mode) {
         url.pathname !== '/' ||
         url.search ||
         url.hash ||
-        url.hostname === '0.0.0.0' ||
+        ['0.0.0.0', '[::]'].includes(url.hostname) ||
         (mode === 'lan' && loopback) ||
         (mode === 'production' && (url.protocol !== 'https:' || !dnsName || loopback))
     ) {
@@ -372,7 +345,22 @@ function origin(value, name, mode) {
 }
 
 /** 从模式选择单一开发地址, 体验版和正式版分别配置. */
-function resolveMiniapp(config) {
+function resolveMiniapp(config, profile = null) {
+    if (profile !== null) {
+        const origins = profile?.origins;
+        if (profile?.schemaVersion !== 1 || !Number.isSafeInteger(profile.revision) || profile.revision < 1 ||
+            Object.keys(profile).length !== 3 || !origins || Array.isArray(origins) || Object.keys(origins).length !== 4 ||
+            !Object.keys(profileOrigins).every((key) => typeof origins[key] === 'string' && origins[key].length <= 512) ||
+            !Object.values(origins).some(Boolean)) {
+            throw new Error('小程序发布地址文件无效，请从超级管理员后台重新导出已生效版本');
+        }
+        config = {...config};
+        for (const [key, variable] of Object.entries(profileOrigins)) {
+            const mode = key === 'trial' || key === 'release' ? 'production' : key;
+            if (origins[key]) origin(origins[key], variable, mode);
+            config[variable] = origins[key];
+        }
+    }
     const mode = config.CARATCRAFT_ENV;
     if (!['local', 'lan', 'production'].includes(mode)) {
         throw new Error('CARATCRAFT_ENV 必须是 local、lan 或 production');
@@ -404,14 +392,29 @@ function resolveMiniapp(config) {
 }
 
 /** 保存本机生成物, 公共源码和应用镜像不包含此文件. */
-function generate(config, destination) {
-    const addresses = resolveMiniapp(config);
+function generate(config, destination, profile = null) {
+    const addresses = resolveMiniapp(config, profile);
+    const source = profile === null ? 'deploy/.env' : `超管发布地址版本 ${profile.revision}`;
     fs.writeFileSync(
         destination,
-        `/* 本机生成文件, 来源为 deploy/.env. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`,
+        `/* 本机生成文件, 来源为 ${source}. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`,
         {mode: 0o600}
     );
     return addresses;
+}
+
+/** 读取固定位置的非秘密发布地址文件, 文件错误时不回退至部署旧地址. */
+function readReleaseProfile(file) {
+    const entry = fs.lstatSync(file, {throwIfNoEntry: false});
+    if (!entry) return null;
+    if (!entry.isFile() || entry.size > 4096) {
+        throw new Error('小程序发布地址文件不是有效的普通 JSON 文件');
+    }
+    try {
+        return JSON.parse(fs.readFileSync(file, 'utf8')) ?? {};
+    } catch {
+        throw new Error('小程序发布地址文件无法解析，请从超级管理员后台重新导出');
+    }
 }
 
 /** 调用只读命令, 隐藏可能带服务器凭据的原生命令错误. */
@@ -569,7 +572,7 @@ function main(command) {
     }
     if (command === 'miniapp') {
         const config = readConfig(envFile);
-        console.log(`已生成 ${target} ${JSON.stringify(generate(config, target))}`);
+        console.log(`已生成 ${target} ${JSON.stringify(generate(config, target, readReleaseProfile(releaseProfile)))}`);
     } else if (['diagnose', 'check-config', 'repair-config'].includes(command)) {
         const policy = configurationPolicy(fs.readFileSync(envExample, 'utf8'));
         if (command === 'repair-config') {
@@ -582,8 +585,9 @@ function main(command) {
             return;
         }
         if (command === 'diagnose') {
+            const addresses = resolveMiniapp(config, readReleaseProfile(releaseProfile));
             if (process.env.CARATCRAFT_CONTAINER_TOOL) {
-                console.log('小程序预期地址 ' + JSON.stringify(resolveMiniapp(config)));
+                console.log('小程序预期地址 ' + JSON.stringify(addresses));
                 let actual;
                 try {
                     actual = JSON.parse(
@@ -598,12 +602,12 @@ function main(command) {
                 }
                 console.log(
                     '小程序配置 ' +
-                        (JSON.stringify(actual) === JSON.stringify(resolveMiniapp(config))
+                        (JSON.stringify(actual) === JSON.stringify(addresses)
                             ? '一致'
                             : '缺失或需重新生成')
                 );
             } else {
-                diagnose(config, resolveMiniapp(config));
+                diagnose(config, addresses);
             }
         } else {
             console.log('启动配置检查通过');

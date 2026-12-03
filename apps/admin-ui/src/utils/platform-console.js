@@ -200,6 +200,9 @@ export function label(value) {
             POLICY: '策略修改',
             ARCHIVE: '归档清理',
             CHANGE: '业务变更',
+            SERVICE_DRAFT: '保存服务配置草稿',
+            SERVICE_APPLY: '生效服务配置',
+            SERVICE_ROLLBACK: '回退服务配置',
             UPDATE: '版本维护',
         }[value] || '未分类'
     );

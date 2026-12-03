@@ -21,8 +21,12 @@ package com.platform.common.aspect;
 import com.platform.common.annotation.SysLog;
 import com.platform.common.utils.HttpContextUtils;
 import com.platform.common.utils.RestResponse;
+import com.platform.modules.sys.controller.PlatformServiceSettingsController;
 import com.platform.modules.sys.form.SysLoginForm;
 import com.platform.modules.sys.service.OperationAudit;
+import com.platform.modules.sys.service.ServiceSettings;
+
+import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 
@@ -54,7 +58,8 @@ public class SysLogAspect {
                         false,
                         error instanceof org.apache.shiro.authz.UnauthorizedException
                                 ? "FORBIDDEN"
-                                : "FAILED");
+                                : "FAILED",
+                        null);
             } catch (RuntimeException auditFailure) {
                 error.addSuppressed(auditFailure);
             }
@@ -68,7 +73,8 @@ public class SysLogAspect {
                     success,
                     response instanceof RestResponse<?> value
                             ? String.valueOf(value.getCode())
-                            : null);
+                            : null,
+                    response);
         } catch (RuntimeException auditFailure) {
             org.slf4j.LoggerFactory.getLogger(SysLogAspect.class).error("操作审计持久化失败, 请检查数据库结构及可写状态");
         }
@@ -110,8 +116,8 @@ public class SysLogAspect {
         }
     }
 
-    /** 仅从明确的登录表单取尝试账号, 其他请求内容均不进入日志. */
-    private void record(ProceedingJoinPoint point, long start, boolean success, String code) {
+    /** 除明确的登录账号和配置版本, 不从请求提取其他表单内容. */
+    private void record(ProceedingJoinPoint point, long start, boolean success, String code, Object response) {
         var request = HttpContextUtils.getHttpServletRequest();
         if (success
                 && request != null
@@ -121,23 +127,48 @@ public class SysLogAspect {
         var method = ((MethodSignature) point.getSignature()).getMethod();
         String action = method.getAnnotation(SysLog.class).value();
         String attempted = null;
+        String module = "系统操作";
+        String type = "CHANGE";
+        String target = null;
+        String summary = success ? "操作完成" : "操作未完成";
         for (Object argument : point.getArgs()) {
             if (argument instanceof SysLoginForm form) {
                 attempted = form.getUserName();
+                module = "身份认证";
+                type = "LOGIN";
+            } else if (argument instanceof PlatformServiceSettingsController.Save form) {
+                module = "系统配置";
+                type = "SERVICE_DRAFT";
+                target = ServiceSettings.auditChannel(form.channel());
+                summary = configurationVersions(form.revision(), response);
+            } else if (argument instanceof PlatformServiceSettingsController.Apply form) {
+                module = "系统配置";
+                type = form.rollback() ? "SERVICE_ROLLBACK" : "SERVICE_APPLY";
+                target = ServiceSettings.auditChannel(form.channel());
+                summary = configurationVersions(form.revision(), response);
             }
         }
         audit.write(
                 action,
-                attempted == null ? "系统操作" : "身份认证",
-                attempted == null ? "CHANGE" : "LOGIN",
-                null,
+                module,
+                type,
+                target,
                 success ? "SUCCESS" : "FAILED",
-                success ? "操作完成" : "操作未完成",
+                summary,
                 code,
                 System.currentTimeMillis() - start,
                 attempted);
         if (request != null) {
             request.setAttribute(OperationAudit.RECORDED, true);
         }
+    }
+
+    /** 只读取成功返回的数字版本, 不串接响应中的其他字段. */
+    private String configurationVersions(long requested, Object response) {
+        if (response instanceof RestResponse<?> result && result.getCode() == 0
+                && result.getData() instanceof Map<?, ?> values && values.get("revision") instanceof Long revision) {
+            return "请求版本 " + requested + "，结果版本 " + revision;
+        }
+        return "请求版本 " + requested;
     }
 }

@@ -47,8 +47,8 @@ public class PlatformServiceSettingsController {
     public RestResponse<?> apply(@RequestBody Apply request) {
         console.requirePlatform();
         if (!request.confirmed()) throw new IllegalArgumentException("请确认变更后的服务影响");
-        settings.apply(request.channel(), request.revision(), request.rollback());
-        return RestResponse.ok();
+        long revision = settings.apply(request.channel(), request.revision(), request.rollback());
+        return RestResponse.ok(Map.of("revision", revision));
     }
 
     /** 固定的写入契约; 避免密钥在通用调试中通过 toString 输出. */

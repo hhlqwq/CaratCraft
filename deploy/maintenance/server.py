@@ -22,6 +22,7 @@ import operation_lock
 import progress
 import runtime_logs
 import diagnostics
+import service_keys
 
 TOKEN = Path('/run/maintenance/token')
 
@@ -316,6 +317,7 @@ def main():
         print('维护任务=' + str(len(upgrades.jobs())) + ' 维护标记=' + str((upgrades.CONTROL / 'maintenance').exists()), flush=True)
     elif command == 'serve':
         upgrades.STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+        service_keys.prepare(upgrades.DEPLOY)
         threading.Thread(target=metrics.collect_loop, daemon=True).start()
         threading.Thread(target=collect_runtime, daemon=True).start()
         threading.Thread(target=audit_archives.schedule_loop, daemon=True).start()

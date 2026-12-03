@@ -35,6 +35,9 @@
                         v-for="type in [
                             'LOGIN',
                             'CHANGE',
+                            'SERVICE_DRAFT',
+                            'SERVICE_APPLY',
+                            'SERVICE_ROLLBACK',
                             'SECURITY',
                             'UPDATE',
                             'ARCHIVE',

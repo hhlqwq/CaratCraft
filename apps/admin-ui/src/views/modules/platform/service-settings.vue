@@ -59,6 +59,8 @@
                         </el-form-item>
                     </el-form>
                     <div class="studio-form-actions environment-actions">
+                        <el-button v-if="selected === 'addresses'" :disabled="!canExportAddresses || busy"
+                            @click="exportAddresses">下载生效地址</el-button>
                         <el-button type="primary" :disabled="!data.encryptionReady || busy" @click="save">保存并校验</el-button>
                         <el-button :disabled="!data.encryptionReady || !state.pending || !!state.configurationIssues.length || busy" @click="apply(false)">确认生效</el-button>
                         <el-button v-if="state.rollbackAvailable" :disabled="!data.encryptionReady || busy" @click="apply(true)">回退上一版本</el-button>
@@ -109,7 +111,7 @@ const definitions = [
         {key: 'username', label: '发件邮箱'}, {key: 'password', label: 'SMTP 密码', secret: true},
         {key: 'startTls', label: '启用 STARTTLS', toggle: true},
     ]},
-    {key: 'addresses', name: '小程序地址', note: '这里校验并记录发布用地址。更新小程序访问地址还须生成配置、重新编译并核对微信公众平台合法域名。', fields: [
+    {key: 'addresses', name: '小程序地址', note: '生效后可下载发布地址文件。将文件保存为 deploy/private/miniapp-release-profile.json，运行本机的小程序配置生成命令，再重新编译并核对微信公众平台合法域名。', fields: [
         {key: 'local', label: '本地 API 来源'}, {key: 'lan', label: '局域网 API 来源'},
         {key: 'trial', label: '体验版 HTTPS 来源'}, {key: 'release', label: '正式版 HTTPS 来源'},
     ]},
@@ -133,6 +135,9 @@ const busy = ref(false);
 const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
+/** 只有实际生效的非空地址可用于生成编译配置. */
+const canExportAddresses = computed(() => selected.value === 'addresses' && state.value?.activeRevision > 0
+    && state.value.status !== 'ERROR' && Object.values(state.value.active).some(Boolean));
 /** 以渠道真实状态区分本地通过、待生效与外部待验证. */
 const statusLabel = computed(() => state.value.pending ? '已保存待生效' : ({
     DISABLED: '可选服务未启用', LOCAL_READY: '本地校验通过',
@@ -153,6 +158,23 @@ function fillForm() {
     form.value = Object.fromEntries(definition.value.fields.map((field) => [
         field.key, field.secret ? '' : field.toggle ? saved[field.key] === 'true' : saved[field.key] || '',
     ]));
+}
+
+/** 下载固定字段的生效地址, 排除未生效草稿和其他渠道数据. */
+function exportAddresses() {
+    if (!canExportAddresses.value) return;
+    const {active, activeRevision} = state.value;
+    const profile = {
+        schemaVersion: 1,
+        revision: activeRevision,
+        origins: {local: active.local, lan: active.lan, trial: active.trial, release: active.release},
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 4) + '\n'], {type: 'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'miniapp-release-profile.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** 读取固定渠道状态。 */
