@@ -1048,5 +1048,167 @@
     "sha256": "e4d49936e9b0df9dc1757958ebfe62873ca450b601d91343b2fd40bff1a6aba7",
     "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
     "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/baroque-ring.jpg",
+    "sha256": "e378cfd4b746841cb024fab26eb1e36589bc27b304510de1adffaf37fee21a60",
+    "source": "apps/miniapp/static/images/reference-jewelry/baroque-ring.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/center-pearl.jpg",
+    "sha256": "8b4cd5f164e92643ddd41b8dba0c4031224a5a00123d8c95b6062515d1d71a5d",
+    "source": "apps/miniapp/static/images/reference-jewelry/center-pearl.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/cherry-pendant.jpg",
+    "sha256": "8f5181a29f56e5b0dc28cb9ec332e7d8d885253ddfe612af2b5d2a9c567fdbc7",
+    "source": "apps/miniapp/static/images/reference-jewelry/cherry-pendant.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/full-strand.jpg",
+    "sha256": "735e32087d0143374e140da0e4237dad211008bc84d2da4712747476efd63cec",
+    "source": "apps/miniapp/static/images/reference-jewelry/full-strand.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/golden-pendant.jpg",
+    "sha256": "3de9f11d4eeff9d011f1df7bfa2dbf76dd45d28d0373ab092d969ae85141e2c3",
+    "source": "apps/miniapp/static/images/reference-jewelry/golden-pendant.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/gourd-pendant.jpg",
+    "sha256": "0fb92d52f5fabb429d415b4521a6f5ab97add15fc656811711103c35157ee29a",
+    "source": "apps/miniapp/static/images/reference-jewelry/gourd-pendant.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/green-pendant.jpg",
+    "sha256": "f50f649d70838350489557480aec0180bfce13098efac4aec709f09ca744f70c",
+    "source": "apps/miniapp/static/images/reference-jewelry/green-pendant.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/mixed-beads.jpg",
+    "sha256": "339cf6347193fd7f0b4eb39a720123cf1e03a679816a36c8edddc09225da2bb5",
+    "source": "apps/miniapp/static/images/reference-jewelry/mixed-beads.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/pearl-bracelet.jpg",
+    "sha256": "927299bae84aa62bd84bf2766932b1fe7e5891adb1f63802dca134c6713e9455",
+    "source": "apps/miniapp/static/images/reference-jewelry/pearl-bracelet.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/positioning-beads.jpg",
+    "sha256": "dd0dad1f41a2b514471d720b7538fb269adcb25bd543fd1f23aa195e7ebe4696",
+    "source": "apps/miniapp/static/images/reference-jewelry/positioning-beads.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/silver-earrings.jpg",
+    "sha256": "00fa841283effc096901db2320e04d5f07edb3ea6af764fabe6652f0092a8e9d",
+    "source": "apps/miniapp/static/images/reference-jewelry/silver-earrings.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/silver-pendant.jpg",
+    "sha256": "75aa3ee7cc25b57e381cbe96870c983551d3deb32c0ea73a77a315919f6bbafb",
+    "source": "apps/miniapp/static/images/reference-jewelry/silver-pendant.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/through-chain.jpg",
+    "sha256": "77070eb7de11d97edc05fcf1553bd58b6806b47bded83863ec75431551bcb9af",
+    "source": "apps/miniapp/static/images/reference-jewelry/through-chain.webp",
+    "purpose": "原实物参考照片的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/a1.jpg",
+    "sha256": "fbc2bdd25691572b058ede0420c106937e4f63f094cdd8e5abe1cecab1eb281f",
+    "source": "apps/miniapp/static/images/material-previews/a1.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/c1.jpg",
+    "sha256": "4886de76e6e8b0f884097b2a056dac8c4117ef155148de0852e126f3abf8d6c3",
+    "source": "apps/miniapp/static/images/material-previews/c1.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/c2.jpg",
+    "sha256": "a3315f8c9096d868f536cdfa50e7ca84a9870255ad8bfb1ea037b7359d99aa75",
+    "source": "apps/miniapp/static/images/material-previews/c2.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/c3.jpg",
+    "sha256": "d66a8cf9532c635e618e59f3d0684511ba9e73684754fe33a27ee81d027bddef",
+    "source": "apps/miniapp/static/images/material-previews/c3.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/cg.jpg",
+    "sha256": "2dfe4b541e5111d5950b7fe18a4e366c575ec424dba440762274d19154d1a843",
+    "source": "apps/miniapp/static/images/material-previews/cg.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/co.jpg",
+    "sha256": "a3315f8c9096d868f536cdfa50e7ca84a9870255ad8bfb1ea037b7359d99aa75",
+    "source": "apps/miniapp/static/images/material-previews/co.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/cs.jpg",
+    "sha256": "67fa94cf12f892d9cca6bd10793244a39048d5e8f6dccf15894831d79d9d5d8d",
+    "source": "apps/miniapp/static/images/material-previews/cs.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p105.jpg",
+    "sha256": "c100c32e041095d8fb377b0ff6a84255e05843c0f604b0d1f973b699df3d3105",
+    "source": "apps/miniapp/static/images/material-previews/p105.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p110.jpg",
+    "sha256": "8fb76ffc156389183f702ebdc4064cda7f5cece0b067f29279084c3e4e320fe5",
+    "source": "apps/miniapp/static/images/material-previews/p110.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p45.jpg",
+    "sha256": "1b58372689af29f9e94aceea4ec9cca8704f0be00768573b83ff6d4b24c77e1b",
+    "source": "apps/miniapp/static/images/material-previews/p45.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p70.jpg",
+    "sha256": "bcd6077afc09eb9ab714482cd4fabcb2c3ce8b58b1ebfaba329015ae98ee2c36",
+    "source": "apps/miniapp/static/images/material-previews/p70.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p82.jpg",
+    "sha256": "707ccef760508b21151a80faf24b3e6079efbfd4718ec909bfd6b773234eb179",
+    "source": "apps/miniapp/static/images/material-previews/p82.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p95.jpg",
+    "sha256": "f62f8bc70ce3e6f65d82a448efe522a947ffb66881c126f9948d8c4d8390a295",
+    "source": "apps/miniapp/static/images/material-previews/p95.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/w45.jpg",
+    "sha256": "fcf17a66bc0ecae6daddee155c9fe725155fb1651910f1484d65fa8947c8ef4e",
+    "source": "apps/miniapp/static/images/material-previews/w45.webp",
+    "purpose": "原零件模型示意图的 JPEG 兼容副本"
   }
 ]

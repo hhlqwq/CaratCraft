@@ -1,4 +1,4 @@
-<view class="scene">
+<view class="scene {{compact ? 'scene-compact' : ''}}">
     <canvas id="necklace-webgl" type="webgl" class="surface"
         bindtouchstart="begin" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancel"></canvas>
     <view wx:if="{{loading}}" class="loading" role="status">正在载入 3D 预览…</view>
@@ -8,4 +8,4 @@
         <button class="view-reset" bindtap="resetView" size="mini">复位视角</button>
     </view>
 </view>
-<view wx:if="{{limitation && !loading && !renderError}}" class="scene-limitation">{{limitation}}</view>
+<view wx:if="{{limitation && !loading && !renderError}}" class="scene-limitation {{compact ? 'limitation-compact' : ''}}">{{limitation}}</view>

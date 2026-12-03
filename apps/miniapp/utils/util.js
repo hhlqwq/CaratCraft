@@ -168,18 +168,18 @@ function request(
                         if (!background) {
                             expireSession(token);
                         }
-                        reject(new Error('登录已失效, 请重新登录'));
+                        reject(Object.assign(new Error('登录已失效, 请重新登录'), {code: 'SESSION_EXPIRED'}));
                     } else if (res.data && typeof res.data.code !== 'undefined') {
                         resolve(normalizeAssetUrls(res.data));
                     } else if (res.statusCode >= 200 && res.statusCode < 300) {
                         resolve(normalizeAssetUrls(res.data));
                     } else {
-                        reject(new Error('请求失败, HTTP ' + res.statusCode));
+                        reject(new Error('服务暂不可用，请稍后重试'));
                     }
                 },
                 fail(error) {
                     clientDiagnostics.record('request-error');
-                    reject(new Error(error.errMsg || '网络连接失败'));
+                    reject(new Error('网络暂不可用，请检查连接后重试'));
                 },
                 complete: finish,
             });

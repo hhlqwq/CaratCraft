@@ -200,7 +200,7 @@
                         />
                     </el-form-item>
                     <el-form-item :label="'参考单价（元 / ' + units[form.type] + '）'"
-                        ><el-input-number v-model="form.price" :min="0" :precision="2"
+                        ><money-input v-model="form.price" :min="0"
                     /></el-form-item>
                     <el-form-item :label="'库存预警（' + units[form.type] + '）'"
                         ><el-input-number v-model="form.warning" :min="0" :precision="0"

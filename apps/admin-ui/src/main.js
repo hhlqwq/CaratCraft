@@ -35,6 +35,7 @@ import cloneDeep from 'lodash/cloneDeep';
 import ElDict from './components/el-dict';
 import ElImg from './components/el-img';
 import RichTextEditor from './components/rich-text-editor';
+import MoneyInput from './components/money-input.vue';
 
 // 业务组件和Element Plus统一使用原生Vue3运行时.
 const app = createApp(App);
@@ -49,6 +50,7 @@ icons.install();
 app.component('el-dict', ElDict);
 app.component('el-img', ElImg);
 app.component('rich-text-editor', RichTextEditor);
+app.component('money-input', MoneyInput);
 app.config.globalProperties.$cookie = cookie;
 
 // 挂载全局

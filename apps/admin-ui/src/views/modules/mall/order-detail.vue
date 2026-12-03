@@ -96,13 +96,13 @@
                         ></el-input-number>
                     </el-form-item>
                     <el-form-item label="物流费用">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.shippingFee"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                 </div>
             </section>
@@ -111,49 +111,49 @@
                 <h3 class="section-title">金额信息</h3>
                 <div class="form-grid">
                     <el-form-item label="实付金额">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.actualPrice"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                     <el-form-item label="订单总价">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.orderPrice"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                     <el-form-item label="商品总价">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.goodsPrice"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                     <el-form-item label="优惠金额">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.couponPrice"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                     <el-form-item label="满减金额">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.fullCutPrice"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                     <el-form-item label="优惠券ID">
                         <el-input-number
@@ -172,13 +172,13 @@
                         ></el-input-number>
                     </el-form-item>
                     <el-form-item label="积分抵扣">
-                        <el-input-number
+                        <money-input
                             v-model="dataForm.integralMoney"
                             :disabled="disabled"
-                            :precision="2"
+
                             :min="0"
                             controls-position="right"
-                        ></el-input-number>
+                        ></money-input>
                     </el-form-item>
                 </div>
             </section>

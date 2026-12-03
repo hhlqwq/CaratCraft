@@ -1,0 +1,91 @@
+const bundled = require('./bundled.js');
+const api = require('../../config/api.js');
+
+/** 只替换已登记的参考图, 保留商家地址及上传图. */
+function candidates(value) {
+    const path = typeof value === 'string' ? value.trim() : '';
+    if (!path) return [];
+    const jpeg = bundled.jpegPath(path, api.ApiOrigin);
+    if (jpeg) {
+        return [jpeg, api.ApiOrigin + jpeg, jpeg.replace(/\.jpg$/, '.webp')];
+    }
+    return [path.startsWith('/upload/') ? api.ApiOrigin + path : path];
+}
+
+Component({
+    options: {addGlobalClass: true},
+    properties: {
+        src: String,
+        snapshot: String,
+        mode: {type: String, value: 'aspectFit'},
+        label: {type: String, value: '商品图片'},
+    },
+    data: {current: '', failed: false},
+    lifetimes: {
+        /** 移除组件时释放仅供当前页面使用的图像文件. */
+        detached() {
+            this.generation = (this.generation || 0) + 1;
+            this.removePreview();
+        },
+    },
+    observers: {
+        /** 私有设计图转成本地文件供 image 解码, 商品图沿用同源回退. */
+        'src, snapshot'(value, snapshot) {
+            this.loadImage(value, snapshot);
+        },
+    },
+    methods: {
+        /** 加载当前素材, 并忽略已切换素材的异步响应. */
+        loadImage(value, snapshot) {
+            const generation = this.generation = (this.generation || 0) + 1;
+            this.removePreview();
+            this.sources = candidates(value);
+            this.index = 0;
+            this.setData({current: this.sources[0] || '', failed: false});
+            if (!snapshot) return;
+            if (!wx.env?.USER_DATA_PATH || snapshot.length > 174764) {
+                this.setData({current: '', failed: true});
+                return;
+            }
+            const path = wx.env.USER_DATA_PATH + '/cc-preview-' + Date.now() + '-' +
+                Math.random().toString(36).slice(2) + '.png';
+            const files = wx.getFileSystemManager();
+            files.writeFile({
+                filePath: path, data: snapshot, encoding: 'base64',
+                success: () => {
+                    if (this.generation !== generation) {
+                        files.unlink({filePath: path});
+                        return;
+                    }
+                    this.previewPath = path;
+                    this.sources = [path];
+                    this.setData({current: path, failed: false});
+                },
+                fail: () => {
+                    if (this.generation === generation) this.setData({current: '', failed: true});
+                },
+            });
+        },
+        /** 清理曾经写入的私有缩略图副本. */
+        removePreview() {
+            if (!this.previewPath) return;
+            wx.getFileSystemManager().unlink({filePath: this.previewPath});
+            this.previewPath = '';
+        },
+        /** 按同一素材的兼容地址继续加载, 不用其他商品图片顶替. */
+        onError(event) {
+            if (event.currentTarget.dataset.source !== this.data.current) return;
+            const source = this.sources[++this.index];
+            if (source) {
+                this.setData({current: source});
+                return;
+            }
+            console.warn('[CaratCraft 图片]', bundled.paths.has(this.sources[0]) ? 'reference' : 'product', 'load-failed');
+            this.setData({current: '', failed: true});
+        },
+        /** 清空失败提示并允许原地址重试. */
+        retry() {
+            this.loadImage(this.data.src, this.data.snapshot);
+        },
+    },
+});

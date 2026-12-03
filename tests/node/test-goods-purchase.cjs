@@ -213,7 +213,7 @@ test('连续点击仅发送一次加购且成功收尾', async () => {
     assert.equal(page.data.openAttr, false);
     assert.equal(page.data.cartGoodsCount, 4);
     assert.equal(page.data.collectBackImage, page.data.noCollectImage);
-    assert.equal(messages.at(-1), '添加成功');
+    assert.equal(page.data.cartAdded, true);
 });
 
 /** 失败不自动重试或导航, 原选择保留以供用户再次提交. */

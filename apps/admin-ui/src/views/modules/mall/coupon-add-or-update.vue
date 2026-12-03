@@ -16,14 +16,14 @@
                 <el-input v-model="dataForm.name" :disabled="disabled" placeholder=""></el-input>
             </el-form-item>
             <el-form-item label="优惠金额" prop="typeMoney">
-                <el-input-number
+                <money-input
                     v-model="dataForm.typeMoney"
                     :disabled="disabled"
                     controls-position="right"
                     :min="0"
-                    :precision="2"
+
                     step-strictly
-                ></el-input-number>
+                ></money-input>
             </el-form-item>
             <el-form-item label="发放类型" prop="sendType">
                 <el-select v-model="dataForm.sendType" :disabled="disabled || (Boolean(dataForm.id) && dataForm.sendType === 8)" placeholder="类型">
@@ -36,24 +36,24 @@
             </el-form-item>
             <el-alert v-if="dataForm.sendType === 8" title="消费满 199 元减 10 元，每人一次，到账起三个月有效。可通过结束发送日期停止新发放。" type="info" :closable="false" />
             <el-form-item v-if="dataForm.sendType !== 8" label="最小金额" prop="minAmount">
-                <el-input-number
+                <money-input
                     v-model="dataForm.minAmount"
                     :disabled="disabled"
                     controls-position="right"
                     :min="0"
-                    :precision="2"
+
                     step-strictly
-                ></el-input-number>
+                ></money-input>
             </el-form-item>
             <el-form-item v-if="dataForm.sendType !== 8" label="最大金额" prop="maxAmount">
-                <el-input-number
+                <money-input
                     v-model="dataForm.maxAmount"
                     :disabled="disabled"
                     controls-position="right"
                     :min="0"
-                    :precision="2"
+
                     step-strictly
-                ></el-input-number>
+                ></money-input>
             </el-form-item>
             <el-form-item label="开始发送日期" prop="sendStartDate">
                 <el-date-picker
@@ -84,14 +84,14 @@
                 ></el-date-picker>
             </el-form-item>
             <el-form-item v-if="dataForm.sendType !== 8" label="最小商品金额" prop="minGoodsAmount">
-                <el-input-number
+                <money-input
                     v-model="dataForm.minGoodsAmount"
                     :disabled="disabled"
                     controls-position="right"
                     :min="0"
-                    :precision="2"
+
                     step-strictly
-                ></el-input-number>
+                ></money-input>
             </el-form-item>
             <el-form-item v-if="dataForm.sendType !== 8" label="转发次数" prop="minTransmitNum">
                 <el-input-number

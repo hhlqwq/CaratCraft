@@ -19,7 +19,7 @@
                     <view class="item {{isEditCart ? 'edit' : ''}}" wx:for="{{cartGoods}}" wx:key="id">
                         <view class="checkbox {{(isEditCart ? item.editChecked : item.checked) ? 'checked' : ''}}" bindtap="checkedItem" data-item-index="{{index}}" aria-label="选择商品"></view>
                         <view class="cart-goods">
-                            <image class="img" src="{{item.listPicUrl}}" webp="{{true}}"></image>
+                            <product-photo class="img" src="{{item.listPicUrl}}"></product-photo>
                             <view class="info">
                                 <view class="t">
                                     <text class="name">{{item.goodsName}}</text>

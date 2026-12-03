@@ -75,6 +75,8 @@ function additionalCapacity(option, type, rules, sizing, used) {
                 ? params.candidateDiameterMinMm + '–' + params.candidateDiameterMaxMm + ' mm' : '尺寸待商家确认'),
         addable: [space, stock].filter((count) => count !== null).reduce((a, b) => a === null ? b : Math.min(a, b), null),
         lengthCapacity: type === 'pearl' ? space : null,
+        stockCapacity: stock,
+        instanceUnit: type === 'pearl' ? ' 颗' : type === 'chain' ? ' 条' : ' 件',
         limitReason: stock !== null && (space === null || stock <= space) ? '库存不足' : '超出当前链身可用长度',
     };
 }
@@ -86,6 +88,7 @@ function initialDesignerState() {
         checkingEdit: false,
         editConflict: null,
         editMode: 'insert',
+        panelAnchor: '',
         activeType: '',
         draftId: null,
         draftVersion: null,
@@ -585,6 +588,7 @@ Page({
                 }
                 try {
                     const configuration = JSON.parse(res.data.configurationJson || '{}');
+                    this._draftHasPreview = Boolean(configuration.previewPng);
                     const goodsId = Number(res.data.goodsId || configuration.goodsId || 0);
                     if (!goodsId) {
                         throw new Error('设计缺少商品信息');
@@ -643,7 +647,7 @@ Page({
         }
         this.setData({editMode: mode});
         if (mode === 'replace') {
-            this.setData({activeGroupType: this.data.activeType, activeMaterialVariant: ''});
+            this.setData({activeGroupType: this.data.activeType, activeMaterialVariant: '', panelAnchor: 'editor-materials'});
             this.refreshActiveGroup();
         }
     },
@@ -673,6 +677,10 @@ Page({
             wx.showToast({title: '请输入正整数数量', icon: 'none'});
             return;
         }
+        if (option.stockCapacity !== null && option.stockCapacity !== undefined && count > option.stockCapacity) {
+            wx.showToast({title: '该规格的可用库存不足', icon: 'none'});
+            return;
+        }
         try {
             const next = arrangement.edit(arrangementOptionIds, replacing ? 'replace' : 'insert', index, id, count);
             return this.applyCandidate(next, {activeIndex: replacing ? index : index + count});
@@ -689,7 +697,7 @@ Page({
         }
     },
 
-    /** 点击预览实例即进入同类材料替换, 可另选添加、删除或移动. */
+    /** 点选预览实例时显示可用动作, 选材默认仍为添加. */
     selectInstance(event) {
         const index = Number(event.currentTarget.dataset.index);
         const node = this.data.arrangementNodes[index];
@@ -700,7 +708,7 @@ Page({
             activeIndex: index,
             activeName: node.name,
             activeType: node.type,
-            editMode: 'replace',
+            editMode: 'insert',
             activeGroupType: node.type,
             activeMaterialVariant: '',
         });
@@ -905,8 +913,14 @@ Page({
     },
 
     /** 展开或收起尺寸与规则参考面板. */
-    toggleSizing() {
-        this.setData({showSizing: !this.data.showSizing});
+    toggleSizing(event) {
+        const scroll = event?.currentTarget?.dataset?.scroll;
+        this.setData({showSizing: scroll ? true : !this.data.showSizing, panelAnchor: scroll ? 'editor-sizing' : ''});
+    },
+
+    /** 滚动开始后允许下次重新跳转到同一设置区域. */
+    clearPanelAnchor() {
+        if (this.data.panelAnchor) this.setData({panelAnchor: ''});
     },
 
     /** 展开或收起报价明细. */
@@ -1202,6 +1216,20 @@ Page({
         this.persistDesign(false).catch(function () {});
     },
 
+    /** 从当前真实画布读取小幅 PNG, 失败时保留现有编辑状态. */
+    async previewPng() {
+        if (!this.data.arrangementOptionIds.length) return null;
+        const canvas = this.selectComponent?.('#design-preview');
+        if (!canvas?.captureCover) throw new Error('请等 3D 预览就绪后重试');
+        const file = await canvas.captureCover(320);
+        return new Promise((resolve, reject) => wx.getFileSystemManager().readFile({
+            filePath: file, encoding: 'base64',
+            success: ({data}) => typeof data === 'string' && data.length <= 174764
+                ? resolve(data) : reject(new Error('作品预览过大，请重新生成')),
+            fail: () => reject(new Error('读取作品预览失败，请重试')),
+        }));
+    },
+
     /** 保存私人草稿, 或在校验通过后另行提交商家. */
     persistDesign(startCheckout) {
         if (this.data.checkingEdit) {
@@ -1234,13 +1262,22 @@ Page({
             sequence === this._configSeq &&
             token === (wx.getStorageSync('token') || '');
         this.setData({saving: true});
-        return util
-            .request(
+        const sameDraft = this.data.draftId && this._draftHasPreview &&
+            this.designFingerprint() === this._savedDesign;
+        const saving = sameDraft ? Promise.resolve({
+            code: 0, data: {snapshotId: this.data.draftId, version: this.data.draftVersion, quote: this.data.quote},
+        }) : this.previewPng().catch((error) => {
+            if (startCheckout) throw error;
+            return null;
+        }).then((previewPng) => {
+            if (!current()) return;
+            return util.request(
                 api.CustomizationSave,
                 {
                     goodsId: this.data.goodsId,
                     draftId: this.data.draftId,
                     version: this.data.draftVersion,
+                    previewPng,
                     arrangementOptionIds: this.data.arrangementOptionIds,
                     layoutSpacingMm: this.data.layoutSpacingMm || null,
                     layoutOffsetMm: this.data.layoutOffsetMm || null,
@@ -1254,7 +1291,12 @@ Page({
                 },
                 'POST',
                 'application/json'
-            )
+            ).then((response) => {
+                if (current() && response?.code === 0) this._draftHasPreview = Boolean(previewPng);
+                return response;
+            });
+        });
+        return saving
             .then((res) => {
                 if (!current()) {
                     return;
@@ -1274,7 +1316,7 @@ Page({
                     wx.showToast({
                         title:
                             savedQuote.checkoutReady === true
-                                ? '设计已保存'
+                                ? (this._draftHasPreview ? '设计已保存' : '草稿已保存，预览稍后可重试')
                                 : '草稿已保存，尚不能下单',
                         icon: 'none',
                     });
@@ -1289,7 +1331,7 @@ Page({
                 return util
                     .request(
                         api.CustomRequests,
-                        {snapshotId: res.data.snapshotId, sourcePostId: this._sourcePost || null},
+                        {snapshotId: res.data.snapshotId, snapshotVersion: res.data.version, sourcePostId: this._sourcePost || null},
                         'POST',
                         'application/json'
                     )
@@ -1301,7 +1343,7 @@ Page({
                             throw new Error(application.msg || '提交申请失败');
                         }
                         wx.navigateTo({
-                            url: '/pages/ucenter/customRequests/index?id=' + application.data.id,
+                            url: '/pages/ucenter/customRequests/index?id=' + application.data.id + '&submitted=1',
                         });
                         return res.data.snapshotId;
                     });

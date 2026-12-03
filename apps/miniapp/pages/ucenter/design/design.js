@@ -29,16 +29,20 @@ Page({
                 }
                 const designList = (res.data.records || []).map((item) => {
                     const sizing = this.getFrozenSizing(item.priceBreakdownJson);
+                    let configuration = {};
+                    try { configuration = JSON.parse(item.configurationJson || '{}'); } catch {}
+                    const submitted = item.request?.snapshotVersion === item.version;
                     return {
                         id: item.id,
                         goodsId: item.goodsId,
                         version: item.version,
-                        layers: this.getFrozenLayers(item.priceBreakdownJson),
-                        arrangement: this.getFrozenArrangement(item.priceBreakdownJson),
                         sizing: sizing,
-                        previewUrl: item.previewUrl || '/static/images/logo.png',
+                        previewPng: configuration.previewThumbnailPng || '',
+                        hasPreview: Boolean(configuration.previewPng),
+                        request: item.request,
+                        submitted,
                         canContinue: item.status === 'DRAFT',
-                        canPay: item.status === 'DRAFT' && Boolean(sizing && sizing.ready === true),
+                        canPay: item.status === 'DRAFT' && !item.request && Boolean(sizing && sizing.ready === true),
                         canViewOrder: item.status === 'ORDERED' && Boolean(item.orderId),
                         orderId: Number(item.orderId || 0),
                         statusText: this.getStatusText(item.status),
@@ -67,40 +71,6 @@ Page({
             return;
         }
         this.loadDesigns(this.data.page + 1);
-    },
-
-    /** 从历史报价读取冻结图层, 不依赖材料当前名称或配置. */
-    getFrozenLayers(json) {
-        try {
-            return (JSON.parse(json || '{}').components || [])
-                .filter(function (line) {
-                    return (
-                        line.assetUrl &&
-                        (/^https:\/\//i.test(line.assetUrl) || /^\/(?!\/)/.test(line.assetUrl))
-                    );
-                })
-                .map(function (line) {
-                    return Object.assign({}, line, {
-                        assetUrl: /^\//.test(line.assetUrl)
-                            ? api.ApiOrigin + line.assetUrl
-                            : line.assetUrl,
-                    });
-                })
-                .sort(function (a, b) {
-                    return Number(a.zIndex || 0) - Number(b.zIndex || 0);
-                });
-        } catch (error) {
-            return [];
-        }
-    },
-
-    /** 使用保存时的排列顺序, 后续材料停用或改名不改变列表内容. */
-    getFrozenArrangement(json) {
-        try {
-            return JSON.parse(json || '{}').arrangement || [];
-        } catch (error) {
-            return [];
-        }
     },
 
     /** 展示保存时的尺寸与工艺校验状态, 不依据当前材料重新推算历史草稿. */
@@ -171,13 +141,18 @@ Page({
         if (!snapshotId || this.data.payingSnapshotId) {
             return;
         }
+        const draft = this.data.designList.find((item) => item.id === Number(snapshotId));
+        if (!draft?.hasPreview) {
+            this.continueDesign(event);
+            return;
+        }
         this.setData({payingSnapshotId: snapshotId});
-        util.request(api.CustomRequests, {snapshotId}, 'POST', 'application/json')
+        util.request(api.CustomRequests, {snapshotId, snapshotVersion: draft.version}, 'POST', 'application/json')
             .then(function (response) {
                 if (response.code !== 0) {
                     throw new Error(response.msg || '提交申请失败');
                 }
-                wx.navigateTo({url: '/pages/ucenter/customRequests/index?id=' + response.data.id});
+                wx.navigateTo({url: '/pages/ucenter/customRequests/index?id=' + response.data.id + '&submitted=1'});
             })
             .catch(function (error) {
                 wx.showToast({title: error.message || '提交申请失败', icon: 'none'});

@@ -91,6 +91,7 @@
     "debug": false,
     "sitemapLocation": "sitemap.json",
     "usingComponents": {
-        "merchant-contact": "/components/merchant-contact/index"
+        "merchant-contact": "/components/merchant-contact/index",
+        "product-photo": "/components/product-photo/index"
     }
 }

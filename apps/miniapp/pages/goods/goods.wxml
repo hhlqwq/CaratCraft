@@ -4,8 +4,7 @@
     <view>
         <swiper class="goodsimgs" indicator-dots="{{gallery.length > 1}}" autoplay="{{false}}">
             <swiper-item wx:for="{{gallery}}" wx:key="id">
-                <image src="{{item.imgUrl}}" mode="aspectFit" webp="{{true}}" binderror="handleImageError" bindtap="previewGallery" data-url="{{item.imgUrl}}"
-                    data-image-type="gallery" data-index="{{index}}"></image>
+                <product-photo class="gallery-photo" src="{{item.imgUrl}}" mode="aspectFit" bindtap="previewGallery" data-url="{{item.imgUrl}}" />
             </swiper-item>
         </swiper>
         <view class="goods-info">
@@ -170,14 +169,17 @@
         <view class="sku-sheet-total" wx:if="{{selectedTotal}}"><text>合计</text><text>¥{{selectedTotal}}</text></view>
     </view>
 
+<view wx:if="{{cartAdded && !openAttr && !goodsError}}" class="cart-added">
+    <text>已加入购物车</text><button bindtap="openCartPage">查看购物车</button>
+</view>
 <view wx:if="{{!loading && !goodsError && goods.id}}" class="bottom-btn">
     <view wx:if="{{!openAttr}}" class="l l-collect" aria-role="button" aria-label="收藏" bindtap="closeAttrOrCollect">
         <image class="icon" src="{{ collectBackImage }}"></image>
     </view>
-    <view wx:if="{{!openAttr}}" class="l l-cart">
+    <view wx:if="{{!openAttr}}" class="l l-cart" bindtap="openCartPage" aria-role="button" aria-label="购物车">
         <view class="box">
             <text class="cart-count">{{cartGoodsCount}}</text>
-            <image bindtap="openCartPage" class="icon" src="/static/images/ic_menu_shoping_nor.png"></image>
+            <image class="icon" src="/static/images/ic_menu_shoping_nor.png"></image>
 
         </view>
     </view>

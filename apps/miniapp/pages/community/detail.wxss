@@ -13,7 +13,7 @@ page {
     overflow: hidden;
 }
 
-.work-photos image {
+.work-photos product-photo {
     height: 100%;
     width: 100%;
 }

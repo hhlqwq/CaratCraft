@@ -146,6 +146,7 @@ function pageFixture(overrides = {}) {
             showModal: (options) => options.success?.({confirm: Boolean(overrides.confirm)}),
         },
     });
+    page.previewPng = async () => 'dGVzdA==';
     page._sessionToken = 'isolated';
     page.setData = (delta) => Object.assign(page.data, delta);
     page.setData({goodsId: 50, primaryProductId: 51, componentGroups: structuredClone(palette)});
@@ -161,6 +162,8 @@ test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致',
     assert.equal(page.data.activeIndex, -1);
     page.pickPreview({detail: {index: 3, optionId: 8}});
     assert.equal(page.data.activeIndex, 3);
+    assert.equal(page.data.editMode, 'insert');
+    page.setEditMode({currentTarget: {dataset: {mode: 'replace'}}});
     await page.selectOption({currentTarget: {dataset: {id: 9}}});
     page.setEditMode({currentTarget: {dataset: {mode: 'insert'}}});
     await page.selectOption({currentTarget: {dataset: {id: 8}}});
@@ -188,6 +191,11 @@ test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致',
         active
     );
     assert.equal(requests.find(({url}) => url === '/requests').payload.snapshotId, 22);
+    assert.equal(requests.find(({url}) => url === '/requests').payload.snapshotVersion, 3);
+    assert.equal(requests.find(({url}) => url === '/save').payload.previewPng, 'dGVzdA==');
+    await page.persistDesign(true);
+    assert.equal(requests.filter(({url}) => url === '/save').length, 1);
+
 });
 
 /** 超限不修改原报价及排列, 接受调长后可一次撤回. */
@@ -205,6 +213,7 @@ test('满串换珠超限须确认可裁剪钢丝长度, 取消后保持原设计
         page.setData({targetLengthMm: '450', targetCm: '45'});
         await page.updateArrangement([15, 8, 8, 21], false);
         page.pickPreview({detail: {index: 2, optionId: 8}});
+        page.setEditMode({currentTarget: {dataset: {mode: 'replace'}}});
         const edit = page.selectOption({currentTarget: {dataset: {id: 9}}});
         await new Promise(setImmediate);
         assert.equal(page.data.editConflict.proposed, 453);

@@ -25,12 +25,12 @@ async function fetchData(url, method, payload) {
 }
 
 Page({
-    data: {id: 0, loading: true, acting: false, error: '', actionError: '', rows: [], detail: null},
+    data: {id: 0, submitted: false, loading: true, acting: false, error: '', actionError: '', rows: [], detail: null},
 
     /** 支持列表入口和申请提交后的详情直达. */
     onLoad(query) {
         const id = Number(query.id || 0);
-        this.setData({id: Number.isSafeInteger(id) && id > 0 ? id : 0});
+        this.setData({id: Number.isSafeInteger(id) && id > 0 ? id : 0, submitted: query.submitted === '1'});
     },
 
     /** 从编辑器或订单页返回后刷新申请状态. */
@@ -48,6 +48,10 @@ Page({
         const sequence = (this.sequence || 0) + 1;
         this.sequence = sequence;
         const {id} = this.data;
+        if (!wx.getStorageSync('token')) {
+            this.setData({loading: false, error: '请先登录查看定制申请'});
+            return;
+        }
         this.setData({loading: true, error: ''});
         try {
             const result = await fetchData(api.CustomRequests + (id ? '/' + id : ''), 'GET');
@@ -82,6 +86,15 @@ Page({
             if (sequence === this.sequence) {
                 this.setData({loading: false});
             }
+        }
+    },
+
+    /** 下拉时主动重新读取服务器状态. */
+    async onPullDownRefresh() {
+        try {
+            await this.load();
+        } finally {
+            wx.stopPullDownRefresh();
         }
     },
 

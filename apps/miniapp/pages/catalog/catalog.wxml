@@ -1,10 +1,11 @@
 <view class="catalog-page">
     <view class="intro" wx:if="{{isStoreHome}}">
         <view class="store-brand">
-            <image wx:if="{{storefront.logoUrl}}" src="{{storefront.logoUrl}}" mode="aspectFit" />
+            <product-photo wx:if="{{storefront.logoUrl}}" src="{{storefront.logoUrl}}" mode="aspectFit" />
             <text class="title">{{storefront.name || '珍会玩'}}</text>
         </view>
         <view class="catalog-utilities">
+            <navigator class="shop-cart" url="/pages/cart/cart">购物车<text wx:if="{{cartCount > 0}}" class="shop-cart-count">{{cartCount > 99 ? '99+' : cartCount}}</text></navigator>
             <navigator class="search" url="/pages/search/search">搜索珠宝</navigator>
             <merchant-contact inline="{{true}}" />
         </view>
@@ -17,35 +18,35 @@
             <text>{{featured.referenceSample ? '验收参考' : '店铺主推'}}</text><text class="feature-name">{{featured.name}}</text>
             <text wx:if="{{featured.retailPrice != null}}" class="price">¥ {{featured.retailPrice}}</text>
         </view>
-        <image src="{{featured.photo}}" mode="aspectFit" />
+        <product-photo src="{{featured.photo}}" mode="aspectFit" />
     </navigator>
     <view wx:if="{{isStoreHome && storefront.description}}" class="store-intro">{{storefront.description}}</view>
     <swiper wx:if="{{isStoreHome && storefront.carousel.length}}" class="promotion storefront-banner"
         indicator-dots="{{storefront.carousel.length > 1}}" circular="{{storefront.carousel.length > 1}}">
         <swiper-item wx:for="{{storefront.carousel}}" wx:key="*this">
-            <image class="promotion-image" src="{{item}}" mode="aspectFit" aria-label="店铺实拍" />
+            <product-photo class="promotion-image" src="{{item}}" mode="aspectFit" label="店铺实拍" />
         </swiper-item>
     </swiper>
     <navigator wx:elif="{{!featured && isStoreHome && storefront.heroUrl && storefront.heroGoodsId}}" class="promotion storefront-hero"
         url="/pages/goods/goods?id={{storefront.heroGoodsId}}">
-        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="widthFix" aria-label="店铺实拍" />
+        <product-photo class="promotion-image" src="{{storefront.heroUrl}}" mode="widthFix" label="店铺实拍" />
     </navigator>
     <view wx:elif="{{!featured && isStoreHome && storefront.heroUrl}}" class="promotion storefront-hero">
-        <image class="promotion-image" src="{{storefront.heroUrl}}" mode="widthFix" aria-label="店铺实拍" />
+        <product-photo class="promotion-image" src="{{storefront.heroUrl}}" mode="widthFix" label="店铺实拍" />
     </view>
     <swiper wx:elif="{{!featured && promotions.length}}" class="promotion" indicator-dots="{{promotions.length > 1}}" circular="{{promotions.length > 1}}">
         <swiper-item wx:for="{{promotions}}" wx:key="id">
             <navigator wx:if="{{item.productPath}}" url="{{item.productPath}}">
-                <image class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}" />
+                <product-photo class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" label="{{item.name}}" />
             </navigator>
-            <image wx:else class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" aria-label="{{item.name}}" />
+            <product-photo wx:else class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" label="{{item.name}}" />
         </swiper-item>
     </swiper>
     <view class="home-inspiration" wx:if="{{isStoreHome && visibleRecommendations.length}}">
         <view class="home-inspiration-title"><text>店铺精选</text></view>
         <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
             <navigator wx:for="{{visibleRecommendations}}" wx:key="id" url="/pages/goods/goods?id={{item.id}}">
-                <image wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" lazy-load="{{true}}" />
+                <product-photo wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" />
                 <view wx:else class="reference-empty">图片待上传</view>
                 <text>{{item.name}}</text>
             </navigator>
@@ -57,7 +58,7 @@
         </view>
         <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
             <navigator wx:for="{{storefront.templateRecommendations}}" wx:key="id" url="/pages/goods/goods?id={{item.id}}">
-                <image wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" lazy-load="{{true}}" />
+                <product-photo wx:if="{{item.photo}}" src="{{item.photo}}" mode="aspectFill" />
                 <view wx:else class="reference-empty">图片待上传</view>
                 <text>{{item.name}}</text>
             </navigator>
@@ -85,8 +86,8 @@
     </view>
     <view class="product-grid">
         <navigator wx:for="{{visibleGoods}}" wx:key="id" class="product-card" url="/pages/goods/goods?id={{item.id}}">
-            <image wx:if="{{item.listPicUrl || item.primaryPicUrl}}" class="product-image"
-                    src="{{item.listPicUrl || item.primaryPicUrl}}" mode="aspectFit" lazy-load="{{true}}" />
+            <product-photo wx:if="{{item.listPicUrl || item.primaryPicUrl}}" class="product-image"
+                    src="{{item.listPicUrl || item.primaryPicUrl}}" mode="aspectFit" />
             <view wx:else class="product-image image-pending">待上传图片</view>
             <view class="product-copy">
                 <text class="product-name">{{item.name}}</text>
@@ -106,7 +107,7 @@
         </view>
         <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
             <navigator wx:for="{{inspiration}}" wx:key="id" url="/pages/community/detail?id={{item.id}}">
-                <image src="{{item.images[0]}}" mode="aspectFill" lazy-load="{{true}}" />
+                <product-photo src="{{item.images[0]}}" mode="aspectFill" />
                 <text>{{item.title}}</text>
             </navigator>
         </scroll-view>

@@ -25,6 +25,8 @@ import java.util.Map;
 @RequestMapping("/app/cart")
 public class AppCartController {
     private final CartApplicationService carts;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.platform.modules.mall.service.WechatPaymentGateway> payments;
 
     /** 注入购物车应用服务. */
     public AppCartController(CartApplicationService carts) {
@@ -98,6 +100,19 @@ public class AppCartController {
             @RequestParam(defaultValue = "cart") String type,
             String checkoutId,
             Integer addressId) {
-        return carts.checkout(user, couponId, type, checkoutId, addressId);
+        var checkout = carts.checkout(user, couponId, type, checkoutId, addressId);
+        if (checkout.getCode() == 0 && checkout.getData() != null) {
+            checkout.getData().put("paymentAvailable", paymentAvailable());
+        }
+        return checkout;
+    }
+
+    /** 只核对支付网关能否装配, 结算摘要不产生支付请求或输出配置. */
+    private boolean paymentAvailable() {
+        try {
+            return payments != null && payments.getIfAvailable() != null;
+        } catch (org.springframework.beans.BeansException | IllegalStateException error) {
+            return false;
+        }
     }
 }

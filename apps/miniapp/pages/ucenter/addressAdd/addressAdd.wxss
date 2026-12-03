@@ -185,3 +185,10 @@ page {
     left: 0;
     z-index: 8;
 }
+
+.add-address .field-label {flex: 0 0 144rpx; font-weight: 600; color: #272123; font-size: 27rpx;}
+.add-address .region-button {flex: 1; margin: 0; padding: 0; min-height: 44px; font-size: 27rpx; background: transparent; text-align: left;}
+.add-address .region-button::after {border: 0;}
+.add-address .form-error {color: #96372f; background: #fff1eb; padding: 18rpx 24rpx;}
+.add-address .btns {padding-bottom: env(safe-area-inset-bottom); background: #fffdfa;}
+.add-address .region-select {padding-bottom: env(safe-area-inset-bottom);}

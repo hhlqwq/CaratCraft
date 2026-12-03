@@ -2,8 +2,8 @@
     min-height: 100vh;
     box-sizing: border-box;
     padding: 38rpx 32rpx;
-    background: #f5f3ee;
-    color: #213a32;
+    background: #f4efeb;
+    color: #272123;
     font-size: 27rpx;
 }
 .summary,
@@ -11,7 +11,7 @@
 .timeline,
 .request-row {
     padding: 28rpx;
-    background: #fff;
+    background: #fffdfa;
     margin-bottom: 22rpx;
 }
 .title {
@@ -20,10 +20,10 @@
     margin: 12rpx 0;
 }
 .state {
-    color: #346652;
+    color: #682d45;
 }
 .muted {
-    color: #68726c;
+    color: #655b60;
     font-size: 24rpx;
 }
 .quote-header,
@@ -39,6 +39,9 @@
     margin-bottom: 14rpx;
     font-weight: 600;
 }
+.request-row {align-items: center;}
+.request-title {flex: 1; min-width: 0;}
+.thumb {width: 96rpx; height: 96rpx; flex: 0 0 96rpx; background: #f4efeb;}
 .amount {
     font-size: 34rpx;
     white-space: nowrap;
@@ -46,7 +49,7 @@
 .quote-line,
 .event {
     padding: 17rpx 0;
-    border-bottom: 1rpx solid #e6e9e4;
+    border-bottom: 1rpx solid #e7e0df;
 }
 .quote-line text:last-child {
     white-space: nowrap;
@@ -56,7 +59,7 @@
     margin: 14rpx 0;
 }
 .primary {
-    background: #245542;
+    background: #682d45;
     color: #fff;
 }
 .actions,
@@ -76,3 +79,7 @@
 .notice {
     color: #9a3828;
 }
+
+.request-preview {height: 220rpx; background: #f4efeb; margin: 12rpx 0;}
+.completed {color: #682d45; font-weight: 700;}
+.actions navigator {padding: 20rpx 8rpx; color: #682d45; min-height: 44px;}

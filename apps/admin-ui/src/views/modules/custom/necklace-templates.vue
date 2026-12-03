@@ -78,7 +78,7 @@
                         ><el-input v-model.trim="form.name" maxlength="100"
                     /></el-form-item>
                     <el-form-item label="加工参考价（元）"
-                        ><el-input-number v-model="form.labor" :min="0" :precision="2"
+                        ><money-input v-model="form.labor" :min="0"
                     /></el-form-item>
                 </div>
                 <el-form-item label="实物参考封面"

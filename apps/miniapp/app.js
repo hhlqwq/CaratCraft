@@ -58,7 +58,12 @@ App({
                     this._activityToken = token;
                 }
             })
-            .catch(() => {})
+            .catch((error) => {
+                if (error.code === 'SESSION_EXPIRED' && token === wx.getStorageSync('token')) {
+                    this._activityDay = day;
+                    this._activityToken = token;
+                }
+            })
             .finally(() => {
                 this._activityPending = false;
             });

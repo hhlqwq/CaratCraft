@@ -202,10 +202,10 @@
                                         ><el-input v-model.trim="action.tracking" maxlength="60"
                                     /></el-form-item>
                                     <el-form-item label="实付运费（元）"
-                                        ><el-input-number
+                                        ><money-input
                                             v-model="action.freight"
                                             :min="0"
-                                            :precision="2"
+
                                     /></el-form-item>
                                     <el-form-item label="运费承担方"
                                         ><el-select v-model="action.bearer"
@@ -327,11 +327,11 @@
                                         />
                                         <span>{{ item.unit || '单位' }}</span>
                                     </div>
-                                    <el-input-number
+                                    <money-input
                                         v-model="item.unitPrice"
                                         aria-label="实际单价（元）"
                                         :min="0"
-                                        :precision="2"
+
                                         :controls="false"
                                     />
                                     <el-button
@@ -348,22 +348,22 @@
                                 >
                                 <div class="care-fields">
                                     <el-form-item label="加工费（元）"
-                                        ><el-input-number
+                                        ><money-input
                                             v-model="offer.labor"
                                             :min="0"
-                                            :precision="2"
+
                                     /></el-form-item>
                                     <el-form-item label="顾客承担寄回运费（元）"
-                                        ><el-input-number
+                                        ><money-input
                                             v-model="offer.inbound"
                                             :min="0"
-                                            :precision="2"
+
                                     /></el-form-item>
                                     <el-form-item label="顾客承担寄出运费（元）"
-                                        ><el-input-number
+                                        ><money-input
                                             v-model="offer.outbound"
                                             :min="0"
-                                            :precision="2"
+
                                     /></el-form-item>
                                 </div>
                                 <div class="care-footer">

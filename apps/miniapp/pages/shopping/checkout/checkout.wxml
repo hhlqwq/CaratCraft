@@ -7,7 +7,7 @@
         <view style="font-size:24rpx;line-height:1.8">{{designQuote.lengthComplete ? '制作长度: ' + designQuote.estimatedLengthMm + 'mm' : '工艺尺寸见定制报价'}}</view>
         <view class="formal-total">正式报价（第{{designQuote.formalQuoteVersion}}版） ¥{{designQuote.totalPrice}}</view>
         <view>材料 ¥{{designQuote.materialSubtotal}}　加工 ¥{{designQuote.labor}}　特别费用 ¥{{designQuote.extra}}</view>
-        <view>运费 ¥{{designQuote.freight}}　优惠 −¥{{designQuote.discount}}</view>
+        <view>运费 ¥{{designQuote.freight}}<text wx:if="{{designQuote.discount > 0}}">　优惠 −¥{{designQuote.discount}}</text></view>
     </view>
     <view class="address-box">
         <view class="address-item" bindtap="selectAddress" wx:if="{{checkedAddress.id > 0}}">
@@ -62,7 +62,7 @@
                 <text class="txt">￥{{freightPrice}}</text>
             </view>
         </view>
-        <view class="order-item no-border">
+        <view wx:if="{{couponPrice > 0}}" class="order-item no-border">
             <view class="l">
                 <text class="name">优惠券</text>
             </view>
@@ -75,7 +75,9 @@
     <view class="goods-items">
         <view class="item" wx:for="{{checkedGoodsList}}" wx:key="id">
             <view class="img">
-                <image src="{{item.listPicUrl}}" webp="{{true}}"></image>
+                <product-photo wx:if="{{designQuote.previewPng}}" snapshot="{{designQuote.previewPng}}" />
+                <view wx:elif="{{designQuote}}" class="checkout-image-missing">无保存预览</view>
+                <product-photo wx:else src="{{item.listPicUrl}}" />
             </view>
             <view class="info">
                 <view class="t">
@@ -99,8 +101,13 @@
         </block>
         <view wx:else>商家尚未发布定制购买须知，请联系商家。</view>
     </view>
+    <view wx:if="{{checkoutReady && !createdOrderId && (!checkedAddress.id || paymentAvailable === false || (designQuote && !customTermsVersion))}}" class="checkout-notice">
+        <view wx:if="{{!checkedAddress.id}}">请先选择收货地址。</view>
+        <view wx:if="{{designQuote && !customTermsVersion}}">请先确认定制购买须知。</view>
+        <view wx:if="{{paymentAvailable === false}}">微信支付暂未开通。<merchant-contact inline="{{true}}" /></view>
+    </view>
     <view class="order-total">
-        <view class="l">实付：￥{{actualPrice}}</view>
-        <button class="r" bindtap="submitOrder" disabled="{{actionBusy || readLoading || readError || ((!checkoutReady || (designQuote && !customTermsVersion)) && !createdOrderId)}}" loading="{{actionBusy}}">{{createdOrderId ? '继续付款' : actionBusy ? '提交中' : '去付款'}}</button>
+        <view class="l">应付 {{actualPrice == null ? '待计算' : '¥' + actualPrice}}</view>
+        <button class="r" bindtap="submitOrder" disabled="{{actionBusy || readLoading || readError || ((!checkoutReady || !checkedAddress.id || paymentAvailable === false || (designQuote && !customTermsVersion)) && !createdOrderId)}}" loading="{{actionBusy}}">{{createdOrderId ? '继续付款' : actionBusy ? '提交中' : '去付款'}}</button>
     </view>
 </view>

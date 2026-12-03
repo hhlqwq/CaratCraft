@@ -1,7 +1,7 @@
 <view class="diy-home">
     <view class="brand-head"><view class="brand-mark" aria-hidden="true"></view><text class="wordmark">珍会玩</text><text class="brand-label">珍珠定制</text></view>
     <view class="diy-hero">
-        <image class="diy-hero-image" mode="aspectFit" src="/static/images/reference-jewelry/center-pearl.webp" />
+        <product-photo class="diy-hero-image" mode="aspectFit" src="/static/images/reference-jewelry/center-pearl.webp" />
         <text class="photo-label">商家实物参考</text>
     </view>
     <view class="diy-intro">
@@ -20,7 +20,7 @@
         <view class="diy-state" wx:elif="{{!styles.length}}">店铺暂未开放项链定制。</view>
         <view class="diy-grid" wx:else>
             <button class="diy-template" wx:for="{{styles}}" wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">
-                <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFit" lazy-load="{{index > 1}}" />
+                <product-photo wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFit" />
                 <view wx:else class="template-without-photo">待上传图片</view>
                 <text class="diy-template-name">{{item.name}}</text>
             </button>

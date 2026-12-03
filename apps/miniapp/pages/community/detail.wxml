@@ -4,7 +4,7 @@
     <block wx:if="{{post}}">
         <swiper wx:if="{{post.images.length}}" class="work-photos" indicator-dots="{{post.images.length > 1}}">
             <swiper-item wx:for="{{post.images}}" wx:key="*this">
-                <image src="{{item}}" mode="aspectFit" data-url="{{item}}" bindtap="preview" />
+                <product-photo src="{{item}}" mode="aspectFit" data-url="{{item}}" bindtap="preview" />
             </swiper-item>
         </swiper>
         <view class="work-copy">

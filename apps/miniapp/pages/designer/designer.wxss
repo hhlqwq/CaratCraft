@@ -660,3 +660,18 @@
     background: #682d45;
     color: #fff;
 }
+
+/* 预览、选材与提交使用独立区域, 仅选材及高级设置滚动. */
+.page {height: 100vh; min-height: 0; padding: 0; overflow: hidden;}
+.editor-shell {height: 100%; display: flex; flex-direction: column; overflow: hidden;}
+.editor-shell > necklace-3d, .editor-shell > .summary, .editor-controls, .bottom-bar {flex: none;}
+.editor-scroll {flex: 1; min-height: 0; height: 0; box-sizing: border-box;}
+.bottom-bar {position: relative; z-index: auto; padding-top: 10rpx; margin: 0;}
+.editor-controls {padding: 0 16rpx 8rpx; margin: 0;}
+.selection-status {min-height: 42px; gap: 8rpx;}
+.active-name {white-space: normal; overflow: visible; font-size: 24rpx; line-height: 1.28; overflow-wrap: anywhere;}
+.edit-row {gap: 8rpx;}
+.edit-row .mode-button {min-height: 44px; line-height: 44px; padding: 0 4rpx;}
+.option-name {white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 2.5em;}
+.option-image {width: 100%; height: 88rpx;}
+.checkout-status {font-size: 22rpx; line-height: 1.25;}

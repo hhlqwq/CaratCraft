@@ -8,6 +8,7 @@ Page({
         userInfo: {},
         hasMobile: '',
         avatarUrl: DEFAULT_AVATAR,
+        waitingQuotes: 0,
         nicknameText: '游客',
         profileVisible: false,
         profileForm: {
@@ -65,6 +66,32 @@ Page({
 
         this.refreshUserInfo();
         this.loadDesignSummary();
+        this.loadQuoteReminder();
+    },
+
+    /** 从本人当前申请刷新待确认报价, 游客不访问私人接口. */
+    async loadQuoteReminder() {
+        this.setData({waitingQuotes: 0});
+        const token = wx.getStorageSync('token');
+        const version = this.profileVersion;
+        if (!token) return;
+        try {
+            const result = await util.request(api.CustomRequests, {}, 'GET', undefined, true);
+            if (this.isCurrentProfileRequest(token, version) && result.code === 0 && Array.isArray(result.data)) {
+                this.setData({waitingQuotes: result.data.filter((row) => row.status === 'QUOTED').length});
+            }
+        } catch {
+            // 辅助数量暂不可用时, 顾客仍可进入定制列表手动刷新.
+        }
+    },
+
+    /** 历史设计可能没有保存过三维预览. */
+    readDesignPreview(text) {
+        try {
+            return JSON.parse(text || '{}').previewPng || '';
+        } catch {
+            return '';
+        }
     },
 
     /** 离页使资料回调失效, 隐藏编辑层中的本地头像和昵称. */
@@ -84,7 +111,7 @@ Page({
     },
 
     /** 请求用户主动授权的资料并交给登录流程处理. */
-    getUserProfile() {
+    openAccount() {
         const userInfo = wx.getStorageSync('userInfo');
         const token = wx.getStorageSync('token');
         if (userInfo && token) {
@@ -98,7 +125,7 @@ Page({
     },
     /** 旧版资料授权入口统一转到包含协议确认的登录页. */
     bindGetUserInfo() {
-        this.getUserProfile();
+        this.openAccount();
     },
     /** 确认后清除本机会话并恢复游客展示. */
     exitLogin() {
@@ -169,7 +196,7 @@ Page({
             }
             const latest = response.data.records[0];
             this.setData({designStatus: latest ? 'saved' : 'empty', latestDesign: latest ? {
-                id: latest.id, status: latest.status, previewUrl: latest.previewUrl || '',
+                id: latest.id, status: latest.status, previewPng: this.readDesignPreview(latest.configurationJson),
             } : null});
         } catch (error) {
             if (this.isCurrentProfileRequest(token, version)) this.setData({designStatus: 'error'});
@@ -213,66 +240,18 @@ Page({
     },
     // 接收微信头像选择结果 / Receives the avatar selected from WeChat.
     chooseAvatar(event) {
-        this.setData({'profileForm.avatarUrl': event.detail.avatarUrl});
+        const url = event.detail?.avatarUrl;
+        if (!this.data.profileSaving && this.data.profileVisible && url) {
+            this.setData({'profileForm.avatarUrl': url});
+        }
     },
     // 接收昵称输入 / Receives nickname input.
     inputNickname(event) {
         this.setData({'profileForm.nickname': event.detail.value});
     },
-    // 经用户确认后同步微信昵称和头像 / Syncs WeChat profile after explicit user consent.
-    syncWeChatProfile() {
-        const token = wx.getStorageSync('token') || '';
-        const version = this.profileVersion;
-        const current = () => this.isCurrentProfileRequest(token, version);
-        wx.getUserProfile({
-            desc: '用于设置商城昵称和头像',
-            success: (profile) => {
-                if (!current()) {
-                    return;
-                }
-                this.setData({profileSaving: true});
-                util.request(
-                    api.UpdateUserProfile,
-                    {
-                        nickname: profile.userInfo.nickName,
-                        avatarUrl: profile.userInfo.avatarUrl,
-                    },
-                    'POST',
-                    'application/json'
-                )
-                    .then((res) => {
-                        if (!current()) {
-                            return;
-                        }
-                        if (res.code !== 0) {
-                            throw new Error(res.msg || '资料同步失败');
-                        }
-                        const userInfo = this.normalizeUserInfo(res.data);
-                        this.applyUserInfo(userInfo);
-                        this.setData({
-                            profileForm: {
-                                nickname: userInfo.nickname || '',
-                                avatarUrl: userInfo.avatar || DEFAULT_AVATAR,
-                            },
-                        });
-                        wx.showToast({title: '已同步微信资料', icon: 'success'});
-                    })
-                    .catch(() => {
-                        if (!current()) {
-                            return;
-                        }
-                        wx.showToast({title: '微信资料同步失败', icon: 'none'});
-                    })
-                    .finally(() => {
-                        if (current()) {
-                            this.setData({profileSaving: false});
-                        }
-                    });
-            },
-        });
-    },
     // 保存昵称和头像 / Saves nickname and avatar.
     saveProfile() {
+        if (this.data.profileSaving || !this.data.profileVisible) return;
         const token = wx.getStorageSync('token') || '';
         const version = this.profileVersion;
         const current = () => this.isCurrentProfileRequest(token, version);

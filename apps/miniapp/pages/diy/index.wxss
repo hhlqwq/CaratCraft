@@ -153,7 +153,7 @@ page {
     width: 100%;
 }
 
-.diy-template image,
+.diy-template product-photo,
 .template-without-photo {
     background: #f4efeb;
     border-radius: 8rpx;
@@ -193,3 +193,6 @@ page {
     margin-top: 12rpx;
     width: fit-content;
 }
+
+.diy-template:last-child:nth-child(odd) {grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12rpx; text-align: left;}
+.diy-template:last-child:nth-child(odd) .diy-template-name {padding-right: 16rpx;}

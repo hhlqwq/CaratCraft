@@ -31,14 +31,25 @@ class FormalCustomizationTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final CustomDesignSnapshotDao snapshots = mock(CustomDesignSnapshotDao.class);
     private final CustomQuoteService estimates = mock(CustomQuoteService.class);
+    private final BusinessOrganization organizations = mock(BusinessOrganization.class);
     private final FormalCustomization service =
             new FormalCustomization(
                     jdbc,
                     snapshots,
                     estimates,
-                    mock(BusinessOrganization.class),
+                    organizations,
                     mock(com.platform.modules.community.InspirationService.class));
     private final OrgActionScope studio = new OrgActionScope(false, List.of("01"));
+
+    /** 并发编辑后拒绝提交旧预览对应的草稿版本. */
+    @Test
+    void refusesSubmittingAnOlderDesignVersion() {
+        when(jdbc.queryForList(contains("CC_DESIGN_SNAPSHOT"), eq(Long.class), eq(17L), eq(7L)))
+                .thenReturn(List.of(17L));
+        when(snapshots.selectById(17L)).thenReturn(snapshot(4L));
+        assertThrows(IllegalArgumentException.class, () -> service.submit(17, 7, null, 3L));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
 
     /** 商家报价只能写入本工作室, 越权或陈旧版本时保留原状态. */
     @Test
@@ -110,6 +121,7 @@ class FormalCustomizationTest {
     /** 成交金额保持约定值, 实物工艺变化则拒绝建单. */
     @Test
     void rechecksGeometryWithoutRepricingAnAcceptedQuote() {
+        when(organizations.defaultOrganization()).thenReturn("01");
         when(jdbc.query(
                         contains("FROM CC_CUSTOM_REQUEST WHERE snapshot_id"),
                         any(RowMapper.class),

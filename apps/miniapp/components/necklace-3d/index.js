@@ -4,7 +4,7 @@ const {parseGlb, LIMIT_BYTES} = require('./glb.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
-const LAYOUT_RETRY_DELAYS = [45, 120, 250];
+const LAYOUT_RETRY_DELAYS = [45, 120, 250, 500, 850];
 const MAX_MODELS = 12;
 const MAX_CONCURRENT_DOWNLOADS = 2;
 // 渲染器保存在模块私有空间, 避开微信组件实例属性.
@@ -37,6 +37,7 @@ function separation(a, b) {
 Component({
     properties: {
         captureEnabled: {type: Boolean, value: false},
+        compact: {type: Boolean, value: false},
         optionIds: {type: Array, value: []},
         groups: {type: Array, value: []},
         selected: {type: Number, value: -1},
@@ -113,27 +114,38 @@ Component({
 
     methods: {
         /** 导出当前已绘制的作品画布, 封面不含页面资料和个人参数. */
-        captureCover() {
+        captureCover(width = 640) {
             const renderer = renderers.get(this);
             const canvas = this.canvas;
             if (!canvas || !renderer || this.data.loading || this.data.renderError) {
                 return Promise.reject(new Error('请等 3D 封面加载后重试'));
             }
+            renderer.setSelection(-1);
             renderer.draw();
             return new Promise((resolve, reject) => {
-                const timeout = setTimeout(() => reject(new Error('生成 3D 封面超时，请重试')), 5000);
+                const finish = () => {
+                    if (renderers.get(this) !== renderer) return;
+                    renderer.setSelection(this.properties.selected);
+                    this.queue();
+                };
+                const timeout = setTimeout(() => {
+                    finish();
+                    reject(new Error('生成 3D 封面超时，请重试'));
+                }, 5000);
                 wx.canvasToTempFilePath({
                     canvas,
                     fileType: 'png',
-                    destWidth: 640,
-                    destHeight: Math.round(640 * canvas.height / canvas.width),
+                    destWidth: width,
+                    destHeight: Math.round(width * canvas.height / canvas.width),
                     success: ({tempFilePath}) => {
                         clearTimeout(timeout);
+                        finish();
                         if (tempFilePath) resolve(tempFilePath);
                         else reject(new Error('未生成 3D 封面，请重试'));
                     },
                     fail: () => {
                         clearTimeout(timeout);
+                        finish();
                         reject(new Error('当前设备未能导出 3D 封面，请重试'));
                     },
                 }, this);

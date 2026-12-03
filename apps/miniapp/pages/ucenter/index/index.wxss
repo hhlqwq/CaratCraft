@@ -230,7 +230,7 @@ page, .container {
     gap: 14rpx;
     min-height: 44px;
 }
-.latest-design image {
+.latest-design product-photo {
     background: #f4efeb;
     border-radius: 6rpx;
     height: 88rpx;
@@ -241,3 +241,6 @@ page, .container {
     margin: 0;
     text-align: left;
 }
+
+.quote-reminder {display: flex; align-items: center; min-height: 44px; margin: 16rpx 24rpx; padding: 0 20rpx; background: #f4e9ee; color: #682d45;}
+.profile-hint {color: #655b60; margin-bottom: 10rpx;}

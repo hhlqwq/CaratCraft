@@ -2,6 +2,7 @@ const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 const pearlCatalog = require('../../services/pearl-catalog.js');
 const sku = require('../../services/goods-sku.js');
+const bundledPhotos = require('../../components/product-photo/bundled.js');
 
 Page({
     data: {
@@ -501,7 +502,7 @@ Page({
                 );
             } else {
                 this.setData({cartGoodsCount: res.data.cartTotal.goodsCount});
-                util.showSuccessToast('添加成功');
+                this.setData({cartAdded: true});
             }
             if (this.isCurrent(context)) {
                 this.setData({openAttr: false});
@@ -527,8 +528,14 @@ Page({
     },
     /** 支持主图完整预览, 只预览页面实际展示的图片. */
     previewGallery(event) {
-        const urls = this.data.gallery.map((photo) => photo.imgUrl).filter(Boolean);
-        const current = event.currentTarget.dataset.url;
+        const photoUrl = (url) => {
+            const origin = api.ApiOrigin;
+            const jpeg = bundledPhotos.jpegPath(url, origin);
+            if (jpeg) return origin + jpeg;
+            return url.startsWith('/upload/') ? origin + url : url;
+        };
+        const urls = this.data.gallery.map((photo) => photo.imgUrl).filter(Boolean).map(photoUrl);
+        const current = photoUrl(event.currentTarget.dataset.url || '');
         if (urls.includes(current)) wx.previewImage({urls, current});
     },
 

@@ -12,7 +12,7 @@ function emptyRegions() {
 }
 
 /** 两个地址编辑入口统一使用服务端名称契约和异步生命周期. */
-function createAddressEditorPage() {
+function createAddressEditorPage(purchase = false) {
     return {
         data: {
             address: {
@@ -30,6 +30,7 @@ function createAddressEditorPage() {
             loading: false,
             loadError: '',
             saving: false,
+            formError: '',
             saveUncertain: false,
             openSelectRegion: false,
             selectRegionList: emptyRegions(),
@@ -316,20 +317,14 @@ function createAddressEditorPage() {
             ]) {
                 payload[field] = String(address[field] || '').trim();
             }
-            if (
-                !payload.userName ||
-                payload.userName.length > 50 ||
-                !/^1[3-9][0-9]{9}$/.test(payload.telNumber) ||
-                !payload.provinceName ||
-                !payload.cityName ||
-                !payload.countyName ||
-                !payload.detailInfo ||
-                ['provinceName', 'cityName', 'countyName'].some(
-                    (field) => payload[field].length > 50
-                ) ||
-                payload.detailInfo.length > 120
-            ) {
-                util.showErrorToast('请填写完整地址、收货人和有效手机号');
+            const error =
+                !payload.userName || payload.userName.length > 50 ? '请填写收货人，最多 50 个字符' :
+                !/^1[3-9][0-9]{9}$/.test(payload.telNumber) ? '请输入 11 位有效的大陆手机号' :
+                ['provinceName', 'cityName', 'countyName'].some((field) => !payload[field] || payload[field].length > 50)
+                    ? '请选择所在省、市及区县' :
+                !payload.detailInfo || payload.detailInfo.length > 120 ? '请填写街道、门牌等详细地址' : '';
+            this.setData({formError: error});
+            if (error) {
                 this.setData({saving: false});
                 return;
             }
@@ -344,9 +339,11 @@ function createAddressEditorPage() {
                     return;
                 }
                 if (response.code === 0) {
+                    const id = Number(response.data?.id);
+                    if (purchase && Number.isSafeInteger(id) && id > 0) wx.setStorageSync('addressId', id);
                     wx.navigateBack({delta: 1});
                 } else {
-                    util.showErrorToast(response.msg || '保存失败, 请核对输入');
+                    this.setData({formError: response.msg || '保存失败，请核对输入'});
                 }
             } catch (error) {
                 if (this.editorCurrent(generation)) {

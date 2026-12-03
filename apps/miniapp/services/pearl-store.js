@@ -32,6 +32,24 @@ function pearlStore(isStoreHome) {
             loading: false,
             hasMore: true,
             error: '',
+            cartCount: 0,
+        },
+
+        /** 回到商城时读取登录用户的实际购物车件数, 游客不发受保护请求. */
+        async onShow() {
+            if (!this.data.isStoreHome) return;
+            const token = wx.getStorageSync('token') || '';
+            this.setData({cartCount: 0});
+            if (!token) return;
+            const sequence = this.cartSequence = (this.cartSequence || 0) + 1;
+            try {
+                const response = await util.request(api.CartGoodsCount, {}, 'POST', undefined, true);
+                if (token === wx.getStorageSync('token') && sequence === this.cartSequence && response.code === 0) {
+                    this.setData({cartCount: response.data?.cartTotal?.goodsCount || 0});
+                }
+            } catch {
+                // 购物车件数暂不可读时, 仍保留进入购物车的入口.
+            }
         },
 
         /** 读取入口筛选参数, 首次加载使用与列表分页一致的查询. */

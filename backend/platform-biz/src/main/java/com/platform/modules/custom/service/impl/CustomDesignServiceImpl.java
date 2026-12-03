@@ -15,6 +15,7 @@ import com.platform.modules.custom.entity.ProductionWorkOrderEntity;
 import com.platform.modules.custom.service.CustomDesignService;
 import com.platform.modules.custom.service.CustomQuoteService;
 import com.platform.modules.custom.service.FormalCustomization;
+import com.platform.modules.custom.service.DesignPreview;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,6 +85,11 @@ public class CustomDesignServiceImpl implements CustomDesignService {
         Map<String, Object> quote = quoteService.quoteDraft(request);
         snapshot.setUserId(userId);
         snapshot.setGoodsId(request.getGoodsId());
+        DesignPreview.Images preview = DesignPreview.prepare(request.getPreviewPng());
+        request.setPreviewPng(preview.detail());
+        request.setPreviewThumbnailPng(preview.thumbnail());
+        Object total = quote.get("totalPrice");
+        request.setReferenceEstimate(total == null ? null : new BigDecimal(total.toString()));
         snapshot.setConfigurationJson(JsonContract.write(request));
         snapshot.setPriceBreakdownJson(JsonContract.write(quote));
         snapshot.setPreviewUrl(previewUrl(request.getPreviewUrl(), quote));
@@ -201,6 +207,8 @@ public class CustomDesignServiceImpl implements CustomDesignService {
                 orderIdsBySnapshot.put(binding.getSnapshotId(), binding.getOrderId());
             }
         }
+        Map<Long, Map<String, Object>> requests = formal.linkedRequests(userId, snapshots.stream()
+                .map(CustomDesignSnapshotEntity::getId).toList());
         List<Map<String, Object>> records =
                 snapshots.stream()
                         .map(
@@ -217,6 +225,7 @@ public class CustomDesignServiceImpl implements CustomDesignService {
                                     item.put("createTime", snapshot.getCreateTime());
                                     item.put("updateTime", snapshot.getUpdateTime());
                                     item.put("orderId", orderIdsBySnapshot.get(snapshot.getId()));
+                                    item.put("request", requests.get(snapshot.getId()));
                                     return item;
                                 })
                         .toList();

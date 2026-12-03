@@ -1,0 +1,4 @@
+<image wx:if="{{current}}" class="product-photo" src="{{current}}" mode="{{mode}}"
+       aria-label="{{label}}" data-source="{{current}}" binderror="onError" />
+<button wx:elif="{{failed}}" class="photo-status" catchtap="retry" aria-label="重新加载图片">图片暂不可用 · 重试</button>
+<view wx:else class="photo-status">暂无图片</view>

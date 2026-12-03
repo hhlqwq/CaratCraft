@@ -17,7 +17,7 @@ function fixture() {
             showToast() {},
             setStorageSync() {},
             getStorageSync() {
-                return '';
+                return 'isolated-session';
             },
         },
         require: (name) => {
@@ -56,9 +56,10 @@ test('实测颈围和目标长度随报价及草稿保存独立提交', async ()
     const quoting = page.refreshQuote();
     assert.equal(calls[0].data.neckCircumferenceMm, 350);
     assert.equal(calls[0].data.targetLengthMm, 450);
-    calls[0].resolve({code: 0, data: {totalPrice: 100, checkoutReady: false}});
+    calls[0].resolve({code: 0, data: {totalPrice: 100, checkoutReady: false, sizing: {}}});
     await quoting;
     const saving = page.persistDesign(false);
+    await new Promise(setImmediate);
     assert.equal(calls[1].data.neckCircumferenceMm, 350);
     assert.equal(calls[1].data.targetLengthMm, 450);
     calls[1].resolve({code: 0, data: {snapshotId: 7, version: 0}});
@@ -84,10 +85,10 @@ test('尺寸变化隔离迟到报价并保留空值含义', async () => {
         detail: {value: ''},
     });
     assert.equal(calls[1].data.neckCircumferenceMm, null);
-    calls[0].resolve({code: 0, data: {totalPrice: 999, checkoutReady: true}});
+    calls[0].resolve({code: 0, data: {totalPrice: 999, checkoutReady: true, sizing: {}}});
     await first;
     assert.equal(page.data.quote.totalPrice, undefined);
-    calls[1].resolve({code: 0, data: {totalPrice: 100, checkoutReady: false}});
+    calls[1].resolve({code: 0, data: {totalPrice: 100, checkoutReady: false, sizing: {}}});
     await new Promise(setImmediate);
     assert.equal(page.data.quote.totalPrice, 100);
     assert.equal(page.data.quote.checkoutReady, false);

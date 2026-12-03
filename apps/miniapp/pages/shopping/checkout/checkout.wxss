@@ -94,7 +94,7 @@ page {
     align-items: center;
 }
 
-.address-box .r image {
+.address-box .r product-photo {
     width: 52.078rpx;
     height: 52.078rpx;
 }
@@ -143,7 +143,7 @@ page {
     align-items: center;
 }
 
-.coupon-box .r image {
+.coupon-box .r product-photo {
     width: 52.078rpx;
     height: 52.078rpx;
 }
@@ -221,7 +221,7 @@ page {
     margin-right: 20rpx;
 }
 
-.goods-items .img image {
+.goods-items .img product-photo {
     height: 145.83rpx;
     width: 145.83rpx;
 }
@@ -319,3 +319,8 @@ page {
     color: #285741;
     text-decoration: underline;
 }
+
+.checkout-notice {margin: 20rpx; padding: 18rpx; background: #f4e9ee; color: #682d45;}
+.checkout-image-missing {font-size: 20rpx; color: #655b60;}
+.goods-items .img product-photo {height: 100%; width: 100%;}
+.order-total {padding-bottom: env(safe-area-inset-bottom);}

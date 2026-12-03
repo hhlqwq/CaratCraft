@@ -1,7 +1,7 @@
 /**app.wxss**/
 .container {
     box-sizing: border-box;
-    background-color: #f3f0ea;
+    background-color: #f4efeb;
     font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
@@ -18,7 +18,7 @@ view,
 text {
     font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
     font-size: 28rpx;
-    color: #26312d;
+    color: #272123;
 }
 
 button::after {
@@ -38,10 +38,10 @@ button::after {
     background-color: #999;
 }
 
-/* 克拉匠造移动端视觉基础 / CaratCraft mobile visual foundation. */
+/* 珍会玩移动端共享颜色和状态样式. */
 page {
-    background: #f3f0ea;
-    color: #26312d;
+    background: #f4efeb;
+    color: #272123;
 }
 
 button {
@@ -51,7 +51,7 @@ button {
 
 input,
 textarea {
-    color: #26312d;
+    color: #272123;
     font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
@@ -59,7 +59,7 @@ textarea {
 .search-result-empty,
 .no-cart .c {
     align-items: center;
-    background: #fbfaf7;
+    background: #fffdfa;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -71,14 +71,13 @@ textarea {
 .empty-view .title,
 .search-result-empty .text,
 .no-cart .title-box {
-    color: #26312d;
-    font-family: serif;
+    color: #272123;
     font-size: 34rpx;
     font-weight: 600;
 }
 
 .empty-view .desc {
-    color: #92897e;
+    color: #655b60;
     font-size: 24rpx;
     line-height: 1.6;
     margin-top: 14rpx;
@@ -86,8 +85,8 @@ textarea {
 
 .bottom-btn,
 .to-index-btn {
-    background: #9d7139;
-    border-radius: 2rpx;
+    background: #682d45;
+    border-radius: 8rpx;
     color: #fff;
 }
 

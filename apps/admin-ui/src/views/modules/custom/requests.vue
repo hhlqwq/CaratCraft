@@ -16,7 +16,12 @@
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
         <el-table :data="rows" v-loading="loading" empty-text="暂无符合条件的定制申请">
             <el-table-column label="定制申请" min-width="150">
-                <template #default="{row}">申请 #{{ row.id }}</template>
+                <template #default="{row}">{{ row.goodsName || '定制项链' }} · #{{ row.id }}</template>
+            </el-table-column>
+            <el-table-column prop="customerName" label="顾客昵称" min-width="110" />
+            <el-table-column prop="submittedAt" label="提交时间" min-width="158" />
+            <el-table-column label="参考估价" min-width="105">
+                <template #default="{row}">{{ row.referenceEstimate == null ? '未保存' : '¥' + row.referenceEstimate }}</template>
             </el-table-column>
             <el-table-column label="处理状态" min-width="135">
                 <template #default="{row}">
@@ -78,6 +83,15 @@
                             </p>
                         </div>
                     </header>
+                    <img v-if="detail.design.previewPng" class="submitted-preview"
+                         :src="'data:image/png;base64,' + detail.design.previewPng" alt="当前提交版本的三维预览" />
+                    <p v-else class="request-copy">该提交版本没有保存三维预览。</p>
+                    <p v-if="detail.design.referenceEstimate != null" class="request-copy">
+                        提交时参考估价 ¥{{ detail.design.referenceEstimate }}。正式报价可按实际工艺调整。
+                    </p>
+                    <p v-if="detail.estimate.basePrice != null" class="request-copy">
+                        当前参考估价含模板基础加工参考费 ¥{{ detail.estimate.basePrice }}。
+                    </p>
                     <el-alert
                         v-if="!detail.estimate.checkoutReady"
                         :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'"
@@ -144,11 +158,10 @@
                                     </el-table-column>
                                     <el-table-column label="实际单价（元）" min-width="165">
                                         <template #default="{row}">
-                                            <el-input-number
+                                            <money-input
                                                 v-model="row.unitPrice"
                                                 aria-label="实际单价"
                                                 :min="0"
-                                                :precision="2"
                                                 :controls="false"
                                             />
                                         </template>
@@ -160,10 +173,10 @@
                                         :key="key"
                                         :label="name"
                                     >
-                                        <el-input-number
+                                        <money-input
                                             v-model="form[key]"
                                             :min="0"
-                                            :precision="2"
+
                                             :controls="false"
                                         />
                                     </el-form-item>
@@ -543,6 +556,9 @@ watch(() => route.query.todo, loadRoute);
     font-size: 17px;
     color: var(--el-color-primary);
 }
+.submitted-preview {display: block; width: min(100%, 300px); max-height: 180px; object-fit: contain; margin: 8px 0; background: #f7f4ef;}
+.request-copy {color: #655b60; margin: 8px 0;}
+
 .arrangement-list {
     max-height: 150px;
     overflow: auto;

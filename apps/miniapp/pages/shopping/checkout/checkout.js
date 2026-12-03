@@ -98,7 +98,11 @@ Page(
                         throw new Error('设计与购买信息不一致, 请重新结算');
                     }
                     this.setData({
-                        checkedGoodsList: data.checkedGoodsList,
+                        checkedGoodsList: data.checkedGoodsList.map((item) => ({
+                            ...item,
+                            goodsName: item.goodsName || data.designQuote?.goodsName || (snapshot ? '定制项链' : '商品'),
+                        })),
+                        paymentAvailable: data.paymentAvailable !== false,
                         checkedAddress: data.checkedAddress,
                         checkedCoupon: data.checkedCoupon || [],
                         couponList: data.couponList || [],
@@ -213,6 +217,10 @@ Page(
                 this.data.readError
             ) {
                 util.showErrorToast('请先加载有效结算信息并选择地址');
+                return false;
+            }
+            if (this.data.paymentAvailable === false) {
+                util.showErrorToast('微信支付暂未开通，请联系商家');
                 return false;
             }
             if (this.data.designQuote && !this.data.customTermsVersion) {

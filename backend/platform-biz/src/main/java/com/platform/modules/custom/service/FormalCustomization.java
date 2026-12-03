@@ -31,6 +31,25 @@ public class FormalCustomization {
     private final BusinessOrganization organizations;
     private final com.platform.modules.community.InspirationService inspiration;
 
+    private static final String REQUEST_SUMMARIES = """
+            SELECT r.*,g.name AS goods_name,w.NICKNAME AS customer_name,d.created_at AS submitted_at,
+                JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.referenceEstimate')) AS reference_estimate,
+                JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.previewThumbnailPng')) AS thumbnail
+            FROM CC_CUSTOM_REQUEST r
+            JOIN CC_CUSTOM_REQUEST_DESIGN d ON d.request_id=r.id AND d.revision=r.design_revision
+            LEFT JOIN mall_goods g ON g.id=r.goods_id AND g.scope_org_no=r.scope_org_no
+            LEFT JOIN WX_USER w ON w.ID=r.user_id
+            """;
+
+    /** 列表提供当前版本的时间及估价, 复用原申请字段契约. */
+    public record Summary(
+            @com.fasterxml.jackson.annotation.JsonUnwrapped Request request,
+            String goodsName,
+            String customerName,
+            java.sql.Timestamp submittedAt,
+            BigDecimal referenceEstimate,
+            String previewThumbnailPng) {}
+
     /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
     public record Request(
             long id,
@@ -64,11 +83,14 @@ public class FormalCustomization {
 
     /** 顾客明确提交后复制设计, 私人草稿及库存保持原样. */
     @Transactional
-    public Request submit(long snapshotId, long userId, Long sourcePostId) {
+    public Request submit(long snapshotId, long userId, Long sourcePostId, Long snapshotVersion) {
         lockSnapshot(snapshotId, userId);
         var snapshot = ownSnapshot(snapshotId, userId);
         if (!"DRAFT".equals(snapshot.getStatus())) {
             throw new IllegalArgumentException("请选择新的设计草稿");
+        }
+        if (snapshotVersion != null && !snapshotVersion.equals(snapshot.getVersion())) {
+            throw new IllegalArgumentException("草稿已在其他页面更新，请重新打开后确认提交");
         }
         String org = organizations.defaultOrganization();
         if (org == null
@@ -139,13 +161,30 @@ public class FormalCustomization {
     }
 
     /** 本人页面只返回自己的申请, 不需要运营权限. */
-    public List<Request> mine(long userId) {
+    public List<Summary> mine(long userId) {
         return jdbc.query(
-                "SELECT * FROM CC_CUSTOM_REQUEST WHERE user_id=? AND scope_org_no=? ORDER BY id"
-                    + " DESC LIMIT 50",
-                (row, index) -> request(row),
-                userId,
-                organizations.defaultOrganization());
+                REQUEST_SUMMARIES + " WHERE r.user_id=? AND r.scope_org_no=? ORDER BY r.id DESC LIMIT 50",
+                (row, index) -> summary(row, false), userId, organizations.defaultOrganization());
+    }
+
+    /** 私人设计列表按本人的已提交版本关联申请, 仅返回当前工作室的链接. */
+    public Map<Long, Map<String, Object>> linkedRequests(long userId, List<Long> ids) {
+        if (ids.isEmpty()) return Map.of();
+        var parameters = new ArrayList<Object>();
+        parameters.add(userId);
+        parameters.add(organizations.defaultOrganization());
+        parameters.addAll(ids);
+        var marks = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
+        var results = new java.util.LinkedHashMap<Long, Map<String, Object>>();
+        jdbc.query("""
+                SELECT r.snapshot_id,r.id,r.status,d.snapshot_version FROM CC_CUSTOM_REQUEST r
+                JOIN CC_CUSTOM_REQUEST_DESIGN d ON d.request_id=r.id AND d.revision=r.design_revision
+                WHERE r.user_id=? AND r.scope_org_no=? AND r.snapshot_id IN (
+                """ + marks + ")", result -> {
+            results.put(result.getLong(1), Map.of("id", result.getLong(2), "status", result.getString(3),
+                    "snapshotVersion", result.getLong(4)));
+        }, parameters.toArray());
+        return results;
     }
 
     /** 工作室队列按授权机构分页及状态筛选. */
@@ -167,26 +206,24 @@ public class FormalCustomization {
             throw new IllegalArgumentException("分页或筛选条件无效");
         }
         var args = new ArrayList<Object>();
-        String where = " WHERE 1=1" + scope.andWhere("scope_org_no", args);
+        String where = " WHERE 1=1" + scope.andWhere("r.scope_org_no", args);
         if ("TO_QUOTE".equals(state)) {
-            where += " AND status IN ('SUBMITTED','DECLINED')";
+            where += " AND r.status IN ('SUBMITTED','DECLINED')";
         } else if (state != null) {
-            where += " AND status=?";
+            where += " AND r.status=?";
             args.add(state);
         }
         Long total =
                 jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM CC_CUSTOM_REQUEST" + where,
+                        "SELECT COUNT(*) FROM CC_CUSTOM_REQUEST r" + where,
                         Long.class,
                         args.toArray());
         args.add(size);
         args.add((page - 1) * size);
         var records =
                 jdbc.query(
-                        "SELECT * FROM CC_CUSTOM_REQUEST"
-                                + where
-                                + " ORDER BY id DESC LIMIT ? OFFSET ?",
-                        (row, index) -> request(row),
+                        REQUEST_SUMMARIES + where + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
+                        (row, index) -> summary(row, true),
                         args.toArray());
         return Map.of("records", records, "total", total == null ? 0 : total);
     }
@@ -340,7 +377,10 @@ public class FormalCustomization {
             throw new IllegalArgumentException("当前设计已修改, 请重新提交报价申请");
         }
         ObjectNode approved = quoted(row);
-        if (lock) {
+        if (!lock) {
+            approved.put("goodsName", goodsName(row));
+            approved.put("previewPng", configuration(row).getPreviewPng());
+        } else {
             ObjectNode current = productionQuote(row);
             if (!geometry(approved).equals(geometry(current))) {
                 throw new IllegalArgumentException("材料或工艺已变更, 请联系商家重新报价");
@@ -400,6 +440,8 @@ public class FormalCustomization {
                                 row,
                                 "design",
                                 configuration(row),
+                                "goodsName",
+                                goodsName(row),
                                 "quotes",
                                 quotations,
                                 "designVersions",
@@ -429,6 +471,23 @@ public class FormalCustomization {
                         .findFirst()
                         .orElse(null));
         return result;
+    }
+
+    /** 款式名称按原申请工作室读取, 商品已移除时仍可识别申请. */
+    private String goodsName(Request row) {
+        return jdbc.queryForList("SELECT name FROM mall_goods WHERE id=? AND scope_org_no=?",
+                String.class, row.goodsId(), row.organization())
+                .stream().filter(java.util.Objects::nonNull).findFirst().orElse("定制项链");
+    }
+
+    /** 只在商家有申请访问权时返回昵称, 不选择手机号及个人资料. */
+    private static Summary summary(java.sql.ResultSet row, boolean staff) throws java.sql.SQLException {
+        String estimate = row.getString("reference_estimate");
+        String thumbnail = row.getString("thumbnail");
+        return new Summary(request(row), row.getString("goods_name"),
+                staff ? row.getString("customer_name") : null, row.getTimestamp("submitted_at"),
+                estimate == null || "null".equals(estimate) ? null : new BigDecimal(estimate),
+                staff || "null".equals(thumbnail) ? null : thumbnail);
     }
 
     /** 真实估价输出必须可制作, 冻结设计的原材料规则也一并保存. */

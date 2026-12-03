@@ -13,6 +13,9 @@ public class CustomQuoteRequest {
     private List<Long> arrangementOptionIds;
     private String engraving;
     private String previewUrl;
+    private String previewPng;
+    private String previewThumbnailPng;
+    private java.math.BigDecimal referenceEstimate;
     private Long draftId;
     private Long version;
     private java.math.BigDecimal neckCircumferenceMm;

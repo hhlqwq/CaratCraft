@@ -395,11 +395,12 @@ function resolveMiniapp(config, profile = null) {
 function generate(config, destination, profile = null) {
     const addresses = resolveMiniapp(config, profile);
     const source = profile === null ? 'deploy/.env' : `超管发布地址版本 ${profile.revision}`;
-    fs.writeFileSync(
-        destination,
-        `/* 本机生成文件, 来源为 ${source}. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`,
-        {mode: 0o600}
-    );
+    const content = `/* 本机生成文件, 来源为 ${source}. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`;
+    if (fs.existsSync(destination)) {
+        if (fs.readFileSync(destination, 'utf8') === content) return addresses;
+        console.warn('本次将更新小程序本机生成文件。请在发布地址配置中管理变更。');
+    }
+    fs.writeFileSync(destination, content, {mode: 0o600});
     return addresses;
 }
 

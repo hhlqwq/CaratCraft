@@ -51,7 +51,7 @@ page {
     border-radius: 6rpx;
     overflow: hidden;
 }
-.inspiration-card image,
+.inspiration-card product-photo,
 .inspiration-placeholder {
     display: block;
     width: 100%;

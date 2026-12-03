@@ -16,7 +16,7 @@
                 <div v-else class="preview-placeholder">待上传主图</div>
                 <div class="preview-body">
                     <strong>{{ form.goods.name || '请填写商品名称' }}</strong>
-                    <p>¥{{ form.goods.retailPrice ?? '—' }}</p>
+                    <p>成品售价 ¥{{ form.goods.retailPrice ?? '—' }}</p>
                     <p>{{ form.goods.goodsBrief }}</p>
                     <el-image
                         v-for="photo in form.gallery.filter((row) => row.imgUrl)"
@@ -42,6 +42,13 @@
             type="border-card"
         >
             <el-tab-pane label="基础信息" name="base">
+                <el-alert
+                    v-if="!disabled && form.goods.isOnSale !== 1"
+                    title="草稿可暂缺主图和珍珠参数。上架前须补齐本店实拍主图、珍珠来源、成品品类和有效规格。定制模板请在 DIY 定制管理中编辑。"
+                    type="info"
+                    :closable="false"
+                    class="mb10"
+                />
                 <el-form :model="form.goods" :rules="dataRule" ref="dataForm" label-width="120px">
                     <el-row :gutter="20">
                         <el-col :xs="24" :sm="12" :lg="8">
@@ -111,26 +118,26 @@
                         </el-col>
                         <el-col :xs="24" :sm="12" :lg="8">
                             <el-form-item label="零售价格" prop="retailPrice">
-                                <el-input-number
+                                <money-input
                                     v-model="form.goods.retailPrice"
                                     :disabled="disabled"
                                     :min="0"
-                                    :precision="2"
+
                                     controls-position="right"
-                                ></el-input-number>
+                                ></money-input>
                             </el-form-item>
                         </el-col>
                     </el-row>
                     <el-row :gutter="20">
                         <el-col :xs="24" :sm="12" :lg="8">
                             <el-form-item label="市场价" prop="marketPrice">
-                                <el-input-number
+                                <money-input
                                     v-model="form.goods.marketPrice"
                                     :disabled="disabled"
                                     :min="0"
-                                    :precision="2"
+
                                     controls-position="right"
-                                ></el-input-number>
+                                ></money-input>
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :lg="8">
@@ -189,7 +196,7 @@
 
             <el-tab-pane label="珍珠参数" name="pearl">
                 <el-alert
-                    title="仅填写商家确认的商品事实. 来源和品类将决定商城筛选结果, 未填写的参数不会对消费者展示."
+                    title="上架前请填写珍珠来源和成品品类。实测直径可同时填写上下限，也可在未知时同时留空。"
                     type="info"
                     :closable="false"
                 />
@@ -575,24 +582,24 @@
                     </el-table-column>
                     <el-table-column label="零售价" width="240" align="center">
                         <template #default="scope">
-                            <el-input-number
+                            <money-input
                                 v-model="scope.row.retailPrice"
                                 :disabled="disabled"
                                 :min="0"
-                                :precision="2"
+
                                 controls-position="right"
-                            ></el-input-number>
+                            ></money-input>
                         </template>
                     </el-table-column>
                     <el-table-column label="市场价" width="240" align="center">
                         <template #default="scope">
-                            <el-input-number
+                            <money-input
                                 v-model="scope.row.marketPrice"
                                 :disabled="disabled"
                                 :min="0"
-                                :precision="2"
+
                                 controls-position="right"
-                            ></el-input-number>
+                            ></money-input>
                         </template>
                     </el-table-column>
                 </el-table>
@@ -1259,7 +1266,9 @@ export default {
                     ) ||
                     new Set(spec.values.map((item) => item.value)).size !== spec.values.length
                 ) {
-                    throw new Error('规格组和值须唯一, 不含首尾空格或分隔符|');
+                    const error = new Error('规格组和值不能重复，规格值不能含首尾空格或竖线');
+                    error.tab = 'spec';
+                    throw error;
                 }
                 groups.add(spec.specificationId);
             }
@@ -1308,7 +1317,13 @@ export default {
             const version = this._editorVersion;
             this.saving = true;
             try {
-                const valid = await this.$refs.dataForm.validate().catch(() => false);
+                const valid = await this.$refs.dataForm.validate().catch((fields) => {
+                    const first = Object.keys(fields || {})[0];
+                    const property = first?.split('.').at(-1) || '';
+                    this.activeTab = property.startsWith('pearl') || property === 'jewelryType' ? 'pearl' : 'base';
+                    if (first) this.$nextTick(() => this.$refs.dataForm.scrollToField(first));
+                    return false;
+                });
                 if (!valid || !this.isEditorCurrent(version)) {
                     return;
                 }
@@ -1316,7 +1331,7 @@ export default {
                 try {
                     payload = this.sanitizePayload();
                 } catch (error) {
-                    this.activeTab = 'pearl';
+                    this.activeTab = error.tab || 'pearl';
                     this.$message.error(error.message);
                     return;
                 }

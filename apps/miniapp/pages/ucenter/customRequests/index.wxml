@@ -4,15 +4,24 @@
     <block wx:elif="{{!id}}">
         <view wx:if="{{!rows.length}}" class="page-note">暂无申请，可在 DIY 完成设计后提交。</view>
         <view wx:for="{{rows}}" wx:key="id" class="request-row" data-id="{{item.id}}" bindtap="open">
-            <text>申请 #{{item.id}}</text><text class="state">{{item.statusText}}</text>
+            <product-photo wx:if="{{item.previewThumbnailPng}}" class="thumb" snapshot="{{item.previewThumbnailPng}}" />
+            <view class="request-title"><text>{{item.goodsName || '定制项链'}}</text><view class="muted">申请 #{{item.id}} · {{item.submittedAt}}</view></view>
+            <text class="state">{{item.statusText}}</text>
         </view>
     </block>
     <block wx:elif="{{detail}}">
         <view class="summary">
             <view class="state">{{detail.request.statusText}}</view>
-            <view class="title">定制申请 #{{detail.request.id}}</view>
+            <view wx:if="{{submitted}}" class="completed">设计已提交</view>
+            <view class="title">{{detail.goodsName || '定制项链'}} · 申请 #{{detail.request.id}}</view>
+            <product-photo wx:if="{{detail.design.previewPng}}" class="request-preview" snapshot="{{detail.design.previewPng}}" />
+            <view wx:else class="muted">这个提交版本没有保存三维预览</view>
             <view class="muted">已提交设计第 {{detail.request.designRevision}} 版</view>
             <view wx:if="{{detail.request.status === 'SUBMITTED'}}" class="muted">商家将确认制作可行性并提供正式报价。</view>
+        </view>
+        <view wx:if="{{submitted}}" class="actions">
+            <navigator url="/pages/ucenter/customRequests/index" open-type="redirect">查看全部定制申请</navigator>
+            <navigator url="/pages/diy/index" open-type="switchTab">返回首页</navigator>
         </view>
         <view wx:if="{{detail.quote}}" class="quote">
             <view class="quote-header"><text>正式报价 · 第 {{detail.quote.version}} 版</text><text class="amount">¥{{detail.quote.details.totalPrice}}</text></view>
@@ -23,7 +32,7 @@
             <view class="quote-line"><text>加工费</text><text>¥{{detail.quote.details.labor}}</text></view>
             <view class="quote-line"><text>特别费用</text><text>¥{{detail.quote.details.extra}}</text></view>
             <view class="quote-line"><text>运费</text><text>¥{{detail.quote.details.freight}}</text></view>
-            <view class="quote-line"><text>约定优惠</text><text>−¥{{detail.quote.details.discount}}</text></view>
+            <view wx:if="{{detail.quote.details.discount > 0}}" class="quote-line"><text>约定优惠</text><text>−¥{{detail.quote.details.discount}}</text></view>
             <view class="muted">预计制作 {{detail.quote.details.productionDays}} 天</view>
             <view wx:if="{{detail.quote.details.instructions}}" class="instructions">{{detail.quote.details.instructions}}</view>
         </view>

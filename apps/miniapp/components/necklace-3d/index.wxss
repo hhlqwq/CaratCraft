@@ -74,3 +74,8 @@
 .view-reset::after {
     border: 0;
 }
+
+.scene-compact {height: clamp(136px, 33vh, 270px); border-radius: 0;}
+.scene-compact .scene-toolbar {bottom: 2rpx;}
+.scene-compact .caption {font-size: 19rpx; color: #504746;}
+.limitation-compact {font-size: 18rpx; padding: 3rpx 18rpx;}

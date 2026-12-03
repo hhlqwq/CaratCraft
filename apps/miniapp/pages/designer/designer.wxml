@@ -10,13 +10,13 @@
         <button class="tool" bindtap="changeStyle">返回选款</button>
     </view>
 
-    <block wx:if="{{goodsId && !loadingConfig && !configError}}">
-        <necklace-3d id="design-preview" option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
+    <view class="editor-shell" wx:if="{{goodsId && !loadingConfig && !configError}}">
+        <necklace-3d id="design-preview" compact capture-enabled option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
             length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}"
             wire-length-mm="{{quote.sizing.wireCutLengthMm || 0}}" selected="{{activeIndex}}" bindpick="pickPreview" />
         <view class="summary">
             <view class="length-summary">
-                <view bindtap="toggleSizing" class="target-length" aria-role="button">
+                <view bindtap="toggleSizing" class="target-length" data-scroll="{{true}}" aria-role="button">
                     <text>目标长度</text><text class="metric">{{targetCm ? targetCm + ' cm' : '设置长度'}}</text>
                 </view>
                 <view><text>预计长度</text><text class="metric">{{estimatedLengthCm ? estimatedLengthCm + ' cm' : '待测算'}}</text></view>
@@ -30,19 +30,20 @@
 
         <view class="editor-controls">
             <view class="selection-status">
-                <text class="active-name">{{activeIndex >= 0 ? '已选第 ' + (activeIndex + 1) + ' 项 · ' + activeName : '点选材料后可替换、移位或移除'}}</text>
+                <text class="active-name">{{activeIndex >= 0 ? '已选第 ' + (activeIndex + 1) + ' 项 · ' + activeName : '点击材料卡添加；点选珠子可编辑'}}</text>
                 <button class="tool" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}">撤销</button>
                 <button class="tool" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}">重做</button>
             </view>
-            <view class="edit-row">
+            <view class="edit-row" wx:if="{{activeIndex >= 0}}">
                 <button class="mode-button {{editMode === 'insert' ? 'mode-active' : ''}}" data-mode="insert" bindtap="setEditMode" disabled="{{saving || checkingEdit}}">添加</button>
-                <button class="mode-button {{editMode === 'replace' ? 'mode-active' : ''}}" data-mode="replace" bindtap="setEditMode" disabled="{{activeIndex < 0 || saving || checkingEdit}}">替换</button>
-                <button class="mode-button" bindtap="chooseMove" disabled="{{activeIndex < 0 || activeType === 'chain' || activeType === 'clasp' || saving || checkingEdit}}">调整位置</button>
-                <button class="mode-button warning" data-action="remove" bindtap="editInstance" disabled="{{activeIndex < 0 || saving || checkingEdit}}">移除</button>
+                <button class="mode-button {{editMode === 'replace' ? 'mode-active' : ''}}" data-mode="replace" bindtap="setEditMode" disabled="{{saving || checkingEdit}}">替换</button>
+                <button class="mode-button" bindtap="chooseMove" disabled="{{activeType === 'chain' || activeType === 'clasp' || saving || checkingEdit}}">移动</button>
+                <button class="mode-button warning" data-action="remove" bindtap="editInstance" disabled="{{saving || checkingEdit}}">删除</button>
             </view>
         </view>
 
-        <view class="material-card">
+        <scroll-view class="editor-scroll" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
+        <view id="editor-materials" class="material-card">
             <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="group-tabs">
                 <view class="group-tab {{activeGroupType === group.type ? 'group-tab-active' : ''}}"
                             wx:for="{{componentGroups}}" wx:for-item="group" wx:key="type"
@@ -55,7 +56,7 @@
                 <text class="material-hint" wx:elif="{{activeGroupType === 'chain' || activeGroupType === 'clasp'}}">选择链身或尾扣，校核通过后切换。</text>
                 <text class="material-hint" wx:elif="{{editMode === 'replace'}}">选择同类材料替换当前选中项。</text>
                 <text class="material-hint" wx:else>{{activeIndex >= 0 ? '添加在选中项之后。' : '选择材料加入排列。'}}</text>
-                <label class="add-count" wx:if="{{editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">数量<input class="copy-count" type="number" maxlength="4" value="{{addCount}}" bindinput="changeAddCount" disabled="{{saving || checkingEdit}}" /></label>
+                <label class="add-count" wx:if="{{editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">数量<input adjust-position="{{false}}" class="copy-count" type="number" maxlength="4" value="{{addCount}}" bindinput="changeAddCount" disabled="{{saving || checkingEdit}}" /></label>
             </view>
             <scroll-view wx:if="{{materialVariants.length > 1}}" class="variant-strip"
                         scroll-x enhanced show-scrollbar="{{false}}">
@@ -69,13 +70,13 @@
                 <view class="option {{option.selected ? 'option-selected' : ''}}"
                             wx:for="{{activeOptions}}" wx:for-item="option" wx:key="id"
                             data-id="{{option.id}}" data-type="{{activeGroupType}}" bindtap="selectOption">
-                    <image wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit" webp="{{true}}" lazy-load="{{true}}"></image>
+                    <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
                     <view wx:else class="option-placeholder">{{option.referenceOnly ? '暂无参考图' : '待上传图片'}}</view>
                     <view class="option-name">{{option.displayName}}</view>
                     <text wx:if="{{option.photoCredit}}" class="option-info" data-id="{{option.id}}" catchtap="referenceCredit">摄影出处</text>
                     <view class="option-info">{{option.sizeLabel}}</view>
                     <view wx:if="{{option.partIllustration}}" class="option-info">模型示意</view>
-                    <view wx:if="{{!option.referenceOnly && option.addable != null}}" class="option-info">{{option.addable === 0 ? option.limitReason : '可再添加 ' + option.addable + (activeGroupType === 'pearl' ? ' 颗' : ' 件')}}</view>
+                    <view wx:if="{{!option.referenceOnly && option.stockCapacity != null}}" class="option-info">{{option.stockCapacity === 0 ? '库存不足' : '可用库存 ' + option.stockCapacity + option.instanceUnit}}</view>
                     <view wx:if="{{!option.referenceOnly && targetLengthMm && option.lengthCapacity != null && option.lengthCapacity > 0}}" class="option-info">当前长度余量可容纳同规格约 {{option.lengthCapacity}} 颗</view>
                     <view class="option-price">{{option.referenceOnly ? '参考 · 待确认' : (option.priceDelta > 0 ? '+¥' + option.priceDelta : '不加价')}}</view>
                 </view>
@@ -93,7 +94,7 @@
             <view wx:if="{{activeIndex >= 0 && activeType !== 'chain' && activeType !== 'clasp'}}" class="active-bar">
                 <view class="active-actions">
                     <button class="tool" data-action="copy" bindtap="editInstance" disabled="{{saving || checkingEdit}}">复制</button>
-                    <input class="copy-count" type="number" maxlength="4" value="{{copyCount}}" aria-label="复制数量" bindinput="changeCopyCount" disabled="{{saving || checkingEdit}}" />
+                    <input adjust-position="{{false}}" class="copy-count" type="number" maxlength="4" value="{{copyCount}}" aria-label="复制数量" bindinput="changeCopyCount" disabled="{{saving || checkingEdit}}" />
                     <button wx:if="{{activeType === 'pearl' && quote.sizing.wireCutLengthMm}}" class="tool" bindtap="fillWire" disabled="{{saving || checkingEdit}}">按目标铺珠</button>
                 </view>
             </view>
@@ -120,12 +121,12 @@
                     <view class="bom-line" wx:if="{{item.attachedToPosition >= 0}}">{{item.name}}连接第 {{item.attachedToPosition + 1}} 项配饰</view>
                 </block>
                 <view class="bom-line" wx:for="{{quote.components}}" wx:key="optionId">{{item.name}} × {{item.instances}} / 耗用 {{item.quantity}}{{item.unit}} / ¥{{item.linePrice}}</view>
-                <view class="bom-line" wx:if="{{quote.basePrice != null}}">基础费用 ¥{{quote.basePrice}}</view>
+                <view class="bom-line" wx:if="{{quote.basePrice != null}}">模板基础加工参考费 ¥{{quote.basePrice}}</view>
                 <view class="preview-disclaimer">{{quote.lengthComplete ? '材料跨度参考: ' + quote.estimatedLengthMm + ' mm' : '完整长度待商家补齐尺寸后估算'}}{{quote.lengthNotice ? '。' + quote.lengthNotice : ''}}</view>
             </view>
         </view>
 
-        <view class="sizing-card">
+        <view id="editor-sizing" class="sizing-card">
             <view class="sizing-toggle" bindtap="toggleSizing">
                 <view>
                     <view class="sizing-title">佩戴尺寸</view>
@@ -137,9 +138,9 @@
                 <view class="measurement-guide">用软尺贴着颈部量一圈，保持自然松紧。想确认佩戴位置时，可用软绳围出目标长度试戴，再平放测量。</view>
                 <view class="neck-measure" aria-hidden="true"><view class="neck-outline"></view><view class="tape-line"></view><text>软尺水平绕颈一周</text></view>
                 <view class="sizing-fields">
-                    <label>实测颈围 cm<input type="digit" value="{{neckCm}}" data-field="neckCm" bindinput="changeSizing" placeholder="选填, 未知请留空" disabled="{{saving}}" /></label>
+                    <label>实测颈围 cm<input adjust-position="{{false}}" type="digit" value="{{neckCm}}" data-field="neckCm" bindinput="changeSizing" placeholder="选填, 未知请留空" disabled="{{saving}}" /></label>
                     <button wx:if="{{quote.sizing.suggestedTargetLengthMm}}" size="mini" bindtap="useWireLength" disabled="{{saving || quoting}}">按当前珠数设置长度</button>
-                    <label>自定义长度 cm<input type="digit" value="{{targetCm}}" data-field="targetCm" bindinput="changeSizing" placeholder="选填" disabled="{{saving}}" /></label>
+                    <label>自定义长度 cm<input adjust-position="{{false}}" type="digit" value="{{targetCm}}" data-field="targetCm" bindinput="changeSizing" placeholder="选填" disabled="{{saving}}" /></label>
                 </view>
                 <picker range="{{referencePreferences}}" value="{{referencePreferenceIndex}}" bindchange="changeReferencePreference" disabled="{{saving}}">
                     <view class="reference-preference">长度偏好: {{referencePreferences[referencePreferenceIndex]}} <text>更改 ›</text></view>
@@ -159,13 +160,13 @@
                     <view wx:if="{{wearingClearanceCm !== ''}}" class="reference-note">成品比实测颈围长 {{wearingClearanceCm}} cm，请用软绳试戴确认</view>
                     <view wx:if="{{quote.sizing.estimatedFinishedLengthMm}}" class="reference-note">预计成品 {{estimatedLengthCm}} cm</view>
                 </view>
-                <input class="engraving" maxlength="20" placeholder="个性刻字（可选, 最多20字符）"
+                <input adjust-position="{{false}}" class="engraving" maxlength="20" placeholder="个性刻字（可选, 最多20字符）"
                             value="{{engraving}}" bindinput="changeEngraving" disabled="{{saving}}"></input>
             </view>
         </view>
-    </block>
+        </scroll-view>
 
-    <view class="bottom-bar" wx:if="{{goodsId && !loadingConfig && !configError}}">
+    <view class="bottom-bar">
         <view class="checkout-status" wx:if="{{!quoting && quote.checkoutReady !== true}}">
             {{quoteError || quote.sizing.notice || '当前设计可保存草稿，完成尺寸与工艺校验后可下单。'}}
         </view>
@@ -173,6 +174,7 @@
                         disabled="{{saving || checkingEdit}}">保存草稿</button>
         <button class="primary" bindtap="submitDesign" loading="{{saving}}"
                         disabled="{{checkingEdit || quoting || quoteError || !pearlCount || !quote.totalPrice || quote.checkoutReady !== true || saving}}">提交定制申请</button>
+    </view>
     </view>
     <block wx:if="{{editConflict}}">
         <view class="conflict-shade" bindtap="resolveEditConflict"></view>

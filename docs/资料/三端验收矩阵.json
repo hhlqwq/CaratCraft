@@ -4,6 +4,33 @@
     "overall": "pending_external_acceptance",
     "codeAcceptance": "passed",
     "note": "codeCommit对应的基线代码和构建门禁通过. 本轮整合按integrationAcceptance记录, 微信模拟器逐页显示、真机及真实支付分别验收.",
+    "v016InteractionAcceptance": {
+        "date": "2026-12-04",
+        "version": "0.1.6",
+        "minimumUpgradeVersion": "0.1.5",
+        "resources": {
+            "jpegDerivativesVerified": 27,
+            "jpegBytes": 168523,
+            "publicMiniappSourceBytes": 2056851,
+            "scope": "核对JPEG及原WebP文件签名、素材摘要、模板包含项和回退逻辑。源文件大小不代表微信上传包体积。真机缺图源于打包还是解码尚未确认。"
+        },
+        "officialOfflineCompile": {"pages": 43, "wxml": 48, "wxss": 54, "javascriptSyntax": 74},
+        "viteAdminBuild": "通过, Docker构建器内编译",
+        "node": {"passed": 93, "skipped": 3, "skipReason": "Linux root 首次配置用例在 macOS 跳过"},
+        "javaTargeted": {"passed": 20, "failed": 0},
+        "isolatedHttp": {
+            "project": "caratcraft-platform-test-e5a69d0791",
+            "passed": 13,
+            "scope": "本机独立Java、MySQL、Redis、代理和维护容器；使用测试账号及模拟小程序身份。",
+            "covered": ["七套款式读取", "估价及申请版本控制", "旧客户端重试幂等", "本人预览与跨账号拒绝", "商家冻结设计与列表摘要", "草稿关联", "地址保存和越权拒绝", "普通购物车按单价与数量计费", "正式报价确认和预结算", "未配置支付时不可支付"],
+            "createdOrderCount": 0,
+            "isolatedResourcesRemoved": true
+        },
+        "pending": ["微信工具页面实际运行", "iOS、Android 图片与固定三维预览", "真机触控、安全区、画布导出及监听告警复测", "真实微信会话、历史验收金额和支付退款履约"],
+        "schemaMigrationAdded": false,
+        "existingDeploymentChanged": false,
+        "releaseBuilt": false
+    },
     "platformConsoleRound": {
         "date": "2026-11-29",
         "softwareVersion": "0.1.0",

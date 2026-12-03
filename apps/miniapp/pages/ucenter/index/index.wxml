@@ -1,6 +1,6 @@
 <view class="container">
     <view class="header">
-        <button class="profile-btn" bindtap="getUserProfile">
+        <button class="profile-btn" bindtap="openAccount">
             <image class="avatar" src="{{ avatarUrl }}" mode="aspectFill"></image>
             <view class="meta">
                 <text class="nickname">{{ signedIn ? nicknameText : '微信登录' }}</text>
@@ -9,6 +9,9 @@
         </button>
     </view>
 
+    <navigator wx:if="{{signedIn && waitingQuotes > 0}}" class="quote-reminder" url="/pages/ucenter/customRequests/index">
+        有 {{waitingQuotes}} 份报价待处理 · 查看定制
+    </navigator>
     <view class="account-section design-overview">
         <view class="account-heading"><view>我的设计</view>
             <navigator wx:if="{{signedIn}}" url="/pages/ucenter/design/design">查看全部 ›</navigator>
@@ -22,7 +25,7 @@
         <button wx:elif="{{designStatus === 'error'}}" class="design-retry" bindtap="loadDesignSummary">设计暂不可读 · 重试</button>
         <navigator wx:elif="{{latestDesign}}" class="latest-design"
             url="{{latestDesign.status === 'DRAFT' ? '/pages/designer/designer?snapshotId=' + latestDesign.id : '/pages/ucenter/design/design'}}">
-            <image wx:if="{{latestDesign.previewUrl}}" src="{{latestDesign.previewUrl}}" mode="aspectFit" />
+            <product-photo wx:if="{{latestDesign.previewPng}}" snapshot="{{latestDesign.previewPng}}" />
             <text>{{latestDesign.status === 'DRAFT' ? '继续最近的草稿' : '查看已保存设计'}}</text>
         </navigator>
     </view>
@@ -43,7 +46,7 @@
         </navigator>
         <view wx:if="{{item.contact}}" class="account-row contact-row-inline"><merchant-contact inline="{{true}}" row="{{true}}" /></view>
         <block wx:if="{{item.account}}">
-            <button class="account-row profile-row" bindtap="getUserProfile">{{signedIn ? '编辑个人资料' : '微信登录'}}</button>
+            <button class="account-row profile-row" bindtap="openAccount">{{signedIn ? '编辑个人资料' : '微信登录'}}</button>
             <navigator wx:if="{{signedIn}}" class="account-row" url="/pages/auth/mobile/mobile">
                 <text>{{hasMobile ? '管理手机号' : '绑定手机号'}}</text><text class="row-arrow">›</text>
             </navigator>
@@ -54,11 +57,11 @@
     <view class="profile-mask" wx:if="{{profileVisible}}" bindtap="closeProfileEditor"></view>
     <view class="profile-editor" wx:if="{{profileVisible}}">
         <view class="profile-editor-title">编辑个人资料</view>
-        <button class="avatar-picker" open-type="chooseAvatar" bindchooseavatar="chooseAvatar">
+        <button class="avatar-picker" open-type="chooseAvatar" disabled="{{profileSaving}}" bindchooseavatar="chooseAvatar">
             <image src="{{profileForm.avatarUrl}}" mode="aspectFill"></image>
             <text>更换头像</text>
         </button>
-        <button class="wechat-profile" bindtap="syncWeChatProfile" disabled="{{profileSaving}}">使用微信昵称和头像</button>
+        <view class="profile-hint">点头像可选择微信头像，昵称可自行填写。</view>
         <input class="nickname-input" type="nickname" maxlength="32" value="{{profileForm.nickname}}"
                       bindinput="inputNickname" placeholder="请输入昵称" />
         <view class="profile-actions">
