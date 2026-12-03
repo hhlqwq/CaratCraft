@@ -17,6 +17,8 @@ Page({
         profileSaving: false,
         signedIn: false,
         memberLevel: '',
+        designStatus: 'guest',
+        latestDesign: null,
         orderLinks: [
             {title: '待付款', stage: 'payment'},
             {title: '待制作', stage: 'making'},
@@ -25,7 +27,6 @@ Page({
         ],
         menuGroups: [
             {title: '我的定制', icon: 'sort', links: [
-                {title: '我的设计', url: '/pages/ucenter/design/design'},
                 {title: '定制申请与报价', url: '/pages/ucenter/customRequests/index'},
             ]},
             {title: '售后服务', icon: 'topic', links: [
@@ -63,6 +64,7 @@ Page({
         }
 
         this.refreshUserInfo();
+        this.loadDesignSummary();
     },
 
     /** 离页使资料回调失效, 隐藏编辑层中的本地头像和昵称. */
@@ -152,6 +154,28 @@ Page({
                 .catch(() => {});
         }
     },
+    /** 只查询当前会话的第一条设计, 以真实列表区分无设计和网络失败. */
+    async loadDesignSummary() {
+        const token = wx.getStorageSync('token') || '';
+        const version = this.profileVersion;
+        this.setData({designStatus: token ? 'loading' : 'guest', latestDesign: null});
+        if (!token) return;
+        try {
+            const response = await util.request(api.CustomizationList, {page: 1, limit: 1},
+                'POST', 'application/x-www-form-urlencoded', true);
+            if (!this.isCurrentProfileRequest(token, version)) return;
+            if (response.code !== 0 || !Array.isArray(response.data?.records)) {
+                throw new Error('设计列表暂不可用');
+            }
+            const latest = response.data.records[0];
+            this.setData({designStatus: latest ? 'saved' : 'empty', latestDesign: latest ? {
+                id: latest.id, status: latest.status, previewUrl: latest.previewUrl || '',
+            } : null});
+        } catch (error) {
+            if (this.isCurrentProfileRequest(token, version)) this.setData({designStatus: 'error'});
+        }
+    },
+
     // 统一服务端与小程序头像字段 / Normalizes server and mini-program avatar fields.
     normalizeUserInfo(userInfo) {
         const normalized = Object.assign({}, userInfo || {});

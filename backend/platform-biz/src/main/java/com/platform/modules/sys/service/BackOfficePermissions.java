@@ -10,13 +10,15 @@ public final class BackOfficePermissions {
     public static final String PLATFORM_MONITOR = "platform:monitor:view";
     public static final String PLATFORM_RELEASE = "platform:release:manage";
     public static final String PLATFORM_AUDIT = "platform:audit:view";
+    public static final String PLATFORM_SETTINGS = "platform:settings:manage";
     public static final Set<String> PLATFORM =
             Set.of(
                     MANAGE_MERCHANTS,
                     PLATFORM_OVERVIEW,
                     PLATFORM_MONITOR,
                     PLATFORM_RELEASE,
-                    PLATFORM_AUDIT);
+                    PLATFORM_AUDIT,
+                    PLATFORM_SETTINGS);
     public static final Set<String> MERCHANT_ACCOUNT_MANAGEMENT =
             Set.of(
                     "sys:user:list",

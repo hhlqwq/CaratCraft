@@ -124,15 +124,10 @@ Page({
                 throw new Error('该同款已下架');
             }
             if (design) {
-                if (this.data.post?.canRecreate) {
-                    wx.setStorageSync('designerCommunityPostId', id);
-                } else {
-                    wx.setStorageSync('designerGoodsId', target.goodsId);
-                    if (signedIn) {
-                        wx.setStorageSync('designerSourcePostId', id);
-                    }
-                }
-                wx.switchTab({url: '/pages/designer/designer'});
+                const context = this.data.post?.canRecreate
+                    ? 'postId=' + id
+                    : 'goodsId=' + target.goodsId + (signedIn ? '&sourcePostId=' + id : '');
+                wx.navigateTo({url: '/pages/designer/designer?' + context});
             } else {
                 wx.navigateTo({
                     url:

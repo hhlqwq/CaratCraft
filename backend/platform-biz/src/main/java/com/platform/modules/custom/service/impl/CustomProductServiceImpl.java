@@ -35,6 +35,9 @@ public class CustomProductServiceImpl implements CustomProductService {
     private final ShopCatalogAccess shopAccess;
     private final BusinessOrganization organization;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.platform.modules.custom.service.TemplatePreset presets;
+
     /** 注入定制商品配置及其商品和库存查询依赖. */
     public CustomProductServiceImpl(
             CustomProductDao customProductDao,
@@ -78,6 +81,7 @@ public class CustomProductServiceImpl implements CustomProductService {
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("product", product);
+        result.put("goodsName", goods.getName());
         result.put("options", options);
         result.put(
                 "visualVersions",
@@ -100,10 +104,9 @@ public class CustomProductServiceImpl implements CustomProductService {
                 com.platform.modules.custom.service.CustomerMaterialCatalog.referenceImages());
         result.put("availableInstances", availableInstances(goodsId, options));
         result.put("primaryProductId", primaryProductId);
-        if (product.getPresetJson() != null) {
-            result.put(
-                    "preset",
-                    com.platform.common.utils.JsonContract.object(product.getPresetJson()));
+        boolean managed = Integer.valueOf(1).equals(product.getManaged());
+        if (product.getPresetJson() != null || managed) {
+            result.put("preset", presets.read(goodsId, product.getPresetJson(), managed));
         }
         return result;
     }
@@ -158,15 +161,13 @@ public class CustomProductServiceImpl implements CustomProductService {
         }
         return mallGoodsService
                 .list(
-                        new LambdaQueryWrapper<MallGoodsEntity>()
+                        shopAccess.published()
                                 .select(
                                         MallGoodsEntity::getId,
+                                        MallGoodsEntity::getReferenceSample,
                                         MallGoodsEntity::getName,
                                         MallGoodsEntity::getPrimaryPicUrl)
                                 .in(MallGoodsEntity::getId, ids)
-                                .eq(MallGoodsEntity::getScopeOrgNo, shop)
-                                .eq(MallGoodsEntity::getIsOnSale, 1)
-                                .eq(MallGoodsEntity::getIsDelete, 0)
                                 .eq(MallGoodsEntity::getJewelryType, "NECKLACE")
                                 .gt(MallGoodsEntity::getPrimaryProductId, 0)
                                 .orderByAsc(MallGoodsEntity::getId))
@@ -178,6 +179,8 @@ public class CustomProductServiceImpl implements CustomProductService {
                                         goods.getId(),
                                         "name",
                                         goods.getName(),
+                                        "referenceSample",
+                                        Boolean.TRUE.equals(goods.getReferenceSample()),
                                         "cover",
                                         java.util.Objects.requireNonNullElse(
                                                 goods.getPrimaryPicUrl(), "")))

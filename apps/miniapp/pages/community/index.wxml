@@ -20,7 +20,7 @@
     <view class="inspiration-grid">
         <view wx:for="{{records}}" wx:key="id" class="inspiration-card">
             <view data-id="{{item.id}}" bindtap="open">
-                <image wx:if="{{item.images.length}}" src="{{item.images[0]}}" lazy-load="{{true}}" mode="aspectFill" />
+                <image wx:if="{{item.images.length}}" src="{{item.images[0]}}" lazy-load="{{true}}" mode="aspectFit" />
                 <view wx:else class="inspiration-placeholder">作品图片待补充</view>
                 <view class="inspiration-copy">
                     <view class="inspiration-category">{{item.official ? '店铺推荐' : item.kindText}}<text wx:if="{{mine}}"> · {{item.statusText}}</text></view>

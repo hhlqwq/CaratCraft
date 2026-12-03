@@ -5,7 +5,7 @@
 .scene {
     background: #e9e7de;
     border-radius: 12rpx;
-    height: clamp(372rpx, 35vh, 520rpx);
+    height: clamp(460rpx, 42vh, 760rpx);
     overflow: hidden;
     position: relative;
 }
@@ -39,9 +39,12 @@
 .scene-toolbar {
     align-items: center;
     display: flex;
-    gap: 12rpx;
+    bottom: 8rpx;
+    gap: 10rpx;
+    inset-inline: 18rpx;
+    position: absolute;
+    pointer-events: none;
     justify-content: space-between;
-    margin-top: 8rpx;
 }
 
 .scene-toolbar .caption {
@@ -52,10 +55,20 @@
     background: #fff;
     border: 1rpx solid #dcded8;
     border-radius: 6rpx;
-    color: #285243;
+    color: #682d45;
     flex-shrink: 0;
+    min-height: 44px;
+    line-height: 44px;
     padding: 0 12rpx;
     margin: 0;
+    pointer-events: auto;
+}
+
+.scene-limitation {
+    background: #f4efeb;
+    color: #655b60;
+    font-size: 20rpx;
+    padding: 7rpx 26rpx;
 }
 
 .view-reset::after {

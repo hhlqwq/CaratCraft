@@ -4,12 +4,12 @@ import com.platform.common.utils.RestResponse;
 import com.platform.datascope.StaffAuthority;
 import com.platform.modules.mall.service.StorefrontSettings;
 import com.platform.modules.mall.service.WechatPaymentGateway;
+import com.platform.modules.sys.service.ServiceSettings;
 
 import lombok.RequiredArgsConstructor;
 
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,11 +34,7 @@ public class StorefrontSettingsController {
     private final StaffAuthority authority;
     private final ObjectProvider<WechatPaymentGateway> gateway;
 
-    @Value("${wx.miniapp.appid:}")
-    private String miniappId;
-
-    @Value("${wx.pay.baseNotifyUrl:}")
-    private String callback;
+    private final ServiceSettings serviceSettings;
 
     /** 读取工作室当前公开店铺内容及配送规则. */
     @GetMapping
@@ -136,6 +132,8 @@ public class StorefrontSettingsController {
     @RequiresPermissions(PAYMENT)
     public RestResponse<Map<String, Object>> payment() {
         authority.requireWorkspace(PAYMENT);
+        String miniappId = serviceSettings.active(ServiceSettings.MINI).get("appid");
+        String callback = serviceSettings.active(ServiceSettings.PAY).get("notifyUrl");
         WechatPaymentGateway active = gateway.getIfAvailable();
         String last =
                 miniappId.isBlank() ? "" : miniappId.substring(Math.max(0, miniappId.length() - 4));

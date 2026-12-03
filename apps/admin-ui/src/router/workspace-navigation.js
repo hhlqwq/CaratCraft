@@ -11,6 +11,7 @@ const platformSections = [
     {title: '系统监控', icon: 'studio-settings', urls: ['platform/monitor'], standalone: true},
     {title: '版本与更新', icon: 'studio-order', urls: ['platform/releases'], standalone: true},
     {title: '系统日志', icon: 'studio-order', urls: ['platform/logs'], standalone: true},
+    {title: '环境与服务配置', icon: 'studio-settings', urls: ['platform/service-settings'], standalone: true},
 ];
 
 const merchantSections = [

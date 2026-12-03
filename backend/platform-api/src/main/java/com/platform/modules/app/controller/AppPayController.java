@@ -46,8 +46,8 @@ public class AppPayController extends AppBaseController {
     @Autowired private MallOrderService orderService;
     @Autowired private com.platform.modules.sys.service.BusinessOrganization workspace;
 
-    @Autowired(required = false)
-    private WechatPaymentGateway weixinPayService;
+    @Autowired
+    private org.springframework.beans.factory.ObjectProvider<WechatPaymentGateway> gateways;
 
     @Autowired private OrderPaymentService orderPaymentService;
     @Autowired private com.platform.modules.mall.service.OrderPrepaymentService prepaymentService;
@@ -86,6 +86,7 @@ public class AppPayController extends AppBaseController {
         if (orderDetail == null) {
             return RestResponse.fail("订单不存在或无权访问");
         }
+        var weixinPayService = gateways.getIfAvailable();
         if (weixinPayService == null) {
             return RestResponse.fail("支付服务未配置，请联系管理员填写微信支付参数");
         }
@@ -110,6 +111,7 @@ public class AppPayController extends AppBaseController {
     @IgnoreAuth
     @PostMapping(value = "/notify", consumes = "application/json")
     public ResponseEntity<Map<String, String>> notify(HttpServletRequest request) {
+        var weixinPayService = gateways.getIfAvailable();
         if (weixinPayService == null) {
             return notifyFailure(503, "支付服务未配置");
         }

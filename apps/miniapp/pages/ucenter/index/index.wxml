@@ -9,6 +9,23 @@
         </button>
     </view>
 
+    <view class="account-section design-overview">
+        <view class="account-heading"><view>我的设计</view>
+            <navigator wx:if="{{signedIn}}" url="/pages/ucenter/design/design">查看全部 ›</navigator>
+        </view>
+        <text wx:if="{{designStatus === 'guest'}}" class="design-status">登录后可保存搭配并继续编辑。</text>
+        <text wx:elif="{{designStatus === 'loading'}}" class="design-status">正在读取你的设计…</text>
+        <view wx:elif="{{designStatus === 'empty'}}" class="design-empty">
+            <text class="design-status">你还没有保存过设计。</text>
+            <navigator url="/pages/diy/index" open-type="switchTab">开始设计</navigator>
+        </view>
+        <button wx:elif="{{designStatus === 'error'}}" class="design-retry" bindtap="loadDesignSummary">设计暂不可读 · 重试</button>
+        <navigator wx:elif="{{latestDesign}}" class="latest-design"
+            url="{{latestDesign.status === 'DRAFT' ? '/pages/designer/designer?snapshotId=' + latestDesign.id : '/pages/ucenter/design/design'}}">
+            <image wx:if="{{latestDesign.previewUrl}}" src="{{latestDesign.previewUrl}}" mode="aspectFit" />
+            <text>{{latestDesign.status === 'DRAFT' ? '继续最近的草稿' : '查看已保存设计'}}</text>
+        </navigator>
+    </view>
     <view class="account-section">
         <view class="account-heading">
             <view><image src="/static/images/ic_menu_shoping_nor.png" />我的订单</view>

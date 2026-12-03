@@ -3,9 +3,9 @@
         bindtouchstart="begin" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancel"></canvas>
     <view wx:if="{{loading}}" class="loading" role="status">正在载入 3D 预览…</view>
     <view wx:elif="{{renderError}}" class="loading" role="status">{{renderError}} <button bindtap="retry" size="mini">重试</button></view>
+    <view class="scene-toolbar" wx:if="{{!loading && !renderError}}">
+        <view class="caption">单指旋转 · 双指缩放{{readOnly ? '' : ' · 点选材料'}}</view>
+        <button class="view-reset" bindtap="resetView" size="mini">复位视角</button>
+    </view>
 </view>
-<view class="scene-toolbar">
-    <view class="caption">单指旋转 · 双指缩放{{readOnly ? '' : ' · 点选材料'}}</view>
-    <button wx:if="{{!loading && !renderError}}" class="view-reset" bindtap="resetView" size="mini">复位视角</button>
-</view>
-<view class="caption">{{limitation}}</view>
+<view wx:if="{{limitation && !loading && !renderError}}" class="scene-limitation">{{limitation}}</view>

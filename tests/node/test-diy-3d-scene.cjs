@@ -103,7 +103,7 @@ test('超过旧渲染上限的材料完整保留，支持间隔及非对称', ()
 });
 
 /** 加载现有页面方法, 只替换网络及微信事件. */
-function pageFixture() {
+function pageFixture(overrides = {}) {
     let page;
     const requests = [];
     const urls = {
@@ -118,7 +118,7 @@ function pageFixture() {
                 code: 0,
                 data:
                     url === '/quote'
-                        ? {totalPrice: 200, checkoutReady: true}
+                        ? (overrides.quote?.(payload) || {totalPrice: 200, checkoutReady: true, sizing: {capacityReady: true}})
                         : url === '/save'
                           ? {snapshotId: 22, version: 3, quote: {checkoutReady: true}}
                           : {id: 35},
@@ -143,8 +143,10 @@ function pageFixture() {
             setStorageSync() {},
             showToast() {},
             navigateTo() {},
+            showModal: (options) => options.success?.({confirm: Boolean(overrides.confirm)}),
         },
     });
+    page._sessionToken = 'isolated';
     page.setData = (delta) => Object.assign(page.data, delta);
     page.setData({goodsId: 50, primaryProductId: 51, componentGroups: structuredClone(palette)});
     return {page, requests};
@@ -159,12 +161,12 @@ test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致',
     assert.equal(page.data.activeIndex, -1);
     page.pickPreview({detail: {index: 3, optionId: 8}});
     assert.equal(page.data.activeIndex, 3);
-    page.selectOption({currentTarget: {dataset: {id: 9}}});
+    await page.selectOption({currentTarget: {dataset: {id: 9}}});
     page.setEditMode({currentTarget: {dataset: {mode: 'insert'}}});
-    page.selectOption({currentTarget: {dataset: {id: 8}}});
-    page.editInstance({currentTarget: {dataset: {action: 'copy'}}});
-    page.editInstance({currentTarget: {dataset: {action: 'left'}}});
-    page.editInstance({currentTarget: {dataset: {action: 'remove'}}});
+    await page.selectOption({currentTarget: {dataset: {id: 8}}});
+    await page.editInstance({currentTarget: {dataset: {action: 'copy'}}});
+    await page.editInstance({currentTarget: {dataset: {action: 'left'}}});
+    await page.editInstance({currentTarget: {dataset: {action: 'remove'}}});
     const arranged = Array.from(page.data.arrangementOptionIds);
     assert.equal(arranged.length, 6);
     page.undoArrangement();
@@ -186,6 +188,56 @@ test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致',
         active
     );
     assert.equal(requests.find(({url}) => url === '/requests').payload.snapshotId, 22);
+});
+
+/** 超限不修改原报价及排列, 接受调长后可一次撤回. */
+test('满串换珠超限须确认可裁剪钢丝长度, 取消后保持原设计', async () => {
+    const quote = (payload) => {
+        const changed = payload.arrangementOptionIds.includes(9);
+        const allowed = !changed || payload.targetLengthMm === 453;
+        return {totalPrice: changed ? 209 : 200, sizing: {
+            capacityReady: allowed, wireCutLengthMm: allowed && changed ? 443 : 440,
+            suggestedTargetLengthMm: 453, estimatedFinishedLengthMm: changed ? 453 : 450,
+        }};
+    };
+    for (const confirm of [false, true]) {
+        const {page, requests} = pageFixture({quote, confirm});
+        page.setData({targetLengthMm: '450', targetCm: '45'});
+        await page.updateArrangement([15, 8, 8, 21], false);
+        page.pickPreview({detail: {index: 2, optionId: 8}});
+        const edit = page.selectOption({currentTarget: {dataset: {id: 9}}});
+        await new Promise(setImmediate);
+        assert.equal(page.data.editConflict.proposed, 453);
+        page.resolveEditConflict({currentTarget: {dataset: {confirm}}});
+        await edit;
+        assert.deepEqual(Array.from(page.data.arrangementOptionIds), confirm ? [15, 8, 9, 21] : [15, 8, 8, 21]);
+        assert.equal(page.data.targetLengthMm, confirm ? '453' : '450');
+        assert.equal(page.data.quote.totalPrice, confirm ? 209 : 200);
+        assert.equal(page.data.canUndo, confirm);
+        assert.equal(requests.length, confirm ? 3 : 2);
+        if (confirm) {
+            page.undoArrangement();
+            assert.equal(page.data.targetLengthMm, '450');
+            assert.deepEqual(Array.from(page.data.arrangementOptionIds), [15, 8, 8, 21]);
+        }
+    }
+});
+
+/** 固定链超限与缺货候选都不能提交. */
+test('固定链超限不能调长, 工艺失败不改变实例', async () => {
+    const {page, requests} = pageFixture({
+        confirm: true,
+        quote: (payload) => ({
+            totalPrice: 200,
+            sizing: {capacityReady: !payload.arrangementOptionIds.includes(9), notice: '固定链长度不足'},
+        }),
+    });
+    await page.updateArrangement([15, 8, 8, 21], false);
+    page.pickPreview({detail: {index: 2, optionId: 8}});
+    await page.selectOption({currentTarget: {dataset: {id: 9}}});
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [15, 8, 8, 21]);
+    assert.equal(page.data.canUndo, false);
+    assert.equal(requests.length, 2);
 });
 
 /** 独立挂件下方显示实际配对珍珠, 各实例仍能被原索引选中. */

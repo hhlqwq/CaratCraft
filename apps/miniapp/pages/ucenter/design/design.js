@@ -162,9 +162,7 @@ Page({
             wx.showToast({title: '缺少商品信息', icon: 'none'});
             return;
         }
-        wx.setStorageSync('designerGoodsId', goodsId);
-        wx.setStorageSync('designerSnapshotId', snapshotId);
-        wx.switchTab({url: '/pages/designer/designer'});
+        wx.navigateTo({url: '/pages/designer/designer?snapshotId=' + snapshotId});
     },
 
     /** 通过设计编号提交申请或打开已有申请. */

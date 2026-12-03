@@ -326,7 +326,7 @@ test('游客浏览及辅助请求失败不打断商品详情', async () => {
 
 /** 定制类型由详情确定, 配置失败不会开放普通购买, 重试仅产生一个配置请求. */
 test('定制配置失败关闭购买入口, 重试成功可进入设计', async () => {
-    const {page, calls, storage} = fixture('');
+    const {page, calls, storage, navigations} = fixture('');
     const detail = page.getGoodsInfo();
     calls[0].resolve({code: 0, data: {info: {id: 10}, purchaseMode: 'CUSTOM'}});
     await detail;
@@ -348,7 +348,33 @@ test('定制配置失败关闭购买入口, 重试成功可进入设计', async 
     await retry;
     assert.equal(page.data.customizationState, 'ready');
     page.openDesigner();
-    assert.equal(storage.designerGoodsId, 10);
+    assert.ok(navigations.some((entry) => entry.url === '/pages/designer/designer?goodsId=10'));
+});
+
+/** 游客点收藏不写接口, 取消登录仍可重试. */
+test('游客收藏先进入原页登录流程且不发送匿名写请求', async () => {
+    const {page, calls, navigations} = fixture('');
+    await page.closeAttrOrCollect();
+    await page.closeAttrOrCollect();
+    assert.equal(calls.length, 0);
+    assert.equal(navigations.length, 1);
+    assert.match(navigations[0].url, /returnToPage=1$/);
+    page.onShow();
+    await page.closeAttrOrCollect();
+    assert.equal(navigations.length, 2);
+    assert.equal(calls.length, 0);
+});
+
+/** 商品规格弹层以当前选中的库存和价格计算合计. */
+test('规格数量变化使用当前单价且不会超过库存', () => {
+    const {page} = fixture();
+    page.setData({selectedProduct: {retailPrice: "499.00"}, selectedStock: 12, number: 11});
+    page.addNumber();
+    assert.equal(page.data.selectedTotal, '5988.00');
+    page.addNumber();
+    assert.equal(page.data.number, 12);
+    page.cutNumber();
+    assert.equal(page.data.selectedTotal, '5489.00');
 });
 
 /** 主详情重试仅接收最新响应, 所有读取在页面卸载后均不得写入. */

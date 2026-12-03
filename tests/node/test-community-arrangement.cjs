@@ -50,14 +50,15 @@ test('编辑器清空撤回恢复完整排列并发送有序报价', async () =>
             '../../utils/util.js': {
                 request: (url, data) => {
                     requests.push(data);
-                    return Promise.resolve({code: 0, data: {totalPrice: 10}});
+                    return Promise.resolve({code: 0, data: {totalPrice: 10, sizing: {capacityReady: true}}});
                 },
             },
             '../../config/api.js': {},
             '../../services/necklace-arrangement.js': arrangement,
         },
-        {showModal: (options) => options.success({confirm: true})}
+        {getStorageSync: () => '', showModal: (options) => options.success({confirm: true})}
     );
+    page._sessionToken = '';
     page.data.componentGroups = [{type: 'pearl', options: [{id: 1, name: '珍珠', componentType: 'pearl'}]}];
     await page.updateArrangement([1, 1], false);
     page.editInstance({currentTarget: {dataset: {action: 'clear'}}});
@@ -67,7 +68,7 @@ test('编辑器清空撤回恢复完整排列并发送有序报价', async () =>
     assert.deepEqual(Array.from(requests.at(-1).arrangementOptionIds), [1, 1]);
     assert.equal(requests.at(-1).optionIds, undefined);
     page.setData({activeIndex: 0, copyCount: 5});
-    page.editInstance({currentTarget: {dataset: {action: 'copy'}}});
+    await page.editInstance({currentTarget: {dataset: {action: 'copy'}}});
     assert.equal(page.data.arrangementOptionIds.length, 7);
     page.undoArrangement();
     assert.deepEqual(Array.from(page.data.arrangementOptionIds), [1, 1]);
@@ -223,10 +224,13 @@ test('四板块导航和购物车路由保持一致', () => {
     const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     assert.deepEqual(
         app.tabBar.list.map((item) => item.text),
-        ['商城', 'DIY', '灵感', '我的']
+        ['DIY', '商城', '灵感', '我的']
     );
     assert.equal(app.window.navigationBarTitleText, '珍会玩');
-    assert.equal(app.tabBar.list[1].pagePath, 'pages/designer/designer');
+    assert.equal(app.pages[0], 'pages/diy/index');
+    assert.equal(app.tabBar.list[0].pagePath, 'pages/diy/index');
+    assert.ok(app.pages.includes('pages/designer/designer'));
+    assert.ok(!app.tabBar.list.some((item) => item.pagePath === 'pages/designer/designer'));
     assert.equal(app.tabBar.list[2].pagePath, 'pages/community/index');
     assert.ok(app.pages.includes('pages/cart/cart'));
     assert.ok(

@@ -70,6 +70,25 @@ class FinishedLengthRulesTest {
                 FinishedLengthRules.evaluate(RULES, request("350", "450"), materials).get("ready"));
     }
 
+    /** 满串换大珠时, 建议长度须包含吊坠挂点并能通过同一容量校验. */
+    @Test
+    void wireLengthSuggestionIncludesPendantMount() {
+        var wire = Map.<String, Object>of(
+                "componentType", "chain", "carrierKind", "WIRE",
+                "minUseLengthMm", new BigDecimal("350"), "maxUseLengthMm", new BigDecimal("500"));
+        var pendant = item("accessory", "25");
+        pendant.put("lengthRole", "HANGING");
+        pendant.put("mountSpanMm", new BigDecimal("5"));
+        var materials = Map.<String, Object>of("arrangement", List.of(item("pearl", "438"), pendant, wire));
+        String rules = RULES.replace("SUM", "OVERLAY_MAX");
+        var overflow = FinishedLengthRules.evaluate(rules, request(null, "450"), materials);
+        assertEquals(false, overflow.get("capacityReady"));
+        assertEquals(new BigDecimal("453"), overflow.get("suggestedTargetLengthMm"));
+        var fitted = FinishedLengthRules.evaluate(rules, request(null, "453"), materials);
+        assertEquals(true, fitted.get("ready"));
+        assertEquals(BigDecimal.ZERO, fitted.get("remainingCapacityMm"));
+    }
+
     /** 用户可使用自定义长度, 缺少商家规则或材料尺寸仍只能存草稿. */
     @Test
     void incompleteMeasurementsAndRulesStayDraftOnly() {

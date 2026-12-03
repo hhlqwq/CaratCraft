@@ -69,6 +69,7 @@
         where b.is_delete = 0
         <if test="publicWorkspace == true">
             AND b.scope_org_no=#{workspaceOrgNo}
+            <if test="includeReferenceSamples != true">AND b.reference_sample=0</if>
         </if>
         <if test="userId != null">
             AND a.user_id = #{userId}

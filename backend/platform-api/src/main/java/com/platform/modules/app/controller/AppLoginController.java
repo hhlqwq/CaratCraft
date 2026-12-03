@@ -94,6 +94,7 @@ public class AppLoginController extends AppBaseController {
         legalDocuments.requireCurrent(request.getLegalAcceptance());
         String code = request.getCode();
         AbstractAssert.isBlank(code, "登录失败: code为空");
+        if (!miniappConfigured()) return RestResponse.fail("店铺的微信登录暂未配置，请联系店铺");
         try {
             WxMaJscode2SessionResult session = wxMaService.getUserService().getSessionInfo(code);
             return loginResult(
@@ -122,6 +123,7 @@ public class AppLoginController extends AppBaseController {
         String code = request.getCode();
         AbstractAssert.isBlank(code, "手机号授权失败：code为空");
         Long userId = loginUser.getId();
+        if (!miniappConfigured()) return RestResponse.fail("店铺的微信手机号授权暂不可用");
 
         try {
             // 解密用户信息
@@ -139,6 +141,13 @@ public class AppLoginController extends AppBaseController {
             log.warn("手机号授权失败");
             return RestResponse.fail("手机号授权失败");
         }
+    }
+
+    /** 缺少必要配置时不请求微信, 运营诊断与协议错误各自反馈. */
+    private boolean miniappConfigured() {
+        var config = wxMaService.getWxMaConfig();
+        return config != null && org.springframework.util.StringUtils.hasText(config.getAppid())
+                && org.springframework.util.StringUtils.hasText(config.getSecret());
     }
 
     /**

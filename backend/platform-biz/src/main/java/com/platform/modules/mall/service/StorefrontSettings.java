@@ -22,6 +22,9 @@ public class StorefrontSettings {
     private final JdbcTemplate jdbc;
     private final BusinessOrganization studio;
 
+    @org.springframework.beans.factory.annotation.Value("${caratcraft.environment:${CARATCRAFT_ENV:production}}")
+    private String environment = "production";
+
     /** 首页固定内容槽, 实物图和关联合规商品从服务端记录验证. */
     public record Landing(
             int revision,
@@ -49,7 +52,7 @@ public class StorefrontSettings {
         String shop = studio.defaultOrganization();
         var result = new LinkedHashMap<>(read(shop, "LANDING"));
         if (result.get("heroGoodsId") instanceof Number goods
-                && !available(shop, goods.intValue())) {
+                && !publicLink(shop, goods.intValue())) {
             result.put("heroGoodsId", null);
         }
         var delivery = new LinkedHashMap<>(read(shop, "DELIVERY"));
@@ -83,17 +86,27 @@ public class StorefrontSettings {
                 .toList();
     }
 
+    /** 判断首页链接当前是否对顾客开放, 正式端不能使用验收数据链接. */
+    private boolean publicLink(String shop, int id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM mall_goods WHERE scope_org_no=? AND id=?"
+                        + " AND is_delete=0 AND is_on_sale=1 AND (? OR reference_sample=0))",
+                Boolean.class, shop, id, "local".equals(environment) || "lan".equals(environment)));
+    }
+
     /** 以现有定制配置区分购物入口, 且不公开下架或范围外的商品. */
     private List<Map<String, Object>> linkedGoods(String shop, int id, boolean custom) {
         return jdbc.queryForList(
                 """
-                SELECT g.id,g.name,g.primary_pic_url AS photo,g.retail_price AS price
+                SELECT g.id,g.name,g.primary_pic_url AS photo,g.retail_price AS price,g.reference_sample AS referenceSample
                 FROM mall_goods g LEFT JOIN CC_CUSTOM_PRODUCT p ON p.goods_id=g.id
                 WHERE g.scope_org_no=? AND g.id=? AND g.is_delete=0 AND g.is_on_sale=1
+                AND (? OR g.reference_sample=0)
                 AND (CASE WHEN ? THEN COALESCE(p.enabled,0)=1 ELSE p.goods_id IS NULL END)
                 """,
                 shop,
                 id,
+                "local".equals(environment) || "lan".equals(environment),
                 custom);
     }
 

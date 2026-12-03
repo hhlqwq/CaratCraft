@@ -28,8 +28,15 @@ def main():
     parser.add_argument("--devtools-root", required=True)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    compiler = Path(args.devtools_root) / "resources/app.asar.unpacked/node_modules/wcc-exec"
-    for name in ("wcc.exe", "wcsc.exe"):
+    root = Path(args.devtools_root)
+    unpacked = "app.asar.unpacked/node_modules/wcc-exec"
+    compiler = next(
+        (root / name / unpacked for name in ("Resources", "resources")
+         if (root / name / unpacked).is_dir()),
+        root / "resources" / unpacked,
+    )
+    binary_suffix = ".exe" if os.name == "nt" else ""
+    for name in ("wcc" + binary_suffix, "wcsc" + binary_suffix):
         if not (compiler / name).is_file():
             raise FileNotFoundError("未找到已安装的官方编译器: " + name)
     node = shutil.which("node")
@@ -47,7 +54,7 @@ def main():
                                    "D:/tmp/hailongcodex" if os.name == "nt" else "/tmp/hailongcodex"))
     temporary.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="miniapp-compile-", dir=temporary) as output:
-        for suffix, executable in ((".wxml", "wcc.exe"), (".wxss", "wcsc.exe")):
+        for suffix, executable in ((".wxml", "wcc" + binary_suffix), (".wxss", "wcsc" + binary_suffix)):
             if not files[suffix]:
                 raise ValueError("编译输入为空: " + suffix)
             destination = Path(output) / ("wxml.js" if suffix == ".wxml" else "wxss.js")

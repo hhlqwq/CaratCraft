@@ -239,9 +239,7 @@ Page({
     copyDesign() {
         this.write(async () => {
             const design = await send('/' + this.data.id + '/design', 'POST');
-            wx.setStorageSync('designerGoodsId', design.goodsId);
-            wx.setStorageSync('designerSnapshotId', design.snapshotId);
-            wx.switchTab({url: '/pages/designer/designer'});
+            wx.navigateTo({url: '/pages/designer/designer?snapshotId=' + design.snapshotId});
         });
     },
 

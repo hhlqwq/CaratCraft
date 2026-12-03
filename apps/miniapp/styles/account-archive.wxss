@@ -25,7 +25,6 @@ page .design-list .item {
     border: 1rpx solid rgba(36, 53, 66, 0.1);
     border-radius: 20rpx;
     background: #ffffff;
-    box-shadow: 0 10rpx 28rpx rgba(36, 53, 66, 0.06);
 }
 
 page .name,

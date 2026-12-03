@@ -4,7 +4,7 @@ const shaders = require('./materials.js');
 const SPREAD = 0.382;
 const VIEW_RADIUS = 75;
 const INITIAL_YAW = 0;
-const INITIAL_PITCH = 0;
+const INITIAL_PITCH = -0.12;
 const QUAD = [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1];
 const MAX_DPR = 1.75;
 const PIXEL_BUDGET = 620000;
@@ -60,6 +60,7 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
     let selection = -1;
     let pickedPart = null;
     let parts = [];
+    let dense = false;
     let shadowData;
     let disposed = false;
     let firstFrame = true;
@@ -174,6 +175,7 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
             radius: part.radius * unitScale,
             pickRadius: part.pickRadius ? part.pickRadius * unitScale : undefined,
         }));
+        dense = parts.filter((part) => part.mesh === 'pearl').length > 48;
         const needed = new Set(parts.map((part) => part.model));
         for (const [key, mesh] of models) {
             if (!needed.has(key)) {
@@ -299,7 +301,6 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
         gl.uniformMatrix4fv(uniforms.uProjection, false, projection);
         gl.uniformMatrix3fv(uniforms.uRotation, false, matrix);
         gl.uniform1f(uniforms.uDistance, depth);
-        const dense = parts.filter((part) => part.mesh === 'pearl').length > 48;
         let boundMesh;
         parts.forEach((part) => {
             const name = dense && part.mesh === 'pearl' ? 'smallPearl' : part.mesh;

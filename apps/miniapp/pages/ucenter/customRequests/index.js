@@ -143,9 +143,7 @@ Page({
     /** 回到现有三维编辑器处理商家的修改建议. */
     revise() {
         const request = this.data.detail.request;
-        wx.setStorageSync('designerGoodsId', request.goodsId);
-        wx.setStorageSync('designerSnapshotId', request.snapshotId);
-        wx.switchTab({url: '/pages/designer/designer'});
+        wx.navigateTo({url: '/pages/designer/designer?snapshotId=' + request.snapshotId});
     },
 
     /** 使用原有订单页查看付款与制作进度. */

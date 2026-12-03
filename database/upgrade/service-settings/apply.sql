@@ -1,0 +1,13 @@
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS CC_SERVICE_SETTING (
+    channel VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    draft MEDIUMTEXT NULL,
+    active MEDIUMTEXT NULL,
+    previous MEDIUMTEXT NULL,
+    active_revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    previous_revision BIGINT NOT NULL DEFAULT 0,
+    applied_at DATETIME(3) NULL,
+    PRIMARY KEY (channel)
+) ENGINE=InnoDB;

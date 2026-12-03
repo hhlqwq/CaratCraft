@@ -1361,5 +1361,72 @@
         "node": {"command": "node --test tests/node/test-necklace-glb.cjs tests/node/test-miniapp-page-contracts.cjs", "passed": 45},
         "screenshots": "使用微信开发者工具 App.captureScreenshot 导出。",
         "unverified": ["微信真机性能与实际手势", "真实渠道登录、下单支付、退款、物流与签名离线升级"]
+    },
+    "v015Productization": {
+        "date": "2026-12-03",
+        "status": "G2 内部试点通过，集中评审初步通过，GitHub 源码复审与真机验收待完成",
+        "gitBaseline": "0be514b7",
+        "environment": "正式小程序源码、隔离 API 与 MySQL、隔离后台。现有 v0.1.4 六服务未参加写入验证。",
+        "simulator": {
+            "model": "iPhone 12/13 (Pro)",
+            "platform": "devtools",
+            "SDKVersion": "3.18.2",
+            "templates": 7,
+            "models": [
+                "pendant-bail-r1.glb",
+                "lobster-clasp-r1.glb",
+                "drop-pearl-r1.glb",
+                "chopin-link-r1.glb"
+            ],
+            "checks": [
+                "微信开发者工具读取隔离库七套模板",
+                "钢丝满串的旋转与缩放改变了实际画布像素",
+                "真实画布拾取选中珍珠实例并同步选材区",
+                "通过实际 HTTP 校核后移除，撤销恢复有序材料及估价",
+                "实际模拟器重做及再撤销恢复顺序",
+                "真实微信换大珠触发工艺超限提示，取消不变更材料、长度或估价",
+                "经确认调长钢丝，服务端重新校核且只替换选中实例",
+                "隔离账号真实保存与重新读取原设计的材料、顺序和长度",
+                "真实隔离接口提交定制申请并进入详情",
+                "真实商家发布正式报价，隔离顾客从微信确认，未进入支付",
+                "真实候选小程序商城首页已加载",
+                "真实商城规格弹层、数量库存上限、估算合计及关闭",
+                "灵感列表和详情首图同源，按实际作品映射展示定制操作",
+                "四个版本化 GLB 从隔离后端返回有效二进制并交给真实渲染器"
+            ],
+            "quotation": {
+                "version": 1,
+                "referenceAndFormalDistinguished": true,
+                "paymentExecuted": false
+            }
+        },
+        "adminBrowser": [
+            "超管实际打开环境与服务配置，小程序渠道缺失明确提示",
+            "真实商家账号看到七套模板，编辑表单恢复原排列及已选材料",
+            "旧款维护在日常界面收起，获授权账号可从专用地址访问"
+        ],
+        "http": {
+            "isolatedChecks": 22,
+            "productionSampleIsolation": [
+                "正式策略隐藏全部参考款式",
+                "正式策略目录隐藏参考样例",
+                "正式策略拒绝用户按编号读样例商品",
+                "正式策略拒绝用户按编号读取样例模板"
+            ]
+        },
+        "selectiveTests": {
+            "node": 95,
+            "java": 15,
+            "wxml": 47,
+            "wxss": 53,
+            "javascriptSyntax": 72
+        },
+        "pending": [
+            "iOS 和 Android 真机手势、低性能设备的帧率、内存及弱网恢复",
+            "真实微信登录与消息、真实短信及邮件、微信支付及退款",
+            "真实普通商品交易及定制从支付、领退料生产到履约售后",
+            "离线升级和密钥准备、正式发行",
+            "未确认的针式尾扣有效长度、棉线、Y 字链及一扣多珠工艺"
+        ]
     }
 }

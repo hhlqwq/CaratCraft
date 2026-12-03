@@ -5,7 +5,6 @@ import com.platform.modules.wx.service.MobileVerificationSmsService;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
@@ -48,16 +47,19 @@ public class StaffPasswordRecovery {
     private final MailService mail;
     private final MobileVerificationSmsService sms;
 
-    @Value("${caratcraft.staff-recovery.email-enabled:false}")
-    private boolean emailEnabled;
+    private final ServiceSettings channels;
 
-    @Value("${caratcraft.staff-recovery.sms-enabled:false}")
-    private boolean smsEnabled;
+    /** 与对应发送服务使用同一个生效渠道政策. */
+    private boolean channelEnabled(boolean byEmail) {
+        var active = channels.active(byEmail ? ServiceSettings.MAIL : ServiceSettings.SMS);
+        return Boolean.parseBoolean(active.get("enabled")) &&
+                (byEmail || Boolean.parseBoolean(active.get("recoveryEnabled")));
+    }
 
     /** 限制单个来源、员工和联系方式的发送次数, 对不同账号返回同样的提示. */
     public boolean send(String userName, String channel, String source) {
         boolean byEmail = selectEmail(channel);
-        if (!(byEmail ? emailEnabled : smsEnabled)) {
+        if (!channelEnabled(byEmail)) {
             return false;
         }
         if (!withinLimit("send:" + source, 40, 600)) {
@@ -90,7 +92,7 @@ public class StaffPasswordRecovery {
     public boolean reset(
             String userName, String channel, String code, String password, String source) {
         boolean byEmail = selectEmail(channel);
-        if (!(byEmail ? emailEnabled : smsEnabled)
+        if (!channelEnabled(byEmail)
                 || code == null
                 || !code.matches("[0-9]{6}")
                 || !withinLimit("reset:" + source, 100, 600)) {

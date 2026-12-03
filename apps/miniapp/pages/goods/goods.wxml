@@ -1,10 +1,10 @@
 <view wx:if="{{goodsError}}" class="goods-error"><text>{{goodsError}}</text><button bindtap="getGoodsInfo">重试加载</button><navigator url="/pages/catalog/catalog">返回商城</navigator></view>
 <view wx:elif="{{loading}}" class="goods-error">正在加载商品...</view>
 <scroll-view wx:else class="container" scroll-y="true">
-    <view wx:if="{{!openAttr}}">
+    <view>
         <swiper class="goodsimgs" indicator-dots="{{gallery.length > 1}}" autoplay="{{false}}">
             <swiper-item wx:for="{{gallery}}" wx:key="id">
-                <image src="{{item.imgUrl}}" background-size="cover" webp="{{true}}" binderror="handleImageError"
+                <image src="{{item.imgUrl}}" mode="aspectFit" webp="{{true}}" binderror="handleImageError" bindtap="previewGallery" data-url="{{item.imgUrl}}"
                     data-image-type="gallery" data-index="{{index}}"></image>
             </swiper-item>
         </swiper>
@@ -66,7 +66,7 @@
             </view>
             <view wx:else class="no-reviews">暂无评价</view>
         </view>
-        <view class="goods-attr">
+        <view wx:if="{{attribute.length}}" class="goods-attr">
             <view class="t">商品参数</view>
             <view class="l">
                 <view class="item" wx:for="{{attribute}}" wx:key="name">
@@ -96,7 +96,7 @@
             <button wx:if="{{questions.length < questionsTotal && !questionError}}" size="mini" loading="{{questionsLoading}}" bindtap="moreQuestions">查看更多</button>
         </view>
 
-        <view class="common-problem">
+        <view wx:if="{{issueList.length}}" class="common-problem">
             <view class="h">
                 <view class="line"></view>
                 <text class="title">常见问题</text>
@@ -134,7 +134,11 @@
 
     </view>
 
-    <view wx:if="{{openAttr}}" class="attr-pop">
+</scroll-view>
+
+<view wx:if="{{openAttr}}" class="sheet-shade" bindtap="closeAttrOrCollect"></view>
+<view wx:if="{{openAttr}}" class="attr-pop" aria-role="dialog" aria-label="选择商品规格">
+        <view class="sku-sheet-heading"><text>选择规格</text><button bindtap="closeAttrOrCollect" disabled="{{submitting}}">关闭</button></view>
         <view class="img-info">
             <image class="img" src="{{goods.listPicUrl}}" webp="{{true}}" binderror="handleImageError"
                 data-image-type="goods"></image>
@@ -157,21 +161,20 @@
             <view class="number-item">
                 <view class="name">数量</view>
                 <view class="selnum">
-                    <view class="cut" bindtap="cutNumber">-</view>
+                    <button class="cut" aria-label="减少数量" bindtap="cutNumber" disabled="{{number <= 1 || submitting}}">−</button>
                     <input value="{{number}}" class="number" disabled="true" type="number" />
-                    <view class="add" bindtap="addNumber">+</view>
+                    <button class="add" aria-label="增加数量" bindtap="addNumber" disabled="{{!selectedProduct || number >= selectedStock || submitting}}">+</button>
                 </view>
             </view>
         </view>
+        <view class="sku-sheet-total" wx:if="{{selectedTotal}}"><text>合计</text><text>¥{{selectedTotal}}</text></view>
     </view>
-
-</scroll-view>
 
 <view wx:if="{{!loading && !goodsError && goods.id}}" class="bottom-btn">
-    <view class="l l-collect {{ openAttr ? 'back' : ''}}" bindtap="closeAttrOrCollect">
+    <view wx:if="{{!openAttr}}" class="l l-collect" aria-role="button" aria-label="收藏" bindtap="closeAttrOrCollect">
         <image class="icon" src="{{ collectBackImage }}"></image>
     </view>
-    <view class="l l-cart">
+    <view wx:if="{{!openAttr}}" class="l l-cart">
         <view class="box">
             <text class="cart-count">{{cartGoodsCount}}</text>
             <image bindtap="openCartPage" class="icon" src="/static/images/ic_menu_shoping_nor.png"></image>

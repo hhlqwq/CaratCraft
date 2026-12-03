@@ -22,6 +22,7 @@ public class PlatformConsole {
     private final StaffAuthority authority;
     private final JdbcTemplate jdbc;
     private final MaintenanceClient maintenance;
+    private final ServiceSettings serviceSettings;
 
     @Value("${caratcraft.environment:production}")
     private String environment;
@@ -47,6 +48,7 @@ public class PlatformConsole {
                                 + " ACCOUNT_TYPE='MERCHANT_ADMIN'"));
         JsonNode monitor = maintenanceState("monitor");
         value.put("monitor", monitor);
+        value.put("businessReadiness", serviceSettings.readiness());
         try {
             if ("UNAVAILABLE".equals(monitor.path("status").asText())) {
                 throw new IllegalStateException("维护服务不可用");

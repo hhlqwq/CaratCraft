@@ -10,6 +10,11 @@
 - 优先使用后台命令和自动化工具, 未经用户允许不得占用或控制用户桌面.
 - 回复简洁, 重点说明问题原因、实际改动、验证结果和遗留问题.
 
+## 产品设计与项目 Skill
+
+- 珍会玩界面以 [DESIGN.md](DESIGN.md) 的 G1 批准稿为准. 相关任务读取项目级 [视觉设计](.agents/skills/caratcraft-visual-design/SKILL.md)、[珠宝 3D](.agents/skills/caratcraft-jewelry-3d/SKILL.md) 或 [产品验收](.agents/skills/caratcraft-product-review/SKILL.md).
+- v0.1.5 的 G2 为内部检查. 先验证真实 DIY 首页和 3D 编辑器试点, 通过后继续授权范围. 正式升级、签名和真实资金操作仍需负责人另行批准.
+
 ## 代码与架构规范
 
 - 重构统一采用开发文档确定的唯一契约, 不长期保留新旧格式分支. 历史数据用受控迁移转换, 冲突不得猜测处理.

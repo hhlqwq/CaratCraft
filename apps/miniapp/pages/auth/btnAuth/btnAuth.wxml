@@ -9,5 +9,5 @@
         <legal-consent bindchange="consentChanged" />
         <button class="service-action" disabled="{{!legalAcceptance || saving}}" loading="{{saving}}" bindtap="confirmLogin">使用微信登录</button>
     </view>
-    <navigator class="guest-entry" open-type="switchTab" url="/pages/index/index">先去逛逛</navigator>
+    <button class="guest-entry" bindtap="leaveLogin" disabled="{{saving}}">{{returnToPage ? '返回浏览' : '先去逛逛'}}</button>
 </view>

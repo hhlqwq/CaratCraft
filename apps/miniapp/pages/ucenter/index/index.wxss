@@ -94,7 +94,7 @@ page {
     gap: 8rpx;
     padding: 8rpx 0 16rpx;
     text-align: center;
-    color: #285243;
+    color: #682d45;
     font-size: 25rpx;
 }
 .order-shortcuts navigator {
@@ -195,4 +195,49 @@ page {
 .profile-actions .primary {
     background: #9b713b;
     color: #fff;
+}
+
+page, .container {
+    background: #f4efeb;
+}
+.header {
+    background: #fffdfa;
+}
+.account-section {
+    border: 1rpx solid #e7e0df;
+    border-radius: 9rpx;
+    box-shadow: none;
+}
+.design-overview {
+    margin-top: 24rpx;
+}
+.design-status,
+.design-retry,
+.latest-design,
+.design-empty {
+    color: #655b60;
+    font-size: 26rpx;
+}
+.design-status {
+    display: block;
+    padding: 16rpx 0 12rpx;
+}
+.design-empty navigator,
+.latest-design {
+    align-items: center;
+    color: #682d45;
+    display: flex;
+    gap: 14rpx;
+    min-height: 44px;
+}
+.latest-design image {
+    background: #f4efeb;
+    border-radius: 6rpx;
+    height: 88rpx;
+    width: 88rpx;
+}
+.design-retry {
+    background: transparent;
+    margin: 0;
+    text-align: left;
 }

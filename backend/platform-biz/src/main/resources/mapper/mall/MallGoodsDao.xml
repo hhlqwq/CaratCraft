@@ -202,7 +202,7 @@
     </delete>
 
     <select id="queryCatalogProductList" resultType="com.platform.modules.mall.entity.MallGoodsEntity">
-        select a.id, a.name, a.list_pic_url, a.market_price, a.retail_price, a.goods_brief, b.id AS
+        select a.id, a.name, a.reference_sample, a.list_pic_url, a.market_price, a.retail_price, a.goods_brief, b.id AS
         product_id,count(og.id) as order_num
         from mall_goods a
         left join mall_product b on a.id = b.goods_id
@@ -214,6 +214,7 @@
         where 1 = 1 and b.id is not null and c.id is null and a.is_delete != 1
         <if test="publicWorkspace == true">
             and a.scope_org_no = #{workspaceOrgNo} and a.is_on_sale=1
+            <if test="includeReferenceSamples != true">and a.reference_sample=0</if>
             and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=a.id and p.managed=1)
         </if>
         <if test="isNew != null and isNew != ''">
@@ -278,6 +279,10 @@
         where is_delete = 0
         <if test="publicWorkspace == true">
             and scope_org_no = #{workspaceOrgNo} and is_on_sale=1
+            <if test="includeReferenceSamples != true">and reference_sample=0</if>
+            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=mall_goods.id and p.managed=1)
+        </if>
+        <if test="ordinaryCatalogOnly == true">
             and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=mall_goods.id and p.managed=1)
         </if>
         <if test="catalogProducts == true">

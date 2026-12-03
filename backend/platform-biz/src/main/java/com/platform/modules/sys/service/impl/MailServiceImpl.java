@@ -31,6 +31,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import com.platform.modules.sys.service.ServiceSettings;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -43,6 +45,7 @@ import java.io.File;
 @RequiredArgsConstructor
 public class MailServiceImpl implements MailService {
     private final JavaMailSender mailSender;
+    private final ServiceSettings channels;
 
     @Value("${spring.mail.username}")
     private String from;
@@ -51,20 +54,21 @@ public class MailServiceImpl implements MailService {
     public boolean sendMail(String to, String subject, String content) {
         boolean result = false;
         try {
-            MimeMessage message = mailSender.createMimeMessage();
+            var binding = delivery();
+            MimeMessage message = binding.sender().createMimeMessage();
             // true表示需要创建一个multipart message
             MimeMessageHelper helper = new MimeMessageHelper(message, true);
-            helper.setFrom(from);
+            helper.setFrom(binding.from());
             helper.setTo(to.split(","));
             helper.setSubject(subject);
             helper.setText(content + Constant.SIGNATURE_STR, true);
 
-            mailSender.send(message);
+            binding.sender().send(message);
             log.info("邮件发送成功");
 
             result = true;
-        } catch (MessagingException e) {
-            log.error("发送邮件时发生异常！", e);
+        } catch (MessagingException | RuntimeException error) {
+            log.warn("邮件发送失败, type={}", error.getClass().getSimpleName());
         }
         return result;
     }
@@ -73,10 +77,11 @@ public class MailServiceImpl implements MailService {
     public boolean sendAttachmentsMail(String to, String subject, String content, String filePath) {
         boolean result = false;
         try {
-            MimeMessage message = mailSender.createMimeMessage();
+            var binding = delivery();
+            MimeMessage message = binding.sender().createMimeMessage();
 
             MimeMessageHelper helper = new MimeMessageHelper(message, true);
-            helper.setFrom(from);
+            helper.setFrom(binding.from());
             helper.setTo(to.split(","));
             helper.setSubject(subject);
             helper.setText(content + Constant.SIGNATURE_STR, true);
@@ -87,12 +92,12 @@ public class MailServiceImpl implements MailService {
                             .replace(File.separator, "");
             helper.addAttachment(fileName, file);
 
-            mailSender.send(message);
-            log.info(to + "带附件的邮件已经发送成功。");
+            binding.sender().send(message);
+            log.info("附件邮件发送成功");
 
             result = true;
-        } catch (MessagingException e) {
-            log.error("发送带附件的邮件时发生异常！", e);
+        } catch (MessagingException | RuntimeException error) {
+            log.warn("附件邮件发送失败, type={}", error.getClass().getSimpleName());
         }
         return result;
     }
@@ -102,9 +107,10 @@ public class MailServiceImpl implements MailService {
             String to, String subject, String content, String rscPath, String rscId) {
         boolean result = false;
         try {
-            MimeMessage message = mailSender.createMimeMessage();
+            var binding = delivery();
+            MimeMessage message = binding.sender().createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true);
-            helper.setFrom(from);
+            helper.setFrom(binding.from());
             helper.setTo(to.split(","));
             helper.setSubject(subject);
             helper.setText(content + Constant.SIGNATURE_STR, true);
@@ -112,13 +118,36 @@ public class MailServiceImpl implements MailService {
             FileSystemResource res = new FileSystemResource(new File(rscPath));
             helper.addInline(rscId, res);
 
-            mailSender.send(message);
+            binding.sender().send(message);
             log.info("嵌入静态资源的邮件已经发送。");
 
             result = true;
-        } catch (MessagingException e) {
-            log.error("发送嵌入静态资源的邮件时发生异常！", e);
+        } catch (MessagingException | RuntimeException error) {
+            log.warn("内嵌资源邮件发送失败, type={}", error.getClass().getSimpleName());
         }
         return result;
     }
+    /** 为已生效 SMTP 版本提供受控的 TLS 发送器. */
+    private Delivery delivery() {
+        var active = channels.active(ServiceSettings.MAIL);
+        if (active.revision() == 0) return new Delivery(mailSender, from);
+        if (!Boolean.parseBoolean(active.get("enabled"))) throw new IllegalStateException("邮件服务未启用");
+        var sender = new JavaMailSenderImpl();
+        sender.setHost(active.get("host"));
+        sender.setPort(Integer.parseInt(active.get("port")));
+        sender.setUsername(active.get("username"));
+        sender.setPassword(active.get("password"));
+        sender.setDefaultEncoding("UTF-8");
+        var properties = sender.getJavaMailProperties();
+        properties.setProperty("mail.smtp.auth", "true");
+        properties.setProperty("mail.smtp.starttls.enable", "true");
+        properties.setProperty("mail.smtp.starttls.required", "true");
+        properties.setProperty("mail.smtp.ssl.checkserveridentity", "true");
+        for (String timeout : java.util.List.of("connectiontimeout", "timeout", "writetimeout")) {
+            properties.setProperty("mail.smtp." + timeout, "5000");
+        }
+        return new Delivery(sender, active.get("username"));
+    }
+
+    private record Delivery(JavaMailSender sender, String from) {}
 }

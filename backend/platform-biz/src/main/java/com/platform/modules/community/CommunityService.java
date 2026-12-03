@@ -205,6 +205,7 @@ public class CommunityService {
             if (sizing != null) {
                 publicDesign.put("spacingMm", sizing.getBigDecimal("spacingMm"));
                 publicDesign.put("offsetMm", sizing.getBigDecimal("layoutOffsetMm"));
+                publicDesign.put("targetLengthMm", sizing.getBigDecimal("targetLengthMm"));
             }
             designJson = JSON.toJSONString(publicDesign);
         } else if (request.getSnapshotId() != null) {

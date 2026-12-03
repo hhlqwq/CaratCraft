@@ -1,6 +1,6 @@
 page {
-    background: #faf8f3;
-    color: #20332a;
+    background: #fffdfa;
+    color: #272123;
 }
 .inspiration-page {
     padding: 34rpx 28rpx calc(32rpx + env(safe-area-inset-bottom));
@@ -23,7 +23,7 @@ page {
 }
 .inspiration-page button {
     margin: 0;
-    background: #e8eee7;
+    background: #f4e9ee;
     color: #284b3e;
     border-radius: 5rpx;
     line-height: 56rpx;
@@ -37,7 +37,7 @@ page {
     margin: 16rpx 0 26rpx;
 }
 .inspiration-filters .active {
-    background: #285243;
+    background: #682d45;
     color: #fff;
 }
 .inspiration-grid {

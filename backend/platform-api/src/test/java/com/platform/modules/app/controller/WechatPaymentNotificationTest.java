@@ -30,7 +30,11 @@ class WechatPaymentNotificationTest {
         var orders = mock(MallOrderService.class);
         var payments = mock(OrderPaymentService.class);
         var controller = new AppPayController();
-        ReflectionTestUtils.setField(controller, "weixinPayService", gateway);
+        @SuppressWarnings("unchecked")
+        var gateways = (org.springframework.beans.factory.ObjectProvider<WechatPaymentGateway>)
+                org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
+        org.mockito.Mockito.when(gateways.getIfAvailable()).thenReturn(gateway);
+        ReflectionTestUtils.setField(controller, "gateways", gateways);
         ReflectionTestUtils.setField(controller, "orderService", orders);
         ReflectionTestUtils.setField(controller, "orderPaymentService", payments);
         var http = MockMvcBuilders.standaloneSetup(controller).addFilters(new XssFilter()).build();

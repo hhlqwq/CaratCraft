@@ -29,15 +29,16 @@ import cn.binarywang.wx.miniapp.message.WxMaMessageHandler;
 import cn.binarywang.wx.miniapp.message.WxMaMessageRouter;
 
 import com.platform.common.utils.Constant;
+import com.platform.modules.sys.service.ServiceSettings;
+import com.platform.modules.sys.service.ServiceSettings.RuntimeSettings;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import me.chanjar.weixin.common.bean.result.WxMediaUploadResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.redis.RedisTemplateWxRedisOps;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,32 +51,33 @@ import java.io.File;
  *
  * @author hehailong
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 @Configuration
 @EnableConfigurationProperties(WxMaProperties.class)
 public class WxMaConfiguration {
-    @Autowired private final WxMaProperties properties;
-    @Autowired private StringRedisTemplate stringRedisTemplate;
+    private final WxMaProperties properties;
+    private final StringRedisTemplate stringRedisTemplate;
+    private final ServiceSettings settings;
+    private final VersionedChannelClient<WxMaService> clients = new VersionedChannelClient<>();
 
     /** 装配小程序SDK服务及当前账号配置. */
     @Bean
     public WxMaService wxMaService() {
-        WxMaService wxMaService = new WxMaServiceImpl();
-        wxMaService.setWxMaConfig(wxMaConfig());
-        return wxMaService;
+        return VersionedChannelClient.delegate(WxMaService.class,
+                () -> clients.resolve(settings.active(ServiceSettings.MINI), this::createClient));
     }
 
     /** 提供小程序二维码相关SDK能力. */
     @Bean
     public WxMaQrcodeService wxMaQrcodeService() {
-        return wxMaService().getQrcodeService();
+        return VersionedChannelClient.delegate(WxMaQrcodeService.class, () -> wxMaService().getQrcodeService());
     }
 
     /** 提供小程序数据分析相关SDK能力. */
     @Bean
     public WxMaAnalysisService wxMaAnalysisService() {
-        return wxMaService().getAnalysisService();
+        return VersionedChannelClient.delegate(WxMaAnalysisService.class, () -> wxMaService().getAnalysisService());
     }
 
     /** 提供小程序消息相关SDK能力. */
@@ -84,18 +86,19 @@ public class WxMaConfiguration {
         return new WxMaMsgServiceImpl(service);
     }
 
-    /** 构建小程序SDK账号配置. */
-    @Bean
-    public WxMaRedisBetterConfigImpl wxMaConfig() {
-        WxMaRedisBetterConfigImpl wxMaRedisBetterConfig =
-                new WxMaRedisBetterConfigImpl(
-                        new RedisTemplateWxRedisOps(stringRedisTemplate), Constant.WX_MA_CONFIG);
-        wxMaRedisBetterConfig.setAppid(properties.getAppid());
-        wxMaRedisBetterConfig.setSecret(properties.getSecret());
-        wxMaRedisBetterConfig.setToken(properties.getToken());
-        wxMaRedisBetterConfig.setAesKey(properties.getAesKey());
-        wxMaRedisBetterConfig.setMsgDataFormat(properties.getMsgDataFormat());
-        return wxMaRedisBetterConfig;
+    /** 切换生效版本时隔离 SDK access-token 缓存. */
+    private WxMaService createClient(RuntimeSettings binding) {
+        var storage = new WxMaRedisBetterConfigImpl(
+                new RedisTemplateWxRedisOps(stringRedisTemplate),
+                binding.revision() == 0 ? Constant.WX_MA_CONFIG : Constant.WX_MA_CONFIG + ":" + binding.revision());
+        storage.setAppid(binding.get("appid"));
+        storage.setSecret(binding.get("secret"));
+        storage.setToken(binding.get("token"));
+        storage.setAesKey(binding.get("aesKey"));
+        storage.setMsgDataFormat(properties.getMsgDataFormat());
+        WxMaService service = new WxMaServiceImpl();
+        service.setWxMaConfig(storage);
+        return service;
     }
 
     /** 构建当前微信消息处理路由. */
@@ -118,20 +121,10 @@ public class WxMaConfiguration {
         return router;
     }
 
-    private final WxMaMessageHandler logHandler =
-            (wxMessage, context, service, sessionManager) -> {
-                System.out.println("收到消息：" + wxMessage.toString());
-                service.getMsgService()
-                        .sendKefuMsg(
-                                WxMaKefuMessage.newTextBuilder()
-                                        .content(
-                                                "fromUser："
-                                                        + wxMessage.getFromUser()
-                                                        + "；自动回复：您好，克拉匠造商业版，销售价格两万元，提供所有源码以及文档！如有需要请加客服微信（15209831990）咨询")
-                                        .toUser(wxMessage.getFromUser())
-                                        .build());
-                return null;
-            };
+    private final WxMaMessageHandler logHandler = (message, context, service, sessionManager) -> {
+        log.debug("收到微信小程序消息");
+        return null;
+    };
 
     private final WxMaMessageHandler textHandler =
             (wxMessage, context, service, sessionManager) -> {

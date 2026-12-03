@@ -1,6 +1,6 @@
 page {
-    background: #faf8f3;
-    color: #20332a;
+    background: #fffdfa;
+    color: #272123;
 }
 
 .catalog-page {
@@ -16,16 +16,16 @@ page {
 }
 
 .title {
-    font-family: Georgia, serif;
+    font-family: 'PingFang SC', sans-serif;
     font-size: 43rpx;
     line-height: 1.15;
 }
 
 .search {
     background: #fff;
-    border: 1rpx solid #e7e2d7;
+    border: 1rpx solid #e7e0df;
     border-radius: 14rpx;
-    color: #53615a;
+    color: #655b60;
     flex: 1;
     font-size: 25rpx;
     padding: 15rpx 22rpx;
@@ -57,9 +57,9 @@ page {
 
 .chip {
     background: #fff;
-    border: 1rpx solid #e7e2d7;
+    border: 1rpx solid #e7e0df;
     border-radius: 12rpx;
-    color: #53615a;
+    color: #655b60;
     flex: 1;
     font-size: 25rpx;
     line-height: 66rpx;
@@ -74,9 +74,9 @@ page {
 }
 
 .chip.selected {
-    background: #e8eee7;
-    border-color: #356653;
-    color: #245342;
+    background: #f4e9ee;
+    border-color: #682d45;
+    color: #682d45;
     font-weight: 600;
 }
 
@@ -94,7 +94,7 @@ page {
 
 .product-card {
     background: #fff;
-    border: 1rpx solid #e7e2d7;
+    border: 1rpx solid #e7e0df;
     border-radius: 6rpx;
     overflow: hidden;
 }
@@ -108,7 +108,7 @@ page {
 .image-pending {
     align-items: center;
     background: #eeeae1;
-    color: #53615a;
+    color: #655b60;
     display: flex;
     font-size: 24rpx;
     justify-content: center;
@@ -121,7 +121,7 @@ page {
 }
 
 .product-name {
-    color: #20332a;
+    color: #272123;
     font-size: 27rpx;
     font-weight: 600;
     line-height: 1.4;
@@ -129,7 +129,7 @@ page {
 
 .product-description,
 .status {
-    color: #53615a;
+    color: #655b60;
     font-size: 23rpx;
 }
 
@@ -140,7 +140,7 @@ page {
 }
 
 .price {
-    color: #245342;
+    color: #682d45;
     font-size: 27rpx;
     font-weight: 600;
 }
@@ -152,9 +152,9 @@ page {
 
 .retry,
 .more {
-    background: #e8eee7;
+    background: #f4e9ee;
     border-radius: 12rpx;
-    color: #245342;
+    color: #682d45;
     font-size: 25rpx;
     margin-top: 20rpx;
 }
@@ -197,7 +197,7 @@ page {
     align-items: center;
     padding: 0 18rpx;
     color: #244b3d;
-    background: #e8eee7;
+    background: #f4e9ee;
     font-size: 27rpx;
 }
 .path-arrow {
@@ -205,7 +205,7 @@ page {
 }
 .collection-heading {
     font-size: 39rpx;
-    color: #20332a;
+    color: #272123;
     margin-bottom: 12rpx;
     font-weight: 600;
 }
@@ -226,7 +226,7 @@ page {
     font-weight: 600;
 }
 .home-inspiration-title navigator {
-    color: #53615a;
+    color: #655b60;
     font-weight: 400;
     font-size: 24rpx;
 }
@@ -270,4 +270,61 @@ page {
     place-items: center;
     color: #53655c;
     background: #eeeae1;
+}
+
+.shop-shelves {
+    align-items: center;
+    border-bottom: 1rpx solid #e7e0df;
+    display: flex;
+    gap: 38rpx;
+    margin-bottom: 24rpx;
+}
+
+.shop-shelves text,
+.shop-shelves navigator {
+    display: block;
+    min-height: 44px;
+    line-height: 44px;
+}
+
+.shop-shelves text {
+    border-bottom: 3rpx solid #682d45;
+    color: #682d45;
+    font-weight: 650;
+}
+
+.shop-feature {
+    background: #f4e9ee;
+    border-radius: 12rpx;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    margin-bottom: 26rpx;
+    overflow: hidden;
+}
+
+.shop-feature image {
+    background: #f1ebe7;
+    height: 400rpx;
+    width: 100%;
+}
+
+.shop-feature-copy {
+    align-self: end;
+    padding: 24rpx;
+}
+
+.shop-feature-copy text {
+    color: #682d45;
+    display: block;
+    font-size: 22rpx;
+    line-height: 1.4;
+}
+
+.shop-feature-copy .feature-name {
+    color: #272123;
+    font-size: 43rpx;
+    font-weight: 650;
+    line-height: 1.2;
+    margin: 14rpx 0 18rpx;
+    overflow-wrap: anywhere;
 }

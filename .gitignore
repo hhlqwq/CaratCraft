@@ -40,6 +40,10 @@ deploy/private/
 deploy/backups/
 /releases/
 
+# 本地设计评审原型、效果图及评审包.
+/design/v0.1.5-g1/
+/design/v0.1.5-g1-review/
+
 # 发行验签公钥公开提交, 签名私钥仅保留在.private.
 !deploy/maintenance/trust/release.pem
 

@@ -3,7 +3,7 @@
     <view wx:elif="{{error}}" class="legal-status"><text>{{error}}</text><button bindtap="load" size="mini">重新加载</button></view>
     <view wx:else class="legal-confirm">
         <checkbox-group bindchange="change">
-            <label class="legal-label"><checkbox value="agree" checked="{{checked}}" color="#294d3e" />我已阅读并同意</label>
+            <label class="legal-label"><checkbox class="legal-checkbox" value="agree" checked="{{checked}}" color="#294d3e" />我已阅读并同意</label>
         </checkbox-group>
         <view class="legal-links">
             <navigator wx:for="{{documents}}" wx:key="kind" class="legal-link"

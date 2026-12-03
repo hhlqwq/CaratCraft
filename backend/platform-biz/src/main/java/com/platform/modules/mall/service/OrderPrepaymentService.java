@@ -3,6 +3,7 @@ package com.platform.modules.mall.service;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.platform.modules.mall.entity.MallOrderEntity;
 import com.platform.modules.wx.entity.WxUserEntity;
+import com.platform.modules.sys.service.ServiceSettings;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,9 @@ public class OrderPrepaymentService {
     private final ObjectProvider<WechatPaymentGateway> gateway;
     private final String miniappId;
     private final String notifyUrl;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private ServiceSettings serviceSettings;
 
     /** 注入可选支付网关, 未配置支付时允许应用启动但拒绝预支付. */
     public OrderPrepaymentService(
@@ -42,10 +46,12 @@ public class OrderPrepaymentService {
             throw new IllegalArgumentException("当前订单状态不允许预支付");
         }
         WechatPaymentGateway payment = gateway.getIfAvailable();
-        if (payment == null || miniappId.isBlank()) {
+        String application = serviceSettings == null ? miniappId : serviceSettings.active(ServiceSettings.MINI).get("appid");
+        String callback = serviceSettings == null ? notifyUrl : serviceSettings.active(ServiceSettings.PAY).get("notifyUrl");
+        if (payment == null || application.isBlank()) {
             throw new IllegalStateException("微信支付或小程序应用未配置");
         }
-        if (!miniappId.equals(payment.appId())
+        if (!application.equals(payment.appId())
                 || user.getMaOpenid() == null
                 || user.getMaOpenid().isBlank()) {
             throw new IllegalArgumentException("支付应用与小程序登录信息不匹配, 请重新登录或联系商家");
@@ -54,11 +60,11 @@ public class OrderPrepaymentService {
         if (cents <= 0) {
             throw new IllegalArgumentException("订单金额必须大于零");
         }
-        if (!notifyUrl.startsWith("https://")) {
+        if (!callback.startsWith("https://")) {
             throw new IllegalStateException("请配置微信支付 HTTPS 回调地址");
         }
         try {
-            var result = payment.prepay(order.getOrderSn(), user.getMaOpenid(), cents, notifyUrl);
+            var result = payment.prepay(order.getOrderSn(), user.getMaOpenid(), cents, callback);
             if (result == null
                     || result.packageValue() == null
                     || !result.packageValue().startsWith("prepay_id=")

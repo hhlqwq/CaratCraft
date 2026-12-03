@@ -1,0 +1,36 @@
+<view class="diy-home">
+    <view class="brand-head"><view class="brand-mark" aria-hidden="true"></view><text class="wordmark">珍会玩</text><text class="brand-label">珍珠定制</text></view>
+    <view class="diy-hero">
+        <image class="diy-hero-image" mode="aspectFit" src="/static/images/reference-jewelry/center-pearl.webp" />
+        <text class="photo-label">商家实物参考</text>
+    </view>
+    <view class="diy-intro">
+        <view class="diy-title">设计你的珍珠项链</view>
+        <view class="diy-description">从满串到一颗吊坠，选择珍珠、链条和尾扣。</view>
+        <view class="diy-actions">
+            <button class="diy-primary" bindtap="startDesign">开始设计</button>
+            <button class="diy-secondary" data-id="{{styles[0].goodsId}}" data-free="{{true}}" bindtap="openStyle" disabled="{{loading || error || !styles.length}}">自由设计</button>
+        </view>
+    </view>
+
+    <view id="diy-templates" class="diy-section">
+        <view class="diy-section-title">推荐模板</view>
+        <view class="diy-state" wx:if="{{loading}}">正在加载款式…</view>
+        <view wx:elif="{{error}}" class="diy-state"><text>{{error}}</text><button class="diy-secondary" bindtap="loadStyles">重新加载</button></view>
+        <view class="diy-state" wx:elif="{{!styles.length}}">店铺暂未开放项链定制。</view>
+        <view class="diy-grid" wx:else>
+            <button class="diy-template" wx:for="{{styles}}" wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">
+                <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFit" lazy-load="{{index > 1}}" />
+                <view wx:else class="template-without-photo">待上传图片</view>
+                <text class="diy-template-name">{{item.name}}</text>
+            </button>
+        </view>
+    </view>
+    <view class="diy-section diy-account">
+        <view class="diy-section-title">继续你的设计</view>
+        <button wx:if="{{hasSavedDesign}}" class="diy-secondary" bindtap="resumeDesign">继续上次设计</button>
+        <navigator wx:else class="diy-secondary" url="/pages/ucenter/design/design">我的设计</navigator>
+        <navigator class="diy-inspiration" url="/pages/community/index" open-type="switchTab">逛逛搭配灵感</navigator>
+        <merchant-contact inline="{{true}}" />
+    </view>
+</view>

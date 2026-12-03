@@ -9,7 +9,7 @@
     margin-bottom: 54rpx;
 }
 .sign-in-brand text {
-    color: #294d3e;
+    color: #682d45;
     font-size: 26rpx;
     font-weight: 600;
 }
@@ -21,9 +21,11 @@
     margin-top: 20rpx;
 }
 .guest-entry {
+    background: transparent;
+    min-height: 44px;
     margin-top: 27rpx;
     padding: 17rpx;
-    color: #294d3e;
+    color: #682d45;
     font-size: 26rpx;
     text-align: center;
 }

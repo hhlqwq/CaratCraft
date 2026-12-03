@@ -2,6 +2,27 @@ const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 const arrangement = require('../../services/necklace-arrangement.js');
 
+const SEED_PART_PHOTOS = {
+    P45: 'full-strand', P70: 'center-pearl', P95: 'silver-pendant',
+    P82: 'cherry-pendant', P105: 'golden-pendant', P110: 'baroque-ring',
+    W45: 'full-strand', CO: 'positioning-beads', CS: 'silver-pendant', CG: 'golden-pendant',
+    A1: 'silver-pendant', A2: 'gourd-pendant', A3: 'golden-pendant',
+    A4: 'positioning-beads', A5: 'mixed-beads', C1: 'center-pearl', C2: 'full-strand',
+    C3: 'green-pendant',
+};
+
+/** 替换初始目录中明确错用的成品图, 保留商家新上传或更换的零件图片. */
+function repairSeedPartImage(option) {
+    const prefix = 'REF014-';
+    const code = option.optionCode?.startsWith(prefix) ? option.optionCode.slice(prefix.length) : '';
+    const original = SEED_PART_PHOTOS[code];
+    if (!original || option.assetUrl !== '/static/images/reference-jewelry/' + original + '.webp') return;
+    const confirmedModel = !['A2', 'A3', 'A4', 'A5'].includes(code) &&
+        (!option.visual || option.visual.revision === 1);
+    option.assetUrl = confirmedModel ? '/static/images/material-previews/' + code.toLowerCase() + '.webp' : '';
+    option.partIllustration = confirmedModel;
+}
+
 
 /** 读取商家规则, 保留缺失或不可解析状态. */
 function object(text) {
@@ -31,7 +52,8 @@ function optionSize(type, params) {
 /** 根据服务端剩余空间和配置时的库存计算可追加件数. */
 function additionalCapacity(option, type, rules, sizing, used) {
     const params = object(option.materialParams);
-    const shownSize = optionSize(type, params);
+    const wire = type === 'chain' && params.carrierKind === 'WIRE';
+    const shownSize = wire ? params.wireDiameterMm : optionSize(type, params);
     const span = params.lengthRole === 'HANGING' ? params.mountSpanMm || shownSize :
         type === 'pearl' ? params.axialMm || shownSize : shownSize;
     const spacing = Number(sizing?.spacingMm ?? rules.spacingMm) || 0;
@@ -48,7 +70,7 @@ function additionalCapacity(option, type, rules, sizing, used) {
     const stock = Number.isInteger(available) ? Math.max(0, available - used) : null;
     return {
         sizeLabel: Number.isFinite(shownSize) ?
-            (type === 'chain' ? inCm(shownSize) + ' cm' : shownSize + ' mm') :
+            (type === 'chain' && !wire ? inCm(shownSize) + ' cm' : shownSize + ' mm') :
             (Number.isFinite(params.candidateDiameterMinMm) && Number.isFinite(params.candidateDiameterMaxMm)
                 ? params.candidateDiameterMinMm + '–' + params.candidateDiameterMaxMm + ' mm' : '尺寸待商家确认'),
         addable: [space, stock].filter((count) => count !== null).reduce((a, b) => a === null ? b : Math.min(a, b), null),
@@ -61,10 +83,8 @@ function additionalCapacity(option, type, rules, sizing, used) {
 function initialDesignerState() {
     return {
         goodsId: 0,
-        styles: [],
-        loadingStyles: false,
-        stylesError: '',
-        hasSavedDesign: false,
+        checkingEdit: false,
+        editConflict: null,
         editMode: 'insert',
         activeType: '',
         draftId: null,
@@ -117,6 +137,12 @@ function initialDesignerState() {
         referenceError: '',
         referenceResult: null,
     };
+}
+
+/** 只接受可靠的正整数路由编号. */
+function positiveId(value) {
+    const id = Number(value);
+    return Number.isSafeInteger(id) && id > 0 ? id : 0;
 }
 
 Page({
@@ -218,58 +244,11 @@ Page({
     applyReference(event) {
         const mm = Number(event.currentTarget.dataset.mm);
         if (!this.data.saving && this.data.referenceResult?.lengthsMm?.includes(mm)) {
-            this.setData({targetCm: inCm(mm), targetLengthMm: String(mm)});
-            this.refreshQuote();
-        }
-    },
-
-    /** 加载当前店铺已开放的项链款式, 过期响应不得盖过已选择款式. */
-    loadStyles() {
-        const sequence = (this._stylesSeq = (this._stylesSeq || 0) + 1);
-        this.setData({loadingStyles: true, stylesError: ''});
-        const current = () => sequence === this._stylesSeq && !this._unloaded;
-        return util
-            .request(api.CustomizationStyles, {}, 'GET')
-            .then((res) => {
-                if (!current()) {
-                    return;
-                }
-                if (res.code !== 0 || !Array.isArray(res.data)) {
-                    throw new Error(res.msg || '项链款式暂时无法加载');
-                }
-                this.setData({styles: res.data, loadingStyles: false});
-            })
-            .catch((error) => {
-                if (current()) {
-                    this.setData({
-                        styles: [],
-                        loadingStyles: false,
-                        stylesError: error.message || '项链款式暂时无法加载',
-                    });
-                }
+            return this.applyCandidate(this.data.arrangementOptionIds, {
+                targetCm: inCm(mm),
+                targetLengthMm: String(mm),
             });
-    },
-
-    /** 只用当前款式列表中的商品编号进入已有编辑器. */
-    chooseStyle(event) {
-        const goodsId = Number(event.currentTarget.dataset.id);
-        if (this.data.goodsId || !this.data.styles.some((style) => style.goodsId === goodsId)) {
-            return;
         }
-        this._sourcePost = null;
-        this._freeStyle = event.currentTarget.dataset.free === true;
-        this.setData({goodsId});
-        return this.loadConfig();
-    },
-
-    /** 自有草稿由服务端校验归属, 不复用上一位用户的本地信息. */
-    resumeDesign() {
-        const id = Number(wx.getStorageSync('lastSavedDesignSnapshotId') || 0);
-        if (wx.getStorageSync('token') && Number.isSafeInteger(id) && id > 0) {
-            this._freeStyle = false;
-            return this.loadDesignSnapshot(id);
-        }
-        return this.openDesigns();
     },
 
     /** 用原始输入比较未保存变更, 不把异步报价当作用户编辑. */
@@ -284,42 +263,38 @@ Page({
         ]);
     },
 
-    /** 返回款式列表, 有未保存设计时先让用户选择是否离开. */
-    changeStyle() {
-        if (this.data.saving) {
-            return;
+    /** 控制系统返回, 仅在本页有未保存设计时提示. */
+    syncExitProtection() {
+        const dirty = Boolean(this._savedDesign && this.designFingerprint() !== this._savedDesign);
+        if (dirty === this._exitProtected) return;
+        this._exitProtected = dirty;
+        if (dirty) {
+            wx.enableAlertBeforeUnload?.({message: '当前设计尚未保存，离开后将丢弃修改。'});
+        } else {
+            wx.disableAlertBeforeUnload?.();
         }
-        const returnToStyles = () => {
-            this._snapshotSeq = (this._snapshotSeq || 0) + 1;
-            this._configSeq = (this._configSeq || 0) + 1;
-            this._quoteSeq = (this._quoteSeq || 0) + 1;
-            this.invalidateReference();
-            clearTimeout(this._engravingTimer);
-            this._history = [];
-            this._redo = [];
-            this._savedDesign = null;
-            this.setData(initialDesignerState());
-            this.loadStyles();
+    },
+
+    /** 返回选择款式, 不让深链接覆盖当前打开的编辑状态. */
+    changeStyle() {
+        if (this.data.saving || this.data.checkingEdit) return;
+        const leave = () => {
+            wx.disableAlertBeforeUnload?.();
+            wx.switchTab({url: '/pages/diy/index', fail: () => {
+                this._exitProtected = false;
+                this.syncExitProtection();
+            }});
         };
-        if (this._savedDesign === this.designFingerprint()) {
-            returnToStyles();
+        if (!this._savedDesign || this.designFingerprint() === this._savedDesign) {
+            leave();
             return;
         }
         wx.showModal({
             title: '返回选款',
             content: '当前改动尚未保存，是否返回选款？',
             confirmText: '返回选款',
-            success: ({confirm}) => {
-                if (confirm) {
-                    returnToStyles();
-                }
-            },
+            success: ({confirm}) => { if (confirm) leave(); },
         });
-    },
-
-    /** 打开本人设计列表, 由列表入口恢复选中的草稿. */
-    openDesigns() {
-        wx.navigateTo({url: '/pages/ucenter/design/design'});
     },
 
     /** 重新读取公开作品, 不使用原用户的草稿、私人尺寸或刻字. */
@@ -344,6 +319,7 @@ Page({
                 publicMaterials: design.arrangement,
                 layoutSpacingMm: design.spacingMm,
                 layoutOffsetMm: design.offsetMm,
+                targetLengthMm: design.targetLengthMm,
             });
         } catch (error) {
             if (current()) {
@@ -381,6 +357,7 @@ Page({
                     });
                     return;
                 }
+                if (res.data.goodsName) wx.setNavigationBarTitle({title: res.data.goodsName});
                 const groups = {};
                 const groupNames = {
                     pearl: '珍珠',
@@ -417,6 +394,7 @@ Page({
                 options.forEach(function (option) {
                     const prior = frozen.get(Number(option.id));
                     option.visual = prior?.visual || res.data.visualVersions?.[option.id];
+                    repairSeedPartImage(option);
                     const params = object(option.materialParams);
                     option.materialVariant = params.variety || params.chainStyle?.replace(/^o字链$/i, 'O字链') ||
                         ((option.componentType === 'clasp' || option.componentType === 'accessory') ? option.name : '');
@@ -450,7 +428,7 @@ Page({
                 const componentGroups = Object.keys(groups).map(function (key, index) {
                     return groups[key];
                 });
-                const groupOrder = ['pearl', 'clasp', 'accessory', 'chain'];
+                const groupOrder = ['pearl', 'accessory', 'chain', 'clasp'];
                 componentGroups.sort(function (left, right) {
                     return groupOrder.indexOf(left.type) - groupOrder.indexOf(right.type);
                 });
@@ -461,6 +439,10 @@ Page({
                     }
                 });
                 restoredConfiguration = restoredConfiguration || (this._freeStyle ? null : res.data.preset);
+                if (restoredConfiguration?.needsReview) {
+                    this.setData({loadingConfig: false, configError: '模板的材料与排列需要商家核对，可返回选择其他模板。'});
+                    return;
+                }
                 const publicMaterials = restoredConfiguration?.publicMaterials;
                 const restoredOptionIds = publicMaterials ? publicMaterials.map((part) =>
                     Number(options.find((option) => !option.referenceOnly &&
@@ -498,7 +480,7 @@ Page({
                         }
                     });
                     if (
-                        !restoredConfiguration &&
+                        !restoredConfiguration && !this._freeStyle &&
                         (group.type === 'clasp' && group.required || group.type === 'chain' && group.options.filter((item) => !item.referenceOnly).length === 1) &&
                         !group.options.some(function (option) {
                             return option.selected;
@@ -557,6 +539,7 @@ Page({
                     false
                 );
                 this._savedDesign = this.designFingerprint();
+                this.syncExitProtection();
             })
             .catch((error) => {
                 if (configSeq !== this._configSeq || requestedGoodsId !== this.data.goodsId) {
@@ -634,6 +617,13 @@ Page({
 
     /** 重新加载定制配置 / Reloads customizer configuration. */
     retryLoadConfig() {
+        if (this._entry.snapshotId && !this._sessionToken) {
+            this.openLogin();
+            return;
+        }
+        if (this._entry.postId) {
+            return this.loadCommunityDesign(this._entry.postId);
+        }
         if (this.data.draftId) {
             this.loadDesignSnapshot(this.data.draftId);
         } else {
@@ -660,7 +650,7 @@ Page({
 
     /** 链条与尾扣直接切换, 其他材料按当前动作添加或替换. */
     selectOption(event) {
-        if (this.data.loadingConfig || this.data.saving) return;
+        if (this.data.loadingConfig || this.data.saving || this.data.checkingEdit) return;
         const id = Number(event.currentTarget.dataset.id);
         const option = this.data.activeOptions.find((item) => Number(item.id) === id);
         if (!option) return;
@@ -673,24 +663,19 @@ Page({
         const replacing = dedicated ? fixedSlots.length > 0 :
             this.data.editMode === 'replace' && activeGroupType === activeType && activeIndex >= 0;
         const index = dedicated ? (fixedSlots[0]?.index ?? -1) : activeIndex;
-        if (replacing && arrangementOptionIds[index] === id && fixedSlots.length < 2) return;
+        if (fixedSlots.length > 1) {
+            wx.showToast({title: '这份设计的固定部件重复，请先从明细中移除多余部件', icon: 'none'});
+            return;
+        }
+        if (replacing && arrangementOptionIds[index] === id) return;
         const count = dedicated || replacing ? 1 : Number(this.data.addCount);
         if (!Number.isSafeInteger(count) || count < 1) {
             wx.showToast({title: '请输入正整数数量', icon: 'none'});
             return;
         }
-        if (!replacing && option.addable != null && count > option.addable) {
-            wx.showToast({title: option.limitReason + '，可添加 ' + option.addable + ' 件', icon: 'none'});
-            return;
-        }
         try {
             const next = arrangement.edit(arrangementOptionIds, replacing ? 'replace' : 'insert', index, id, count);
-            // 用户明确切换固定部件时, 一并替换旧草稿中同一槽位的重复部件.
-            for (const node of fixedSlots.slice(1).reverse()) next.splice(node.index, 1);
-            this.updateArrangement(next, true);
-            const nextIndex = replacing ? index : index + count;
-            const node = this.data.arrangementNodes[nextIndex];
-            this.setData({activeIndex: nextIndex, activeName: node.name, activeType: node.type});
+            return this.applyCandidate(next, {activeIndex: replacing ? index : index + count});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -708,7 +693,7 @@ Page({
     selectInstance(event) {
         const index = Number(event.currentTarget.dataset.index);
         const node = this.data.arrangementNodes[index];
-        if (!node || this.data.saving) {
+        if (!node || this.data.saving || this.data.checkingEdit) {
             return;
         }
         this.setData({
@@ -733,7 +718,7 @@ Page({
     },
 
     /** 统一记录排列历史, 每次变更立即废弃旧报价. */
-    updateArrangement(ids, remember, placement = {}) {
+    updateArrangement(ids, remember, placement = {}, checkedQuote) {
         if (remember) {
             this._history = this._history || [];
             this._redo = [];
@@ -754,7 +739,7 @@ Page({
             return group;
         });
         const nodes = arrangement.describe(ids, options);
-        const nextActiveIndex = Math.min(this.data.activeIndex, ids.length - 1);
+        const nextActiveIndex = Math.min(placement.activeIndex ?? this.data.activeIndex, ids.length - 1);
         this.setData({
             ...placement,
             arrangementOptionIds: ids.slice(),
@@ -773,6 +758,12 @@ Page({
                 return node.name;
             }),
         });
+        this.syncExitProtection();
+        if (checkedQuote) {
+            this._quoteSeq = (this._quoteSeq || 0) + 1;
+            this.showQuote(checkedQuote);
+            return Promise.resolve(checkedQuote);
+        }
         this.refreshActiveGroup(groups);
         return this.refreshQuote();
     },
@@ -835,7 +826,7 @@ Page({
 
     /** 调整使用链身的搭配间距和整体位置, 撤回与材料排列共享历史. */
     adjustPlacement(event) {
-        if (this.data.saving || this.data.quoting) return;
+        if (this.data.saving || this.data.quoting || this.data.checkingEdit) return;
         const {action} = event.currentTarget.dataset;
         const {layoutSpacingMm, layoutOffsetMm, lengthRules, quote} = this.data;
         const available = quote.sizing?.remainingCapacityMm;
@@ -865,7 +856,7 @@ Page({
             return;
         }
         if (spacing === layoutSpacingMm && offset === layoutOffsetMm) return;
-        this.updateArrangement(this.data.arrangementOptionIds, true, {
+        return this.applyCandidate(this.data.arrangementOptionIds, {
             layoutSpacingMm: spacing,
             layoutOffsetMm: offset,
         });
@@ -893,7 +884,9 @@ Page({
             return;
         }
         try {
-            this.updateArrangement(arrangement.edit(arrangementOptionIds, 'copy', activeIndex, null, count), true);
+            return this.applyCandidate(arrangement.edit(arrangementOptionIds, 'copy', activeIndex, null, count), {
+                activeIndex: activeIndex + count,
+            });
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -905,8 +898,10 @@ Page({
         if (this.data.saving || this.data.quoting || !Number.isFinite(length) || length <= 0) {
             return;
         }
-        this.setData({targetCm: inCm(length), targetLengthMm: length});
-        this.refreshQuote();
+        return this.applyCandidate(this.data.arrangementOptionIds, {
+            targetCm: inCm(length),
+            targetLengthMm: String(length),
+        });
     },
 
     /** 展开或收起尺寸与规则参考面板. */
@@ -921,7 +916,7 @@ Page({
 
     /** 撤回最后一次排列操作, 不修改已下单快照. */
     undoArrangement() {
-        if (!this._history || !this._history.length || this.data.saving) {
+        if (!this._history || !this._history.length || this.data.saving || this.data.checkingEdit) {
             return;
         }
         this._redo = this._redo || [];
@@ -932,7 +927,7 @@ Page({
 
     /** 恢复刚撤回的材料和定位, 新编辑会清除重做记录. */
     redoArrangement() {
-        if (!this._redo?.length || this.data.saving) return;
+        if (!this._redo?.length || this.data.saving || this.data.checkingEdit) return;
         this._history.push(this.arrangementCheckpoint());
         const {ids, ...placement} = this._redo.pop();
         this.updateArrangement(ids, false, placement);
@@ -942,14 +937,35 @@ Page({
     arrangementCheckpoint() {
         return {
             ids: this.data.arrangementOptionIds.slice(),
+            activeIndex: this.data.activeIndex,
+            targetLengthMm: this.data.targetLengthMm,
+            targetCm: this.data.targetCm,
             layoutSpacingMm: this.data.layoutSpacingMm,
             layoutOffsetMm: this.data.layoutOffsetMm,
         };
     },
 
+    /** 在当前实例左右选择移动方向, 不调整其他材料的规格. */
+    chooseMove() {
+        const index = this.data.activeIndex;
+        if (index < 0 || this.data.saving || this.data.checkingEdit) return;
+        const directions = [];
+        if (index > 0) directions.push(['left', '向前移一位']);
+        if (index < this.data.arrangementNodes.length - 1) directions.push(['right', '向后移一位']);
+        if (!directions.length) return;
+        wx.showActionSheet({
+            itemList: directions.map((item) => item[1]),
+            success: ({tapIndex}) => {
+                if (this.data.activeIndex === index && directions[tapIndex]) {
+                    this.editInstance({currentTarget: {dataset: {action: directions[tapIndex][0]}}});
+                }
+            },
+        });
+    },
+
     /** 按实例索引操作, 清空经确认后仍可撤回. */
     editInstance(event) {
-        if (this.data.saving) {
+        if (this.data.saving || this.data.checkingEdit) {
             return;
         }
         const action = event.currentTarget.dataset.action;
@@ -977,37 +993,10 @@ Page({
                 (action === 'copy' || action === 'left' || action === 'right')) {
                 throw new Error('请在材料栏切换链条或尾扣');
             }
-            if (action === 'copy') {
-                const group = this.data.componentGroups.find((item) => item.type === node.type);
-                const option = group.options.find((item) => Number(item.id) === node.optionId);
-                const used = this.data.arrangementOptionIds.filter((id) => id === node.optionId).length;
-                const capacity = additionalCapacity(option, node.type, this.data.lengthRules, this.data.quote.sizing, used);
-                if (capacity.addable != null && count > capacity.addable) {
-                    throw new Error(capacity.limitReason + '，可复制 ' + capacity.addable + ' 件');
-                }
-            }
             const next = arrangement.edit(this.data.arrangementOptionIds, action, index, null, count);
-            this.updateArrangement(next, true);
-            if (action === 'left' || action === 'right') {
-                const moved = Math.max(
-                    0,
-                    Math.min(
-                        this.data.arrangementOptionIds.length - 1,
-                        index + (action === 'left' ? -1 : 1)
-                    )
-                );
-                const node = this.data.arrangementNodes[moved];
-                this.setData({
-                    activeIndex: moved,
-                    activeName: node ? node.name : '',
-                    activeType: node ? node.type : '',
-                });
-            }
-            if (action === 'copy') {
-                const copied = Math.min(index + count, this.data.arrangementOptionIds.length - 1);
-                const node = this.data.arrangementNodes[copied];
-                this.setData({activeIndex: copied, activeName: node ? node.name : ''});
-            }
+            const moved = action === 'left' ? index - 1 : action === 'right' ? index + 1 : index;
+            const activeIndex = action === 'copy' ? index + count : action === 'remove' ? -1 : moved;
+            return this.applyCandidate(next, {activeIndex});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -1015,7 +1004,7 @@ Page({
 
     /** 清除可选升级项 / Clears an optional upgrade selection. */
     clearOptional(event) {
-        if (this.data.saving) {
+        if (this.data.saving || this.data.checkingEdit) {
             return;
         }
         const type = event.currentTarget.dataset.type;
@@ -1055,11 +1044,12 @@ Page({
 
     /** 更新刻字并刷新报价（防抖）/ Updates engraving and refreshes quote with debounce. */
     changeEngraving(event) {
-        if (this.data.saving) {
+        if (this.data.saving || this.data.checkingEdit) {
             return;
         }
 
         this.setData({engraving: event.detail.value, quote: {}, quoting: true, quoteError: ''});
+        this.syncExitProtection();
         this._quoteSeq = (this._quoteSeq || 0) + 1;
         if (this._engravingTimer) {
             clearTimeout(this._engravingTimer);
@@ -1071,7 +1061,7 @@ Page({
 
     /** 实测输入仅由用户填写, 每次改动废弃旧参考及报价. */
     changeSizing(event) {
-        if (this.data.saving) {
+        if (this.data.saving || this.data.checkingEdit) {
             return;
         }
         const field = event.currentTarget.dataset.field;
@@ -1080,55 +1070,123 @@ Page({
         }
         this.invalidateReference();
         this.setData({[field]: event.detail.value, [field === 'neckCm' ? 'neckCircumferenceMm' : 'targetLengthMm']: inMm(event.detail.value)});
+        this.syncExitProtection();
         this.refreshQuote();
     },
 
-    /** 请求服务端报价 / Requests server-side quote. */
-    refreshQuote() {
-        // 递增序号丢弃过期响应, 避免快速切换选项时旧报价覆盖新报价 /
-        // Bump a sequence to drop stale responses racing with newer selections.
+    /** 展示原目标及服务端建议的新目标, 等待用户明确决定. */
+    confirmWireLength(target, proposed) {
+        return new Promise((resolve) => {
+            this._resolveEditConflict = resolve;
+            this.setData({editConflict: {
+                target,
+                proposed,
+                excess: Number((proposed - target).toFixed(3)),
+            }});
+        });
+    },
+
+    /** 关闭候选弹层时只传递选择, 后续仍须再次校验. */
+    resolveEditConflict(event) {
+        const confirm = event?.currentTarget.dataset.confirm === true;
+        const resolve = this._resolveEditConflict;
+        this._resolveEditConflict = null;
+        if (resolve) {
+            this.setData({editConflict: null});
+            resolve(confirm);
+        }
+    },
+
+    /** 使用同一只读估价接口核对已应用设计和候选设计. */
+    async requestQuote(ids, placement = {}) {
+        const targetLength = placement.targetLengthMm ?? this.data.targetLengthMm;
+        const response = await util.request(
+            api.CustomizationQuote,
+            {
+                goodsId: this.data.goodsId,
+                arrangementOptionIds: ids,
+                layoutSpacingMm: (placement.layoutSpacingMm ?? this.data.layoutSpacingMm) || null,
+                layoutOffsetMm: (placement.layoutOffsetMm ?? this.data.layoutOffsetMm) || null,
+                engraving: this.data.engraving,
+                neckCircumferenceMm: this.data.neckCircumferenceMm === '' ? null : Number(this.data.neckCircumferenceMm),
+                targetLengthMm: targetLength === '' ? null : Number(targetLength),
+            },
+            'POST', 'application/json', true
+        );
+        if (response.code !== 0 || !response.data?.sizing) {
+            throw new Error(response.msg || '参考估价暂时不可用');
+        }
+        return response.data;
+    },
+
+    /** 只有服务端确认后才提交候选, 超限取消不动设计及历史. */
+    async applyCandidate(ids, placement = {}) {
+        if (this.data.checkingEdit || this.data.saving) return;
+        const generation = this._configSeq;
+        const token = this._sessionToken;
+        const current = () => !this._unloaded && generation === this._configSeq &&
+            token === (wx.getStorageSync('token') || '');
+        this.setData({checkingEdit: true});
+        try {
+            let result = await this.requestQuote(ids, placement);
+            if (!current()) return;
+            const sizing = result.sizing;
+            const target = Number(placement.targetLengthMm ?? this.data.targetLengthMm);
+            const overflow = sizing.capacityReady === false ||
+                (target > 0 && Number(sizing.estimatedFinishedLengthMm) > target &&
+                    sizing.wireCutLengthMm > 0 && sizing.suggestedTargetLengthMm > target);
+            if (overflow) {
+                const proposed = Number(sizing.suggestedTargetLengthMm);
+                if (!Number.isFinite(proposed) || !(proposed > target) || !sizing.wireCutLengthMm) {
+                    throw new Error(sizing.notice || '当前材料超出链身可用长度，请换用其他规格');
+                }
+                const confirm = await this.confirmWireLength(target, proposed);
+                if (!confirm || !current()) return;
+                placement = {...placement, targetLengthMm: String(proposed), targetCm: inCm(proposed)};
+                result = await this.requestQuote(ids, placement);
+                if (!current()) return;
+                if (result.sizing.capacityReady !== true || !result.sizing.wireCutLengthMm) {
+                    throw new Error(result.sizing.notice || '新长度不符合制作规则');
+                }
+            }
+            this.invalidateReference();
+            return this.updateArrangement(ids, true, placement, result);
+        } catch (error) {
+            if (current()) {
+                wx.showModal({title: '保留当前设计', content: error.message || '材料无法应用', showCancel: false});
+            }
+        } finally {
+            if (current()) this.setData({checkingEdit: false});
+        }
+    },
+
+    /** 参考费用仅在有实际选材时展示, 与商家的正式报价区分. */
+    showQuote(quote) {
+        this.setData({
+            quote, quoting: false, quoteError: '',
+            estimatedLengthCm: inCm(quote.sizing?.estimatedFinishedLengthMm),
+            wearingClearanceCm: inCm(quote.sizing?.wearingClearanceMm),
+        });
+        this.refreshActiveGroup();
+    },
+
+    /** 只更新当前设计对应的估价, 丢弃过期响应. */
+    async refreshQuote() {
         const seq = (this._quoteSeq = (this._quoteSeq || 0) + 1);
+        if (!this.data.arrangementOptionIds.length) {
+            this.showQuote({});
+            return;
+        }
         this.setData({quote: {}, quoting: true, quoteError: '', estimatedLengthCm: '', wearingClearanceCm: ''});
         this.refreshActiveGroup();
-        return util
-            .request(
-                api.CustomizationQuote,
-                {
-                    goodsId: this.data.goodsId,
-                    arrangementOptionIds: this.data.arrangementOptionIds,
-                    layoutSpacingMm: this.data.layoutSpacingMm || null,
-                    layoutOffsetMm: this.data.layoutOffsetMm || null,
-                    engraving: this.data.engraving,
-                    neckCircumferenceMm:
-                        this.data.neckCircumferenceMm === ''
-                            ? null
-                            : Number(this.data.neckCircumferenceMm),
-                    targetLengthMm:
-                        this.data.targetLengthMm === '' ? null : Number(this.data.targetLengthMm),
-                },
-                'POST',
-                'application/json'
-            )
-            .then((res) => {
-                if (seq !== this._quoteSeq) {
-                    return;
-                }
-                if (res.code !== 0) {
-                    throw new Error(res.msg || '报价失败');
-                }
-                this.setData({quote: res.data, quoting: false, quoteError: '', estimatedLengthCm: inCm(res.data.sizing?.estimatedFinishedLengthMm), wearingClearanceCm: inCm(res.data.sizing?.wearingClearanceMm)});
-                this.refreshActiveGroup();
-            })
-            .catch((error) => {
-                if (seq !== this._quoteSeq) {
-                    return;
-                }
-                this.setData({
-                    quote: {},
-                    quoting: false,
-                    quoteError: error.message || '报价失败, 请重新选择',
-                });
-            });
+        try {
+            const quote = await this.requestQuote(this.data.arrangementOptionIds);
+            if (seq === this._quoteSeq) this.showQuote(quote);
+        } catch (error) {
+            if (seq === this._quoteSeq) {
+                this.setData({quote: {}, quoting: false, quoteError: error.message || '估价失败，请重试'});
+            }
+        }
     },
 
     /** 公开分享先保存本人珍珠排列, 不从渲染状态或示意尺寸直接生成订单. */
@@ -1146,6 +1204,13 @@ Page({
 
     /** 保存私人草稿, 或在校验通过后另行提交商家. */
     persistDesign(startCheckout) {
+        if (this.data.checkingEdit) {
+            return Promise.reject(new Error('正在校验材料'));
+        }
+        if (!wx.getStorageSync('token')) {
+            this.openLogin();
+            return Promise.reject(new Error('请先登录'));
+        }
         if (this.data.saving) {
             return Promise.reject(new Error('正在保存'));
         }
@@ -1199,6 +1264,7 @@ Page({
                 }
                 const savedQuote = res.data.quote || {};
                 this._savedDesign = this.designFingerprint();
+                this.syncExitProtection();
                 wx.setStorageSync('lastSavedDesignSnapshotId', res.data.snapshotId);
                 this.setData({
                     draftId: res.data.snapshotId,
@@ -1263,97 +1329,83 @@ Page({
         this.persistDesign(true).catch(function () {});
     },
 
-    /** 初始化页面 / Initializes page state. */
+    /** 使用已验证的路由编号, 旧的编辑器深链接仍然有效. */
     onLoad(options) {
         this._unloaded = false;
         this._sessionToken = wx.getStorageSync('token') || '';
-        let goodsId = Number((options && options.goodsId) || 0);
-        let snapshotId = Number((options && options.snapshotId) || 0);
-        // 商品页与草稿可直达, 底部导航入口先选款式.
-        if (!goodsId) {
-            goodsId = Number(wx.getStorageSync('designerGoodsId') || 0);
-        }
-        if (!snapshotId) {
-            snapshotId = Number(wx.getStorageSync('designerSnapshotId') || 0);
-        }
-        wx.removeStorageSync('designerGoodsId');
-        wx.removeStorageSync('designerSnapshotId');
-        this.setData({goodsId: goodsId});
-        if (snapshotId) {
-            this.loadDesignSnapshot(snapshotId);
-        } else if (goodsId) {
-            this.loadConfig();
-        } else {
-            this.loadStyles();
-        }
+        const goodsId = positiveId(options?.goodsId);
+        const snapshotId = positiveId(options?.snapshotId);
+        const postId = positiveId(options?.postId);
+        this._entry = {goodsId, snapshotId, postId};
+        this._sourcePost = positiveId(options?.sourcePostId);
+        this._freeStyle = options?.free === '1';
+        this.loadEntry();
     },
 
-    /** 每次 tab 展示时重载配置, 保证从商品页带入新 ID / Reloads config on each tab show. */
-    onShow() {
-        const token = wx.getStorageSync('token') || '';
-        if (this._sessionToken !== undefined && token !== this._sessionToken) {
-            this.invalidateReference();
-            this._configSeq = (this._configSeq || 0) + 1;
-            this._snapshotSeq = (this._snapshotSeq || 0) + 1;
-            this._quoteSeq = (this._quoteSeq || 0) + 1;
-            this._history = [];
-            this._redo = [];
-            this._sourcePost = null;
-            if (this._engravingTimer) {
-                clearTimeout(this._engravingTimer);
-            }
-            this.setData(initialDesignerState());
-            this.loadStyles();
-        }
-        this._sessionToken = token;
-        this.setData({hasSavedDesign: Boolean(token && wx.getStorageSync('lastSavedDesignSnapshotId'))});
-        const postId = Number(wx.getStorageSync('designerCommunityPostId') || 0);
-        if (Number.isSafeInteger(postId) && postId > 0) {
-            wx.removeStorageSync('designerCommunityPostId');
-            const open = () => this.loadCommunityDesign(postId);
-            if (this._savedDesign && this.designFingerprint() !== this._savedDesign) {
-                wx.showModal({
-                    title: '切换到同款设计',
-                    content: '当前搭配有未保存改动，继续会离开这份搭配。',
-                    success: ({confirm}) => { if (confirm) open(); },
-                });
-            } else {
-                open();
-            }
-            return;
-        }
-        const goodsId = Number(wx.getStorageSync('designerGoodsId') || 0);
-        const snapshotId = Number(wx.getStorageSync('designerSnapshotId') || 0);
+    /** 显式进入登录页并在返回后保留匿名草稿上下文. */
+    openLogin() {
+        if (this._pendingLogin) return;
+        this._pendingLogin = true;
+        wx.navigateTo({
+            url: '/pages/auth/btnAuth/btnAuth?returnToPage=1',
+            fail: () => { this._pendingLogin = false; },
+        });
+    },
+
+    /** 先恢复本人草稿或公开快照, 无目标时返回品牌首页. */
+    loadEntry() {
+        const {goodsId, snapshotId, postId} = this._entry;
+        if (postId) return this.loadCommunityDesign(postId);
         if (snapshotId) {
-            this._sourcePost = null;
-            wx.removeStorageSync('designerSourcePostId');
-            wx.removeStorageSync('designerGoodsId');
-            wx.removeStorageSync('designerSnapshotId');
-            this.loadDesignSnapshot(snapshotId);
-            return;
-        }
-        if (goodsId) {
-            this._sourcePost = Number(wx.getStorageSync('designerSourcePostId') || 0) || null;
-            wx.removeStorageSync('designerSourcePostId');
-            wx.removeStorageSync('designerGoodsId');
-            if (goodsId === this.data.goodsId && !this.data.draftId) {
+            if (!this._sessionToken) {
+                this.setData({configError: '登录后才能查看本人的设计草稿'});
+                this.openLogin();
                 return;
             }
-            this.setData({
-                goodsId: goodsId,
-                draftId: null,
-                draftVersion: null,
-                selectedOptionIds: [],
-                engraving: '',
-                quote: {},
-            });
-            this.loadConfig();
+            return this.loadDesignSnapshot(snapshotId);
         }
+        if (goodsId) {
+            this.setData({goodsId});
+            return this.loadConfig();
+        }
+        wx.switchTab({url: '/pages/diy/index'});
+    },
+
+    /** 用户主动登录可保留匿名设计, 账号切换不共享私人草稿. */
+    onShow() {
+        const token = wx.getStorageSync('token') || '';
+        const previous = this._sessionToken;
+        if (token === previous) {
+            this._pendingLogin = false;
+            return;
+        }
+        const preserve = this._pendingLogin && !previous && token && !this._entry.snapshotId;
+        this._pendingLogin = false;
+        this._sessionToken = token;
+        if (previous && this._entry.snapshotId) this._entry = {goodsId: 0, snapshotId: 0, postId: 0};
+        this.resolveEditConflict();
+        if (preserve) {
+            this.refreshQuote();
+            return;
+        }
+        this._configSeq = (this._configSeq || 0) + 1;
+        this._snapshotSeq = (this._snapshotSeq || 0) + 1;
+        this._quoteSeq = (this._quoteSeq || 0) + 1;
+        this._history = [];
+        this._redo = [];
+        this._savedDesign = null;
+        clearTimeout(this._engravingTimer);
+        this.invalidateReference();
+        this.setData(initialDesignerState());
+        this.syncExitProtection();
+        this.loadEntry();
     },
 
     /** 页面卸载时使未完成请求失效并清理防抖计时器. */
     onUnload() {
         this._unloaded = true;
+        this.resolveEditConflict();
+        wx.disableAlertBeforeUnload?.();
         this.invalidateReference();
         this._configSeq = (this._configSeq || 0) + 1;
         this._snapshotSeq = (this._snapshotSeq || 0) + 1;

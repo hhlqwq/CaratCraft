@@ -290,8 +290,8 @@ h1 {
     font-weight: 650;
 }
 .task-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 146px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 .task-group + .task-group {
@@ -305,6 +305,7 @@ h1 {
     margin: 0 0 8px;
 }
 .task-card {
+    flex: 1 1 150px;
     min-width: 0;
     min-height: 44px;
     padding: 6px 10px;

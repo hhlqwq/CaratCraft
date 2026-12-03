@@ -1,10 +1,5 @@
 <template>
     <NecklaceTemplates />
-    <div class="legacy-custom-data">
-        <el-button text @click="showLegacy = !showLegacy">
-            {{ showLegacy ? '收起旧款配置' : '查看旧款配置' }}
-        </el-button>
-    </div>
     <div v-if="showLegacy" class="mod-custom-configuration">
         <el-alert
             type="info"
@@ -701,7 +696,6 @@ export default {
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
-            showLegacy: false,
             pageActive: true,
             pageEpoch: 0,
             writing: false,
@@ -762,6 +756,11 @@ export default {
         };
     },
     computed: {
+        /** 历史维护仅由有模板维护权限的账号通过专用地址打开. */
+        showLegacy() {
+            return this.$route.name === 'custom-configuration' && this.$route.query.legacy === '1'
+                && this.isAuth('custom:config:update');
+        },
         /** 按材料类型展示相关物理字段, 避免展示无关的通用表单. */
         physicalFields() {
             if (this.option.componentType === 'chain') {
@@ -813,14 +812,17 @@ export default {
                 : '未选择';
         },
     },
-    /** 页面激活时刷新当前业务数据. */
+    watch: {
+        /** 同页进入维护地址时再读取旧数据. */
+        showLegacy(value) {
+            if (value && this.pageActive) this.loadLegacy();
+        },
+    },
+    /** 页面激活时保持历史维护数据按需读取. */
     activated() {
         this.pageActive = true;
         this.pageEpoch++;
-        this.loadGoods();
-        this.loadProducts();
-        this.loadOptions();
-        this.loadReferencePhotos();
+        if (this.showLegacy) this.loadLegacy();
     },
     /** 离页后废弃当前所有读取和写入回调. */
     deactivated() {
@@ -833,6 +835,13 @@ export default {
         this.pageEpoch++;
     },
     methods: {
+        /** 保留原历史维护查询, 常规模板页面不会请求这些数据. */
+        loadLegacy() {
+            this.loadGoods();
+            this.loadProducts();
+            this.loadOptions();
+            this.loadReferencePhotos();
+        },
         /** 读取公开可用的参考实拍, 请求失败时仍可上传自己的照片. */
         async loadReferencePhotos() {
             const {data} = await this.$http({

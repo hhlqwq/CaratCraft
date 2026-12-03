@@ -49,6 +49,20 @@
                     </div>
                 </div>
             </div>
+            <section v-if="data.businessReadiness" class="platform-panel">
+                <div class="platform-section-heading">
+                    <h2>业务就绪检查</h2>
+                    <el-button link @click="go('service-settings')">环境与服务配置</el-button>
+                </div>
+                <div class="platform-service-grid">
+                    <div v-for="(state, key) in data.businessReadiness" :key="key" class="platform-service">
+                        <span>{{ readinessNames[key] }}</span>
+                        <el-tag :type="state === 'LOCAL_READY' ? 'success' : state === 'DISABLED' ? 'info' : 'warning'">
+                            {{ readinessLabels[state] }}
+                        </el-tag>
+                    </div>
+                </div>
+            </section>
             <section class="platform-panel">
                 <div class="platform-section-heading">
                     <h2>资源使用概况</h2>
@@ -160,6 +174,14 @@ import {
 } from '@/utils/platform-console';
 const router = useRouter();
 const {data, error, loading, load, updatedAt} = usePlatformSnapshot('overview', 15000);
+const readinessNames = {
+    miniapp: '微信小程序', 'wechat-pay': '微信支付', 'wechat-mp': '微信公众号',
+    sms: '短信', email: '邮件', addresses: '小程序访问地址', workspace: '默认工作室',
+};
+const readinessLabels = {
+    MISSING: '配置待补齐', DISABLED: '可选未启用', PENDING_EXTERNAL: '外部待验证',
+    LOCAL_READY: '本地校验通过', ERROR: '配置异常',
+};
 const names = {
     mysql: 'platform-mysql',
     redis: 'platform-redis',

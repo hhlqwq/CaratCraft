@@ -14,7 +14,7 @@
     align-items: center;
     gap: 5rpx;
 }
-.legal-label checkbox {
+.legal-checkbox {
     transform: scale(0.78);
     transform-origin: left center;
     margin-right: -5rpx;

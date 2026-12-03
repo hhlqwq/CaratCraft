@@ -160,22 +160,27 @@
                         />
                         <div class="preview-name">{{ landing.name || '珍会玩' }}</div>
                         <p v-if="landing.description">{{ landing.description }}</p>
-                        <img v-if="landing.heroUrl" :src="landing.heroUrl" alt="实际首页实拍" />
-                        <div v-else class="preview-empty">待上传首页图片</div>
+                        <div class="preview-shelves"><strong>普通成品</strong><span>定制模板</span></div>
                         <div v-if="landing.carousel.length" class="landing-gallery">
-                            <img
-                                v-for="photo in landing.carousel"
-                                :key="photo"
-                                :src="photo"
-                                alt="首页轮播"
-                            />
+                            <img v-for="photo in landing.carousel" :key="photo" :src="photo" alt="首页轮播" />
                         </div>
-                        <p
-                            v-for="id in landing.featuredGoods.concat(landing.featuredTemplates)"
-                            :key="id"
-                        >
-                            {{ choices.find((item) => item.id === id)?.name || '商品推荐' }}
-                        </p>
+                        <div v-else-if="landing.heroUrl" class="preview-feature">
+                            <div><small>店铺主推</small><strong>{{ choices.find((item) => item.id === landing.heroGoodsId)?.name || '首页实拍' }}</strong></div>
+                            <img :src="landing.heroUrl" alt="首页实拍" />
+                        </div>
+                        <div v-else class="preview-empty">待上传首页图片</div>
+                        <div v-for="shelf in previewShelves" :key="shelf.title" class="preview-shelf">
+                            <template v-if="shelf.items.length">
+                                <h3>{{ shelf.title }}</h3>
+                                <div class="preview-products">
+                                    <div v-for="item in shelf.items" :key="item.id">
+                                        <img v-if="item.photo" :src="item.photo" :alt="item.name" />
+                                        <div v-else class="preview-empty">待上传图片</div>
+                                        <span>{{ item.name }}</span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
                     </aside>
                 </div>
             </el-tab-pane>
@@ -382,7 +387,7 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from 'vue';
+import {computed, onMounted, ref} from 'vue';
 import {ElMessage} from 'element-plus';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
@@ -401,6 +406,19 @@ const history = ref([]);
 const historySection = ref('LANDING');
 const historyLoading = ref(false);
 const choices = ref([]);
+
+const previewShelves = computed(() => [
+    {
+        title: '更多成品',
+        items: (landing.value.featuredGoods || []).filter((id) => id !== landing.value.heroGoodsId)
+            .map((id) => choices.value.find((item) => item.id === id)).filter(Boolean),
+    },
+    {
+        title: '推荐定制',
+        items: (landing.value.featuredTemplates || []).map((id) => choices.value.find((item) => item.id === id)).filter(Boolean),
+    },
+]);
+
 const assetLabels = {
     GOODS: '商品图片',
     MATERIAL: '材料图片',
@@ -796,5 +814,57 @@ onMounted(load);
     .landing-layout {
         grid-template-columns: 1fr;
     }
+}
+
+.preview-shelves, .preview-products {
+    display: flex;
+    gap: 12px;
+}
+.preview-shelves {
+    border-bottom: 1px solid #e7e0df;
+    font-size: 13px;
+    padding: 9px 0;
+}
+.preview-shelves strong {
+    color: #682d45;
+}
+.preview-feature {
+    align-items: stretch;
+    background: #f4e9ee;
+    display: grid;
+    grid-template-columns: 42% 58%;
+    overflow: hidden;
+}
+.preview-feature > div {
+    align-self: end;
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+}
+.preview-feature > img {
+    background: #f4efeb;
+    height: 170px;
+    object-fit: contain;
+    width: 100%;
+}
+.preview-shelf h3 {
+    margin: 12px 0 6px;
+    font-size: 14px;
+}
+.preview-products > div {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.preview-products img {
+    background: #f4efeb;
+    height: 82px;
+    object-fit: contain;
+    width: 100%;
+}
+.preview-products span {
+    color: #272123;
+    display: block;
+    font-size: 11px;
+    padding-top: 4px;
 }
 </style>

@@ -31,6 +31,38 @@ function installedDeployment() {
     }
 }
 
+/** 准备独立服务设置根密钥, 标记存在时拒绝静默生成替换密钥. */
+function provisionServiceKey(folder, runtime) {
+    const source = path.join(folder, 'service-settings.key');
+    const marker = path.join(folder, 'service-settings.key.created');
+    const targetFile = path.join(runtime, 'service-settings.key');
+    for (const file of [source, marker, targetFile]) {
+        const entry = fs.lstatSync(file, {throwIfNoEntry: false});
+        if (entry && (!entry.isFile() || entry.isSymbolicLink())) {
+            throw new Error('服务设置的私有根密钥和登记必须为独立文件');
+        }
+    }
+    if (!fs.existsSync(source)) {
+        if (fs.existsSync(marker) || fs.existsSync(targetFile)) {
+            throw new Error('服务设置加密根密钥丢失，请从独立备份恢复，禁止生成替代密钥');
+        }
+        fs.writeFileSync(source, randomBytes(32).toString('base64'), {flag: 'wx', mode: 0o600});
+    }
+    const contents = fs.readFileSync(source, 'utf8').trim();
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(contents) || Buffer.from(contents, 'base64').length !== 32) {
+        throw new Error('服务设置加密根密钥格式异常');
+    }
+    if (!fs.existsSync(marker)) fs.writeFileSync(marker, 'created\n', {flag: 'wx', mode: 0o600});
+    if (!fs.existsSync(targetFile)) {
+        fs.writeFileSync(targetFile, contents, {flag: 'wx', mode: 0o600});
+    } else if (fs.readFileSync(targetFile, 'utf8').trim() !== contents) {
+        throw new Error('服务设置运行密钥与私有备份不一致，请核对后恢复');
+    }
+    fs.chmodSync(source, 0o600);
+    fs.chownSync(targetFile, 999, 999);
+    fs.chmodSync(targetFile, 0o600);
+}
+
 /** 为独立维护服务准备专用令牌及受限运行证书副本, 不更改源证书或现有配置. */
 function provisionMaintenance() {
     if (process.getuid?.() !== 0) {
@@ -73,6 +105,7 @@ function provisionMaintenance() {
             throw new Error(`${key} 应指向 /run/secrets 内的单个文件`);
         }
         const name = path.basename(configured);
+        if (name === 'service-settings.key') throw new Error('支付证书和引导文件不得占用服务配置根密钥路径');
         const source = path.join(root, 'deploy/secrets', name);
         const targetFile = path.join(runtime, name);
         if (!fs.existsSync(source)) {
@@ -96,6 +129,7 @@ function provisionMaintenance() {
         fs.chownSync(targetFile, 999, 999);
         fs.chmodSync(targetFile, 0o600);
     }
+    provisionServiceKey(folder, runtime);
     fs.chownSync(runtime, 999, 999);
     fs.chmodSync(runtime, 0o700);
     console.log('维护凭据与容器运行证书准备完成, 私有源文件保持原内容');
@@ -149,6 +183,7 @@ function configureEnvironment() {
     fs.chownSync(bootstrap, uid, gid);
     // 与Dockerfile中的应用用户保持一致, 运行副本仅应用用户可读.
     fs.writeFileSync(runtime, password, {flag: 'wx', mode: 0o600});
+    provisionServiceKey(folder, runtime);
     fs.chownSync(runtime, 999, 999);
     fs.writeFileSync(envFile, template, {flag: 'wx', mode: 0o600});
     fs.chownSync(envFile, uid, gid);

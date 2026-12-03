@@ -19,6 +19,8 @@
 package com.platform.config;
 
 import com.platform.common.utils.Constant;
+import com.platform.modules.sys.service.ServiceSettings;
+import com.platform.modules.sys.service.ServiceSettings.RuntimeSettings;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +29,6 @@ import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceImpl;
 import me.chanjar.weixin.mp.config.impl.WxMpRedisConfigImpl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,27 +43,28 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 @Configuration
 @EnableConfigurationProperties(WxMpProperties.class)
 public class WxMpConfiguration {
-    @Autowired private StringRedisTemplate stringRedisTemplate;
-    @Autowired private WxMpProperties properties;
+    private final StringRedisTemplate stringRedisTemplate;
+    private final ServiceSettings settings;
+    private final VersionedChannelClient<WxMpService> clients = new VersionedChannelClient<>();
 
     /** 装配公众号SDK服务及账号配置. */
     @Bean
     public WxMpService wxMpService() {
-        WxMpService wxMpService = new WxMpServiceImpl();
-        wxMpService.setWxMpConfigStorage(wxMpRedisConfig());
-        return wxMpService;
+        return VersionedChannelClient.delegate(WxMpService.class,
+                () -> clients.resolve(settings.active(ServiceSettings.MP), this::createClient));
     }
 
-    /** 配置使用Redis存储的公众号SDK上下文. */
-    @Bean
-    public WxMpRedisConfigImpl wxMpRedisConfig() {
-        WxMpRedisConfigImpl wxMpInRedisConfigStorage =
-                new WxMpRedisConfigImpl(
-                        new RedisTemplateWxRedisOps(stringRedisTemplate), Constant.WX_MP_CONFIG);
-        wxMpInRedisConfigStorage.setAppId(properties.getAppId());
-        wxMpInRedisConfigStorage.setSecret(properties.getSecret());
-        wxMpInRedisConfigStorage.setToken(properties.getToken());
-        wxMpInRedisConfigStorage.setAesKey(properties.getAesKey());
-        return wxMpInRedisConfigStorage;
+    /** 不将新公众号版本复用旧 access-token 缓存. */
+    private WxMpService createClient(RuntimeSettings binding) {
+        var storage = new WxMpRedisConfigImpl(
+                new RedisTemplateWxRedisOps(stringRedisTemplate),
+                binding.revision() == 0 ? Constant.WX_MP_CONFIG : Constant.WX_MP_CONFIG + ":" + binding.revision());
+        storage.setAppId(binding.get("appid"));
+        storage.setSecret(binding.get("secret"));
+        storage.setToken(binding.get("token"));
+        storage.setAesKey(binding.get("aesKey"));
+        WxMpService service = new WxMpServiceImpl();
+        service.setWxMpConfigStorage(storage);
+        return service;
     }
 }

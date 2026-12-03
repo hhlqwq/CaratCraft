@@ -91,7 +91,8 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuDao, SysMenuEntity>
                 {"merchant-accounts", "商家管理员", "studio-users"},
                 {"monitor", "系统监控", "studio-settings"},
                 {"releases", "版本与更新", "studio-orders"},
-                {"logs", "系统日志", "studio-orders"}
+                {"logs", "系统日志", "studio-orders"},
+                {"service-settings", "环境与服务配置", "studio-settings"}
             };
             for (String[] item : items) {
                 var page = new SysMenuEntity();

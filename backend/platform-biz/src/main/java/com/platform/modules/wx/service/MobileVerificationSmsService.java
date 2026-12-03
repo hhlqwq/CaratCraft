@@ -7,6 +7,7 @@ import com.platform.common.utils.SmsUtil;
 import com.platform.common.utils.StringUtils;
 import com.platform.modules.sys.entity.SmsConfig;
 import com.platform.modules.sys.service.SysConfigService;
+import com.platform.modules.sys.service.ServiceSettings;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,10 +22,26 @@ import java.util.Map;
 @Slf4j
 public class MobileVerificationSmsService {
     private final SysConfigService settings;
+    private final ServiceSettings channels;
 
     /** 读取当前商家短信设置, 每次请求使用同一份配置校验及发送. */
     public SmsConfig configuration() {
-        return settings.getConfigObject(Constant.SMS_CONFIG_KEY, SmsConfig.class);
+        var active = channels.active(ServiceSettings.SMS);
+        if (active.revision() == 0) return settings.getConfigObject(Constant.SMS_CONFIG_KEY, SmsConfig.class);
+        if (!Boolean.parseBoolean(active.get("enabled"))) return null;
+        var config = new SmsConfig();
+        config.setType(Integer.valueOf(active.get("type")));
+        config.setSign(active.get("sign"));
+        if (config.getType() == 1) {
+            config.setAppid(Integer.parseInt(active.get("appid")));
+            config.setAppkey(active.get("appkey"));
+            config.setTemplateId(Integer.valueOf(active.get("templateId")));
+        } else {
+            config.setAccessKeyId(active.get("accessKeyId"));
+            config.setAccessSecret(active.get("accessSecret"));
+            config.setTemplateCode(active.get("templateCode"));
+        }
+        return config;
     }
 
     /** 校验当前短信平台配置, 有缺失时返回可展示说明. */

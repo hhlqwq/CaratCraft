@@ -36,7 +36,7 @@
             >
             <el-table-column label="默认排列" min-width="115"
                 ><template #default="{row}">{{
-                    row.preset?.arrangementOptionIds?.length || '待配置'
+                    row.preset?.needsReview ? '待核对原配置' : (row.preset?.arrangementOptionIds?.length ?? '未保存')
                 }}</template></el-table-column
             >
             <el-table-column label="默认长度" min-width="115"
@@ -55,7 +55,7 @@
             <el-table-column label="操作" width="110" fixed="right"
                 ><template #default="{row}"
                     ><el-button
-                        v-if="row.managed && isAuth('custom:config:update')"
+                        v-if="row.managed && !row.preset?.needsReview && isAuth('custom:config:update')"
                         type="primary"
                         link
                         @click="open(row)"
@@ -98,7 +98,7 @@
                         <el-option
                             v-for="choice in choices"
                             :key="choice.id"
-                            :label="`${choice.name} · ${choice.code}`"
+                            :label="choice.name"
                             :value="choice.id"
                         />
                     </el-select>
@@ -263,7 +263,7 @@ function open(row) {
         labor: Number(row?.labor) || 0,
         separateClasp: row?.requiredTypes?.split(',').includes('clasp') ?? false,
         materialIds: [...(preset.materialIds || [])],
-        target: preset.targetLengthMm ?? 450,
+        target: row ? (preset.targetLengthMm ?? null) : 450,
         minimum: rules.minLengthMm ?? 450,
         maximum: rules.maxLengthMm ?? 450,
         clasp: rules.claspMm ?? 0,
@@ -271,7 +271,7 @@ function open(row) {
         loss: rules.lossMm ?? 0,
         tolerance: rules.toleranceMm ?? 0,
     };
-    choices.value = form.value.materialIds.map((id) => ({id, name: '已选材料', code: ''}));
+    choices.value = preset.selectedMaterials || [];
     arrangement.value = [];
     for (const id of preset.arrangementMaterialIds || []) {
         if (arrangement.value.at(-1)?.id === id) {
@@ -300,7 +300,9 @@ function move(index, direction) {
 
 /** 保存真实模板与排列, 失败保持原表单用于检查. */
 async function save(enabled) {
-    if (saving.value) {
+    if (saving.value) return;
+    if (active.value && (!form.value.materialIds.length || !arrangement.value.length)) {
+        error.value = '请保留原有材料并设置完整排列后保存';
         return;
     }
     saving.value = true;

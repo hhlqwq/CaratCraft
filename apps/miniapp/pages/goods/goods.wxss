@@ -777,3 +777,101 @@
     margin-top: 8rpx;
     line-height: 1.5;
 }
+
+page {
+    background: #fffdfa;
+}
+.container {
+    background: #fffdfa;
+    height: 100vh;
+    padding-bottom: calc(132rpx + env(safe-area-inset-bottom));
+}
+.goodsimgs {
+    background: #f4efeb;
+    height: min(94vw, 48vh);
+}
+.goods-info .name {
+    color: #272123;
+    font-family: 'PingFang SC', sans-serif;
+    font-size: 45rpx;
+}
+.goods-info .price {
+    color: #682d45;
+}
+.sheet-shade {
+    background: rgba(33, 20, 27, .44);
+    inset: 0;
+    position: fixed;
+    z-index: 100;
+}
+.attr-pop {
+    background: #fffdfa;
+    border-radius: 24rpx 24rpx 0 0;
+    bottom: 0;
+    left: 0;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 18rpx 30rpx calc(132rpx + env(safe-area-inset-bottom));
+    position: fixed;
+    width: 100%;
+    z-index: 101;
+}
+.sku-sheet-heading,
+.sku-sheet-total {
+    align-items: center;
+    border-bottom: 1rpx solid #e7e0df;
+    display: flex;
+    justify-content: space-between;
+}
+.sku-sheet-total {
+    border-bottom: 0;
+    border-top: 1rpx solid #e7e0df;
+    margin-top: 16rpx;
+    padding-top: 18rpx;
+}
+.sku-sheet-heading text,
+.sku-sheet-total text:last-child {
+    color: #682d45;
+    font-size: 32rpx;
+    font-weight: 650;
+}
+.sku-sheet-heading button {
+    background: transparent;
+    color: #655b60;
+    line-height: 44px;
+    margin: 0;
+    padding: 0 12rpx;
+}
+.sku-sheet-total text:first-child {
+    color: #655b60;
+}
+.number-item .selnum button {
+    background: #f4efeb;
+    color: #682d45;
+    line-height: 44px;
+    margin: 0;
+    min-height: 44px;
+}
+.number-item .selnum button[disabled] {
+    color: #9b9095;
+}
+.bottom-btn {
+    background: #fffdfa;
+    border-top: 1rpx solid #e7e0df;
+    box-sizing: content-box;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 102;
+}
+.bottom-btn .c {
+    background: #682d45;
+    color: #fff;
+}
+.bottom-btn .r {
+    background: #f4e9ee;
+    color: #682d45;
+}
+.spec-con .value.selected {
+    background: #f4e9ee;
+    border-color: #682d45;
+    color: #682d45;
+}

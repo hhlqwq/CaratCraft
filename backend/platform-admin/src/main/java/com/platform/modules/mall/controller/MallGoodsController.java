@@ -92,6 +92,7 @@ public class MallGoodsController extends AbstractController {
     @RequiresPermissions("mall:goods:list")
     public RestResponse<Page<MallGoodsEntity>> list(@RequestParam Map<String, Object> params) {
         applyScope(params, "mall:goods:list");
+        params.put("ordinaryCatalogOnly", true);
         Page<MallGoodsEntity> page = mallGoodsService.queryPage(params);
 
         return RestResponse.ok(page);

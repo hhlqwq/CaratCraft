@@ -4,6 +4,7 @@ const {parseGlb, LIMIT_BYTES} = require('./glb.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
+const LAYOUT_RETRY_DELAYS = [45, 120, 250];
 const MAX_MODELS = 12;
 const MAX_CONCURRENT_DOWNLOADS = 2;
 // 渲染器保存在模块私有空间, 避开微信组件实例属性.
@@ -105,7 +106,7 @@ Component({
         /** 旋转设备后重新读取尺寸和触摸坐标. */
         resize() {
             if (this.isReady && !this.hidden) {
-                this.start();
+                this.resizePreview();
             }
         },
     },
@@ -142,49 +143,82 @@ Component({
         /** 首帧直接绘制, 画布查询无响应时保留设计并提示重试. */
         start() {
             this.release();
-            const attempt = {};
+            const attempt = {tries: 0};
             this.attempt = attempt;
             this.setData({loading: true, renderError: ''});
             this.startup = setTimeout(() => {
                 if (this.attempt === attempt) {
-                    this.unavailable(new Error('画布查询超时'));
+                    this.unavailable(new Error('画布节点查询未响应'));
                 }
             }, STARTUP_TIMEOUT);
+            this.findCanvas(attempt);
+        },
+
+        /** 微信切页首轮布局可能尚未提交, 有界重试节点及尺寸. */
+        findCanvas(attempt) {
             try {
                 const query = this.createSelectorQuery();
                 query.select('#necklace-webgl').node();
                 query.select('#necklace-webgl').boundingClientRect();
                 query.exec((values) => {
-                    if (this.attempt !== attempt) {
+                    if (this.attempt !== attempt) return;
+                    const canvas = values?.[0]?.node;
+                    const rect = values?.[1];
+                    if (!canvas || !(rect?.width > 0 && rect?.height > 0)) {
+                        const delay = LAYOUT_RETRY_DELAYS[attempt.tries++];
+                        if (delay !== undefined) {
+                            this.layoutRetry = setTimeout(() => this.findCanvas(attempt), delay);
+                        } else {
+                            this.unavailable(new Error(canvas ? 'WebGL 画布布局尺寸为零' : '未取得 WebGL 画布节点'));
+                        }
                         return;
                     }
-                    try {
-                        const canvas = values && values[0] && values[0].node;
-                        const rect = values && values[1];
-                        if (!canvas || !rect || !(rect.width > 0 && rect.height > 0)) {
-                            throw new Error('画布不可用');
-                        }
-                        const device =
-                            typeof wx.getWindowInfo === 'function'
-                                ? wx.getWindowInfo()
-                                : wx.getSystemInfoSync();
-                        this.bounds = rect;
-                        this.canvas = canvas;
-                        const renderer = createRenderer(canvas, this.properties.captureEnabled);
-                        renderers.set(this, renderer);
-                        renderer.fit(rect.width, rect.height, device.pixelRatio);
-                        this.applyScene();
-                        renderer.draw();
-                        clearTimeout(this.startup);
-                        this.startup = null;
-                        this.setData({loading: false});
-                    } catch (error) {
-                        this.unavailable(error);
-                    }
+                    this.openCanvas(canvas, rect);
                 });
             } catch (error) {
                 this.unavailable(error);
             }
+        },
+
+        /** 建立上下文并验证第一帧, 不靠动画回调解除载入态. */
+        openCanvas(canvas, rect) {
+            try {
+                this.bounds = rect;
+                this.canvas = canvas;
+                const renderer = createRenderer(canvas, this.properties.captureEnabled);
+                renderers.set(this, renderer);
+                this.fitCanvas(renderer, rect);
+                this.applyScene();
+                renderer.draw();
+                clearTimeout(this.startup);
+                this.startup = null;
+                this.setData({loading: false});
+            } catch (error) {
+                this.unavailable(error);
+            }
+        },
+
+        /** 设备尺寸变化只更新绘图区, 保留当前 WebGL 上下文和视角. */
+        resizePreview() {
+            const renderer = renderers.get(this);
+            if (!renderer) {
+                if (!this.startup) this.start();
+                return;
+            }
+            const query = this.createSelectorQuery();
+            query.select('#necklace-webgl').boundingClientRect();
+            query.exec(([rect] = []) => {
+                if (renderers.get(this) !== renderer || !(rect?.width > 0 && rect?.height > 0)) return;
+                this.bounds = rect;
+                this.fitCanvas(renderer, rect);
+                this.queue();
+            });
+        },
+
+        /** 根据实际节点尺寸及设备像素比适配画面. */
+        fitCanvas(renderer, rect) {
+            const device = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+            renderer.fit(rect.width, rect.height, device.pixelRatio);
         },
 
         /** 将画面与实例索引配对, 保证选中事件对应当前排列. */
@@ -357,6 +391,7 @@ Component({
         /** 回收实例所有资源, 迟到的回调通过对象身份失效. */
         release() {
             this.attempt = null;
+            clearTimeout(this.layoutRetry);
             clearTimeout(this.startup);
             this.startup = null;
             this.stopFrame();

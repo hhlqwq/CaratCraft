@@ -29,6 +29,10 @@ class AccountLoginControllerTest {
     @Test
     void codeOnlyLoginReturnsWhitelistedProfile() throws Exception {
         WxMaService mini = mock(WxMaService.class);
+        var config = mock(cn.binarywang.wx.miniapp.config.WxMaConfig.class);
+        when(config.getAppid()).thenReturn("wx0000000000000001");
+        when(config.getSecret()).thenReturn("isolated-secret");
+        when(mini.getWxMaConfig()).thenReturn(config);
         WxMaUserService identity = mock(WxMaUserService.class);
         when(mini.getUserService()).thenReturn(identity);
         WxMaJscode2SessionResult session = new WxMaJscode2SessionResult();

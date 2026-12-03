@@ -964,5 +964,89 @@
     "sha256": "88460c0fccc4da4b5957b47495bfda6f3233b6fc6d377c29f22dc92f93ce123d",
     "source": "tools/assets/generate-project-assets.py中的几何绘图",
     "purpose": "界面图标或明确标注的演示示意图"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/a1.webp",
+    "sha256": "90789da1b90d06106739ecb042bb00af658fae09637d944b8b5410a6b78849d0",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/c1.webp",
+    "sha256": "2a0790d6b38b512fcb39c737d2cb95520e1de51945f3e7e988759748e31c0144",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/c2.webp",
+    "sha256": "58099befb560334d5415be45239cf1747b3fd585be6ffde53408f2d6fc1bfd93",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/c3.webp",
+    "sha256": "486d9f372837eb682d3770b73ddced5d5164f3896b36f4aa07598d9e3e833d7d",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/cg.webp",
+    "sha256": "cc2da368c6852e9a3cfefd479ce9b0596408e77fe998e9202b871d3b4c04d65d",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/co.webp",
+    "sha256": "58099befb560334d5415be45239cf1747b3fd585be6ffde53408f2d6fc1bfd93",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/cs.webp",
+    "sha256": "3923d4081a0be57c403d9bdbd09f8fe0ac81e4430b2103f5a46426af380e6268",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p105.webp",
+    "sha256": "fcbde2cc8360cabbd103866bc1a6d5e789007828fbc939f260c4992d27232663",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p110.webp",
+    "sha256": "cd5ee1416365ff7243fc0b4aacfa5c5c589a27a46f0bc74fb9620a46e08e9cdc",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p45.webp",
+    "sha256": "50d77aba3ab52454d7e3a7db278cfab937d3a2e61188214dff361e248c246948",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p70.webp",
+    "sha256": "b35b2fe8a8aae564e37243b3da96c6b376f52de54bfc252ea9a342193fc9b3ac",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p82.webp",
+    "sha256": "babf27bba6c988460539e1a410b0595c456d126df56d8df634b955178d7de133",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/p95.webp",
+    "sha256": "e075108f9863bb4503d0297dbaac94cd206254f05b642dab74552451731bd77c",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-previews/w45.webp",
+    "sha256": "e4d49936e9b0df9dc1757958ebfe62873ca450b601d91343b2fd40bff1a6aba7",
+    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
+    "purpose": "编辑器材料模型示意，非实物照片"
   }
 ]

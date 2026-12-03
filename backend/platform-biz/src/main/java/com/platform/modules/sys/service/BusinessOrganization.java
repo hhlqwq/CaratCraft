@@ -10,6 +10,9 @@ public class BusinessOrganization {
     private final JdbcTemplate jdbc;
     private final String defaultOrganization;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ServiceSettings serviceSettings;
+
     /** 保存部署端配置, 归属不从客户端、地址或客户身份推断. */
     public BusinessOrganization(
             JdbcTemplate jdbc,
@@ -20,7 +23,8 @@ public class BusinessOrganization {
 
     /** 未配置时保留未知归属, 无效配置时终止新增. */
     public String defaultOrganization() {
-        String organization = defaultOrganization;
+        String organization = serviceSettings == null ? defaultOrganization
+                : serviceSettings.active(ServiceSettings.WORKSPACE).get("organization");
         if (organization.isEmpty()) {
             var configured =
                     jdbc.queryForList(

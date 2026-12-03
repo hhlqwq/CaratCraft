@@ -17,18 +17,17 @@ page .form-box {
     border: 1rpx solid rgba(247, 228, 189, 0.28);
     border-radius: 30rpx;
     background: rgba(255, 253, 248, 0.97);
-    box-shadow: 0 30rpx 70rpx rgba(0, 0, 0, 0.2);
 }
 
 page .form-item,
 page .form-item-code {
     border-color: rgba(16, 47, 42, 0.14);
     border-radius: 14rpx;
-    background: #f4f0e8;
+    background: #f4efeb;
 }
 
 page input {
-    color: #17352f;
+    color: #272123;
 }
 
 page .login-btn,
@@ -36,7 +35,7 @@ page .register-btn,
 page .reset-btn,
 page .mobile-btn {
     border-radius: 14rpx;
-    background: #b98545;
+    background: #682d45;
     color: #ffffff;
     box-shadow: none;
 }

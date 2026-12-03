@@ -3,9 +3,10 @@ const user = require('../../../services/user.js');
 Page({
     data: {navUrl: '', legalAcceptance: null, saving: false},
     /** 只初始化能力和返回位置, 用户主动授权前不请求微信登录凭证. */
-    onLoad() {
+    onLoad(options) {
         this.setData({
-            navUrl: wx.getStorageSync('navUrl') || '/pages/index/index',
+            navUrl: wx.getStorageSync('navUrl') || '/pages/diy/index',
+            returnToPage: options?.returnToPage === '1',
         });
     },
     /** 接收本次主动勾选, 取消勾选立即撤销本次登录的协议参数. */
@@ -38,12 +39,25 @@ Page({
             this.setData({saving: false});
         }
     },
+    /** 用户取消登录时回到原任务或品牌首页. */
+    leaveLogin() {
+        if (this.data.returnToPage && getCurrentPages().length > 1) {
+            wx.navigateBack();
+        } else {
+            wx.switchTab({url: '/pages/diy/index'});
+        }
+    },
+
     /** 根据实际页签区分导航方式, 防止登录后跳转到旧购物车页签失败. */
     navigateAfterLogin() {
+        if (this.data.returnToPage && getCurrentPages().length > 1) {
+            wx.navigateBack();
+            return;
+        }
         const url = this.data.navUrl;
         const tabs = [
             '/pages/index/index',
-            '/pages/designer/designer',
+            '/pages/diy/index',
             '/pages/community/index',
             '/pages/ucenter/index/index',
         ];

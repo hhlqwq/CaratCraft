@@ -80,6 +80,10 @@ public final class FinishedLengthRules {
             result.put("notice", "偏移需要可制作的固定方式, 请恢复居中或选择已配置的链材");
             return result;
         }
+        BigDecimal occupied = usage.occupied();
+        if (usage.placedCount() > 0) {
+            occupied = occupied.add(offset.abs().multiply(BigDecimal.valueOf(2)));
+        }
         BigDecimal min = rules.path("minLengthMm").decimalValue();
         BigDecimal max = rules.path("maxLengthMm").decimalValue();
         BigDecimal tolerance = rules.path("toleranceMm").decimalValue();
@@ -97,8 +101,10 @@ public final class FinishedLengthRules {
                 result.put("notice", "钢丝满串须使用链材覆盖计长");
                 return result;
             }
-            BigDecimal natural = usage.inline().add(hardware);
-            BigDecimal cut = target == null ? usage.inline() : target.subtract(hardware);
+            // 钢丝必须容纳穿珠、配饰挂点与位置余量, 建议长度和实际容量使用同一口径.
+            BigDecimal fit = usage.inline().max(occupied);
+            BigDecimal natural = fit.add(hardware);
+            BigDecimal cut = target == null ? fit : target.subtract(hardware);
             BigDecimal allowedMin = (BigDecimal) usage.wire().get("minUseLengthMm");
             BigDecimal allowedMax = (BigDecimal) usage.wire().get("maxUseLengthMm");
             if (usage.complete()
@@ -106,8 +112,8 @@ public final class FinishedLengthRules {
                     && natural.compareTo(max) <= 0
                     && allowedMin != null
                     && allowedMax != null
-                    && usage.inline().compareTo(allowedMin) >= 0
-                    && usage.inline().compareTo(allowedMax) <= 0) {
+                    && fit.compareTo(allowedMin) >= 0
+                    && fit.compareTo(allowedMax) <= 0) {
                 result.put("suggestedTargetLengthMm", natural);
             }
             if (cut.signum() <= 0
@@ -129,10 +135,7 @@ public final class FinishedLengthRules {
         if (overlay && carrierLength.signum() > 0) {
             limit = limit.min(carrierLength);
         }
-        BigDecimal remaining = limit.subtract(usage.occupied());
-        if (usage.placedCount() > 0) {
-            remaining = remaining.subtract(offset.abs().multiply(BigDecimal.valueOf(2)));
-        }
+        BigDecimal remaining = limit.subtract(occupied);
         if (!overlay) {
             // 垂挂件复用链身挂点, 串接件才从串接预算扣减链材长度.
             BigDecimal inlineRemaining = limit.subtract(carrierLength).subtract(usage.inline());

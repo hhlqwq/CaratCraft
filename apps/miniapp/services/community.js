@@ -70,8 +70,8 @@ function present(item, includeScene = false) {
                       lengthRole: part.lengthRole,
                       axialMm: part.axialMm,
                       mountSpanMm: part.mountSpanMm,
-                hangerPinDiameterMm: part.hangerPinDiameterMm,
-                holeDiameterMm: part.holeDiameterMm,
+                      hangerPinDiameterMm: part.hangerPinDiameterMm,
+                      holeDiameterMm: part.holeDiameterMm,
                       claspRole: part.claspRole,
                       chainStyle: part.chainStyle,
                       shape: part.shape,
@@ -104,6 +104,9 @@ function present(item, includeScene = false) {
                 return /^\/upload\//.test(url) ? api.ApiOrigin + url : url;
             }),
         arrangement: parts,
+        spacingMm: Number(design.spacingMm) || 0,
+        offsetMm: Number(design.offsetMm) || 0,
+        targetLengthMm: Number(design.targetLengthMm) || null,
         canRecreate:
             Number.isSafeInteger(design.goodsId) &&
             design.goodsId > 0 &&

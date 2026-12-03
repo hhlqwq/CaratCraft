@@ -1,5 +1,6 @@
 {
     "pages": [
+        "pages/diy/index",
         "pages/index/index",
         "pages/catalog/catalog",
         "pages/newGoods/newGoods",
@@ -51,22 +52,22 @@
         "enablePullDownRefresh": true
     },
     "tabBar": {
-        "backgroundColor": "#fafafa",
+        "backgroundColor": "#fffdfa",
         "borderStyle": "white",
-        "selectedColor": "#215747",
+        "selectedColor": "#682d45",
         "color": "#666",
         "list": [
             {
-                "pagePath": "pages/index/index",
+                "pagePath": "pages/diy/index",
                 "iconPath": "static/images/ic_menu_choice_nor.png",
                 "selectedIconPath": "static/images/ic_menu_choice_pressed.png",
-                "text": "商城"
+                "text": "DIY"
             },
             {
-                "pagePath": "pages/designer/designer",
-                "iconPath": "static/images/ic_menu_sort_nor.png",
-                "selectedIconPath": "static/images/ic_menu_sort_pressed.png",
-                "text": "DIY"
+                "pagePath": "pages/index/index",
+                "iconPath": "static/images/ic_menu_shoping_nor.png",
+                "selectedIconPath": "static/images/ic_menu_shoping_pressed.png",
+                "text": "商城"
             },
             {
                 "pagePath": "pages/community/index",

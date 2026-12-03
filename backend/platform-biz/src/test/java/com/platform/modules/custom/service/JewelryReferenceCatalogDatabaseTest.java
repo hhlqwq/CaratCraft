@@ -84,12 +84,15 @@ class JewelryReferenceCatalogDatabaseTest {
                     verifyQuotes(jdbc, session, transactions, local);
                     var publicShop = new ShopCatalogAccess(new BusinessOrganization(jdbc, local));
                     var goodsDao = session.getMapper(MallGoodsDao.class);
+                    assertTrue(goodsDao.selectList(publicShop.listing()).isEmpty());
+                    org.springframework.test.util.ReflectionTestUtils.setField(publicShop, "environment", "local");
                     assertEquals(10, goodsDao.selectList(publicShop.listing()).size());
                     assertTrue(
                             goodsDao.selectList(publicShop.listing()).stream()
                                     .allMatch(goodsRow -> local.equals(goodsRow.getScopeOrgNo())));
                     var storefront =
                             new StorefrontSettings(jdbc, new BusinessOrganization(jdbc, local));
+                    org.springframework.test.util.ReflectionTestUtils.setField(storefront, "environment", "local");
                     var landing = storefront.current();
                     assertEquals(3, ((List<?>) landing.get("recommendations")).size());
                     assertEquals(3, ((List<?>) landing.get("templateRecommendations")).size());
@@ -326,7 +329,7 @@ class JewelryReferenceCatalogDatabaseTest {
             return new JewelryReferenceCatalog(
                             jdbc,
                             organization,
-                            new NecklaceTemplates(jdbc, organization, materials))
+                            new NecklaceTemplates(jdbc, organization, materials, new TemplatePreset(jdbc)))
                     .install(environment);
         } catch (java.io.IOException error) {
             throw new IllegalStateException(error);

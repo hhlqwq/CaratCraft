@@ -1,8 +1,8 @@
 .legal-page {
     padding: 32rpx 32rpx 200rpx;
-    background: #fffdf8;
+    background: #fffdfa;
     min-height: 100vh;
-    color: #183d35;
+    color: #272123;
 }
 .title {
     font-size: 34rpx;

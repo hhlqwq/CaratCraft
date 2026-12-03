@@ -27,6 +27,7 @@ public class NecklaceTemplates {
     private final JdbcTemplate jdbc;
     private final BusinessOrganization organization;
     private final MaterialLibrary materials;
+    private final TemplatePreset presets;
 
     /** 模板的工艺、默认排列和估价基准由商家明确设置. */
     public record Form(
@@ -52,7 +53,8 @@ public class NecklaceTemplates {
                 jdbc.queryForList(
                         """
                         SELECT g.id,g.name,g.primary_pic_url AS photo,g.retail_price AS labor,p.enabled,
-                          p.managed,g.reference_sample AS sample,p.length_rules AS rules,p.preset_json AS preset,
+                          CAST(p.managed AS UNSIGNED) AS managed,g.reference_sample AS sample,
+                          CAST(p.length_rules AS CHAR) AS rules,CAST(p.preset_json AS CHAR) AS preset,
                           p.required_component_types AS requiredTypes
                         FROM CC_CUSTOM_PRODUCT p JOIN mall_goods g ON g.id=p.goods_id
                         WHERE g.is_delete=0
@@ -61,8 +63,12 @@ public class NecklaceTemplates {
                                 + " ORDER BY g.id DESC LIMIT 200",
                         params.toArray());
         for (var row : rows) {
-            if (row.get("preset") instanceof String text)
-                row.put("preset", JsonContract.object(text));
+            String stored = row.get("preset") instanceof String text ? text : null;
+            Object flag = row.get("managed");
+            boolean managed = Boolean.TRUE.equals(flag) || (flag instanceof Number number && number.intValue() == 1);
+            if (stored != null || managed) {
+                row.put("preset", presets.read(((Number) row.get("id")).intValue(), stored, managed));
+            }
             if (row.get("rules") instanceof String text)
                 row.put("rules", JsonContract.object(text));
         }
@@ -131,7 +137,8 @@ public class NecklaceTemplates {
     public void edit(int goods, Form form, OrgActionScope scope) {
         var rows =
                 jdbc.queryForList(
-                        "SELECT g.scope_org_no,g.primary_pic_url FROM mall_goods g JOIN"
+                        "SELECT g.scope_org_no,g.primary_pic_url,CAST(p.preset_json AS CHAR) AS preset_json"
+                                + " FROM mall_goods g JOIN"
                             + " CC_CUSTOM_PRODUCT p ON p.goods_id=g.id AND p.managed=1 WHERE g.id=?"
                             + " AND g.is_delete=0 FOR UPDATE",
                         goods);
@@ -140,7 +147,12 @@ public class NecklaceTemplates {
                 || !scope.permits(shop)) {
             throw new IllegalArgumentException("模板不存在或不在当前工作室");
         }
-        validate(form, shop, (String) rows.getFirst().get("primary_pic_url"));
+        var current = rows.getFirst();
+        String stored = current.get("preset_json") instanceof String text ? text : null;
+        if (presets.read(goods, stored, true).path("needsReview").asBoolean()) {
+            throw new IllegalArgumentException("原模板的材料与排列存在冲突，请核对后再修改");
+        }
+        validate(form, shop, (String) current.get("primary_pic_url"));
         saveConfiguration(goods, shop, form);
     }
 
