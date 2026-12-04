@@ -6,8 +6,7 @@
         </view>
         <view class="catalog-utilities">
             <navigator class="shop-cart" url="/pages/cart/cart">购物车<text wx:if="{{cartCount > 0}}" class="shop-cart-count">{{cartCount > 99 ? '99+' : cartCount}}</text></navigator>
-            <navigator class="search" url="/pages/search/search">搜索珠宝</navigator>
-            <merchant-contact inline="{{true}}" />
+            <navigator class="search" url="/pages/search/search">搜索</navigator>
         </view>
     </view>
     <view wx:if="{{isStoreHome}}" class="shop-shelves">
@@ -15,7 +14,7 @@
     </view>
     <navigator wx:if="{{featured && !storefront.carousel.length}}" class="shop-feature" url="/pages/goods/goods?id={{featured.id}}">
         <view class="shop-feature-copy">
-            <text>{{featured.referenceSample ? '验收参考' : '店铺主推'}}</text><text class="feature-name">{{featured.name}}</text>
+            <text>店铺主推</text><text class="feature-name">{{featured.name}}</text>
             <text wx:if="{{featured.retailPrice != null}}" class="price">¥ {{featured.retailPrice}}</text>
         </view>
         <product-photo src="{{featured.photo}}" mode="aspectFit" />
@@ -92,7 +91,7 @@
             <view class="product-copy">
                 <text class="product-name">{{item.name}}</text>
                 <text wx:if="{{item.goodsBrief}}" class="product-description">{{item.goodsBrief}}</text>
-                <text class="price">{{item.referenceSample ? '参考价 ' : ''}}¥ {{item.retailPrice}}</text>
+                <text class="price">¥ {{item.retailPrice}}</text>
             </view>
         </navigator>
     </view>
@@ -112,4 +111,5 @@
             </navigator>
         </scroll-view>
     </view>
+    <merchant-contact wx:if="{{isStoreHome}}" inline="{{true}}" />
 </view>

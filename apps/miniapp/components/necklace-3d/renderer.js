@@ -30,11 +30,10 @@ const MESHES = {
 };
 
 /** 创建单一 Canvas 的原生 WebGL 1 渲染器, 管理其全部 GPU 资源. */
-function createRenderer(canvas, preserveDrawingBuffer = false) {
+function createRenderer(canvas) {
     const gl = canvas.getContext('webgl', {
         alpha: false,
         antialias: true,
-        preserveDrawingBuffer,
     });
     if (!gl) {
         throw new Error('当前微信环境未提供 WebGL Canvas');
@@ -354,6 +353,27 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
         }
     }
 
+    /** 同步读取完整作品帧, 保留用户的视角、缩放和当前选项. */
+    function coverFrame() {
+        if (disposed || !viewportWidth || !parts.length) throw new Error('请先准备好 3D 作品');
+        const view = [zoom, centerX, centerY, selection];
+        try {
+            zoom = 1;
+            projection[8] = projection[9] = 0;
+            selection = -2;
+            draw();
+            const pixels = new Uint8Array(viewportWidth * viewportHeight * 4);
+            gl.readPixels(0, 0, viewportWidth, viewportHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            if (gl.getError() !== gl.NO_ERROR || pixels[3] !== 255) throw new Error('无法读取 3D 作品画面');
+            return {width: viewportWidth, height: viewportHeight, pixels};
+        } finally {
+            [zoom, centerX, centerY, selection] = view;
+            projection[8] = -centerX;
+            projection[9] = -centerY;
+            draw();
+        }
+    }
+
     /** 旋转模型, 俯仰限幅保证连续拖动方向易预判. */
     function rotate(dx, dy) {
         yaw += dx * 0.01;
@@ -460,7 +480,20 @@ function createRenderer(canvas, preserveDrawingBuffer = false) {
         projection[8] = projection[9] = 0;
     }
 
-    return {fit, draw, rotate, scale, select, setScene, setSelection, resetView, putModel, dispose};
+    /** 记录纯视角数据, 不持有上次页面的 GPU 资源. */
+    function viewState() {
+        return [yaw, pitch, zoom, centerX, centerY];
+    }
+
+    /** 暂时切页后恢复视角和焦点. */
+    function restoreView(view) {
+        [yaw, pitch, zoom, centerX, centerY] = view;
+        projection[8] = -centerX;
+        projection[9] = -centerY;
+    }
+
+    return {fit, draw, rotate, scale, select, setScene, setSelection, resetView, putModel,
+        viewState, restoreView, coverFrame, dispose};
 }
 
 module.exports = {createRenderer};

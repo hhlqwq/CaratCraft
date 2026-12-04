@@ -220,6 +220,7 @@ class JewelryReferenceCatalogDatabaseTest {
                                     + " goods_sn='REF014-G01'",
                             local);
                     assertFalse(install(jdbc, local, "local"));
+                    verifyLegacyPresentation(jdbc, local);
                     assertEquals(
                             1,
                             count(
@@ -319,6 +320,53 @@ class JewelryReferenceCatalogDatabaseTest {
                     }
                 },
                 shop);
+    }
+
+    /** 在随机测试库重现旧值, 验证升级匹配和保留商家的资料. */
+    private void verifyLegacyPresentation(JdbcTemplate jdbc, String shop) {
+        jdbc.update("DELETE FROM SYS_CONFIG WHERE PARAM_KEY=?", "caratcraft.references.presentation.017." + shop);
+        jdbc.update("""
+                UPDATE mall_goods SET name='参考 · 钢丝淡水小珠满串'
+                WHERE scope_org_no=? AND goods_sn='REF014-T01'
+                """, shop);
+        jdbc.update("""
+                UPDATE mall_goods_specification s JOIN mall_goods g ON g.id=s.goods_id
+                JOIN mall_product p ON p.id=g.primary_product_id SET s.value='参考标准款',
+                    p.goods_specification_ids=CONCAT(s.specification_id,':参考标准款')
+                WHERE g.scope_org_no=? AND g.goods_sn='REF014-G02'
+                """, shop);
+        jdbc.update("""
+                UPDATE CC_COMPONENT_OPTION o JOIN CC_MATERIAL m ON m.id=o.material_id
+                SET m.photo_url='/static/images/reference-jewelry/gourd-pendant.webp',
+                    o.asset_url='/static/images/reference-jewelry/gourd-pendant.webp'
+                WHERE m.scope_org_no=? AND m.material_no='REF014-A2'
+                """, shop);
+        jdbc.update("""
+                UPDATE CC_MATERIAL SET name='商家自订配饰', photo_url='/upload/staff-part.jpg'
+                WHERE scope_org_no=? AND material_no='REF014-A3'
+                """, shop);
+        assertTrue(install(jdbc, shop, "local"));
+        assertFalse(install(jdbc, shop, "local"));
+        assertEquals(1, count(jdbc, """
+                SELECT COUNT(*) FROM mall_goods WHERE scope_org_no=? AND goods_sn='REF014-T01'
+                    AND name='淡水珍珠满串项链' AND reference_sample=1 AND is_on_sale=1
+                """, shop));
+        assertEquals(1, count(jdbc, """
+                SELECT COUNT(*) FROM mall_goods_specification s JOIN mall_goods g ON g.id=s.goods_id
+                JOIN mall_product p ON p.id=g.primary_product_id WHERE g.scope_org_no=?
+                    AND g.goods_sn='REF014-G02' AND p.goods_sn='REF014-G02-01'
+                    AND s.value='标准款' AND p.goods_specification_ids=CONCAT(s.specification_id,':',s.value)
+                """, shop));
+        assertEquals(7, count(jdbc, """
+                SELECT COUNT(*) FROM CC_COMPONENT_OPTION o JOIN CC_MATERIAL m ON m.id=o.material_id
+                WHERE m.scope_org_no=? AND m.material_no='REF014-A2'
+                    AND m.photo_url='/static/images/material-previews/a2.webp'
+                    AND BINARY o.asset_url=BINARY m.photo_url
+                """, shop));
+        assertEquals(1, count(jdbc, """
+                SELECT COUNT(*) FROM CC_MATERIAL WHERE scope_org_no=? AND material_no='REF014-A3'
+                    AND name='商家自订配饰' AND photo_url='/upload/staff-part.jpg' AND stock=120 AND enabled=1
+                """, shop));
     }
 
     /** 材料与模板走真实 JDBC 事务, 只替换随机测试库中的部署环境. */

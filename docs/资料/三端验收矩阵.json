@@ -4,6 +4,29 @@
     "overall": "pending_external_acceptance",
     "codeAcceptance": "passed",
     "note": "codeCommit对应的基线代码和构建门禁通过. 本轮整合按integrationAcceptance记录, 微信模拟器逐页显示、真机及真实支付分别验收.",
+    "v017InteractionAcceptance": {
+        "date": "2026-12-04",
+        "version": "0.1.7",
+        "minimumUpgradeVersion": "0.1.6",
+        "baseline": "b0f5aba1cc2d46d373dbef1a8e0fbc986daf6661",
+        "reportedOnV016": "iPhone 14 Pro、iOS 27.2.1、微信 8.0.80、基础库 3.18.2。已有部分缩略图可读，仍报告配饰空白、链身缺口、未取得画布及 2d context 错误。",
+        "offlineWechatCompile": {"wxml": 48, "wxss": 54, "javascriptSyntax": 75},
+        "adminViteBuild": "通过",
+        "nodePassed": 60,
+        "resourceChecks": {"newPartImages": 4, "jpegAndWebpBytes": 17516, "pricedMaterialImagePairs": 18},
+        "webglAndMockChecks": ["一次换珠后回到添加", "选中、撤销与保存使用相同排列", "内置扣与延长链共存且无扣钢丝保持开口", "PNG 像素方向和大小", "离页后清理未交付文件"],
+        "javaTargetedPassed": 18,
+        "isolatedMysql": {
+            "run": "20261204-4ba74087f492",
+            "passed": 1,
+            "covered": ["新装预置目录与生产隔离", "固定编号及原始值匹配", "现行规格和 SKU 对应", "保留商家图片与名称", "幂等及共享库存"],
+            "testResourcesRemoved": true
+        },
+        "pending": ["原 iPhone 同一设计缺口定位", "iOS 和 Android 真实 WebGL 帧导出及预览一致性", "微信模拟器页面与实体设备布局", "历史真机图片打包与解码复验"],
+        "schemaMigrationAdded": false,
+        "installedDeploymentChanged": false,
+        "releaseBuilt": false
+    },
     "v016InteractionAcceptance": {
         "date": "2026-12-04",
         "version": "0.1.6",

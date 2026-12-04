@@ -15,6 +15,7 @@ public class CustomQuoteRequest {
     private String previewUrl;
     private String previewPng;
     private String previewThumbnailPng;
+    private Boolean freeStyle;
     private java.math.BigDecimal referenceEstimate;
     private Long draftId;
     private Long version;

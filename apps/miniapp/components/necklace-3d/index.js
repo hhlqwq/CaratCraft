@@ -1,6 +1,7 @@
 const {createRenderer} = require('./renderer.js');
 const {previewScene} = require('./scene.js');
 const {parseGlb, LIMIT_BYTES} = require('./glb.js');
+const {coverPng} = require('./cover-png.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
@@ -101,6 +102,7 @@ Component({
         /** 切页后取消帧和初始化, 不占用 GPU. */
         hide() {
             this.hidden = true;
+            this.viewState = renderers.get(this)?.viewState?.() || this.viewState;
             this.release();
         },
 
@@ -113,42 +115,47 @@ Component({
     },
 
     methods: {
-        /** 导出当前已绘制的作品画布, 封面不含页面资料和个人参数. */
-        captureCover(width = 640) {
+        /** 写入本次真实 WebGL 帧, 调用方用完后释放临时 PNG. */
+        async captureCover(maxSide = 640) {
             const renderer = renderers.get(this);
-            const canvas = this.canvas;
-            if (!canvas || !renderer || this.data.loading || this.data.renderError) {
-                return Promise.reject(new Error('请等 3D 封面加载后重试'));
+            if (!this.properties.captureEnabled || !renderer || this.data.loading || this.data.renderError) {
+                throw new Error('请等 3D 作品加载后重试');
             }
-            renderer.setSelection(-1);
-            renderer.draw();
+            if (!this.renderedIds?.length || !this.renderedIds.every(
+                (id, index) => id === this.properties.optionIds[index]
+            ) || this.renderedIds.length !== this.properties.optionIds.length) {
+                throw new Error('画面正在更新，请重试');
+            }
+            const ids = this.renderedIds;
+            const data = coverPng(renderer.coverFrame(), maxSide);
+            const files = wx.getFileSystemManager();
+            const path = wx.env.USER_DATA_PATH + '/cc-cover-' + Date.now() + '-' +
+                Math.random().toString(36).slice(2) + '.png';
             return new Promise((resolve, reject) => {
-                const finish = () => {
-                    if (renderers.get(this) !== renderer) return;
-                    renderer.setSelection(this.properties.selected);
-                    this.queue();
-                };
+                let timedOut = false;
                 const timeout = setTimeout(() => {
-                    finish();
-                    reject(new Error('生成 3D 封面超时，请重试'));
+                    timedOut = true;
+                    files.unlink({filePath: path});
+                    reject(new Error('导出 3D 作品超时，请重试'));
                 }, 5000);
-                wx.canvasToTempFilePath({
-                    canvas,
-                    fileType: 'png',
-                    destWidth: width,
-                    destHeight: Math.round(width * canvas.height / canvas.width),
-                    success: ({tempFilePath}) => {
+                files.writeFile({
+                    filePath: path, data,
+                    success: () => {
+                        if (!timedOut && !this.hidden && renderers.get(this) === renderer && this.renderedIds === ids) {
+                            clearTimeout(timeout);
+                            resolve(path);
+                            return;
+                        }
                         clearTimeout(timeout);
-                        finish();
-                        if (tempFilePath) resolve(tempFilePath);
-                        else reject(new Error('未生成 3D 封面，请重试'));
+                        files.unlink({filePath: path});
+                        reject(new Error('已退出 3D 预览，请重试'));
                     },
                     fail: () => {
                         clearTimeout(timeout);
-                        finish();
-                        reject(new Error('当前设备未能导出 3D 封面，请重试'));
+                        files.unlink({filePath: path});
+                        reject(new Error('无法保存 3D 作品，请重试'));
                     },
-                }, this);
+                });
             });
         },
 
@@ -163,19 +170,20 @@ Component({
                     this.unavailable(new Error('画布节点查询未响应'));
                 }
             }, STARTUP_TIMEOUT);
-            this.findCanvas(attempt);
+            if (typeof wx.nextTick === 'function') wx.nextTick(() => this.findCanvas(attempt));
+            else this.findCanvas(attempt);
         },
 
         /** 微信切页首轮布局可能尚未提交, 有界重试节点及尺寸. */
         findCanvas(attempt) {
+            if (this.attempt !== attempt || this.hidden) return;
             try {
                 const query = this.createSelectorQuery();
-                query.select('#necklace-webgl').node();
-                query.select('#necklace-webgl').boundingClientRect();
+                query.select('#necklace-webgl').fields({node: true, size: true, rect: true});
                 query.exec((values) => {
                     if (this.attempt !== attempt) return;
                     const canvas = values?.[0]?.node;
-                    const rect = values?.[1];
+                    const rect = values?.[0];
                     if (!canvas || !(rect?.width > 0 && rect?.height > 0)) {
                         const delay = LAYOUT_RETRY_DELAYS[attempt.tries++];
                         if (delay !== undefined) {
@@ -197,9 +205,10 @@ Component({
             try {
                 this.bounds = rect;
                 this.canvas = canvas;
-                const renderer = createRenderer(canvas, this.properties.captureEnabled);
+                const renderer = createRenderer(canvas);
                 renderers.set(this, renderer);
                 this.fitCanvas(renderer, rect);
+                if (this.viewState) renderer.restoreView(this.viewState);
                 this.applyScene();
                 renderer.draw();
                 clearTimeout(this.startup);

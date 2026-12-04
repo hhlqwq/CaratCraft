@@ -331,3 +331,15 @@ page {
 .catalog-page .intro {position: sticky; top: 0; z-index: 5; background: #fffdfa;}
 .shop-cart {display: flex; align-items: center; min-height: 44px; color: #682d45; font-weight: 600; white-space: nowrap;}
 .shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #682d45; color: #fffdfa; font-size: 18rpx;}
+
+.catalog-page .intro {gap: 12rpx; padding: 0 0 8rpx; margin-bottom: 12rpx;}
+.catalog-utilities {flex: 0 0 auto; gap: 16rpx;}
+.catalog-utilities .search {min-height: 44px; display: flex; align-items: center; box-sizing: border-box;}
+.filter-row {flex-wrap: wrap; gap: 8rpx;}
+.chip {flex: 0 0 auto; min-height: 44px; line-height: 44px; white-space: nowrap; padding: 0 14rpx;}
+.source-row .chip {line-height: 44px; font-size: 25rpx;}
+.shop-feature {grid-template-columns: minmax(0, 1fr);}
+.shop-feature product-photo {grid-row: 1; height: 338rpx;}
+.shop-feature-copy {padding: 20rpx 24rpx;}
+.shop-feature-copy .feature-name {font-size: 33rpx; margin: 4rpx 0;}
+.product-name {display: block; min-height: 2.8em; white-space: normal; overflow-wrap: anywhere;}

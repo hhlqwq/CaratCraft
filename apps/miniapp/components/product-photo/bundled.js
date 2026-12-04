@@ -1,6 +1,10 @@
 /** 兼容版照片清单仅对应既有真实素材或零件示意. */
 const paths = new Set([
     '/static/images/material-previews/a1.jpg',
+    '/static/images/material-previews/a2.jpg',
+    '/static/images/material-previews/a3.jpg',
+    '/static/images/material-previews/a4.jpg',
+    '/static/images/material-previews/a5.jpg',
     '/static/images/material-previews/c1.jpg',
     '/static/images/material-previews/c2.jpg',
     '/static/images/material-previews/c3.jpg',

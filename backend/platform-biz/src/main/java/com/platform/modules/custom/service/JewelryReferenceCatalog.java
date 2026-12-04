@@ -38,6 +38,26 @@ public class JewelryReferenceCatalog {
                     "吊坠");
     private static final BigDecimal LENGTH = BigDecimal.valueOf(450);
     private static final String SEED_KEY = "caratcraft.references.014.";
+    private static final String DISPLAY_KEY = "caratcraft.references.presentation.017.";
+    private static final String OLD_BRIEF = "参考样例 · 价格与库存仅供验收";
+    private static final String OLD_PHOTO_NOTE =
+            "<p>图片为实物款式参考, 公开销售前请核对原材料、库存与价格。</p>";
+    private static final String PHOTO_NOTE = "<p>图片展示款式结构，实物以商家确认的资料为准。</p>";
+
+    /** 固定资料编号和原始展示值, 仅供受控更新. */
+    private record PresetPost(String key, String oldTitle, String title, String oldContent,
+            String content, String photo, String goodsCode) {}
+
+    private static final List<PresetPost> PRESET_POSTS = List.of(
+            new PresetPost("REF014-P01", "钢丝小珠满串", "淡水珍珠满串",
+                    "图中为商家提供的满串与尾扣结构参考。", "细颗淡水珠沿钢丝串接，尾部用扣件连接。",
+                    "full-strand", "REF014-T01"),
+            new PresetPost("REF014-P02", "中央挂坠搭配", "中央吊坠搭配",
+                    "参考链条、扣头和实物珍珠的连接方式。", "单颗淡水珠通过扣头悬挂在链身中央。",
+                    "silver-pendant", "REF014-G04"),
+            new PresetPost("REF014-P03", "多珠与定位效果", "定位珠混搭",
+                    "可参考固定结构和不同珠径的排列。", "用定位珠固定位置，搭配不同尺寸的珍珠。",
+                    "positioning-beads", "REF014-T06"));
 
     private final JdbcTemplate jdbc;
     private final BusinessOrganization organization;
@@ -50,17 +70,18 @@ public class JewelryReferenceCatalog {
         if (shop == null) return false;
         jdbc.queryForObject(
                 "SELECT ORG_NO FROM SYS_ORG WHERE ORG_NO=? FOR UPDATE", String.class, shop);
-        String key = SEED_KEY + shop;
-        if (Boolean.TRUE.equals(
-                jdbc.queryForObject(
-                        "SELECT EXISTS(SELECT 1 FROM SYS_CONFIG WHERE PARAM_KEY=?)",
-                        Boolean.class,
-                        key))) return false;
+        boolean installed = registered(SEED_KEY + shop);
+        if (installed && registered(DISPLAY_KEY + shop)) return false;
         boolean local = Set.of("local", "lan").contains(environment);
         JsonNode catalog;
         try (var input =
                 new ClassPathResource("catalog/reference-jewelry-014.json").getInputStream()) {
             catalog = JsonContract.object(new String(input.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        if (installed) {
+            updatePresentation(shop, catalog);
+            register(DISPLAY_KEY + shop, "预置目录展示更新");
+            return true;
         }
         for (var option : CustomerMaterialCatalog.options()) {
             jdbc.update(
@@ -86,7 +107,7 @@ public class JewelryReferenceCatalog {
                     code,
                     item.path("type").asText(),
                     item.path("name").asText(),
-                    image(item),
+                    partImage(item),
                     item.path("price").decimalValue(),
                     physical,
                     local ? item.path("stock").asInt() : 0,
@@ -103,11 +124,101 @@ public class JewelryReferenceCatalog {
         for (var item : catalog.path("goods")) addGoods(shop, item, local);
         for (var item : catalog.path("templates")) addTemplate(shop, item, materialIds, local);
         addDefaults(shop, local);
+        register(SEED_KEY + shop, "预置商品与独立材料初始化");
+        register(DISPLAY_KEY + shop, "预置目录展示更新");
+        return true;
+    }
+
+    /** 读取工作室自己的版本登记, 不依靠名称推断初始化状态. */
+    private boolean registered(String key) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM SYS_CONFIG WHERE PARAM_KEY=?)", Boolean.class, key));
+    }
+
+    /** 在同一工作室锁和事务中记录处理完成. */
+    private void register(String key, String remark) {
         jdbc.update(
                 "INSERT INTO SYS_CONFIG(ID,PARAM_KEY,PARAM_VALUE,STATUS,REMARK)"
-                        + " VALUES (REPLACE(UUID(),'-',''),?, '1', 0, '参考商品与独立材料初始化')",
-                key);
-        return true;
+                        + " VALUES (REPLACE(UUID(),'-',''),?, '1', 0, ?)",
+                key, remark);
+    }
+
+    /** 只更新本工作室、预置编号和原始字段同时匹配的现行资料. */
+    private void updatePresentation(String shop, JsonNode catalog) {
+        for (var item : catalog.path("goods")) {
+            updateGoodsName(shop, item);
+            String code = item.path("code").asText();
+            String oldNote = item.path("legacyNote").asText(item.path("note").asText());
+            jdbc.update("""
+                    UPDATE mall_goods SET goods_brief=
+                        CASE WHEN BINARY goods_brief=BINARY ? THEN '' ELSE goods_brief END,
+                        goods_desc=CASE WHEN BINARY goods_desc=BINARY ? THEN ? ELSE goods_desc END
+                    WHERE scope_org_no=? AND goods_sn=? AND reference_sample=1
+                    """, OLD_BRIEF, "<p>" + oldNote + "</p>" + OLD_PHOTO_NOTE, description(item), shop, code);
+            jdbc.update("""
+                    UPDATE mall_goods_specification s
+                    JOIN mall_goods g ON g.id=s.goods_id
+                    JOIN mall_product p ON p.id=g.primary_product_id AND p.goods_id=g.id
+                    SET p.goods_specification_ids=CONCAT(s.specification_id,':标准款'), s.value='标准款'
+                    WHERE g.scope_org_no=? AND g.goods_sn=? AND g.reference_sample=1 AND p.goods_sn=?
+                      AND BINARY s.value=BINARY '参考标准款'
+                      AND BINARY p.goods_specification_ids=BINARY CONCAT(s.specification_id,':参考标准款')
+                    """, shop, code, code + "-01");
+            jdbc.update("""
+                    UPDATE mall_goods_gallery a JOIN mall_goods g ON g.id=a.goods_id
+                    SET a.img_desc='款式图'
+                    WHERE g.scope_org_no=? AND g.goods_sn=? AND g.reference_sample=1 AND a.sort_order=1
+                      AND BINARY a.img_url=BINARY ? AND BINARY a.img_desc=BINARY '实物参考'
+                    """, shop, code, image(item));
+        }
+        for (var item : catalog.path("templates")) updateGoodsName(shop, item);
+        for (var item : catalog.path("materials")) updateMaterialPresentation(shop, item);
+        for (var post : PRESET_POSTS) {
+            jdbc.update("""
+                    UPDATE CC_COMMUNITY_POST p JOIN CC_INSPIRATION_FEATURE f ON f.post_id=p.id
+                    SET p.title=CASE WHEN BINARY p.title=BINARY ? THEN ? ELSE p.title END,
+                        p.content=CASE WHEN BINARY p.content=BINARY ? THEN ? ELSE p.content END
+                    WHERE p.scope_org_no=? AND p.user_id=0 AND f.official=1 AND p.request_key=?
+                    """, "参考 · " + post.oldTitle(), post.title(), post.oldContent(), post.content(),
+                    shop, post.key() + "-" + shop);
+        }
+    }
+
+    /** 商家自行改过的商品和模板名称优先. */
+    private void updateGoodsName(String shop, JsonNode item) {
+        String name = item.path("name").asText();
+        String old = item.path("legacyName").asText(name);
+        jdbc.update("""
+                UPDATE mall_goods SET name=?
+                WHERE scope_org_no=? AND goods_sn=? AND reference_sample=1 AND BINARY name=BINARY ?
+                """, name, shop, item.path("code").asText(), "参考 · " + old);
+    }
+
+    /** 保持共享材料和选材引用一致, 且保留商家另行更换的图片或名称. */
+    private void updateMaterialPresentation(String shop, JsonNode item) {
+        String code = "REF014-" + item.path("code").asText();
+        String oldPhoto = image(item);
+        String photo = partImage(item);
+        String name = item.path("name").asText();
+        String oldName = item.path("legacyName").asText(name);
+        jdbc.update("""
+                UPDATE CC_COMPONENT_OPTION o
+                JOIN CC_MATERIAL m ON m.id=o.material_id
+                JOIN mall_goods g ON g.id=o.goods_id AND g.scope_org_no=m.scope_org_no
+                SET o.name=CASE WHEN BINARY m.name=BINARY ? AND BINARY o.name=BINARY ?
+                            THEN ? ELSE o.name END,
+                    o.asset_url=CASE WHEN BINARY m.photo_url=BINARY ? AND BINARY o.asset_url=BINARY ?
+                            THEN ? ELSE o.asset_url END
+                WHERE m.scope_org_no=? AND m.material_no=? AND m.sample=1
+                """, oldName, oldName, name, oldPhoto, oldPhoto, photo, shop, code);
+        jdbc.update("""
+                UPDATE CC_MATERIAL SET
+                    revision=revision+1,
+                    name=CASE WHEN BINARY name=BINARY ? THEN ? ELSE name END,
+                    photo_url=CASE WHEN BINARY photo_url=BINARY ? THEN ? ELSE photo_url END
+                WHERE scope_org_no=? AND material_no=? AND sample=1
+                  AND (BINARY photo_url=BINARY ? OR (BINARY name=BINARY ? AND BINARY name<>BINARY ?))
+                """, oldName, name, oldPhoto, photo, shop, code, oldPhoto, oldName, name);
     }
 
     /** 创建有图库和真实 SKU 的参考成品, 生产环境保持下架和零参考库存. */
@@ -130,7 +241,7 @@ public class JewelryReferenceCatalog {
                             category);
         }
         String photo = image(item);
-        String name = "参考 · " + item.path("name").asText();
+        String name = item.path("name").asText();
         int stock = local ? 12 : 0;
         jdbc.update(
                 """
@@ -148,12 +259,12 @@ public class JewelryReferenceCatalog {
                 photo,
                 item.path("price").decimalValue(),
                 stock,
-                "参考样例 · 价格与库存仅供验收",
-                "<p>" + item.path("note").asText() + "</p><p>图片为实物款式参考, 公开销售前请核对原材料、库存与价格。</p>",
+                "",
+                description(item),
                 local);
         int goods = existingGoods(shop, code);
         int specification = sharedName("mall_specification", "name", "规格");
-        String value = "参考标准款";
+        String value = "标准款";
         jdbc.update(
                 "INSERT INTO mall_goods_specification(goods_id,specification_id,value,pic_url)"
                         + " VALUES (?,?,?,?)",
@@ -180,7 +291,7 @@ public class JewelryReferenceCatalog {
                         + " (?,?,?,1)",
                 goods,
                 photo,
-                "实物参考");
+                "款式图");
     }
 
     /** 展开可编辑的实例排列, 多款模板共享同一份参考库存. */
@@ -199,7 +310,7 @@ public class JewelryReferenceCatalog {
         int goods =
                 templates.createCatalog(
                         new NecklaceTemplates.Form(
-                                "参考 · " + item.path("name").asText(),
+                                item.path("name").asText(),
                                 image(item),
                                 BigDecimal.valueOf(25),
                                 local,
@@ -285,32 +396,11 @@ public class JewelryReferenceCatalog {
                             + " (?,?,?,0) ON DUPLICATE KEY UPDATE id=id",
                     shop,
                     name,
-                    "参考等级，权益由商家另行确认");
+                    "具体会员权益待店铺设置");
         }
-        publishReference(
-                shop,
-                "REF014-P01",
-                "钢丝小珠满串",
-                "图中为商家提供的满串与尾扣结构参考。",
-                "full-strand",
-                "REF014-T01",
-                local);
-        publishReference(
-                shop,
-                "REF014-P02",
-                "中央挂坠搭配",
-                "参考链条、扣头和实物珍珠的连接方式。",
-                "silver-pendant",
-                "REF014-G04",
-                local);
-        publishReference(
-                shop,
-                "REF014-P03",
-                "多珠与定位效果",
-                "可参考固定结构和不同珠径的排列。",
-                "positioning-beads",
-                "REF014-T06",
-                local);
+        for (var post : PRESET_POSTS) {
+            publishReference(shop, post.key(), post.title(), post.content(), post.photo(), post.goodsCode(), local);
+        }
         if (local) {
             jdbc.update(
                     "INSERT INTO CC_STOREFRONT_SETTING(scope_org_no,section,revision,content_json)"
@@ -359,7 +449,7 @@ public class JewelryReferenceCatalog {
                         "参考估价如何转为正式报价？",
                         "提交设计后由商家核对可制作性、材料和费用，确认正式报价后再进入结算。",
                         "如何查看珍珠款式的实物信息？",
-                        "实物资料以商家录入的图片、尺寸及其补充说明为准，参考样例与三维预览均不能作为实物鉴定依据。");
+                        "实物资料以商家录入的图片、尺寸及其补充说明为准，三维预览仅用于查看搭配。");
         questions.forEach(
                 (question, answer) ->
                         jdbc.update(
@@ -392,7 +482,7 @@ public class JewelryReferenceCatalog {
                     + " id=id",
                 request,
                 request,
-                "参考 · " + title,
+                title,
                 content,
                 photos,
                 local ? "PUBLISHED" : "PENDING",
@@ -418,6 +508,18 @@ public class JewelryReferenceCatalog {
                 .stream()
                 .findFirst()
                 .orElse(null);
+    }
+
+    /** 只使用已登记的零件图, 原成品图仍供原编号、旧版及升级匹配. */
+    private String partImage(JsonNode item) {
+        String code = item.path("code").asText().toLowerCase(java.util.Locale.ROOT);
+        if (!code.matches("[a-z0-9]+")) throw new IllegalArgumentException("预置材料编号无效");
+        return "/static/images/material-previews/" + code + ".webp";
+    }
+
+    /** 保留已确认的款式描述和图片性质. */
+    private String description(JsonNode item) {
+        return "<p>" + item.path("note").asText() + "</p>" + PHOTO_NOTE;
     }
 
     /** 受审核的参考清单只引用项目随包交付的照片. */

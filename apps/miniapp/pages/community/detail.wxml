@@ -8,12 +8,12 @@
             </swiper-item>
         </swiper>
         <view class="work-copy">
-            <view class="work-origin">{{target.official ? '店铺作品参考' : post.kindText}}</view>
+            <view class="work-origin">{{target.official ? '店铺灵感' : post.kindText}}</view>
             <view class="work-title">{{post.title}}</view>
             <view class="work-description" wx:if="{{post.content}}">{{post.content}}</view>
             <view class="work-detail">
                 <text>设计来源</text>
-                <text>{{post.canRecreate ? '已公开设计排列' : (target.official ? '实物参考' : '作品分享')}}</text>
+                <text>{{post.canRecreate ? '可按作品设计' : (target.official ? '首饰搭配' : '作品分享')}}</text>
             </view>
             <view wx:if="{{post.targetLengthMm}}" class="work-detail"><text>设计目标</text><text>{{post.targetLengthMm / 10}} cm</text></view>
             <view class="work-detail" wx:if="{{target.customTemplate && !post.canRecreate}}">

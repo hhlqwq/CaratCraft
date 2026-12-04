@@ -16,11 +16,10 @@ function repairSeedPartImage(option) {
     const prefix = 'REF014-';
     const code = option.optionCode?.startsWith(prefix) ? option.optionCode.slice(prefix.length) : '';
     const original = SEED_PART_PHOTOS[code];
-    if (!original || option.assetUrl !== '/static/images/reference-jewelry/' + original + '.webp') return;
-    const confirmedModel = !['A2', 'A3', 'A4', 'A5'].includes(code) &&
-        (!option.visual || option.visual.revision === 1);
-    option.assetUrl = confirmedModel ? '/static/images/material-previews/' + code.toLowerCase() + '.webp' : '';
-    option.partIllustration = confirmedModel;
+    if (!original) return;
+    const part = '/static/images/material-previews/' + code.toLowerCase() + '.webp';
+    if (option.assetUrl === '/static/images/reference-jewelry/' + original + '.webp') option.assetUrl = part;
+    option.partIllustration = option.assetUrl === part;
 }
 
 
@@ -88,6 +87,8 @@ function initialDesignerState() {
         checkingEdit: false,
         editConflict: null,
         editMode: 'insert',
+        showTools: false,
+        showBatch: false,
         panelAnchor: '',
         activeType: '',
         draftId: null,
@@ -360,7 +361,7 @@ Page({
                     });
                     return;
                 }
-                if (res.data.goodsName) wx.setNavigationBarTitle({title: res.data.goodsName});
+                if (res.data.goodsName) wx.setNavigationBarTitle({title: this._freeStyle || restoredConfiguration?.freeStyle ? '自由设计' : res.data.goodsName});
                 const groups = {};
                 const groupNames = {
                     pearl: '珍珠',
@@ -588,6 +589,7 @@ Page({
                 }
                 try {
                     const configuration = JSON.parse(res.data.configurationJson || '{}');
+                    this._freeStyle = configuration.freeStyle === true;
                     this._draftHasPreview = Boolean(configuration.previewPng);
                     const goodsId = Number(res.data.goodsId || configuration.goodsId || 0);
                     if (!goodsId) {
@@ -683,7 +685,8 @@ Page({
         }
         try {
             const next = arrangement.edit(arrangementOptionIds, replacing ? 'replace' : 'insert', index, id, count);
-            return this.applyCandidate(next, {activeIndex: replacing ? index : index + count});
+            return this.applyCandidate(next, {activeIndex: replacing ? index : index + count,
+                editMode: 'insert', showBatch: false, addCount: 1});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -759,7 +762,7 @@ Page({
             canRedo: Boolean(this._redo?.length),
             activeIndex: nextActiveIndex,
             activeType: nodes[nextActiveIndex] ? nodes[nextActiveIndex].type : '',
-            editMode: nextActiveIndex < 0 ? 'insert' : this.data.editMode,
+            editMode: nextActiveIndex < 0 ? 'insert' : (placement.editMode || this.data.editMode),
             activeName:
                 nextActiveIndex >= 0 && nodes[nextActiveIndex] ? nodes[nextActiveIndex].name : '',
             selectedOptionNames: nodes.map(function (node) {
@@ -802,17 +805,36 @@ Page({
         });
     },
 
-    /** 保留参考摄影的出处和许可证, 不将著作权信息当作商品描述. */
-    referenceCredit(event) {
-        const {id} = event.currentTarget.dataset;
-        const option = this.data.activeOptions.find((item) => Number(item.id) === Number(id));
-        if (option?.photoCredit) {
-            wx.showModal({
-                title: '参考图片出处',
-                content: option.photoCredit + '\n' + option.photoSource + '\n' + option.photoLicense,
-                showCancel: false,
-            });
-        }
+    /** 完整名称、关键工艺和图片性质只在主动查看时显示. */
+    showMaterialInfo(event) {
+        const option = this.data.activeOptions.find((item) => Number(item.id) === Number(event.currentTarget.dataset.id));
+        if (!option) return;
+        const details = object(option.materialParams);
+        const notes = [
+            option.name,
+            option.sizeLabel,
+            details.material || details.color,
+            option.partIllustration ? '图片为零件外形图，具体材质和细节以商家确认的信息为准。' : '',
+            option.photoCredit ? [option.photoCredit, option.photoSource, option.photoLicense].filter(Boolean).join(' · ') : '',
+            option.referenceOnly ? '该规格待商家确认，暂不可下单。' : '',
+        ].filter(Boolean);
+        wx.showModal({title: '材料详情', content: notes.join('\n'), showCancel: false});
+    },
+
+    /** 取消点选和替换, 不改动作品. */
+    clearSelection() {
+        this.setData({activeIndex: -1, activeName: '', activeType: '', editMode: 'insert'});
+    },
+
+    /** 按需显示本次数量. */
+    toggleBatch() {
+        const showBatch = !this.data.showBatch;
+        this.setData({showBatch, addCount: showBatch ? this.data.addCount : 1});
+    },
+
+    /** 按需展开排列、批量和费用工具. */
+    toggleTools() {
+        this.setData({showTools: !this.data.showTools});
     },
 
     /** 筛选当前材料组内的品种或款式, 保留已选材料和编辑位置. */
@@ -1221,13 +1243,18 @@ Page({
         if (!this.data.arrangementOptionIds.length) return null;
         const canvas = this.selectComponent?.('#design-preview');
         if (!canvas?.captureCover) throw new Error('请等 3D 预览就绪后重试');
-        const file = await canvas.captureCover(320);
-        return new Promise((resolve, reject) => wx.getFileSystemManager().readFile({
-            filePath: file, encoding: 'base64',
-            success: ({data}) => typeof data === 'string' && data.length <= 174764
-                ? resolve(data) : reject(new Error('作品预览过大，请重新生成')),
-            fail: () => reject(new Error('读取作品预览失败，请重试')),
-        }));
+        const file = await canvas.captureCover(192);
+        const files = wx.getFileSystemManager();
+        try {
+            return await new Promise((resolve, reject) => files.readFile({
+                filePath: file, encoding: 'base64',
+                success: ({data}) => typeof data === 'string' && data.length <= 174764
+                    ? resolve(data) : reject(new Error('作品预览过大，请重新生成')),
+                fail: () => reject(new Error('读取作品预览失败，请重试')),
+            }));
+        } finally {
+            files.unlink({filePath: file});
+        }
     },
 
     /** 保存私人草稿, 或在校验通过后另行提交商家. */
@@ -1278,6 +1305,7 @@ Page({
                     draftId: this.data.draftId,
                     version: this.data.draftVersion,
                     previewPng,
+                    freeStyle: Boolean(this._freeStyle),
                     arrangementOptionIds: this.data.arrangementOptionIds,
                     layoutSpacingMm: this.data.layoutSpacingMm || null,
                     layoutOffsetMm: this.data.layoutOffsetMm || null,
@@ -1362,13 +1390,31 @@ Page({
             });
     },
 
-    /** 向商家提交当前设计申请. */
+    /** 核对本次作品、估价和尺寸, 明确确认后才提交申请. */
     submitDesign() {
-        if (!this.data.primaryProductId) {
-            wx.showToast({title: '商品规格未配置', icon: 'none'});
+        const {primaryProductId, pearlCount, quote, quoteError, estimatedLengthCm, targetCm} = this.data;
+        const missing = this.data.componentGroups.find((group) => group.required && !group.hasSelection);
+        if (!primaryProductId || !pearlCount || quoteError || quote.checkoutReady !== true || !quote.totalPrice) {
+            const notice = quoteError || quote.sizing?.notice || (!pearlCount ? '先添加一颗珍珠。' : '请补齐材料并校对长度。');
+            wx.showModal({
+                title: '还有一步', content: notice, confirmText: missing || !pearlCount ? '去选材' : '查看尺寸',
+                success: ({confirm}) => {
+                    if (!confirm) return;
+                    if (missing || !pearlCount) {
+                        this.switchGroup({currentTarget: {dataset: {type: missing?.type || 'pearl'}}});
+                        this.setData({panelAnchor: 'editor-materials'});
+                    } else this.toggleSizing({currentTarget: {dataset: {scroll: true}}});
+                },
+            });
             return;
         }
-        this.persistDesign(true).catch(function () {});
+        wx.showModal({
+            title: '提交定制申请',
+            content: [targetCm && '目标长度 ' + targetCm + ' cm', estimatedLengthCm && '预计成品约 ' + estimatedLengthCm + ' cm',
+                '参考估价 ¥' + quote.totalPrice, '实物效果、工艺和正式报价由商家确认。'].filter(Boolean).join('\n'),
+            confirmText: '确认提交',
+            success: ({confirm}) => { if (confirm) this.persistDesign(true).catch(() => {}); },
+        });
     },
 
     /** 使用已验证的路由编号, 旧的编辑器深链接仍然有效. */

@@ -74,7 +74,6 @@
                 <template #default="{row}">
                     <div class="catalog-name">
                         {{ row.name }}
-                        <el-tag v-if="row.referenceSample" effect="plain" size="small">参考</el-tag>
                     </div>
                     <div class="catalog-code">{{ row.goodsSn || '编号待填写' }}</div>
                 </template>

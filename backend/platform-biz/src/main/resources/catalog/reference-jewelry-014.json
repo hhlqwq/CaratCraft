@@ -111,7 +111,7 @@
         {
             "code": "W45",
             "type": "chain",
-            "name": "参考钢丝 0.45 mm",
+            "name": "钢丝 0.45 mm",
             "photo": "full-strand",
             "price": 0.02,
             "stock": 18000,
@@ -123,7 +123,8 @@
                 "minUseLengthMm": 250,
                 "maxUseLengthMm": 680,
                 "chainStyle": "钢丝"
-            }
+            },
+            "legacyName": "参考钢丝 0.45 mm"
         },
         {
             "code": "CO",
@@ -222,7 +223,7 @@
         {
             "code": "A3",
             "type": "accessory",
-            "name": "三钻银色扣头",
+            "name": "三石银色扣头",
             "photo": "golden-pendant",
             "price": 18,
             "stock": 120,
@@ -233,7 +234,8 @@
                 "mountSpanMm": 6,
                 "hangerPinDiameterMm": 0.65,
                 "color": "银色"
-            }
+            },
+            "legacyName": "三钻银色扣头"
         },
         {
             "code": "A4",
@@ -355,16 +357,18 @@
             "source": "FRESHWATER",
             "photo": "gourd-pendant",
             "price": 249,
-            "note": "淡水珠经葫芦配件悬挂, 参考银色肖邦链。"
+            "note": "淡水珠经葫芦扣件悬挂，搭配银色肖邦链。",
+            "legacyNote": "淡水珠经葫芦配件悬挂, 参考银色肖邦链。"
         },
         {
             "code": "REF014-G06",
-            "name": "海水金珠三钻吊坠",
+            "name": "海水金珠三石扣吊坠",
             "type": "PENDANT",
             "source": "SEAWATER",
             "photo": "golden-pendant",
             "price": 569,
-            "note": "海水金珠、三钻银色扣头和金色肖邦链。"
+            "note": "海水金珠、三钻银色扣头和金色肖邦链。",
+            "legacyName": "海水金珠三钻吊坠"
         },
         {
             "code": "REF014-G07",
@@ -386,12 +390,14 @@
         },
         {
             "code": "REF014-G09",
-            "name": "淡水双行珍珠手链",
+            "name": "双行淡水珍珠手链",
             "type": "BRACELET",
             "source": "FRESHWATER",
             "photo": "pearl-bracelet",
             "price": 189,
-            "note": "双行淡水珠与横棒扣结构参考。"
+            "note": "双行淡水珠搭配横棒扣。",
+            "legacyName": "淡水双行珍珠手链",
+            "legacyNote": "双行淡水珠与横棒扣结构参考。"
         },
         {
             "code": "REF014-G10",
@@ -400,13 +406,14 @@
             "source": "FRESHWATER",
             "photo": "baroque-ring",
             "price": 499,
-            "note": "三颗异形淡水珠与叶纹戒托, 历史博物馆款式参考。"
+            "note": "三颗异形淡水珠搭配叶纹戒托，图片采用博物馆馆藏款式。",
+            "legacyNote": "三颗异形淡水珠与叶纹戒托, 历史博物馆款式参考。"
         }
     ],
     "templates": [
         {
             "code": "REF014-T01",
-            "name": "钢丝淡水小珠满串",
+            "name": "淡水珍珠满串项链",
             "photo": "full-strand",
             "wire": true,
             "body": [
@@ -422,11 +429,12 @@
                     "C2",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "钢丝淡水小珠满串"
         },
         {
             "code": "REF014-T02",
-            "name": "钢丝满串与中央单珠吊坠",
+            "name": "淡水满串单珠吊坠项链",
             "photo": "center-pearl",
             "wire": true,
             "body": [
@@ -454,11 +462,12 @@
                     "C1",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "钢丝满串与中央单珠吊坠"
         },
         {
             "code": "REF014-T03",
-            "name": "O 字链单颗吊坠",
+            "name": "单珠吊坠项链",
             "photo": "gourd-pendant",
             "wire": false,
             "body": [
@@ -474,11 +483,12 @@
                     "P95",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "O 字链单颗吊坠"
         },
         {
             "code": "REF014-T04",
-            "name": "肖邦链与三钻金珠",
+            "name": "肖邦链三石扣金珠项链",
             "photo": "golden-pendant",
             "wire": false,
             "body": [
@@ -494,11 +504,12 @@
                     "P105",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "肖邦链与三钻金珠"
         },
         {
             "code": "REF014-T05",
-            "name": "肖邦链直接穿双珠",
+            "name": "肖邦链双珠项链",
             "photo": "through-chain",
             "wire": false,
             "body": [
@@ -514,11 +525,12 @@
                     "P70",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "肖邦链直接穿双珠"
         },
         {
             "code": "REF014-T06",
-            "name": "O 字链定位珠及隔珠混搭",
+            "name": "定位珠与隔珠混搭项链",
             "photo": "positioning-beads",
             "wire": false,
             "body": [
@@ -546,11 +558,12 @@
                     "A4",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "O 字链定位珠及隔珠混搭"
         },
         {
             "code": "REF014-T07",
-            "name": "多颗珍珠与不同扣头",
+            "name": "多珠混搭项链",
             "photo": "mixed-beads",
             "wire": false,
             "body": [
@@ -578,7 +591,8 @@
                     "P82",
                     1
                 ]
-            ]
+            ],
+            "legacyName": "多颗珍珠与不同扣头"
         }
     ]
 }

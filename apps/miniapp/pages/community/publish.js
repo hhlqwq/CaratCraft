@@ -137,9 +137,13 @@ Page({
         const preview = this.selectComponent('#publish-cover');
         if (!preview?.captureCover) throw new Error('请等 3D 封面加载后重试');
         const file = await preview.captureCover();
-        const image = await community.upload(file);
-        this._uploadedCover = {key, id: image.id};
-        return image.id;
+        try {
+            const image = await community.upload(file);
+            this._uploadedCover = {key, id: image.id};
+            return image.id;
+        } finally {
+            wx.getFileSystemManager().unlink({filePath: file});
+        }
     },
 
     /** 公开设计只在用户主动勾选后发送. */

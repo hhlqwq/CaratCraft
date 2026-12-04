@@ -74,7 +74,6 @@
                     <el-tag :type="row.enabled ? 'success' : 'info'">{{
                         row.enabled ? '启用' : '停用'
                     }}</el-tag>
-                    <el-tag v-if="row.sample" type="info" effect="plain">参考</el-tag>
                 </template>
             </el-table-column>
             <el-table-column label="操作" fixed="right" min-width="170">
@@ -132,7 +131,7 @@
                         </el-select>
                     </el-form-item>
                 </div>
-                <el-form-item label="实物参考图片"
+                <el-form-item label="材料图片"
                     ><ReferenceImageInput v-model="form.photo"
                 /></el-form-item>
                 <div class="material-fields">

@@ -2,7 +2,6 @@
     <view class="brand-head"><view class="brand-mark" aria-hidden="true"></view><text class="wordmark">珍会玩</text><text class="brand-label">珍珠定制</text></view>
     <view class="diy-hero">
         <product-photo class="diy-hero-image" mode="aspectFit" src="/static/images/reference-jewelry/center-pearl.webp" />
-        <text class="photo-label">商家实物参考</text>
     </view>
     <view class="diy-intro">
         <view class="diy-title">设计你的珍珠项链</view>

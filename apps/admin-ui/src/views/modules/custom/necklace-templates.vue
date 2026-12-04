@@ -24,11 +24,7 @@
                         <div>
                             <strong>{{ row.name }}</strong
                             ><small>{{
-                                row.sample
-                                    ? '实物参考样例'
-                                    : row.managed
-                                      ? '独立材料搭配'
-                                      : '旧款模板'
+                                row.managed ? '独立材料搭配' : '旧款模板'
                             }}</small>
                         </div>
                     </div>
@@ -81,7 +77,7 @@
                         ><money-input v-model="form.labor" :min="0"
                     /></el-form-item>
                 </div>
-                <el-form-item label="实物参考封面"
+                <el-form-item label="模板封面"
                     ><ReferenceImageInput v-model="form.photo"
                 /></el-form-item>
                 <el-form-item label="可选材料" required>

@@ -12,6 +12,14 @@ function candidates(value) {
     return [path.startsWith('/upload/') ? api.ApiOrigin + path : path];
 }
 
+/** 诊断只区分来源类别、失败阶段和错误类别, 不输出地址或用户图片信息. */
+function category(path) {
+    if (path.includes('/material-previews/')) return 'material';
+    if (path.includes('/reference-jewelry/')) return 'catalog';
+    if (path.includes('/upload/')) return 'upload';
+    return /^https?:\/\//.test(path) ? 'remote' : 'packaged';
+}
+
 Component({
     options: {addGlobalClass: true},
     properties: {
@@ -40,6 +48,7 @@ Component({
             const generation = this.generation = (this.generation || 0) + 1;
             this.removePreview();
             this.sources = candidates(value);
+            this.imageCategory = snapshot ? 'private-preview' : category(this.sources[0] || '');
             this.index = 0;
             this.setData({current: this.sources[0] || '', failed: false});
             if (!snapshot) return;
@@ -74,13 +83,19 @@ Component({
         },
         /** 按同一素材的兼容地址继续加载, 不用其他商品图片顶替. */
         onError(event) {
-            if (event.currentTarget.dataset.source !== this.data.current) return;
+            if (!this.data.current || event.currentTarget.dataset.source !== this.data.current) return;
+            const address = this.sources[this.index];
+            const stage = this.imageCategory === 'private-preview' ? 'local-preview' :
+                /^https?:\/\//.test(address) ? 'http' : address.endsWith('.webp') ? 'webp-package' : 'package';
+            const message = event.detail?.errMsg || '';
+            const reason = /not found|404/i.test(message) ? 'missing' :
+                /decode|format/i.test(message) ? 'decode' : 'unclassified';
+            console.warn('[CaratCraft 图片]', this.imageCategory, stage, reason);
             const source = this.sources[++this.index];
             if (source) {
                 this.setData({current: source});
                 return;
             }
-            console.warn('[CaratCraft 图片]', bundled.paths.has(this.sources[0]) ? 'reference' : 'product', 'load-failed');
             this.setData({current: '', failed: true});
         },
         /** 清空失败提示并允许原地址重试. */

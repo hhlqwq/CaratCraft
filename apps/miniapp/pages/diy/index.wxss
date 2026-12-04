@@ -62,17 +62,6 @@ page {
     width: 100%;
 }
 
-.photo-label {
-    background: #fffdfa;
-    border-radius: 24rpx;
-    bottom: 18rpx;
-    color: #655b60;
-    font-size: 20rpx;
-    left: 18rpx;
-    padding: 7rpx 15rpx;
-    position: absolute;
-}
-
 .diy-intro {
     padding: 29rpx 0 24rpx;
 }

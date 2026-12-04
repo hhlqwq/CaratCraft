@@ -126,7 +126,7 @@ function metalTint(metal) {
 /** 依据实际配置区分线材、盒仔、肖邦及卡地亚链节, 兼容未标款式的普通链. */
 function chainMesh(item) {
     const style = item?.chainStyle || '';
-    if (!item || /钢丝|棉线/.test(style)) return 'thread';
+    if (!item || item.wire || /钢丝|棉线/.test(style)) return 'thread';
     if (/盒仔/.test(style)) return 'box';
     if (/肖邦/.test(style)) return 'chopin';
     if (/卡地亚/.test(style)) return 'cartier';
@@ -185,8 +185,8 @@ function connect(parts, at, item, start, end, step, through = false) {
         const dy = to[1] - from[1];
         const span = Math.hypot(dx, dy);
         const mesh = through ? 'thread' : chainMesh(item);
-        const radius = span / (mesh === 'thread' ? 2 : 1.65);
-        const thickness = mesh === 'thread' ? Math.min(1, (through ? 0.13 : 0.35) / (radius * 0.18)) : 1;
+        const radius = mesh === 'thread' ? (span + Math.min(0.12, span / 4)) / 2 : span / 1.65;
+        const thickness = mesh === 'thread' && radius > 0 ? Math.min(1, (through ? 0.13 : 0.35) / (radius * 0.18)) : 1;
         const part = {
             index: item ? item.index : -1,
             mesh,
@@ -248,7 +248,8 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     const beads = items.filter((item) => item.type !== 'chain' && item.type !== 'clasp' && !children.has(item.index));
     const spacing = Math.max(measure(rules.spacingMm) || 0, measure(placement.spacingMm) || 0);
     const occupied = beads.reduce((total, item) => total + item.span, 0) + Math.max(0, beads.length - 1) * spacing;
-    const integrated = !clasps.length && chains.find((item) => item.claspSpanMm);
+    const explicitClosure = clasps.some((item) => !item.extender);
+    const integrated = !explicitClosure && chains.find((item) => item.claspSpanMm);
     const claspSpan = clasps.reduce((total, item) => total + item.span, 0)
         + (integrated ? integrated.claspSpanMm : 0);
     const chainSpan = chains.reduce((total, item) => total + item.span, 0);
@@ -261,7 +262,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     if (!usable) {
         return {parts: [], optionIds: optionIds.slice(), extent: 12, limitation: ''};
     }
-    const hasClosure = integrated || clasps.some((item) => !item.extender);
+    const hasClosure = integrated || explicitClosure;
     const openMm = chains.length && !hasClosure ? Math.min(8, usable / 8) : 0;
     const at = createTrack(usable + claspSpan + openMm);
     const start = (claspSpan + openMm) / 2;
@@ -274,13 +275,17 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     const chainStep = Math.max(3.2, Math.max(chainSpan, usable - occupied) / 100);
     let cusp = start - claspSpan;
     if (integrated) {
-        const from = at(cusp), to = at(start);
+        const span = integrated.claspSpanMm;
+        const from = at(cusp), to = at(cusp + span);
+        const mesh = claspMesh(integrated.claspStyle);
         parts.push({
-            index: integrated.index, mesh: claspMesh(integrated.claspStyle),
+            index: integrated.index, mesh,
             material: 1, tint: metalTint(integrated.metal),
-            point: at(cusp + claspSpan / 2), radius: claspSpan / 2,
+            point: at(cusp + span / 2),
+            radius: Math.hypot(to[0] - from[0], to[1] - from[1]) / (mesh === 'chain' ? 1.65 : 2),
             rotation: Math.atan2(to[1] - from[1], to[0] - from[0]),
         });
+        cusp += span;
     }
     for (const clasp of clasps) {
         if (clasp.extender) {
@@ -291,10 +296,12 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
         const center = cusp + clasp.span / 2;
         const from = at(cusp);
         const to = at(cusp + clasp.span);
+        const mesh = claspMesh(clasp.claspStyle);
+        const model = clasp.visual?.model;
         parts.push(display({
-            index: clasp.index, mesh: claspMesh(clasp.claspStyle),
+            index: clasp.index, mesh,
             material: clasp.sizeMm === null ? 2 : 1, tint: metalTint(clasp.metal),
-            point: at(center), radius: Math.hypot(to[0] - from[0], to[1] - from[1]) / 2,
+            point: at(center), radius: Math.hypot(to[0] - from[0], to[1] - from[1]) / (mesh === 'chain' && !model ? 1.65 : 2),
             rotation: Math.atan2(to[1] - from[1], to[0] - from[0]),
         }, clasp));
         cusp += clasp.span;
@@ -388,8 +395,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
         (/^[Yy]字链/.test(item.chainStyle) && !item.dropMm));
     return {
         parts, optionIds: optionIds.slice(), extent,
-        limitation: [open, approximate ? '部分材料缺少实测尺寸或挂点尺寸，以示意形状展示。' :
-            '材质和颜色为预览示意，实物以商家资料为准。'].filter(Boolean).join(' '),
+        limitation: [open, approximate ? '部分材料尺寸或挂点待确认。' : ''].filter(Boolean).join(' '),
     };
 }
 

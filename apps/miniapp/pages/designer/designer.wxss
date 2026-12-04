@@ -189,12 +189,6 @@
     white-space: nowrap;
 }
 
-.option-price {
-    color: #682d45;
-    font-size: 21rpx;
-    margin-top: 6rpx;
-}
-
 .material-hint {
     color: #655b60;
     font-size: 21rpx;
@@ -363,21 +357,6 @@
     color: #655b60;
 }
 
-.checkout-status {
-    color: #682d45;
-    flex-basis: 100%;
-    font-size: 22rpx;
-    max-height: 100rpx;
-    overflow-y: auto;
-}
-
-.clear-group {
-    color: #96372f;
-    display: inline-block;
-    font-size: 23rpx;
-    padding: 12rpx 0 0;
-}
-
 
 .add-count {
     align-items: center;
@@ -493,55 +472,6 @@
     border-bottom: 1rpx solid #e7e0df;
     margin-top: 0;
     padding: 14rpx 26rpx 12rpx;
-}
-
-.length-summary {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.15fr;
-}
-
-.length-summary > view {
-    display: flex;
-    flex-direction: column;
-    gap: 5rpx;
-    min-width: 0;
-    padding-left: 18rpx;
-}
-
-.length-summary > view + view {
-    border-left: 1rpx solid #e7e0df;
-}
-
-.length-summary > view:first-child {
-    min-height: 44px;
-    padding-left: 0;
-}
-
-.length-summary text {
-    color: #655b60;
-    font-size: 20rpx;
-}
-
-.length-summary .metric {
-    color: #272123;
-    font-size: 33rpx;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -1rpx;
-    line-height: 1.15;
-}
-
-.length-summary .estimate {
-    color: #682d45;
-}
-
-.capacity-line {
-    display: flex;
-    justify-content: space-between;
-}
-
-.capacity-line text {
-    color: #655b60;
-    font-size: 21rpx;
 }
 
 .editor-controls {
@@ -674,4 +604,36 @@
 .edit-row .mode-button {min-height: 44px; line-height: 44px; padding: 0 4rpx;}
 .option-name {white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 2.5em;}
 .option-image {width: 100%; height: 88rpx;}
-.checkout-status {font-size: 22rpx; line-height: 1.25;}
+.compact-summary {
+    display: flex;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 20rpx;
+    align-items: center;
+    gap: 18rpx;
+    box-shadow: none;
+}
+.summary-length {
+    margin: 0;
+    padding: 0;
+    min-height: 44px;
+    line-height: 44px;
+    background: transparent;
+    color: #682d45;
+    font-size: 24rpx;
+    font-weight: 600;
+}
+.summary-count {color: #655b60; font-size: 22rpx; white-space: nowrap;}
+.compact-summary .summary-price {margin-left: auto; color: #682d45; font-size: 25rpx; white-space: nowrap;}
+.compact-tool {min-width: 44px; min-height: 44px; padding: 0; line-height: 44px; font-size: 36rpx;}
+.editor-controls {padding-bottom: 0;}
+.selection-status {min-height: 44px;}
+.option-strip .option {min-height: 0; width: 192rpx; padding: 8rpx;}
+.option-strip .option-image, .option-strip .option-placeholder {height: 125rpx;}
+.option-metadata {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4rpx; margin-top: 8rpx;}
+.option-metadata text {font-size: 21rpx; color: #655b60; line-height: 1.35;}
+.material-actions {justify-content: space-between;}
+.material-actions:empty {display: none;}
+.material-actions .more-options {min-height: 44px; line-height: 44px; margin-left: auto;}
+.extras-toggle {margin: 0 20rpx; min-height: 44px; color: #682d45;}
+.editor-scroll .sizing-card {margin-bottom: 24rpx;}

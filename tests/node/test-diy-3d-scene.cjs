@@ -68,7 +68,7 @@ test('3D 真实配置保留材料数、相对比例、阵列顺序与不同形�
     assert(item(6).point[1] < item(3).point[1]);
     assert.equal(item(7).mesh, 'decoration');
     assert.equal(readMaterials(ids, palette)[7].sizeMm, null);
-    assert.match(scene.limitation, /缺少实测尺寸/);
+    assert.match(scene.limitation, /尺寸或挂点待确认/);
     assert(scene.parts.every((part) => scene.extent >= Math.hypot(...part.point) + part.radius));
 });
 
@@ -165,7 +165,7 @@ test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致',
     assert.equal(page.data.editMode, 'insert');
     page.setEditMode({currentTarget: {dataset: {mode: 'replace'}}});
     await page.selectOption({currentTarget: {dataset: {id: 9}}});
-    page.setEditMode({currentTarget: {dataset: {mode: 'insert'}}});
+    assert.equal(page.data.editMode, 'insert');
     await page.selectOption({currentTarget: {dataset: {id: 8}}});
     await page.editInstance({currentTarget: {dataset: {action: 'copy'}}});
     await page.editInstance({currentTarget: {dataset: {action: 'left'}}});
@@ -276,4 +276,31 @@ test('已保存的有序 ID 可直接恢复列表与 3D', () => {
         nodes.map((node) => node.optionId),
         previewScene(stored, palette).optionIds
     );
+});
+
+/** 同一链式排列加延长件保留原有内置扣, 无扣线材仍保留真实开口. */
+test('延长件不会掩盖自带尾扣，钢丝只在已有扣件时闭合', () => {
+    const groups = [{options: [
+        {id: 31, componentType: 'chain', name: '肖邦链', materialParams:
+            '{"lengthMm":450,"chainStyle":"肖邦链","integratedClaspSpanMm":6,"claspStyle":"龙虾扣"}'},
+        {id: 32, componentType: 'clasp', name: '延长链', materialParams: '{"spanMm":10,"claspRole":"EXTENDER"}'},
+        {id: 33, componentType: 'chain', name: '线材', materialParams:
+            '{"carrierKind":"WIRE","lengthMm":450}'},
+        {id: 34, componentType: 'clasp', name: '弹簧扣', materialParams: '{"spanMm":9}'},
+        {id: 35, componentType: 'pearl', name: '白珠', materialParams: '{"diameterMm":7,"axialMm":7}'},
+    ]}];
+    const ids = [31, 35, 35, 32];
+    const chain = previewScene(ids, groups);
+    assert.deepEqual(chain.optionIds, ids);
+    assert.ok(chain.parts.some((item) => item.index === 0 && item.mesh === 'clasp'));
+    assert.ok(chain.parts.some((item) => item.index === 3));
+    assert.doesNotMatch(chain.limitation, /开口/);
+    const open = previewScene([33, 35, 35, 32], groups, {}, {wireLengthMm: 450});
+    assert.match(open.limitation, /开口/);
+    assert.ok(open.parts.some((item) => item.index === 0 && item.mesh === 'thread'));
+    const closed = previewScene([33, 35, 35, 34], groups, {}, {wireLengthMm: 450});
+    const spring = closed.parts.find((item) => item.index === 3);
+    assert.doesNotMatch(closed.limitation, /开口/);
+    assert.equal(spring.mesh, 'chain');
+    assert.ok(spring.radius * 0.9 > 4.5, '弹簧扣环的外缘覆盖半个扣位跨度');
 });
