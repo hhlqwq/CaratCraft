@@ -6,6 +6,9 @@ param(
     [string]$Upgrade,
     [string]$PackageOutput,
     [string]$RecoverFailedTask,
+    [ValidateSet('lan','loopback')]
+    [string]$MiniappNetwork,
+    [string]$MiniappIp,
     [switch]$NoBuild
 )
 
@@ -103,7 +106,7 @@ function Initialize-Environment {
 
 # 使用现有Node基础镜像执行配置工具, 不依赖宿主编译工具链.
 function Invoke-EnvironmentTool {
-    param([string]$Command)
+    param([string]$Command, [string[]]$ToolArguments = @())
     $Image = 'm.daocloud.io/docker.io/library/node:24-alpine'
     $Result = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)
     if ($Result.ExitCode -ne 0) {
@@ -111,8 +114,25 @@ function Invoke-EnvironmentTool {
         if ($LASTEXITCODE -ne 0) { throw '配置工具镜像准备失败。' }
     }
     & docker run --rm --network none --mount "type=bind,source=$ProjectRoot,target=/workspace" --workdir /workspace `
-        --env CARATCRAFT_CONTAINER_TOOL=1 $Image node tools/maintenance/dev-env.cjs $Command
+        --env CARATCRAFT_CONTAINER_TOOL=1 $Image node tools/maintenance/dev-env.cjs $Command @ToolArguments
     if ($LASTEXITCODE -ne 0) { throw "配置工具执行失败: $Command" }
+}
+
+# 只从宿主默认路由网卡选择地址, VPN 等场景可显式指定 IPv4.
+function Get-DeveloperLan {
+    $Routes = Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' |
+        Where-Object { $_.InterfaceAlias -notmatch 'VPN|Tunnel|WireGuard|Wintun|WSL|Docker|Loopback' } |
+        Sort-Object RouteMetric
+    foreach ($Route in $Routes) {
+        $Address = Get-NetIPAddress -InterfaceIndex $Route.InterfaceIndex -AddressFamily IPv4 |
+            Where-Object { $_.AddressState -eq 'Preferred' -and $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' } |
+            Select-Object -First 1
+        if ($Address) {
+            Write-Host "开发网卡：$($Route.InterfaceAlias) ($($Address.IPAddress))"
+            return $Address.IPAddress
+        }
+    }
+    throw '未找到直连的局域网网卡。可用 -MiniappIp 显式指定手机同网的 IPv4。'
 }
 
 # 全无数据才允许自动初始化, 已有配置和卷必须完整且归属正确.
@@ -763,7 +783,14 @@ if ($Action -eq 'configure') {
 if ($Action -in @('miniapp', 'diagnose', 'check-config', 'repair-config')) {
     Assert-DockerReady
     if ($Action -eq 'diagnose' -and (Test-Path -LiteralPath $EnvFile)) { Invoke-Compose -Arguments @('ps', '--all') }
-    Invoke-EnvironmentTool -Command $Action
+    if ($Action -eq 'miniapp' -and ($MiniappIp -or $MiniappNetwork -eq 'lan')) {
+        if (-not $MiniappIp) { $MiniappIp = Get-DeveloperLan }
+        Invoke-EnvironmentTool -Command 'miniapp' -ToolArguments @('lan', $MiniappIp)
+    } elseif ($Action -eq 'miniapp' -and $MiniappNetwork -eq 'loopback') {
+        Invoke-EnvironmentTool -Command 'miniapp' -ToolArguments @('loopback')
+    } else {
+        Invoke-EnvironmentTool -Command $Action
+    }
     if ($Action -eq 'diagnose') { Invoke-SystemDiagnostics }
     return
 }

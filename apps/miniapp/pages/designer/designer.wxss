@@ -637,3 +637,31 @@
 .material-actions .more-options {min-height: 44px; line-height: 44px; margin-left: auto;}
 .extras-toggle {margin: 0 20rpx; min-height: 44px; color: #682d45;}
 .editor-scroll .sizing-card {margin-bottom: 24rpx;}
+
+.basis-screen {height: 100vh; box-sizing: border-box; background: #fffdfa;}
+.basis-heading, .basis-content, .basis-inline, .design-confirm {padding: 24rpx 32rpx;}
+.basis-heading {padding-top: 46rpx; padding-bottom: 16rpx;}
+.basis-title {font-size: 42rpx; color: #272123; font-weight: 650; margin-bottom: 12rpx;}
+.basis-label {display: block; font-size: 28rpx; font-weight: 600; margin: 24rpx 0 12rpx;}
+.basis-muted {font-size: 25rpx; color: #655b60; line-height: 1.55;}
+.basis-options {display: flex; flex-wrap: wrap; gap: 12rpx;}
+.basis-options button {margin: 0; min-height: 44px; line-height: 44px; font-size: 25rpx;
+    padding: 0 22rpx; color: #272123; background: #f4efeb;}
+.basis-options .basis-selected {background: #f4e9ee; color: #682d45; box-shadow: inset 0 0 0 1px #682d45;}
+.basis-length {display: flex; align-items: center; gap: 14rpx; margin-top: 16rpx;}
+.basis-length input {width: 188rpx; min-height: 44px; padding: 0 16rpx; border: 1rpx solid #e7e0df;}
+.basis-fixed {font-size: 30rpx; color: #682d45;}
+.basis-warning {margin-top: 18rpx; color: #96372f; line-height: 1.5;}
+.basis-warning button {margin-left: 12rpx;}
+.basis-footer {display: flex; gap: 16rpx; padding: 16rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));}
+.basis-footer .primary, .basis-footer .secondary {margin: 0; min-height: 44px; line-height: 44px; font-size: 26rpx; padding: 0 16rpx; flex: 1;}
+.basis-footer .primary {background: #682d45; color: #fffdfa;}
+.basis-footer .secondary {background: #f4efeb; color: #682d45;}
+.basis-inline {background: #fffdfa;}
+.basis-inline .basis-content {padding: 0;}
+.basis-inline .basis-footer {padding: 24rpx 0 4rpx;}
+.confirm-spec {display: flex; justify-content: space-between; gap: 20rpx; padding: 16rpx 0;
+    border-bottom: 1rpx solid #e7e0df; color: #655b60;}
+.confirm-spec text {color: #682d45; font-weight: 650;}
+.design-confirm textarea {width: 100%; box-sizing: border-box; padding: 16rpx; min-height: 110rpx;
+    height: 125rpx; border: 1rpx solid #e7e0df; margin-top: 10rpx; background: #fffdfa; font-size: 25rpx;}

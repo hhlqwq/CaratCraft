@@ -15,6 +15,7 @@
         "pages/ucenter/collect/collect",
         "pages/ucenter/design/design",
         "pages/ucenter/customRequests/index",
+        "pages/ucenter/purchaseIntents/index",
         "pages/pay/pay",
         "pages/payResult/payResult",
         "pages/ucenter/index/index",

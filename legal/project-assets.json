@@ -1213,50 +1213,50 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a2.jpg",
-    "sha256": "7d16c8aa9de1c10d8490941cfaab2d8fc86cd161272255eb4b5782d69201b2d8",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "ec4be11d9e1ab87ac1b88864a62b326a7a084e306d7af39f3e31b7e10be4d129",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a2.webp",
-    "sha256": "38c0fdb49ba3c1dfdcfb478fbb04fe1c0611c473ae03fb9fc25a9240802575c0",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "85762469568f484b538853bc5494dc9d126e55096e3a890af49e332d33ba6247",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a3.jpg",
-    "sha256": "5f2281229f1a967653990515de4ce85fab6001629f3d0708f71df6d9b11834c3",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "f8b4d438037e712c539a32a9321986961e9d890e750c3a4a9c0e8677387eddcd",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a3.webp",
-    "sha256": "81c8925970a0eca2b5e90df4c38a5aeca6e811ace708514dd3330a187394a083",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "b48c80c7d2f95e4182bb7720121076c0c90744a2a0f01fce0a2fe18314c66f32",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a4.jpg",
-    "sha256": "66f24fb701c3a3a8df77a2fa926b13d48de18f9427238d35cc49a343b1f606b0",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "417409077a2c86e7019e1742415f6a32e9faeecd2e2f0f7c729cda42cb6e6c87",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a4.webp",
-    "sha256": "2293d233ec08c540e71fead22f12ddf0ae10cdbb8df3542b005efe999a27a387",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "dde4cac20a7c9110dd9257a82b878f0478e96e5a21a30b5aa008ddb559cad908",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a5.jpg",
-    "sha256": "722b80e3339289370b116b8c9234a7c621a12f8d7d762a61a162175ffb4e7576",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "c9037c32dfda95ac65ee6a9bf75741f6730550c2f8c0a5f3c0bf7a787d2ab6e0",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a5.webp",
-    "sha256": "65292c44c86b3fde81085d4be33f32b26c027e684dd9ca4c767ec0b58c683f70",
-    "source": "tools/assets/draw-material-parts.py 原创零件轮廓",
+    "sha256": "a59884e75141256b28131af315fd985eff666162e0f7665ab2f4bfcb4db13fd1",
+    "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
   }
 ]

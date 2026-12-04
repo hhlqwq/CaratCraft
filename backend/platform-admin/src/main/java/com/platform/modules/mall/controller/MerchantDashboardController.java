@@ -38,6 +38,18 @@ public class MerchantDashboardController {
         shortcut(data, "audit", "sys:log:list", true);
         shortcut(data, "customers", "mall:customer:list", true);
         shortcut(data, "metrics", "mall:dashboard:metrics", true);
+        var subject = SecurityUtils.getSubject();
+        if (subject.isPermittedAll("mall:order:list", "mall:order:info", "mall:order:save")) {
+            var scope = authority.scope("mall:order:list").intersect(authority.scope("mall:order:info"))
+                    .intersect(authority.scope("mall:order:save"));
+            if (scope.emergency() || !scope.organizations().isEmpty()) {
+                var args = new ArrayList<Object>();
+                String filter = scope.andWhere("scope_org_no", args);
+                data.put("contactPending", jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT WHERE status='PENDING'" + filter,
+                        Long.class, args.toArray()));
+            }
+        }
         count(
                 data,
                 "toShip",

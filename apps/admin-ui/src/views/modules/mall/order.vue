@@ -1,5 +1,12 @@
 <template>
     <div class="mod-order">
+        <el-radio-group v-model="view" style="margin-bottom: 16px">
+            <el-radio-button value="orders">正式订单</el-radio-button>
+            <el-radio-button value="intents">购买需求</el-radio-button>
+        </el-radio-group>
+        <purchase-intent-panel v-if="view === 'intents'" :pending-only="$route.query.todo === 'contactPending'"
+            :can-read="isAuth('mall:order:info')" :can-write="isAuth('mall:order:info') && isAuth('mall:order:save')" />
+        <section v-show="view === 'orders'">
         <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
             <el-form-item>
                 <el-input v-model="searchForm.orderSn" placeholder="订单编号" clearable></el-input>
@@ -225,14 +232,18 @@
                 </span></template
             >
         </el-dialog>
+        </section>
     </div>
 </template>
 
 <script>
+import PurchaseIntentPanel from './purchase-intent-panel.vue';
 export default {
+    components: {PurchaseIntentPanel},
     /** 保存分页及独立读写状态, 不保留通用订单新增删除入口. */
     data() {
         return {
+            view: this.$route.query.todo === 'contactPending' ? 'intents' : 'orders',
             pageActive: true,
             pageEpoch: 0,
             loading: false,
@@ -276,6 +287,7 @@ export default {
         this.pageActive = true;
         this.pageEpoch++;
         const query = this.$route.query;
+        this.view = query.todo === 'contactPending' ? 'intents' : 'orders';
         this.searchForm = {
             orderSn: query.orderSn || '',
             nickname: query.nickname || '',

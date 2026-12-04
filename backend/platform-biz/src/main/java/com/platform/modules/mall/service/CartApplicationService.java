@@ -420,6 +420,17 @@ public class CartApplicationService {
             String type,
             String checkoutId,
             Integer addressId) {
+        return checkout(loginUser, couponId, type, checkoutId, addressId, true);
+    }
+
+    /** 联系模式只获取结算商品及费用, 不查询或返回历史收货地址. */
+    public RestResponse<Map<String, Object>> checkoutForContact(WxUserEntity user, String type, String checkoutId) {
+        return checkout(user, null, type, checkoutId, null, false);
+    }
+
+    /** 共用计价, 仅在线订单读取实际收货地址. */
+    private RestResponse<Map<String, Object>> checkout(WxUserEntity loginUser, Integer couponId,
+            String type, String checkoutId, Integer addressId, boolean deliveryAddress) {
         if (!"cart".equals(type) && !"buy".equals(type)) {
             throw new IllegalArgumentException("购买方式无效");
         }
@@ -428,7 +439,7 @@ public class CartApplicationService {
         // 默认收货地址
         Map<String, Object> param = new HashMap<>();
         param.put("userId", loginUser.getId());
-        List<MallAddressEntity> addressEntities = addressService.queryList(param);
+        List<MallAddressEntity> addressEntities = deliveryAddress ? addressService.queryList(param) : List.of();
 
         if (null == addressEntities || addressEntities.isEmpty()) {
             resultObj.put("checkedAddress", new MallAddressEntity());

@@ -1,3 +1,32 @@
+<template name="basis-form">
+    <view class="basis-content">
+        <view class="basis-label">基础链材</view>
+        <view class="basis-options">
+            <button wx:for="{{basisChains}}" wx:key="id" class="{{basisChain === item.id ? 'basis-selected' : ''}}"
+                data-kind="chain" data-id="{{item.id}}" bindtap="selectBasisPart">{{item.name}}</button>
+        </view>
+        <view wx:if="{{basisClasps.length}}" class="basis-label">主尾扣</view>
+        <view wx:if="{{basisClasps.length}}" class="basis-options">
+            <button class="{{!basisClasp ? 'basis-selected' : ''}}" data-kind="clasp" data-id="0" bindtap="selectBasisPart">随链扣件或暂不选</button>
+            <button wx:for="{{basisClasps}}" wx:key="id" class="{{basisClasp === item.id ? 'basis-selected' : ''}}"
+                data-kind="clasp" data-id="{{item.id}}" bindtap="selectBasisPart">{{item.name}}</button>
+        </view>
+        <view class="basis-label">成品长度</view>
+        <view wx:if="{{basisBusy}}" class="basis-muted">正在核对链材与成品长度…</view>
+        <block wx:elif="{{basisRange.adjustable}}">
+            <view class="basis-options">
+                <button wx:for="{{basisChoices}}" wx:key="*this" class="{{basisTarget === item ? 'basis-selected' : ''}}"
+                    data-cm="{{item}}" bindtap="selectBasisLength">{{item}} cm</button>
+            </view>
+            <label class="basis-length"><input type="digit" maxlength="7" value="{{basisTarget}}" bindinput="inputBasis"
+                aria-label="自定义成品长度" placeholder="自定义长度" /> cm</label>
+        </block>
+        <view wx:elif="{{basisTarget}}" class="basis-fixed">{{basisTarget}} cm · 当前链材规格</view>
+        <view wx:else class="basis-muted">选择基础链材后显示可用长度。</view>
+        <view wx:if="{{basisError}}" class="basis-warning">{{basisError}} <button size="mini" bindtap="readBasis">重试</button></view>
+    </view>
+</template>
+
 <view class="page">
     <view class="config-state" wx:if="{{loadingConfig}}">
         <view class="config-state-title">正在加载定制选项</view>
@@ -10,18 +39,29 @@
         <button class="tool" bindtap="changeStyle">返回选款</button>
     </view>
 
-    <view class="editor-shell" wx:if="{{goodsId && !loadingConfig && !configError}}">
-        <necklace-3d id="design-preview" compact capture-enabled option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
+    <scroll-view wx:if="{{goodsId && !loadingConfig && !configError && flowStage === 'basis'}}" scroll-y class="basis-screen">
+        <view class="basis-heading">
+            <view class="basis-title">先选整条项链的基础</view>
+            <text class="basis-muted">确认链材和成品长度后，再搭配珍珠与配饰。</text>
+        </view>
+        <template is="basis-form" data="{{basisChains,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError}}" />
+        <view class="basis-footer">
+            <button class="secondary" bindtap="saveBasisDraft" disabled="{{basisBusy || saving}}">先存草稿</button>
+            <button class="primary" bindtap="confirmBasis" disabled="{{basisBusy || saving}}">开始搭配</button>
+        </view>
+    </scroll-view>
+    <view class="editor-shell" wx:if="{{goodsId && !loadingConfig && !configError && flowStage !== 'basis'}}">
+        <necklace-3d id="design-preview" compact capture-enabled read-only="{{flowStage === 'confirm'}}" option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
             length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}"
             wire-length-mm="{{quote.sizing.wireCutLengthMm || 0}}" selected="{{activeIndex}}" bindpick="pickPreview" />
-        <view class="summary compact-summary">
-            <button class="summary-length" bindtap="toggleSizing" data-scroll="{{true}}">
+        <view class="summary compact-summary" wx:if="{{flowStage === 'edit'}}">
+            <button class="summary-length" bindtap="editBasis">
                 {{targetCm ? '目标 ' + targetCm + ' cm' : (estimatedLengthCm ? '约 ' + estimatedLengthCm + ' cm' : '设置长度')}} ›
             </button>
             <text class="summary-count">{{pearlCount}} 颗</text>
             <text class="summary-price">{{quoting ? '计算中' : (quote.totalPrice != null && arrangementNodes.length ? '参考估价 ¥' + quote.totalPrice : '待估价')}}</text>
         </view>
-        <view class="editor-controls">
+        <view class="editor-controls" wx:if="{{flowStage === 'edit'}}">
             <view class="selection-status">
                 <text class="active-name">{{activeIndex >= 0 ? activeName : '点材料添加，点作品选中'}}</text>
                 <button class="tool compact-tool" bindtap="undoArrangement" aria-label="撤销" disabled="{{!canUndo || saving || checkingEdit}}">↶</button>
@@ -35,7 +75,12 @@
             </view>
         </view>
 
-        <scroll-view class="editor-scroll" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
+        <scroll-view wx:if="{{flowStage === 'edit'}}" class="editor-scroll" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
+        <view id="basis-edit" wx:if="{{basisEditing}}" class="basis-inline">
+            <view class="basis-title">调整链材和长度</view>
+            <template is="basis-form" data="{{basisChains,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError}}" />
+            <view class="basis-footer"><button class="secondary" bindtap="closeBasis">保留原样</button><button class="primary" bindtap="confirmBasis" disabled="{{basisBusy}}">应用</button></view>
+        </view>
         <view id="editor-materials" class="material-card">
             <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="group-tabs">
                 <view class="group-tab {{activeGroupType === group.type ? 'group-tab-active' : ''}}"
@@ -74,6 +119,7 @@
 
         </view>
 
+        <button class="tool extras-toggle" bindtap="toggleSizing">{{showSizing ? '收起佩戴辅助' : '颈围与佩戴辅助 ›'}}</button>
         <button class="tool extras-toggle" bindtap="toggleTools">{{showTools ? '收起排列与工具' : '排列与工具 ›'}}</button>
         <view wx:if="{{showTools}}" class="stage-card arrangement-card">
             <scroll-view wx:if="{{arrangementNodes.length}}" scroll-x enhanced show-scrollbar="{{false}}" class="arrangement-list" aria-label="已选材料">
@@ -131,7 +177,7 @@
                 <view class="sizing-fields">
                     <label>实测颈围 cm<input adjust-position="{{false}}" type="digit" value="{{neckCm}}" data-field="neckCm" bindinput="changeSizing" placeholder="选填, 未知请留空" disabled="{{saving}}" /></label>
                     <button wx:if="{{quote.sizing.suggestedTargetLengthMm}}" size="mini" bindtap="useWireLength" disabled="{{saving || quoting}}">按当前珠数设置长度</button>
-                    <label>自定义长度 cm<input adjust-position="{{false}}" type="digit" value="{{targetCm}}" data-field="targetCm" bindinput="changeSizing" placeholder="选填" disabled="{{saving}}" /></label>
+                    <button class="tool" bindtap="editBasis" disabled="{{saving}}">调整成品长度</button>
                 </view>
                 <picker range="{{referencePreferences}}" value="{{referencePreferenceIndex}}" bindchange="changeReferencePreference" disabled="{{saving}}">
                     <view class="reference-preference">长度偏好: {{referencePreferences[referencePreferenceIndex]}} <text>更改 ›</text></view>
@@ -157,11 +203,26 @@
         </view>
         </scroll-view>
 
-    <view class="bottom-bar">
+    <scroll-view wx:elif="{{flowStage === 'confirm'}}" class="editor-scroll" scroll-y>
+        <view class="design-confirm">
+            <view class="basis-title">确认你的作品</view>
+            <view class="confirm-spec">预计成品 <text>{{estimatedLengthCm || targetCm}} cm</text></view>
+            <view class="confirm-spec">珍珠 <text>{{pearlCount}} 颗</text></view>
+            <view class="confirm-spec">参考估价 <text>¥{{quote.totalPrice}}</text></view>
+            <view class="basis-warning" wx:if="{{quote.evaluationAllowed}}">{{quote.sizing.notice}}，提交后由商家评估。</view>
+            <label class="basis-label">备注（选填）<textarea value="{{notes}}" maxlength="200" bindinput="inputNotes" placeholder="告诉商家你在意的细节" disabled="{{saving}}" /></label>
+            <text class="basis-muted">商家核对工艺后提供正式报价。</text>
+        </view>
+    </scroll-view>
+    <view class="bottom-bar" wx:if="{{flowStage === 'edit'}}">
         <button class="secondary" bindtap="saveDraft" loading="{{saving}}"
                         disabled="{{saving || checkingEdit}}">保存草稿</button>
         <button class="primary" bindtap="submitDesign" loading="{{saving}}"
                         disabled="{{checkingEdit || quoting || saving}}">完成设计</button>
+    </view>
+    <view class="bottom-bar" wx:else>
+        <button class="secondary" bindtap="backToDesign" disabled="{{saving}}">继续编辑</button>
+        <button class="primary" bindtap="confirmDesign" loading="{{saving}}" disabled="{{saving}}">{{quote.evaluationAllowed ? '提交工艺评估' : '提交定制申请'}}</button>
     </view>
     </view>
     <block wx:if="{{editConflict}}">

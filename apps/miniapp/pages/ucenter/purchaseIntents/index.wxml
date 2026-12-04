@@ -1,0 +1,34 @@
+<view class="requests">
+    <view wx:if="{{readLoading && !rows.length}}" class="page-note">正在加载…</view>
+    <view wx:if="{{readError}}" class="page-note">{{readError}}<button bindtap="load" size="mini">重试</button></view>
+    <block wx:elif="{{detail}}">
+        <view class="summary">
+            <view wx:if="{{submitted}}" class="completed">购买需求已提交</view>
+            <view class="title">{{detail.goodsName}}</view>
+            <view class="muted">需求 #{{detail.id}} · {{detail.label}}</view>
+            <product-photo wx:if="{{detail.snapshot.quote.previewPng}}" class="request-preview" snapshot="{{detail.snapshot.quote.previewPng}}" />
+            <view wx:if="{{detail.status === 'PENDING'}}" class="instructions">请留意 {{detail.phone}} 的来电，商家将确认商品与后续安排。</view>
+            <view>核对金额 ¥{{detail.amount}} · 未收款</view>
+        </view>
+        <view class="quote">
+            <view wx:for="{{detail.snapshot.products}}" wx:key="name" class="quote-line">
+                <view>{{item.name}}<view class="muted">{{item.specification}}</view></view>
+                <text>× {{item.item.number}}</text>
+            </view>
+            <view wx:if="{{detail.snapshot.quote}}" class="instructions">正式报价第 {{detail.snapshot.quote.formalQuoteVersion}} 版</view>
+        </view>
+        <view class="actions">
+            <navigator url="/pages/ucenter/purchaseIntents/index" open-type="redirect">全部购买需求</navigator>
+            <navigator url="/pages/diy/index" open-type="switchTab">返回首页</navigator>
+        </view>
+        <button wx:if="{{detail.canCancel}}" bindtap="cancel" disabled="{{actionBusy}}">撤回需求</button>
+    </block>
+    <block wx:elif="{{!id && !readLoading}}">
+        <view wx:if="{{!rows.length}}" class="page-note">还没有购买需求。</view>
+        <navigator wx:for="{{rows}}" wx:key="id" class="request-row" url="/pages/ucenter/purchaseIntents/index?id={{item.id}}">
+            <view><text>{{item.goodsName}}</text><view class="muted">需求 #{{item.id}} · {{item.createdAt}}</view></view>
+            <text class="state">{{item.label}}</text>
+        </navigator>
+        <button wx:if="{{more}}" bindtap="more">加载更多</button>
+    </block>
+</view>

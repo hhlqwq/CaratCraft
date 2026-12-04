@@ -40,6 +40,23 @@ const configureSkip =
         ? '首次配置文件属主测试需要Docker内的Linux root, 按维护文档执行容器专项'
         : false;
 
+/** 移动开发地址覆盖仅影响 develop, HTTPS 发布地址沿用生效快照. */
+test('局域网与回环开发覆盖保留体验版和正式版地址', () => {
+    const config = {CARATCRAFT_ENV: 'local', NGINX_PORT: '9191'};
+    const profile = {
+        schemaVersion: 1,
+        revision: 2,
+        origins: {local: '', lan: '', trial: 'https://trial.example.test', release: 'https://shop.example.test'},
+    };
+    const lan = resolveMiniapp(config, profile, {mode: 'lan', address: '192.168.1.77'});
+    const loopback = resolveMiniapp(config, profile, {mode: 'loopback'});
+    assert.match(lan.developBaseUrl, /^http:\/\/192\.168\.1\.77:9191\//);
+    assert.match(loopback.developBaseUrl, /^http:\/\/127\.0\.0\.1:9191\//);
+    assert.equal(lan.trialBaseUrl, loopback.trialBaseUrl);
+    assert.equal(lan.releaseBaseUrl, loopback.releaseBaseUrl);
+    assert.throws(() => resolveMiniapp(config, profile, {mode: 'lan', address: '127.0.0.1'}), /IPv4/);
+});
+
 /** 独立配置副本验证首次安全配置、旧配置保留和残缺凭据拦截. */
 test('全新环境生成独立密钥及超管凭据, 已有配置逐字保留', {skip: configureSkip}, () => {
     const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-first-config-'));

@@ -87,6 +87,16 @@ function initialDesignerState() {
         checkingEdit: false,
         editConflict: null,
         editMode: 'insert',
+        flowStage: 'edit',
+        basisEditing: false,
+        basisChain: 0,
+        basisClasp: 0,
+        basisTarget: '',
+        basisRange: null,
+        basisChoices: [],
+        basisBusy: false,
+        basisError: '',
+        notes: '',
         showTools: false,
         showBatch: false,
         panelAnchor: '',
@@ -262,6 +272,7 @@ Page({
             this.data.layoutSpacingMm,
             this.data.layoutOffsetMm,
             this.data.engraving,
+            this.data.notes,
             this.data.neckCircumferenceMm,
             this.data.targetLengthMm,
         ]);
@@ -508,6 +519,7 @@ Page({
                         componentGroups,
                         selectedOptionIds
                     ),
+                    notes: restoredConfiguration?.notes || '',
                     engraving:
                         restoredConfiguration && restoredConfiguration.engraving
                             ? restoredConfiguration.engraving
@@ -544,6 +556,7 @@ Page({
                 );
                 this._savedDesign = this.designFingerprint();
                 this.syncExitProtection();
+                if (!this.data.draftId) this.openBasis(false);
             })
             .catch((error) => {
                 if (configSeq !== this._configSeq || requestedGoodsId !== this.data.goodsId) {
@@ -635,6 +648,151 @@ Page({
         } else {
             this.loadConfig();
         }
+    },
+
+    /** 进入初始基础确认或在保持当前作品的情况下更改基础条件. */
+    openBasis(editing = true) {
+        const chain = this.data.arrangementNodes.find((node) => node.type === 'chain');
+        const clasp = this.data.arrangementNodes.find((node) => node.type === 'clasp' && !node.extender);
+        const basisChains = this.data.componentGroups.find((group) => group.type === 'chain')?.options
+            .filter((item) => !item.referenceOnly) || [];
+        const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
+            .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
+        this.setData({
+            basisEditing: editing,
+            flowStage: editing ? 'edit' : 'basis',
+            basisChains, basisClasps,
+            basisChain: chain?.optionId || 0,
+            basisClasp: clasp?.optionId || 0,
+            basisTarget: this.data.targetCm,
+            basisError: '',
+            basisRange: null,
+            basisChoices: [],
+            panelAnchor: editing ? 'basis-edit' : '',
+        });
+        if (chain) this.readBasis();
+    },
+
+    /** 在编辑页保留作品取景并打开基础调整区. */
+    editBasis() {
+        if (!this.data.saving && !this.data.checkingEdit) this.openBasis(true);
+    },
+
+    /** 读取表单中指定链材, 暂存变更不改动原排列. */
+    selectBasisPart(event) {
+        const {kind, id} = event.currentTarget.dataset;
+        const key = kind === 'clasp' ? 'basisClasp' : 'basisChain';
+        this.setData({[key]: Number(id), basisRange: null, basisChoices: [], basisError: ''});
+        if (this.data.basisChain) this.readBasis();
+    },
+
+    /** 把链材和主尾扣替换到原位置, 其余材料及排列完全保留. */
+    basisArrangement() {
+        const ids = this.data.arrangementOptionIds.slice();
+        const replace = (node, id, front) => {
+            if (node) ids.splice(ids.indexOf(node.optionId), 1, ...(id ? [id] : []));
+            else if (id && front) ids.unshift(id);
+            else if (id) ids.push(id);
+        };
+        replace(this.data.arrangementNodes.find((node) => node.type === 'chain'), this.data.basisChain, true);
+        replace(this.data.arrangementNodes.find((node) => node.type === 'clasp' && !node.extender),
+            this.data.basisClasp, false);
+        return ids;
+    },
+
+    /** 使用原有请求契约核对基础条件, 目标长度始终为毫米. */
+    async basisRequest(ids, targetLengthMm) {
+        const res = await util.request(api.CustomizationBasis, {
+            goodsId: this.data.goodsId, arrangementOptionIds: ids, targetLengthMm,
+            neckCircumferenceMm: this.data.neckCircumferenceMm === '' ? null : Number(this.data.neckCircumferenceMm),
+            layoutSpacingMm: this.data.layoutSpacingMm || null,
+            layoutOffsetMm: this.data.layoutOffsetMm || null,
+        }, 'POST', 'application/json', true);
+        if (res.code !== 0 || !res.data) throw new Error(res.msg || '基础条件暂不可核对，请重试');
+        return res.data;
+    },
+
+    /** 固定链只显示服务端核准的长度, 钢丝建议限定在当前材料可达范围. */
+    async readBasis() {
+        const sequence = this._basisSeq = (this._basisSeq || 0) + 1;
+        const config = this._configSeq;
+        const current = () => sequence === this._basisSeq && config === this._configSeq && !this._unloaded;
+        this.setData({basisBusy: true, basisError: ''});
+        try {
+            const result = await this.basisRequest(this.basisArrangement(), null);
+            if (!current()) return;
+            const {adjustable, fixedLengthMm, minLengthMm, maxLengthMm} = result;
+            const choices = adjustable && minLengthMm != null && maxLengthMm != null
+                ? [380, 400, 420, 450, 500, 550, 600].filter((mm) => mm >= minLengthMm && mm <= maxLengthMm)
+                    .map(inCm)
+                : [];
+            const prior = this.data.basisTarget;
+            const target = adjustable ? (Number(prior) * 10 >= minLengthMm && Number(prior) * 10 <= maxLengthMm
+                ? prior : (choices[0] || inCm(minLengthMm))) : inCm(fixedLengthMm);
+            this.setData({basisRange: result, basisChoices: choices, basisTarget: target});
+        } catch (error) {
+            if (current()) this.setData({basisError: error.message || '基础条件读取失败，请重试'});
+        } finally {
+            if (current()) this.setData({basisBusy: false});
+        }
+    },
+
+    /** 顾客输入厘米, 提交时集中验证. */
+    inputBasis(event) {
+        this.setData({basisTarget: event.detail.value});
+    },
+
+    /** 点击常见尺寸可复用服务端已筛选的长度. */
+    selectBasisLength(event) {
+        this.setData({basisTarget: String(event.currentTarget.dataset.cm)});
+    },
+
+    /** 取消基础编辑保留原设计. */
+    closeBasis() {
+        this._basisSeq = (this._basisSeq || 0) + 1;
+        this.setData({basisEditing: false, basisBusy: false, basisError: ''});
+    },
+
+    /** 确认后同时校核基础长度与当前作品, 通过才更新实际设计. */
+    async confirmBasis() {
+        if (this.data.basisBusy || this.data.saving || this.data.checkingEdit) return;
+        const target = inMm(String(this.data.basisTarget));
+        if (!this.data.basisChain || !(Number(target) > 0)) {
+            this.setData({basisError: '请选择基础链材并确认成品长度'});
+            return;
+        }
+        const sequence = this._basisSeq = (this._basisSeq || 0) + 1;
+        const config = this._configSeq;
+        const current = () => sequence === this._basisSeq && config === this._configSeq && !this._unloaded;
+        const ids = this.basisArrangement();
+        this.setData({basisBusy: true, basisError: ''});
+        try {
+            const basis = await this.basisRequest(ids, Number(target));
+            if (!current()) return;
+            if (!basis.ready) throw new Error(basis.notice || '请选择该链材支持的长度');
+            const result = await this.requestQuote(ids, {targetLengthMm: target});
+            if (!current()) return;
+            if (result.sizing.capacityReady === false) throw new Error(result.sizing.notice || '当前搭配超出可用长度');
+            const remember = this.data.basisEditing;
+            this.setData({flowStage: 'edit', basisEditing: false, activeIndex: -1, panelAnchor: ''});
+            await this.updateArrangement(ids, remember, {targetLengthMm: target, targetCm: inCm(target), activeIndex: -1}, result);
+        } catch (error) {
+            if (current()) this.setData({basisError: error.message || '无法使用当前基础条件'});
+        } finally {
+            if (current()) this.setData({basisBusy: false});
+        }
+    },
+
+    /** 未选齐的基础配置也可以写入私人草稿. */
+    saveBasisDraft() {
+        if (this.data.basisBusy || this.data.saving) return;
+        const target = inMm(String(this.data.basisTarget));
+        if (target && !(Number(target) > 0)) {
+            this.setData({basisError: '请填写有效长度，未确定时可留空'});
+            return;
+        }
+        this.updateArrangement(this.basisArrangement(), true, {targetLengthMm: target, targetCm: inCm(target)});
+        this.saveDraft();
     },
 
     /** 选择替换或添加, 材料点击前明确当前动作. */
@@ -1168,6 +1326,11 @@ Page({
             if (!current()) return;
             const sizing = result.sizing;
             const target = Number(placement.targetLengthMm ?? this.data.targetLengthMm);
+            const estimate = Number(sizing.estimatedFinishedLengthMm);
+            const previous = Number(this.data.quote.sizing?.estimatedFinishedLengthMm);
+            if (target > 0 && !sizing.wireCutLengthMm && estimate > 0 && estimate !== target && estimate !== previous) {
+                throw new Error('这次调整会改变固定链的成品长度，请到基础条件选择匹配规格。');
+            }
             const overflow = sizing.capacityReady === false ||
                 (target > 0 && Number(sizing.estimatedFinishedLengthMm) > target &&
                     sizing.wireCutLengthMm > 0 && sizing.suggestedTargetLengthMm > target);
@@ -1189,7 +1352,16 @@ Page({
             return this.updateArrangement(ids, true, placement, result);
         } catch (error) {
             if (current()) {
-                wx.showModal({title: '保留当前设计', content: error.message || '材料无法应用', showCancel: false});
+                const message = error.message || '材料无法应用，请换一种材料后重试';
+                const basis = /链材|链条|固定链|超出.*长度/.test(message);
+                wx.showModal({
+                    title: '当前搭配已保留', content: message,
+                    confirmText: basis ? '看基础条件' : '继续选材',
+                    showCancel: basis,
+                    success: ({confirm}) => {
+                        if (confirm && basis && current()) this.openBasis();
+                    },
+                });
             }
         } finally {
             if (current()) this.setData({checkingEdit: false});
@@ -1278,7 +1450,7 @@ Page({
         ) {
             return Promise.reject(new Error('请等待材料估价后再提交申请'));
         }
-        if (startCheckout && (this.data.quote.checkoutReady !== true || !this.data.pearlCount)) {
+        if (startCheckout && ((this.data.quote.checkoutReady !== true && this.data.quote.evaluationAllowed !== true) || !this.data.pearlCount)) {
             wx.showToast({title: '请先完成成品长度校验', icon: 'none'});
             return Promise.reject(new Error('成品长度尚未校验通过'));
         }
@@ -1306,6 +1478,7 @@ Page({
                     version: this.data.draftVersion,
                     previewPng,
                     freeStyle: Boolean(this._freeStyle),
+                    notes: this.data.notes,
                     arrangementOptionIds: this.data.arrangementOptionIds,
                     layoutSpacingMm: this.data.layoutSpacingMm || null,
                     layoutOffsetMm: this.data.layoutOffsetMm || null,
@@ -1350,7 +1523,7 @@ Page({
                     });
                     return res.data.snapshotId;
                 }
-                if (savedQuote.checkoutReady !== true) {
+                if (savedQuote.checkoutReady !== true && savedQuote.evaluationAllowed !== true) {
                     const notice = (savedQuote.sizing || {}).notice || '当前设计尚不能下单';
                     this._quoteSeq = (this._quoteSeq || 0) + 1;
                     this.setData({quote: savedQuote, quoting: false, quoteError: notice});
@@ -1359,7 +1532,8 @@ Page({
                 return util
                     .request(
                         api.CustomRequests,
-                        {snapshotId: res.data.snapshotId, snapshotVersion: res.data.version, sourcePostId: this._sourcePost || null},
+                        {snapshotId: res.data.snapshotId, snapshotVersion: res.data.version,
+                            assessment: savedQuote.evaluationAllowed === true, sourcePostId: this._sourcePost || null},
                         'POST',
                         'application/json'
                     )
@@ -1390,31 +1564,41 @@ Page({
             });
     },
 
-    /** 核对本次作品、估价和尺寸, 明确确认后才提交申请. */
+    /** 进入同页作品确认, 缺项提供一步可达的调整入口. */
     submitDesign() {
-        const {primaryProductId, pearlCount, quote, quoteError, estimatedLengthCm, targetCm} = this.data;
+        const {primaryProductId, pearlCount, quote, quoteError} = this.data;
         const missing = this.data.componentGroups.find((group) => group.required && !group.hasSelection);
-        if (!primaryProductId || !pearlCount || quoteError || quote.checkoutReady !== true || !quote.totalPrice) {
+        if (!primaryProductId || !pearlCount || quoteError || (!quote.checkoutReady && !quote.evaluationAllowed)) {
             const notice = quoteError || quote.sizing?.notice || (!pearlCount ? '先添加一颗珍珠。' : '请补齐材料并校对长度。');
             wx.showModal({
-                title: '还有一步', content: notice, confirmText: missing || !pearlCount ? '去选材' : '查看尺寸',
+                title: '还有一步', content: notice, confirmText: missing || !pearlCount ? '去选材' : '修改长度',
                 success: ({confirm}) => {
                     if (!confirm) return;
                     if (missing || !pearlCount) {
                         this.switchGroup({currentTarget: {dataset: {type: missing?.type || 'pearl'}}});
                         this.setData({panelAnchor: 'editor-materials'});
-                    } else this.toggleSizing({currentTarget: {dataset: {scroll: true}}});
+                    } else this.openBasis();
                 },
             });
             return;
         }
-        wx.showModal({
-            title: '提交定制申请',
-            content: [targetCm && '目标长度 ' + targetCm + ' cm', estimatedLengthCm && '预计成品约 ' + estimatedLengthCm + ' cm',
-                '参考估价 ¥' + quote.totalPrice, '实物效果、工艺和正式报价由商家确认。'].filter(Boolean).join('\n'),
-            confirmText: '确认提交',
-            success: ({confirm}) => { if (confirm) this.persistDesign(true).catch(() => {}); },
-        });
+        this.setData({flowStage: 'confirm', basisEditing: false});
+    },
+
+    /** 备注跟随提交的设计版本, 不写入个人公开作品. */
+    inputNotes(event) {
+        this.setData({notes: event.detail.value});
+        this.syncExitProtection();
+    },
+
+    /** 回到原编辑状态, 保留排列和视角. */
+    backToDesign() {
+        this.setData({flowStage: 'edit'});
+    },
+
+    /** 已核对本次作品才触发保存及提交. */
+    confirmDesign() {
+        this.persistDesign(true).catch(() => {});
     },
 
     /** 使用已验证的路由编号, 旧的编辑器深链接仍然有效. */

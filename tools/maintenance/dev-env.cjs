@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const {isIPv4} = require('node:net');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const {randomBytes} = require('node:crypto');
@@ -345,7 +346,7 @@ function origin(value, name, mode) {
 }
 
 /** 从模式选择单一开发地址, 体验版和正式版分别配置. */
-function resolveMiniapp(config, profile = null) {
+function resolveMiniapp(config, profile = null, developer = null) {
     if (profile !== null) {
         const origins = profile?.origins;
         if (profile?.schemaVersion !== 1 || !Number.isSafeInteger(profile.revision) || profile.revision < 1 ||
@@ -369,9 +370,19 @@ function resolveMiniapp(config, profile = null) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new Error('NGINX_PORT 缺失或无效');
     }
+    let localOverride;
+    if (developer?.mode === 'loopback') {
+        localOverride = origin(`http://127.0.0.1:${port}`, '本机模拟器地址', 'local');
+    } else if (developer?.mode === 'lan') {
+        const address = developer.address;
+        if (!isIPv4(address) || !/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)/.test(address)) {
+            throw new Error('请输入当前 Wi-Fi 或局域网网卡的私有 IPv4');
+        }
+        localOverride = origin(`http://${address}:${port}`, '当前网卡地址', 'lan');
+    }
     const production = config.MINIAPP_PRODUCTION_ORIGIN;
     return {
-        developBaseUrl:
+        developBaseUrl: localOverride ?? (
             mode === 'local'
                 ? origin(
                       config.MINIAPP_LOCAL_ORIGIN || `http://127.0.0.1:${port}`,
@@ -380,7 +391,7 @@ function resolveMiniapp(config, profile = null) {
                   )
                 : mode === 'lan'
                   ? origin(config.MINIAPP_LAN_ORIGIN, 'MINIAPP_LAN_ORIGIN', mode)
-                  : '',
+                  : ''),
         trialBaseUrl: config.MINIAPP_TRIAL_ORIGIN
             ? origin(config.MINIAPP_TRIAL_ORIGIN, 'MINIAPP_TRIAL_ORIGIN', 'production')
             : '',
@@ -392,8 +403,8 @@ function resolveMiniapp(config, profile = null) {
 }
 
 /** 保存本机生成物, 公共源码和应用镜像不包含此文件. */
-function generate(config, destination, profile = null) {
-    const addresses = resolveMiniapp(config, profile);
+function generate(config, destination, profile = null, developer = null) {
+    const addresses = resolveMiniapp(config, profile, developer);
     const source = profile === null ? 'deploy/.env' : `超管发布地址版本 ${profile.revision}`;
     const content = `/* 本机生成文件, 来源为 ${source}. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`;
     if (fs.existsSync(destination)) {
@@ -573,7 +584,13 @@ function main(command) {
     }
     if (command === 'miniapp') {
         const config = readConfig(envFile);
-        console.log(`已生成 ${target} ${JSON.stringify(generate(config, target, readReleaseProfile(releaseProfile)))}`);
+        const [mode, address, extra] = process.argv.slice(3);
+        if (extra || (mode && !['lan', 'loopback'].includes(mode)) || (mode === 'loopback' && address)) {
+            throw new Error('请选择局域网或本机模拟器');
+        }
+        const developer = mode ? {mode, address} : null;
+        const urls = generate(config, target, readReleaseProfile(releaseProfile), developer);
+        console.log(`已生成 ${target} · 当前开发地址 ${urls.developBaseUrl || '未配置'}`);
     } else if (['diagnose', 'check-config', 'repair-config'].includes(command)) {
         const policy = configurationPolicy(fs.readFileSync(envExample, 'utf8'));
         if (command === 'repair-config') {

@@ -108,6 +108,7 @@ function pageFixture(overrides = {}) {
     const requests = [];
     const urls = {
         CustomizationQuote: '/quote',
+        CustomizationBasis: '/basis',
         CustomizationSave: '/save',
         CustomRequests: '/requests',
     };
@@ -119,7 +120,9 @@ function pageFixture(overrides = {}) {
                 data:
                     url === '/quote'
                         ? (overrides.quote?.(payload) || {totalPrice: 200, checkoutReady: true, sizing: {capacityReady: true}})
-                        : url === '/save'
+                        : url === '/basis'
+                          ? {ready: payload.targetLengthMm === 450, fixedLengthMm: 450, notice: '请选择原链规格'}
+                          : url === '/save'
                           ? {snapshotId: 22, version: 3, quote: {checkoutReady: true}}
                           : {id: 35},
             });
@@ -246,7 +249,24 @@ test('固定链超限不能调长, 工艺失败不改变实例', async () => {
     await page.selectOption({currentTarget: {dataset: {id: 9}}});
     assert.deepEqual(Array.from(page.data.arrangementOptionIds), [15, 8, 8, 21]);
     assert.equal(page.data.canUndo, false);
-    assert.equal(requests.length, 2);
+    assert.deepEqual(requests.map(({url}) => url), ['/quote', '/quote', '/basis']);
+});
+
+/** 前置核对未通过时保持原排列, 通过后进入同一个编辑器. */
+test('模板继承材料与链长并拒绝无效长度', async () => {
+    const {page, requests} = pageFixture();
+    await page.updateArrangement([15, 8, 8, 21], false);
+    page.openBasis(false);
+    page.setData({basisBusy: false, basisTarget: '48'});
+    await page.confirmBasis();
+    assert.equal(page.data.flowStage, 'basis');
+    assert.match(page.data.basisError, /原链规格/);
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [15, 8, 8, 21]);
+    page.setData({basisTarget: '45'});
+    await page.confirmBasis();
+    assert.equal(page.data.flowStage, 'edit');
+    assert.deepEqual(requests.at(-1).payload.arrangementOptionIds, [15, 8, 8, 21]);
+    assert.equal(requests.at(-1).payload.targetLengthMm, 450);
 });
 
 /** 独立挂件下方显示实际配对珍珠, 各实例仍能被原索引选中. */

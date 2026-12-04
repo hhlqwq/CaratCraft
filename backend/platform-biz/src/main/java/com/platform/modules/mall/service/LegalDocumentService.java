@@ -260,9 +260,8 @@ public class LegalDocumentService {
         }
     }
 
-    /** 定作须知只在定制结算主动确认, 逐订单冻结当时的发布版本. */
-    @Transactional(rollbackFor = Exception.class)
-    public void freezeCustomPurchase(int orderId, long userId, Integer acceptedVersion) {
+    /** 核验顾客确认的是当前发布版本, 交易类型各自保存版本快照. */
+    public int requireCustomPurchaseVersion(Integer acceptedVersion) {
         int actual = ((Number) head(CUSTOM_PURCHASE, true).get("published_version")).intValue();
         if (actual < 1) {
             throw new BusinessException("商家尚未发布定制购买须知, 暂不能提交定制订单", 503);
@@ -270,6 +269,13 @@ public class LegalDocumentService {
         if (!Integer.valueOf(actual).equals(acceptedVersion)) {
             throw new IllegalArgumentException("请阅读并主动确认当前发布的定制购买须知");
         }
+        return actual;
+    }
+
+    /** 定作须知只在定制结算主动确认, 逐订单冻结当时的发布版本. */
+    @Transactional(rollbackFor = Exception.class)
+    public void freezeCustomPurchase(int orderId, long userId, Integer acceptedVersion) {
+        int actual = requireCustomPurchaseVersion(acceptedVersion);
         jdbc.update(
                 """
                 INSERT INTO CC_LEGAL_ACCEPTANCE(user_id,kind,version) VALUES (?,?,?)

@@ -34,6 +34,7 @@
             <view><image src="/static/images/ic_menu_shoping_nor.png" />我的订单</view>
             <navigator url="/pages/ucenter/order/order">全部订单 ›</navigator>
         </view>
+        <navigator wx:if="{{signedIn}}" url="/pages/ucenter/purchaseIntents/index" class="account-row">购买需求 <text class="row-arrow">›</text></navigator>
         <view class="order-shortcuts">
             <navigator wx:for="{{orderLinks}}" wx:key="stage"
                 url="/pages/ucenter/order/order?stage={{item.stage}}">{{item.title}}</navigator>

@@ -47,7 +47,7 @@ class FormalCustomizationTest {
         when(jdbc.queryForList(contains("CC_DESIGN_SNAPSHOT"), eq(Long.class), eq(17L), eq(7L)))
                 .thenReturn(List.of(17L));
         when(snapshots.selectById(17L)).thenReturn(snapshot(4L));
-        assertThrows(IllegalArgumentException.class, () -> service.submit(17, 7, null, 3L));
+        assertThrows(IllegalArgumentException.class, () -> service.submit(17, 7, null, 3L, false));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
@@ -146,7 +146,7 @@ class FormalCustomizationTest {
                 """
                 {"checkoutReady":true,"totalPrice":8000,"components":[
                   {"optionId":51,"quantity":3,"linePrice":500}],
-                  "sizing":{"ready":true,"estimatedLengthMm":460}}
+                  "sizing":{"ready":true,"estimatedLengthMm":460.0}}
                 """);
         ObjectNode approved = service.forCheckout(17, 7, true);
         assertEquals(new BigDecimal("49.3"), approved.path("totalPrice").decimalValue());

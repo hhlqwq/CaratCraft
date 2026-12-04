@@ -65,6 +65,7 @@ finish_local_operation() {
 # 输出脚本使用方式 / Prints script usage.
 usage() {
     echo "用法: ./deploy/scripts/dev.sh [configure|build|init-db|upgrade-db|reset-db|start|stop|restart|status|logs|miniapp|diagnose|check-config|repair-config] [--no-build]"
+    echo "小程序开发地址: ./deploy/scripts/dev.sh miniapp [--lan | --ip 地址 | --loopback]"
 }
 
 # 校验 Docker Engine 和 Compose / Validates Docker Engine and Compose.
@@ -98,6 +99,32 @@ run_environment_tool() {
         --mount "type=bind,source=$ROOT_DIR,target=/workspace" --workdir /workspace \
         --env CARATCRAFT_TOOL_UID="$(id -u)" --env CARATCRAFT_TOOL_GID="$(id -g)" \
         --env CARATCRAFT_CONTAINER_TOOL=1 "$image" node tools/maintenance/dev-env.cjs "$@"
+}
+
+# 在宿主机解析有效 IPv4, 容器中的网卡只反映 Docker 自己的网络.
+detect_developer_lan() {
+    local interface address
+    case "$(uname -s)" in
+        Darwin)
+            interface="$(route -n get default 2>/dev/null | awk '/interface:/{print $2; exit}')"
+            address="$(ipconfig getifaddr "$interface" 2>/dev/null || true)"
+            ;;
+        Linux)
+            local route_info
+            route_info="$(ip -4 route get 1.1.1.1 2>/dev/null || true)"
+            interface="$(awk '{for(i=1;i<NF;i++) if($i=="dev"){print $(i+1);exit}}' <<< "$route_info")"
+            address="$(awk '{for(i=1;i<NF;i++) if($i=="src"){print $(i+1);exit}}' <<< "$route_info")"
+            ;;
+    esac
+    case "${interface:-}" in
+        ''|lo|utun*|tun*|tap*|wg*|docker*|veth*|tailscale*) address='' ;;
+    esac
+    if [[ -z "${address:-}" ]]; then
+        echo '未找到直连的局域网网卡。可用 --ip 显式指定手机同网的 IPv4。' >&2
+        return 1
+    fi
+    echo "开发网卡：$interface ($address)" >&2
+    printf '%s\n' "$address"
 }
 
 # 仅完全没有本项目卷和容器时允许首次初始化, 部分状态停止并保留现场.
@@ -573,6 +600,9 @@ fi
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --no-build) NO_BUILD="true" ;;
+        --lan) [[ "$ACTION" == miniapp ]] || exit 1; MINIAPP_NETWORK=lan ;;
+        --loopback) [[ "$ACTION" == miniapp ]] || exit 1; MINIAPP_NETWORK=loopback ;;
+        --ip) [[ "$ACTION" == miniapp ]] || exit 1; shift; MINIAPP_NETWORK=lan; MINIAPP_IP="${1:?请提供局域网 IPv4}" ;;
         --recover-failed-task) shift; RECOVERY_TASK="${1:?缺少失败任务标识}" ;;
         --package) shift; PACKAGE_OUTPUT="${1:?缺少发行包输出路径}" ;;
         -h|--help) usage; exit 0 ;;
@@ -585,7 +615,14 @@ case "$ACTION" in
     configure|miniapp|diagnose|check-config|repair-config)
         assert_docker_ready
         if [[ "$ACTION" == diagnose && -f "$ENV_FILE" ]]; then compose ps --all; fi
-        run_environment_tool "$ACTION"
+        if [[ "$ACTION" == miniapp && "${MINIAPP_NETWORK:-}" == lan ]]; then
+            MINIAPP_IP="${MINIAPP_IP:-$(detect_developer_lan)}" || exit 1
+            run_environment_tool miniapp lan "$MINIAPP_IP"
+        elif [[ "$ACTION" == miniapp && "${MINIAPP_NETWORK:-}" == loopback ]]; then
+            run_environment_tool miniapp loopback
+        else
+            run_environment_tool "$ACTION"
+        fi
         if [[ "$ACTION" == diagnose ]]; then system_diagnostics; fi
         exit ;;
     build|start|stop|restart|status|logs|init-db|upgrade-db|reset-db) ;;

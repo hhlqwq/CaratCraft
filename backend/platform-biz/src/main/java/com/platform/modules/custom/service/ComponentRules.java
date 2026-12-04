@@ -186,6 +186,14 @@ public record ComponentRules(
         }
     }
 
+    /** 区分尚待实测的规格和已知不能制作的组合. */
+    public static final class MeasurementNeeded extends IllegalArgumentException {
+        /** 保留可向顾客说明的缺失资料. */
+        public MeasurementNeeded(String message) {
+            super(message);
+        }
+    }
+
     /** 穿链与连续串接使用实际孔径校验, 垂挂件沿用商家配置的连接件约束. */
     public static void validateFit(
             List<CustomComponentOptionEntity> selected, Set<Long> directPearls) {
@@ -197,6 +205,7 @@ public record ComponentRules(
         if (carrier.isEmpty()) {
             return;
         }
+        String missing = null;
         for (CustomComponentOptionEntity option : selected) {
             if (!directPearls.contains(option.getId())) {
                 continue;
@@ -209,25 +218,25 @@ public record ComponentRules(
             JsonNode hole = params.path("holeDiameterMm");
             boolean chain = "CHAIN".equals(base.path("carrierKind").asText());
             JsonNode diameter = params.path("diameterMm");
-            if (chain
-                    && (!diameter.isNumber()
-                            || diameter.decimalValue().compareTo(java.math.BigDecimal.valueOf(5))
-                                    < 0)) {
-                throw new IllegalArgumentException(option.getName() + "小于 5 mm 或未录入实测珠径, 请改用悬挂方式");
+            if (chain && !diameter.isNumber()) {
+                missing = option.getName() + "的实测珠径待确认";
+            } else if (chain && diameter.decimalValue().compareTo(java.math.BigDecimal.valueOf(5)) < 0) {
+                throw new IllegalArgumentException(option.getName() + "小于 5 mm，请加适用扣头改为悬挂，或改选钢丝");
             }
             JsonNode passThrough =
                     base.hasNonNull("endDiameterMm")
                             ? base.path("endDiameterMm")
                             : base.path("wireDiameterMm");
             if (chain && (!hole.isNumber() || !passThrough.isNumber())) {
-                throw new IllegalArgumentException("直接穿链需实测珠孔和链条穿入端尺寸");
+                missing = "直接穿链需商家实测珠孔和链条穿入端尺寸";
             }
             if (hole.isNumber()
                     && passThrough.isNumber()
                     && hole.decimalValue().compareTo(passThrough.decimalValue()) < 0) {
-                throw new IllegalArgumentException(option.getName() + "的孔径小于所选链材");
+                throw new IllegalArgumentException(option.getName() + "的孔径小于所选链材，请换细链、钢丝或选用匹配扣头悬挂");
             }
         }
+        if (missing != null) throw new MeasurementNeeded(missing);
     }
 
     /** 每项规则限定为组件类型和代码, 拒绝任意脚本或无限数组. */

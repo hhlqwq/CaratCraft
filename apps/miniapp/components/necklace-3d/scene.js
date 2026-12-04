@@ -388,7 +388,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
         connect(parts, down, branch, 0, drop, 3.2);
     }
     const extent = parts.reduce((max, part) =>
-        Math.max(max, Math.hypot(...part.point) + (part.extent || part.pickRadius || part.radius)), 12) * 1.08;
+        Math.max(max, Math.hypot(...part.point) + (part.extent || part.pickRadius || part.radius)), 12) * 1.03;
     const open = !chains.length ? '基础链条未选，当前仅展示搭配部件。' :
         (!hasClosure ? '尾扣未选，链身保留开口。' : '');
     const approximate = items.some((item) => item.referenceOnly || item.sizeMm === null || (item.spanMm === null && !(item.wire && measure(placement.wireLengthMm))) ||

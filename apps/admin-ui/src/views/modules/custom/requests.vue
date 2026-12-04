@@ -83,6 +83,8 @@
                             </p>
                         </div>
                     </header>
+                    <el-alert v-if="detail.design.assessment" title="顾客申请工艺评估" type="warning" :closable="false" />
+                    <p v-if="detail.design.notes">顾客备注：{{ detail.design.notes }}</p>
                     <img v-if="detail.design.previewPng" class="submitted-preview"
                          :src="'data:image/png;base64,' + detail.design.previewPng" alt="当前提交版本的三维预览" />
                     <p v-else class="request-copy">该提交版本没有保存三维预览。</p>

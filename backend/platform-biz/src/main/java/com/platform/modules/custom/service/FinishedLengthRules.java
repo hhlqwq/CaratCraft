@@ -107,6 +107,14 @@ public final class FinishedLengthRules {
             BigDecimal cut = target == null ? fit : target.subtract(hardware);
             BigDecimal allowedMin = (BigDecimal) usage.wire().get("minUseLengthMm");
             BigDecimal allowedMax = (BigDecimal) usage.wire().get("maxUseLengthMm");
+            if (allowedMin != null && allowedMax != null && usage.complete()) {
+                BigDecimal minimum = fit.max(allowedMin).add(hardware).max(min);
+                BigDecimal maximum = allowedMax.add(hardware).min(max);
+                if (minimum.compareTo(maximum) <= 0) {
+                    result.put("basisMinLengthMm", minimum);
+                    result.put("basisMaxLengthMm", maximum);
+                }
+            }
             if (usage.complete()
                     && natural.compareTo(min) >= 0
                     && natural.compareTo(max) <= 0

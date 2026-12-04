@@ -74,6 +74,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
     private com.platform.modules.sys.service.BusinessOrganization businessOrganization;
 
     @org.springframework.beans.factory.annotation.Autowired
+    private com.platform.modules.sys.service.ServiceSettings commerce;
+
+    @org.springframework.beans.factory.annotation.Autowired
     private com.platform.modules.community.InspirationService inspiration;
 
     private final MallAddressDao addressDao;
@@ -207,6 +210,9 @@ public class MallOrderServiceImpl extends ServiceImpl<MallOrderDao, MallOrderEnt
             return java.util.Map.of("code", 0, "data", java.util.Map.of("orderInfo", previous));
         }
 
+        if (commerce != null && commerce.contactCommerce()) {
+            throw new IllegalArgumentException("店铺采用商家联系确认，请更新小程序并提交购买需求");
+        }
         legalDocuments.requireAccepted(loginUser.getId());
         Integer couponId = request.getCouponId();
         String type = request.getType();

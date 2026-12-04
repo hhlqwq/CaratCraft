@@ -61,6 +61,14 @@ public class AppCustomizationController {
         return RestResponse.ok(customQuoteService.quote(request));
     }
 
+    /** 先确认可用基础链和长度, 可在完成珍珠选择前使用. */
+    @IgnoreAuth
+    @PostMapping("basis")
+    public RestResponse<Object> basis(@RequestBody CustomQuoteRequest request) {
+        shopAccess.requireVisible(goods.getById(request.getGoodsId()));
+        return RestResponse.ok(customQuoteService.basis(request));
+    }
+
     /** 提供当前店铺可选的基础项链款式. */
     @IgnoreAuth
     @Operation(summary = "查看可定制项链款式")

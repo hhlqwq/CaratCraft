@@ -9,7 +9,7 @@
         <view>材料 ¥{{designQuote.materialSubtotal}}　加工 ¥{{designQuote.labor}}　特别费用 ¥{{designQuote.extra}}</view>
         <view>运费 ¥{{designQuote.freight}}<text wx:if="{{designQuote.discount > 0}}">　优惠 −¥{{designQuote.discount}}</text></view>
     </view>
-    <view class="address-box">
+    <view wx:if="{{commerceMode === 'ONLINE'}}" class="address-box">
         <view class="address-item" bindtap="selectAddress" wx:if="{{checkedAddress.id > 0}}">
             <view class="l">
                 <text class="name">{{checkedAddress.userName}}</text>
@@ -33,7 +33,7 @@
         </view>
     </view>
 
-    <view wx:if="{{!designQuote}}" class="coupon-box" bindtap='tapCoupon'>
+    <view wx:if="{{!designQuote && commerceMode === 'ONLINE'}}" class="coupon-box" bindtap='tapCoupon'>
         <view class="coupon-item">
             <view class="l">
                 <text class="name">请选择优惠券</text>
@@ -101,13 +101,22 @@
         </block>
         <view wx:else>商家尚未发布定制购买须知，请联系商家。</view>
     </view>
-    <view wx:if="{{checkoutReady && !createdOrderId && (!checkedAddress.id || paymentAvailable === false || (designQuote && !customTermsVersion))}}" class="checkout-notice">
-        <view wx:if="{{!checkedAddress.id}}">请先选择收货地址。</view>
+    <view wx:if="{{checkoutReady && commerceMode === 'CONTACT' && !submittedIntentId}}" class="contact-form">
+        <view class="contact-title">商家联系确认</view>
+        <text class="contact-caption">提交后商家会联系你确认。收货资料在正式履约时提供。</text>
+        <label class="contact-field">联系电话<input type="number" maxlength="11" value="{{contactPhone}}" bindinput="inputContact" disabled="{{actionBusy}}" placeholder="填写 11 位手机号" /></label>
+        <checkbox-group bindchange="allowContact">
+            <label class="contact-consent"><checkbox value="agree" checked="{{contactConsent}}" disabled="{{actionBusy}}" color="#682d45" /> 同意商家就本次需求联系我</label>
+        </checkbox-group>
+    </view>
+    <view wx:if="{{checkoutReady && !createdOrderId && !submittedIntentId}}" class="checkout-notice">
+        <view wx:if="{{commerceMode === 'ONLINE' && !checkedAddress.id}}">请先选择收货地址。</view>
         <view wx:if="{{designQuote && !customTermsVersion}}">请先确认定制购买须知。</view>
-        <view wx:if="{{paymentAvailable === false}}">微信支付暂未开通。<merchant-contact inline="{{true}}" /></view>
+        <view wx:if="{{commerceMode === 'ONLINE' && paymentAvailable === false}}">微信支付暂未开通。<merchant-contact inline="{{true}}" /></view>
     </view>
     <view class="order-total">
-        <view class="l">应付 {{actualPrice == null ? '待计算' : '¥' + actualPrice}}</view>
-        <button class="r" bindtap="submitOrder" disabled="{{actionBusy || readLoading || readError || ((!checkoutReady || !checkedAddress.id || paymentAvailable === false || (designQuote && !customTermsVersion)) && !createdOrderId)}}" loading="{{actionBusy}}">{{createdOrderId ? '继续付款' : actionBusy ? '提交中' : '去付款'}}</button>
+        <view class="l">{{commerceMode === 'CONTACT' ? '核对金额' : '应付'}} {{actualPrice == null ? '待计算' : '¥' + actualPrice}}</view>
+        <button wx:if="{{submittedIntentId}}" class="r" bindtap="showContactResult">查看提交</button>
+        <button wx:else class="r" bindtap="submitOrder" disabled="{{actionBusy || readLoading || readError || (!createdOrderId && (!checkoutReady || (designQuote && !customTermsVersion) || (commerceMode === 'CONTACT' ? !contactConsent || contactPhone.length !== 11 : !checkedAddress.id || paymentAvailable === false)))}}" loading="{{actionBusy}}">{{createdOrderId ? '继续付款' : commerceMode === 'CONTACT' ? '提交购买需求' : '去付款'}}</button>
     </view>
 </view>

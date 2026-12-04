@@ -197,9 +197,9 @@ wx:
   #微信支付配置
   pay:
     #微信公众号或者小程序等的appid
-    appId: 1
+    appId: ${WX_PAY_APPID:}
     #微信支付商户号
-    mchId: 1
+    mchId: ${WX_PAY_MCH_ID:}
     #微信支付商户密钥
     apiV3Key: ${WX_PAY_API_V3_KEY:}
     merchantSerialNumber: ${WX_PAY_MERCHANT_SERIAL_NUMBER:}

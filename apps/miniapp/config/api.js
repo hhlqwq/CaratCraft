@@ -53,6 +53,7 @@ module.exports = {
     CustomizationStyles: API_BASE_URL + 'customization/styles',
     CustomizationConfig: API_BASE_URL + 'customization/config', //获取定制器配置
     CustomizationReference: API_BASE_URL + 'customization/reference', //获取首版规则参考
+    CustomizationBasis: API_BASE_URL + 'customization/basis',
     CustomizationQuote: API_BASE_URL + 'customization/quote', //服务端定制报价
     CustomRequests: API_BASE_URL + 'customization/requests',
     CustomizationSave: API_BASE_URL + 'customization/save', //保存定制设计
@@ -71,6 +72,7 @@ module.exports = {
     CartDelete: API_BASE_URL + 'cart/delete', // 删除购物车的商品
     CartChecked: API_BASE_URL + 'cart/checked', // 选择或取消选择商品
     CartGoodsCount: API_BASE_URL + 'cart/goodscount', // 获取购物车商品件数
+    PurchaseIntents: API_BASE_URL + 'purchase-intent',
     CartCheckout: API_BASE_URL + 'cart/checkout', // 下单前信息确认
 
     OrderSubmit: API_BASE_URL + 'order/submit', // 提交订单

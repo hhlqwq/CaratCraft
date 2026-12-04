@@ -55,17 +55,23 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
      */
     @Override
     public Map<String, Object> quote(CustomQuoteRequest request) {
-        return quote(request, false);
+        return quote(request, false, false);
     }
 
     /** 允许保存已知材料的未完成组合, 订单仍走严格报价. */
     @Override
     public Map<String, Object> quoteDraft(CustomQuoteRequest request) {
-        return quote(request, true);
+        return quote(request, true, false);
+    }
+
+    /** 使用相同材料归属和制作规则, 提前给出可选择的真实长度. */
+    @Override
+    public Map<String, Object> basis(CustomQuoteRequest request) {
+        return quote(request, false, true);
     }
 
     /** 先验证请求和材料归属, 再区分草稿与交易的工艺要求. */
-    private Map<String, Object> quote(CustomQuoteRequest request, boolean draft) {
+    private Map<String, Object> quote(CustomQuoteRequest request, boolean draft, boolean basis) {
         if (request == null || request.getGoodsId() == null) {
             throw new IllegalArgumentException("请选择定制商品");
         }
@@ -77,6 +83,15 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         }
         if (request.getEngraving() != null && request.getEngraving().length() > 20) {
             throw new IllegalArgumentException("刻字不能超过20个字符");
+        }
+        if (request.getNotes() != null && request.getNotes().length() > 200) {
+            throw new IllegalArgumentException("备注最多200字");
+        }
+        for (BigDecimal dimension : new BigDecimal[] {request.getTargetLengthMm(),
+                request.getNeckCircumferenceMm(), request.getLayoutSpacingMm(), request.getLayoutOffsetMm()}) {
+            if (dimension != null && (dimension.abs().compareTo(BigDecimal.valueOf(3000)) > 0 || dimension.scale() > 3)) {
+                throw new IllegalArgumentException("尺寸或间距超出支持范围");
+            }
         }
         boolean arranged = request.getArrangementOptionIds() != null;
         List<Long> instanceIds =
@@ -138,6 +153,7 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         if ("NECKLACE".equals(goods.getJewelryType())) {
             validateNecklaceSlots(counts, selected);
         }
+        if (basis) return validateBasis(request, customProduct, instanceIds, selected);
         if (selected.values().stream().anyMatch(ComponentRules::isCatalogReference)) {
             return Map.of(
                     "goodsId",
@@ -165,6 +181,37 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
                                     "notice",
                                     Objects.requireNonNullElse(error.getMessage(), "当前组合无法制作")));
         }
+    }
+
+    /** 钢丝范围由材料和制作规则的交集决定, 金属链返回当前配置可达成的长度. */
+    private Map<String, Object> validateBasis(CustomQuoteRequest request, CustomProductEntity product,
+            List<Long> ids, Map<Long, CustomComponentOptionEntity> selected) {
+        var carrier = selected.values().stream().filter(item -> "chain".equals(item.getComponentType()))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("请先选择基础链条或钢丝"));
+        if (selected.values().stream().anyMatch(ComponentRules::isCatalogReference)) {
+            throw new IllegalArgumentException("请选择商家确认可用的基础材料");
+        }
+        var arrangement = com.platform.modules.custom.service.NecklaceArrangement.describe(ids, List.copyOf(selected.values()));
+        var sizing = com.platform.modules.custom.service.FinishedLengthRules.evaluate(product.getLengthRules(), request, arrangement);
+        boolean wire = ComponentRules.isWire(carrier);
+        var result = new LinkedHashMap<String, Object>();
+        result.put("adjustable", wire);
+        result.put("minLengthMm", sizing.get("basisMinLengthMm"));
+        result.put("maxLengthMm", sizing.get("basisMaxLengthMm"));
+        Object estimate = sizing.get("estimatedFinishedLengthMm");
+        result.put("fixedLengthMm", wire ? null : estimate);
+        boolean ready = Boolean.TRUE.equals(sizing.get("ready"));
+        boolean closure = selected.values().stream().anyMatch(item ->
+                "clasp".equals(item.getComponentType()) && !ComponentRules.isExtender(item));
+        boolean requiresClosure = List.of(com.platform.modules.custom.service.MaterialTypes
+                .required(product.getRequiredComponentTypes()).split(",")).contains("clasp");
+        if (!wire && request.getTargetLengthMm() != null && estimate instanceof BigDecimal length) {
+            ready = ready && length.compareTo(request.getTargetLengthMm()) == 0;
+        }
+        result.put("ready", ready && (!requiresClosure || closure));
+        result.put("notice", requiresClosure && !closure ? "该款式需要选择主尾扣" :
+                !wire && !ready && estimate != null ? "当前链材只能使用支持的成品长度" : sizing.get("notice"));
+        return result;
     }
 
     /** 草稿、参考预览和交易采用相同的固定槽位数量限制. */
@@ -285,7 +332,12 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
                 directPearls.add((Long) placement.get("optionId"));
             }
         }
-        ComponentRules.validateFit(selectedOptions, directPearls);
+        String measurementNotice = null;
+        try {
+            ComponentRules.validateFit(selectedOptions, directPearls);
+        } catch (ComponentRules.MeasurementNeeded pending) {
+            measurementNotice = pending.getMessage();
+        }
         BigDecimal totalPrice = basePrice.add(optionTotal);
         if (totalPrice.compareTo(new BigDecimal("0.01")) < 0) {
             throw new IllegalArgumentException("定制商品价格配置无效");
@@ -323,7 +375,14 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         } else if (!requiredComplete) {
             sizing.put("ready", false);
             sizing.put("notice", "必选材料尚未补齐, 可以保存草稿后继续编辑");
+        } else if (measurementNotice != null && Boolean.TRUE.equals(sizing.get("ready"))) {
+            sizing.put("ready", false);
+            sizing.put("notice", measurementNotice);
+            result.put("evaluationAllowed", true);
         }
+        // 基础表单的可选区间不进入正式报价快照, 以免旧报价发生伪变更.
+        sizing.remove("basisMinLengthMm");
+        sizing.remove("basisMaxLengthMm");
         result.put("sizing", sizing);
         result.put("checkoutReady", sizing.get("ready"));
         result.put("previewWidth", customProduct.getPreviewWidth());

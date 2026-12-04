@@ -16,4 +16,9 @@ public interface CustomQuoteService {
 
     /** 校验草稿结构, 无法制作时返回原因并允许保存原始配置. */
     Map<String, Object> quoteDraft(CustomQuoteRequest request);
+
+    /** 预先核对链材和可制作长度, 无需先完成珍珠排列. */
+    default Map<String, Object> basis(CustomQuoteRequest request) {
+        throw new UnsupportedOperationException("此定制报价未提供基础尺寸校验");
+    }
 }

@@ -27,6 +27,10 @@ Page(
             designSnapshotId: null,
             checkoutReady: false,
             createdOrderId: null,
+            commerceMode: '',
+            contactPhone: '',
+            contactConsent: false,
+            submittedIntentId: null,
             designQuote: null,
             customTerms: null,
             customTermsVersion: 0,
@@ -59,7 +63,7 @@ Page(
         },
         /** 只接受本次服务端结算结果, 加载与失败时立即废弃旧价格. */
         getCheckoutInfo() {
-            if (this.data.createdOrderId) {
+            if (this.data.createdOrderId || this.data.submittedIntentId) {
                 return Promise.resolve(false);
             }
             this.setData({
@@ -102,6 +106,7 @@ Page(
                             ...item,
                             goodsName: item.goodsName || data.designQuote?.goodsName || (snapshot ? '定制项链' : '商品'),
                         })),
+                        commerceMode: data.commerceMode || 'ONLINE',
                         paymentAvailable: data.paymentAvailable !== false,
                         checkedAddress: data.checkedAddress,
                         checkedCoupon: data.checkedCoupon || [],
@@ -205,8 +210,56 @@ Page(
             });
             return true;
         },
+        /** 联系方式只用于本次需求, 不自动使用历史地址或客户档案. */
+        inputContact(event) {
+            this.setData({contactPhone: event.detail.value.trim()});
+        },
+
+        /** 顾客可随时撤回当前尚未提交的联系授权. */
+        allowContact(event) {
+            this.setData({contactConsent: event.detail.value.includes('agree')});
+        },
+
+        /** 复用当前核价及提交保护, 成功后打开需求详情. */
+        submitContact() {
+            const valid = () => this.data.commerceMode === 'CONTACT' && this.data.checkoutReady
+                && !this.data.submittedIntentId && /^1[3-9][0-9]{9}$/.test(this.data.contactPhone)
+                && this.data.contactConsent && (!this.data.designQuote || !!this.data.customTermsVersion);
+            if (!valid()) {
+                util.showErrorToast('请核对结算、填写有效手机号并确认联系授权');
+                return false;
+            }
+            return performPageAction(this, {
+                canRun: valid,
+                request: () => util.request(api.PurchaseIntents, {
+                    type: this.data.buyType,
+                    checkoutId: this.data.checkoutId,
+                    requestKey: this.data.requestKey,
+                    expectedAmount: this.data.actualPrice,
+                    items: this.data.checkedGoodsList.map(({goodsId, productId, number}) => ({goodsId, productId, number})),
+                    phone: this.data.contactPhone,
+                    consent: this.data.contactConsent,
+                    designId: this.data.designSnapshotId,
+                    quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null,
+                    termsVersion: this.data.customTermsVersion || null,
+                }, 'POST', 'application/json'),
+                onSuccess: ({data}) => {
+                    const id = Number(data?.id);
+                    if (!Number.isSafeInteger(id) || id < 1) throw new Error('请到购买需求列表核对提交状态');
+                    this.setData({submittedIntentId: id, contactPhone: '', contactConsent: false});
+                    this.showContactResult();
+                },
+            });
+        },
+
+        /** 跳转失败时仍可从本页打开已提交记录. */
+        showContactResult() {
+            wx.redirectTo({url: '/pages/ucenter/purchaseIntents/index?id=' + this.data.submittedIntentId + '&submitted=1'});
+        },
+
         /** 提交冻结商品明细并从确认阶段防重, 所有迟到写入结果均核对账号与页面. */
         async submitOrder() {
+            if (this.data.commerceMode === 'CONTACT') return this.submitContact();
             if (this.data.createdOrderId) {
                 return this.continuePayment();
             }

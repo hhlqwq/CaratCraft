@@ -13,3 +13,4 @@
 0013 customer-registration-source
 0014 material-library
 0015 service-settings
+0016 purchase-intents

@@ -37,6 +37,9 @@ public class ServiceSettings {
     public static final String MAIL = "email";
     public static final String ADDRESSES = "addresses";
     public static final String WORKSPACE = "workspace";
+    public static final String COMMERCE = "commerce";
+    public static final String CONTACT = "CONTACT";
+    public static final String ONLINE = "ONLINE";
 
     private static final String SELECT =
             "SELECT revision,draft,active,previous,active_revision,previous_revision,applied_at"
@@ -57,7 +60,8 @@ public class ServiceSettings {
                             "accessSecret", "templateCode", "sign", "recoveryEnabled"),
                     MAIL, List.of("enabled", "host", "port", "username", "password", "startTls"),
                     ADDRESSES, List.of("local", "lan", "trial", "release"),
-                    WORKSPACE, List.of("organization"));
+                    WORKSPACE, List.of("organization"),
+                    COMMERCE, List.of("mode"));
 
     private final JdbcTemplate jdbc;
     private final Environment environment;
@@ -92,7 +96,7 @@ public class ServiceSettings {
     /** 管理接口只返回非秘密字段以及秘密是否设置, 不返回可逆内容. */
     public Map<String, Object> describe() {
         Map<String, Object> result = new LinkedHashMap<>();
-        for (String channel : List.of(MINI, MP, PAY, SMS, MAIL, ADDRESSES, WORKSPACE)) {
+        for (String channel : List.of(MINI, MP, PAY, SMS, MAIL, ADDRESSES, WORKSPACE, COMMERCE)) {
             Row row = find(channel, false);
             Map<String, Object> status = new LinkedHashMap<>();
             status.put("revision", row.revision());
@@ -143,7 +147,12 @@ public class ServiceSettings {
         if (MP.equals(channel) && settings.get("appid").isBlank() && settings.get("secret").isBlank()) return "DISABLED";
         if (ADDRESSES.equals(channel) && settings.values().values().stream().allMatch(String::isBlank)) return "MISSING";
         if (!validation(channel, settings.values()).isEmpty()) return "MISSING";
-        return WORKSPACE.equals(channel) ? "LOCAL_READY" : "PENDING_EXTERNAL";
+        return Set.of(WORKSPACE, COMMERCE).contains(channel) ? "LOCAL_READY" : "PENDING_EXTERNAL";
+    }
+
+    /** 新购买默认进入商家联系, 历史订单仍按原订单查询和付款. */
+    public boolean contactCommerce() {
+        return !ONLINE.equals(active(COMMERCE).get("mode"));
     }
 
     /** 保存并进行本地格式检查, 只接受按渠道定义的字段. */
@@ -309,6 +318,7 @@ public class ServiceSettings {
                 }
                 result.put("organization", value);
             }
+            case COMMERCE -> result.put("mode", CONTACT);
             default -> throw new IllegalArgumentException("未知服务");
         }
         return result;
@@ -369,6 +379,13 @@ public class ServiceSettings {
                                 "SELECT EXISTS(SELECT 1 FROM SYS_ORG WHERE ORG_NO=? AND STATUS=1)",
                                 Boolean.class, values.get("organization")))) {
                     issues.add("请选择已启用的工作室");
+                }
+            }
+            case COMMERCE -> {
+                String mode = values.get("mode");
+                if (!CONTACT.equals(mode) && !ONLINE.equals(mode)) issues.add("请选择有效的经营模式");
+                if (ONLINE.equals(mode) && !"PENDING_EXTERNAL".equals(readiness(PAY, active(PAY)))) {
+                    issues.add("启用在线支付前请先在平台保存并生效有效的微信支付配置");
                 }
             }
             default -> throw new IllegalArgumentException("未知服务");

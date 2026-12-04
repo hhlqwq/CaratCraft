@@ -106,6 +106,7 @@ export default {
                     route: 'custom-work-order',
                     todo: 'QUALITY_CHECK',
                 },
+                {key: 'contactPending', label: '待联系需求', route: 'mall-order', todo: 'contactPending'},
                 {key: 'toShip', label: '待发货', route: 'mall-order', todo: 'toShip'},
                 {
                     key: 'supportPending',

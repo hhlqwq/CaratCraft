@@ -77,6 +77,11 @@ import {ElMessage, ElMessageBox} from 'element-plus';
 import {platformRequest, time} from '@/utils/platform-console';
 
 const definitions = [
+    {key: 'commerce', name: '经营模式', note: '模式适用于新的结算。联系确认仅收集购买需求，已产生的订单沿用原流程。', fields: [
+        {key: 'mode', label: '新购买的处理方式', options: [
+            {label: '商家联系确认', value: 'CONTACT'}, {label: '微信在线支付', value: 'ONLINE'},
+        ]},
+    ]},
     {key: 'miniapp', name: '微信小程序', fields: [
         {key: 'appid', label: 'AppID'}, {key: 'secret', label: 'AppSecret', secret: true},
         {key: 'token', label: '消息 Token（可选）', secret: true},

@@ -26,6 +26,8 @@ import java.util.Map;
 public class AppCartController {
     private final CartApplicationService carts;
     @org.springframework.beans.factory.annotation.Autowired
+    private com.platform.modules.sys.service.ServiceSettings commerce;
+    @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.beans.factory.ObjectProvider<com.platform.modules.mall.service.WechatPaymentGateway> payments;
 
     /** 注入购物车应用服务. */
@@ -100,9 +102,13 @@ public class AppCartController {
             @RequestParam(defaultValue = "cart") String type,
             String checkoutId,
             Integer addressId) {
-        var checkout = carts.checkout(user, couponId, type, checkoutId, addressId);
+        boolean contact = commerce != null && commerce.contactCommerce();
+        var checkout = contact ? carts.checkoutForContact(user, type, checkoutId)
+                : carts.checkout(user, couponId, type, checkoutId, addressId);
         if (checkout.getCode() == 0 && checkout.getData() != null) {
-            checkout.getData().put("paymentAvailable", paymentAvailable());
+            checkout.getData().put("commerceMode", contact ? "CONTACT" : "ONLINE");
+            checkout.getData().put("paymentAvailable", !contact && paymentAvailable());
+            if (contact) checkout.getData().put("checkedAddress", Map.of());
         }
         return checkout;
     }

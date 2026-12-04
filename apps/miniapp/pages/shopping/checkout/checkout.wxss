@@ -324,3 +324,10 @@ page {
 .checkout-image-missing {font-size: 20rpx; color: #655b60;}
 .goods-items .img product-photo {height: 100%; width: 100%;}
 .order-total {padding-bottom: env(safe-area-inset-bottom);}
+
+.contact-form {margin: 24rpx; padding: 28rpx; background: #fffdfa; border: 1rpx solid #e7e0df;}
+.contact-form .contact-title {font-size: 32rpx; font-weight: 600; margin-bottom: 8rpx;}
+.contact-caption {display: block; color: #655b60; font-size: 26rpx; line-height: 1.5;}
+.contact-field {display: block; margin: 24rpx 0 12rpx; font-size: 26rpx;}
+.contact-field input {padding: 12rpx 16rpx; margin-top: 8rpx; min-height: 44px; border: 1rpx solid #e7e0df;}
+.contact-consent {display: flex; align-items: center; min-height: 44px; font-size: 26rpx;}

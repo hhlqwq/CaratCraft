@@ -13,7 +13,7 @@ function fixture() {
     const navigation = [];
     const messages = [];
     const app = {globalData: {}};
-    const api = {CartCheckout: 'checkout', OrderSubmit: 'submit'};
+    const api = {CartCheckout: 'checkout', OrderSubmit: 'submit', PurchaseIntents: 'intent'};
     const util = {
         showErrorToast: (message) => messages.push(message),
         request: (url, data) =>
@@ -59,13 +59,14 @@ function fixture() {
     page.setData = (patch) => Object.assign(page.data, patch);
     page.onLoad({});
     /** 提供一次明确的服务端结算成功响应. */
-    function resolveCheckout(call, price = '10.00') {
+    function resolveCheckout(call, price = '10.00', options = {}) {
         call.resolve({
             code: 0,
             data: {
                 checkedGoodsList: [{goodsId: 1, productId: 2, number: 1}],
                 checkedAddress: {id: 12},
                 actualPrice: price,
+                ...options,
             },
         });
     }
@@ -87,6 +88,29 @@ function fixture() {
         },
     };
 }
+
+/** 联系确认只读取本次授权手机号, 不新建订单或进入支付页. */
+test('普通商品联系确认需要明确授权且不需要地址', async () => {
+    const f = fixture();
+    const reading = f.page.onShow();
+    f.resolveCheckout(f.calls[0], '10.00', {
+        commerceMode: 'CONTACT', paymentAvailable: false, checkedAddress: {},
+    });
+    await reading;
+    f.page.inputContact({detail: {value: '13800000000'}});
+    await f.page.submitOrder();
+    assert.equal(f.calls.length, 1);
+    f.page.allowContact({detail: {value: ['agree']}});
+    const submitting = f.page.submitOrder();
+    assert.equal(f.calls[1].url, 'intent');
+    assert.equal(f.calls[1].data.addressId, undefined);
+    assert.equal(f.calls[1].data.phone, '13800000000');
+    assert.equal(f.calls[1].data.consent, true);
+    f.calls[1].resolve({code: 0, data: {id: 55}});
+    await submitting;
+    assert.deepEqual(f.navigation, ['/pages/ucenter/purchaseIntents/index?id=55&submitted=1']);
+    assert.equal(f.page.data.contactPhone, '');
+});
 
 /** 加载和失败期间不允许以旧价或默认零元提交. */
 test('结算读取失败阻止下单并允许显式重试', async () => {

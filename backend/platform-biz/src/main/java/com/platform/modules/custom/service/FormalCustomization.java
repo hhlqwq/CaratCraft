@@ -1,6 +1,8 @@
 package com.platform.modules.custom.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.platform.common.utils.JsonContract;
 import com.platform.modules.custom.dao.CustomDesignSnapshotDao;
@@ -83,7 +85,8 @@ public class FormalCustomization {
 
     /** 顾客明确提交后复制设计, 私人草稿及库存保持原样. */
     @Transactional
-    public Request submit(long snapshotId, long userId, Long sourcePostId, Long snapshotVersion) {
+    public Request submit(long snapshotId, long userId, Long sourcePostId, Long snapshotVersion,
+            boolean assessment) {
         lockSnapshot(snapshotId, userId);
         var snapshot = ownSnapshot(snapshotId, userId);
         if (!"DRAFT".equals(snapshot.getStatus())) {
@@ -106,6 +109,18 @@ public class FormalCustomization {
             throw new IllegalArgumentException("该款式尚未开放定制申请");
         }
         Request current = bySnapshot(snapshotId, userId, true);
+        boolean existing = current != null && List.of("SUBMITTED", "QUOTED", "ACCEPTED").contains(current.status())
+                && designVersion(current) == snapshot.getVersion() && org.equals(current.organization());
+        if (existing) return current;
+        var design = JsonContract.read(snapshot.getConfigurationJson(), CustomQuoteRequest.class);
+        var check = estimates.quoteDraft(design);
+        if (!Boolean.TRUE.equals(check.get("checkoutReady"))
+                && !(assessment && Boolean.TRUE.equals(check.get("evaluationAllowed")))) {
+            Object sizing = check.get("sizing");
+            throw new IllegalArgumentException(sizing instanceof Map<?, ?> values && values.get("notice") != null
+                    ? values.get("notice").toString() : "当前设计尚不能提交，请检查尺寸与工艺");
+        }
+        design.setAssessment(!Boolean.TRUE.equals(check.get("checkoutReady")));
         if (current == null) {
             jdbc.update(
                     """
@@ -140,8 +155,6 @@ public class FormalCustomization {
                     current.id());
             current = get(current.id(), false);
         }
-        estimates.quoteDraft(
-                JsonContract.read(snapshot.getConfigurationJson(), CustomQuoteRequest.class));
         jdbc.update(
                 """
                 INSERT INTO CC_CUSTOM_REQUEST_DESIGN(request_id,revision,snapshot_version,configuration_json)
@@ -150,8 +163,8 @@ public class FormalCustomization {
                 current.id(),
                 current.designRevision(),
                 snapshot.getVersion(),
-                snapshot.getConfigurationJson());
-        event(current, "SUBMITTED", "");
+                JsonContract.write(design));
+        event(current, "SUBMITTED", Boolean.TRUE.equals(design.getAssessment()) ? "申请商家评估工艺" : "");
         if (sourcePostId != null) {
             inspiration.linkRequest(
                     current.id(),
@@ -382,11 +395,19 @@ public class FormalCustomization {
             approved.put("previewPng", configuration(row).getPreviewPng());
         } else {
             ObjectNode current = productionQuote(row);
-            if (!geometry(approved).equals(geometry(current))) {
+            if (!geometry(approved).equals(FormalCustomization::compareGeometryValue, geometry(current))) {
                 throw new IllegalArgumentException("材料或工艺已变更, 请联系商家重新报价");
             }
         }
         return approved;
+    }
+
+    /** 联系确认也核对已同意报价、当前工艺及库存, 保留冻结设计图. */
+    public ObjectNode contactQuote(long snapshotId, long userId) {
+        var quote = forCheckout(snapshotId, userId, true);
+        var row = bySnapshot(snapshotId, userId, true);
+        quote.put("previewPng", configuration(row).getPreviewPng());
+        return quote;
     }
 
     /** 已有订单绑定在同一个事务内标记消费, 失败会一起回滚. */
@@ -500,8 +521,8 @@ public class FormalCustomization {
     }
 
     /** 从冻结报价中抽取材料尺寸及库存用量, 当前改价不会改变已确认价格. */
-    private List<JsonNode> geometry(ObjectNode quote) {
-        var result = new ArrayList<JsonNode>();
+    private ArrayNode geometry(ObjectNode quote) {
+        var result = JsonNodeFactory.instance.arrayNode();
         for (JsonNode material : quote.path("components")) {
             ObjectNode row = material.deepCopy();
             row.remove(List.of("unitPrice", "linePrice", "assetUrl", "name", "zIndex"));
@@ -509,6 +530,14 @@ public class FormalCustomization {
         }
         result.add(quote.path("sizing"));
         return result;
+    }
+
+    /** MySQL JSON 与 Java 可能使用不同的数值节点类型, 仍按精确十进制值比较. */
+    private static int compareGeometryValue(JsonNode approved, JsonNode current) {
+        if (approved.isNumber() && current.isNumber()) {
+            return approved.decimalValue().compareTo(current.decimalValue());
+        }
+        return approved.equals(current) ? 0 : 1;
     }
 
     /** 从不可变设计版本读取客户提交的配置. */

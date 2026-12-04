@@ -115,21 +115,27 @@ def verify_purchase_http(root, fixtures, mysql, image, env, output, docker, sql,
             line = checkout["checkedGoodsList"][0]
             assert line["productId"] == product_id and line["number"] == 2
             assert Decimal(str(line["retailPrice"])) * line["number"] == Decimal("190.50")
+        contact_mode = checkout["commerceMode"] == "CONTACT"
         sql("INSERT INTO mall_user_coupon(coupon_id,user_id,add_time,coupon_status,source_key) "
             "SELECT id,9000001,NOW(),1,'WELCOME_V1' FROM mall_coupon WHERE send_type=8 ORDER BY id DESC LIMIT 1")
         welcome = next(c for c in request("/app/coupon/list", {}) if c["sourceKey"] == "WELCOME_V1")
         coupon_id = welcome["userCouponId"]
         below = request("/app/buy/add", purchase)
-        request("/app/cart/checkout?type=buy&couponId=" + str(coupon_id) + "&checkoutId="
-                + below["checkoutId"], {}, expected=400)
+        below_route = "/app/cart/checkout?type=buy&couponId=" + str(coupon_id) + "&checkoutId="
+        if contact_mode:
+            preliminary = request(below_route + below["checkoutId"], {})
+            assert preliminary["checkedAddress"] == {} and preliminary["paymentAvailable"] is False
+            assert Decimal(str(preliminary["couponPrice"])) == 0
+        else:
+            request(below_route + below["checkoutId"], {}, expected=400)
         above = request("/app/buy/add", {**purchase, "number": 3})
         route = "/app/cart/checkout?type=buy&couponId=" + str(coupon_id) + "&checkoutId=" + above["checkoutId"]
         discount = request(route, {})
-        assert Decimal(str(discount["couponPrice"])) == Decimal("10.00")
+        assert Decimal(str(discount["couponPrice"])) == (0 if contact_mode else Decimal("10.00"))
         sql("UPDATE mall_user_coupon SET add_time=DATE_SUB(NOW(), INTERVAL 4 MONTH) WHERE id=" + str(coupon_id))
         expired = next(c for c in request("/app/coupon/list", {}) if c["userCouponId"] == coupon_id)
         assert expired["couponStatus"] == 3
-        request(route, {}, expected=400)
+        request(route, {}, expected=200 if contact_mode else 400)
         request("/app/cart/add", {**purchase, "number": 9}, expected=400)
         request("/app/buy/add", {**purchase, "goodsId": 1999105}, expected=400)
         empty_sku = next(sku for sku in detail["productList"] if sku["id"] != product_id)
@@ -164,14 +170,26 @@ def verify_purchase_http(root, fixtures, mysql, image, env, output, docker, sql,
                   "expectedActualPrice": cart_checkout["actualPrice"],
                   "expectedItems": [{"goodsId": goods_id, "productId": product_id, "number": purchase["number"]}]}
         changed = dict(submit, expectedItems=[{"goodsId": goods_id, "productId": empty_sku["id"], "number": purchase["number"]}])
-        request("/app/order/submit", changed, expected=409)
-        created = request("/app/order/submit", submit)
-        retried = request("/app/order/submit", submit)
-        assert created["orderInfo"]["id"] == retried["orderInfo"]["id"]
-        request("/app/order/submit", changed, expected=400)
-        assert int(sql("SELECT goods_number FROM mall_product WHERE id=" + str(product_id))) == 8 - purchase["number"]
+        if contact_mode:
+            request("/app/order/submit", submit, expected=400)
+            intent = {"type": "cart", "requestKey": submit["requestKey"], "phone": "13800000000",
+                      "consent": True, "expectedAmount": submit["expectedActualPrice"], "items": submit["expectedItems"]}
+            request("/app/purchase-intent", {**intent, "consent": False}, expected=400)
+            created = request("/app/purchase-intent", intent)
+            assert request("/app/purchase-intent", intent)["id"] == created["id"]
+            assert created["status"] == "PENDING"
+            assert sql("SELECT goods_number FROM mall_product WHERE id=" + str(product_id)) == "8"
+        else:
+            request("/app/order/submit", changed, expected=409)
+            created = request("/app/order/submit", submit)
+            retried = request("/app/order/submit", submit)
+            assert created["orderInfo"]["id"] == retried["orderInfo"]["id"]
+            request("/app/order/submit", changed, expected=400)
+            assert int(sql("SELECT goods_number FROM mall_product WHERE id=" + str(product_id))) == 8 - purchase["number"]
         orders = request("/app/order/list?page=1&size=1", {})
-        assert orders["total"] == 1 and orders["current"] == 1 and orders["size"] == 1 and len(orders["records"]) == 1
+        order_count = int(not contact_mode)
+        assert orders["total"] == order_count and len(orders["records"]) == order_count
+        assert orders["current"] == 1 and orders["size"] == 1
         request("/app/feedback/save", {"index": 1, "content": "  隔离反馈😀  "})
         assert sql("SELECT mobile FROM mall_feedback WHERE user_id=9000001 AND content='隔离反馈😀'") == ""
         request("/app/goods/questions", {"goodsId": goods_id, "question": "隔离商品提问"})
