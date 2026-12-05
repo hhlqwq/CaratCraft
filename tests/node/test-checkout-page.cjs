@@ -200,3 +200,53 @@ test('结算拒绝错配设计和损坏响应', async () => {
     assert.ok(f.page.data.readError);
     assert.equal(f.page.data.checkoutReady, false);
 });
+
+/** 两个版本随同购买需求发送, 顾客须主动确认确切的发布版本. */
+test('定制购买分别处理商家未发布和顾客待确认，并保留报价与须知版本', async () => {
+    const f = fixture();
+    f.page.setData({designSnapshotId: 88, checkoutId: 'accepted-quote'});
+    const quote = {
+        commerceMode: 'CONTACT',
+        checkedAddress: {},
+        designSnapshotId: 88,
+        designQuote: {formalQuoteVersion: 2},
+    };
+    const missing = f.page.onShow();
+    f.resolveCheckout(f.calls[0], '99.00', quote);
+    await missing;
+    assert.equal(f.page.data.issue.target, 'merchant-terms');
+    await f.page.submitOrder();
+    assert.equal(f.calls.length, 1);
+
+    const published = f.page.getCheckoutInfo();
+    f.resolveCheckout(f.calls[1], '99.00', {...quote, customPurchaseTerms: {version: 7}});
+    await published;
+    assert.equal(f.page.data.issue.target, 'contact-phone');
+    f.page.inputContact({detail: {value: '12345678900'}});
+    await f.page.submitOrder();
+    assert.equal(f.calls.length, 2);
+    f.page.inputContact({detail: {value: '13800000000'}});
+    assert.equal(f.page.data.issue.target, 'contact-consent');
+    f.page.allowContact({detail: {value: ['agree']}});
+    assert.equal(f.page.data.issue.target, 'customer-terms');
+    f.page.acceptCustomTerms({detail: {value: ['agree']}});
+
+    const updated = f.page.getCheckoutInfo();
+    f.resolveCheckout(f.calls[2], '99.00', {...quote, customPurchaseTerms: {version: 8}});
+    await updated;
+    assert.equal(f.page.data.issue.target, 'customer-terms');
+    await f.page.submitOrder();
+    assert.equal(f.calls.length, 3);
+    f.page.acceptCustomTerms({detail: {value: ['agree']}});
+    const submit = f.page.submitOrder();
+    await f.page.submitOrder();
+    assert.equal(f.calls.length, 4);
+    assert.equal(f.calls[3].url, 'intent');
+    assert.equal(f.calls[3].data.checkoutId, 'accepted-quote');
+    assert.equal(f.calls[3].data.quoteVersion, 2);
+    assert.equal(f.calls[3].data.termsVersion, 8);
+    assert.equal(f.calls[3].data.expectedAmount, '99.00');
+    f.calls[3].resolve({code: 0, data: {id: 56}});
+    await submit;
+    assert.deepEqual(f.navigation, ['/pages/ucenter/purchaseIntents/index?id=56&submitted=1']);
+});

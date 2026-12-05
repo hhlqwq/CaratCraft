@@ -20,7 +20,7 @@
     margin: 12rpx 0;
 }
 .state {
-    color: #682d45;
+    color: #5b3a2e;
 }
 .muted {
     color: #655b60;
@@ -59,7 +59,7 @@
     margin: 14rpx 0;
 }
 .primary {
-    background: #682d45;
+    background: #5b3a2e;
     color: #fff;
 }
 .actions,
@@ -81,5 +81,7 @@
 }
 
 .request-preview {height: 220rpx; background: #f4efeb; margin: 12rpx 0;}
-.completed {color: #682d45; font-weight: 700;}
-.actions navigator {padding: 20rpx 8rpx; color: #682d45; min-height: 44px;}
+.completed {color: #5b3a2e; font-weight: 700;}
+.actions navigator {padding: 20rpx 8rpx; color: #5b3a2e; min-height: 44px;}
+
+.quote-revise {margin:8px 0 0; min-height:44px; color:#542930; background:#fffdf9;}

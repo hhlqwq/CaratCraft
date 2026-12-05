@@ -14,7 +14,10 @@ import java.util.Map;
 @Service
 public class LegalDocumentService {
     public static final String CUSTOM_PURCHASE = "CUSTOM_PURCHASE";
+    private static final String DEVELOPMENT_OPERATOR = "system-development";
     private final JdbcTemplate jdbc;
+    @org.springframework.beans.factory.annotation.Value("${caratcraft.environment:${CARATCRAFT_ENV:production}}")
+    private String environment = "production";
 
     /** 注入正文及确认记录的持久化接口. */
     public LegalDocumentService(JdbcTemplate jdbc) {
@@ -32,7 +35,8 @@ public class LegalDocumentService {
         return jdbc.queryForList(
                 "SELECT d.kind,d.version,d.title,d.content,d.published_at FROM CC_LEGAL_DOCUMENT d"
                         + " JOIN CC_LEGAL_HEAD h ON h.kind=d.kind AND h.published_version=d.version"
-                        + " WHERE d.status='PUBLISHED' ORDER BY d.kind");
+                        + " WHERE d.status='PUBLISHED' AND (? OR d.operator_id<>?) ORDER BY d.kind",
+                developmentEnvironment(environment), DEVELOPMENT_OPERATOR);
     }
 
     /** 定制结算页使用当前已发布须知, 未发布时明确返回空. */
@@ -42,9 +46,9 @@ public class LegalDocumentService {
                         """
                         SELECT d.kind,d.version,d.title,d.content FROM CC_LEGAL_HEAD h JOIN CC_LEGAL_DOCUMENT d
                           ON d.kind=h.kind AND d.version=h.published_version
-                        WHERE h.kind=? AND d.status='PUBLISHED'
+                        WHERE h.kind=? AND d.status='PUBLISHED' AND (? OR d.operator_id<>?)
                         """,
-                        CUSTOM_PURCHASE)
+                        CUSTOM_PURCHASE, developmentEnvironment(environment), DEVELOPMENT_OPERATOR)
                 .stream()
                 .findFirst()
                 .orElse(null);
@@ -140,6 +144,35 @@ public class LegalDocumentService {
                 save(new Draft(kind, 1, title, content), "system-brand-draft");
             }
         }
+    }
+
+    /** 仅在本地或隔离体验环境首次发布内置须知, 保留经营者的草稿与历史. */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean prepareDevelopmentPurchaseNotice(String environment) {
+        if (!developmentEnvironment(environment)) {
+            return false;
+        }
+        var current = head(CUSTOM_PURCHASE, true);
+        if (((Number) current.get("published_version")).intValue() != 0
+                || ((Number) current.get("revision")).intValue() != 0) {
+            return false;
+        }
+        String operator = DEVELOPMENT_OPERATOR;
+        save(new Draft(CUSTOM_PURCHASE, 0, "定制购买须知（体验环境）", """
+                提交前请核对作品、成品长度、主要材料、商家正式报价及报价有效期。
+                提交购买需求后，店铺会通过本次授权的联系方式与你确认制作安排。购买需求提交成功不表示已付款或已开始制作。
+                参考估价用于设计。实际材料、费用和制作周期以双方确认的正式报价和订单为准。
+                如需修改材料、规格或数量，请与店铺确认新的报价后再继续。
+                定制作业开始前如需取消，请尽快联系店铺。售后处理以实际订单、双方约定及适用规定为准。商品质量问题可联系店铺处理。
+                本版用于本地开发及隔离体验，正式营业前由经营者审核并发布正式须知。
+                """), operator);
+        publish(CUSTOM_PURCHASE, 1, operator);
+        return true;
+    }
+
+    /** 环境类型来自应用部署配置, 不接受前端切换. */
+    private static boolean developmentEnvironment(String environment) {
+        return List.of("local", "lan", "test").contains(environment);
     }
 
     /** 发布仅接受当前最新草稿, 防止迟到窗口误发布其他人正在编辑的版本. */
@@ -263,7 +296,10 @@ public class LegalDocumentService {
     /** 核验顾客确认的是当前发布版本, 交易类型各自保存版本快照. */
     public int requireCustomPurchaseVersion(Integer acceptedVersion) {
         int actual = ((Number) head(CUSTOM_PURCHASE, true).get("published_version")).intValue();
-        if (actual < 1) {
+        if (actual < 1 || (!developmentEnvironment(environment)
+                && Boolean.TRUE.equals(jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM CC_LEGAL_DOCUMENT WHERE kind=? AND version=? AND operator_id=?)",
+                        Boolean.class, CUSTOM_PURCHASE, actual, DEVELOPMENT_OPERATOR)))) {
             throw new BusinessException("商家尚未发布定制购买须知, 暂不能提交定制订单", 503);
         }
         if (!Integer.valueOf(actual).equals(acceptedVersion)) {

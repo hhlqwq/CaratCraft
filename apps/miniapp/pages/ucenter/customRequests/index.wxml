@@ -39,12 +39,18 @@
         <view wx:if="{{actionError}}" class="notice">{{actionError}}</view>
         <view wx:if="{{detail.request.status === 'QUOTED' && detail.quote && !detail.quote.expired}}" class="actions">
             <button disabled="{{acting}}" data-accept="no" bindtap="decide">请商家重新报价</button>
-            <button class="primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价</button>
+            <button class="primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价并继续</button>
         </view>
-        <view wx:if="{{detail.request.status === 'ACCEPTED'}}" class="actions">
-            <button disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>
-            <button class="primary" disabled="{{acting || !detail.primaryProductId || detail.quote.expired}}" bindtap="checkout">去结算</button>
-        </view>
+        <block wx:if="{{detail.request.status === 'ACCEPTED'}}">
+            <view wx:if="{{detail.checkoutBlock}}" class="notice" role="alert">
+                {{detail.checkoutBlock}}<merchant-contact inline="{{true}}" />
+                <button wx:if="{{detail.quote}}" class="quote-revise" disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>
+            </view>
+            <view wx:else class="actions">
+                <button disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>
+                <button class="primary" disabled="{{acting || loading}}" bindtap="checkout">继续核对购买信息</button>
+            </view>
+        </block>
         <button wx:if="{{detail.request.status === 'CHANGES' || detail.request.status === 'DECLINED'}}" class="primary" bindtap="revise">回到 3D 编辑器</button>
         <button wx:if="{{detail.request.orderId}}" class="primary" bindtap="order">查看订单</button>
         <view class="timeline">

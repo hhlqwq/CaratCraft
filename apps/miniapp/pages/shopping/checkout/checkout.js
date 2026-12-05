@@ -4,6 +4,29 @@ const {withPageReads, readPage} = require('../../../services/page-read.js');
 const {performPageAction} = require('../../../services/page-action.js');
 const app = getApp();
 
+/** 同时决定底栏提示和提交资格, 与服务端的手机号和须知检查保持一致. */
+function checkoutIssue(data) {
+    if (data.createdOrderId || data.submittedIntentId || !data.checkoutReady) return null;
+    if (data.designQuote && !data.customTerms) {
+        return {target: 'merchant-terms', message: '商家尚未发布定制购买须知，请联系商家。发布后返回本页刷新。'};
+    }
+    if (data.commerceMode === 'ONLINE' && data.paymentAvailable === false) {
+        return {target: 'merchant-payment', message: '店铺选择了在线支付，但微信支付尚未就绪。请联系商家。'};
+    }
+    if (data.commerceMode === 'CONTACT') {
+        if (!/^1[3-9][0-9]{9}$/.test(data.contactPhone)) {
+            return {target: 'contact-phone', message: '请填写有效的 11 位联系手机号。'};
+        }
+        if (!data.contactConsent) return {target: 'contact-consent', message: '请先同意商家就本次需求联系你。'};
+    } else if (!data.checkedAddress.id) {
+        return {target: 'shipping-address', message: '请选择收货地址。'};
+    }
+    if (data.designQuote && data.customTermsVersion !== data.customTerms.version) {
+        return {target: 'customer-terms', message: '请阅读并同意当前版本的定制购买须知。'};
+    }
+    return null;
+}
+
 Page(
     withPageReads({
         data: {
@@ -34,6 +57,11 @@ Page(
             designQuote: null,
             customTerms: null,
             customTermsVersion: 0,
+            issue: null,
+            checkoutFailure: '',
+            submissionFailure: '',
+            focusPhone: false,
+            showMaterials: false,
         },
         /** 每次新结算建立独立提交键, 不复用其他页面的购买意图. */
         onLoad(options) {
@@ -68,9 +96,13 @@ Page(
             }
             this.setData({
                 checkoutReady: false,
+                issue: null,
+                checkoutFailure: '',
+                submissionFailure: '',
                 actualPrice: null,
                 checkedAddress: {},
                 checkedGoodsList: [],
+                designQuote: null,
             });
             return readPage(
                 this,
@@ -94,13 +126,15 @@ Page(
                         throw new Error('结算信息无效, 请重新选择商品');
                     }
                     const snapshot = Number(data.designSnapshotId || 0) || null;
-                    if (
-                        snapshot &&
-                        this.data.designSnapshotId &&
-                        snapshot !== this.data.designSnapshotId
-                    ) {
+                    if (this.data.designSnapshotId && snapshot !== this.data.designSnapshotId) {
                         throw new Error('设计与购买信息不一致, 请重新结算');
                     }
+                    if (snapshot && !(Number(data.designQuote?.formalQuoteVersion) > 0)) {
+                        throw new Error('未找到这份设计的正式报价，请返回定制申请核对');
+                    }
+                    const terms = Number(data.customPurchaseTerms?.version) > 0
+                        ? {...data.customPurchaseTerms, version: Number(data.customPurchaseTerms.version)}
+                        : null;
                     this.setData({
                         checkedGoodsList: data.checkedGoodsList.map((item) => ({
                             ...item,
@@ -119,14 +153,17 @@ Page(
                         addressId: Number(data.checkedAddress.id) || 0,
                         designSnapshotId: snapshot || this.data.designSnapshotId,
                         designQuote: data.designQuote || null,
-                        customTerms: data.customPurchaseTerms || null,
+                        customTerms: terms,
                         customTermsVersion:
-                            data.customPurchaseTerms?.version === this.data.customTermsVersion
+                            terms?.version === this.data.customTermsVersion
                                 ? this.data.customTermsVersion
                                 : 0,
+                        checkoutFailure: '',
                         checkoutReady: true,
                     });
-                }
+                    this.refreshCheckoutIssue();
+                },
+                (error) => this.setData({checkoutFailure: error.message}),
             );
         },
         /** 仅保存顾客主动确认且实际展示的定制须知版本. */
@@ -136,6 +173,31 @@ Page(
                     ? this.data.customTerms?.version || 0
                     : 0,
             });
+            this.refreshCheckoutIssue();
+        },
+
+        /** 每次顾客修改信息或读取新报价后重新计算当前待补项. */
+        refreshCheckoutIssue() {
+            this.setData({issue: checkoutIssue(this.data), submissionFailure: ''});
+        },
+
+        /** 固定栏将顾客送到具体字段或商家配置提示, 不发送写请求. */
+        showCheckoutIssue() {
+            const current = checkoutIssue(this.data);
+            if (!current) return;
+            if (current.target === 'shipping-address') return this.addAddress();
+            wx.pageScrollTo?.({selector: '#' + current.target, duration: 180});
+            if (current.target === 'contact-phone') this.setData({focusPhone: true});
+        },
+
+        /** 收起键盘后允许底栏再次定位手机号. */
+        blurContact() {
+            this.setData({focusPhone: false});
+        },
+
+        /** 报价详情可按需展开, 不影响已确认费用和提交资格. */
+        toggleMaterials() {
+            this.setData({showMaterials: !this.data.showMaterials});
         },
         /** 同步本次主动选择的优惠券, 不把空字符串当作数字提交. */
         getCouponData() {
@@ -213,24 +275,27 @@ Page(
         /** 联系方式只用于本次需求, 不自动使用历史地址或客户档案. */
         inputContact(event) {
             this.setData({contactPhone: event.detail.value.trim()});
+            this.refreshCheckoutIssue();
         },
 
         /** 顾客可随时撤回当前尚未提交的联系授权. */
         allowContact(event) {
             this.setData({contactConsent: event.detail.value.includes('agree')});
+            this.refreshCheckoutIssue();
         },
 
         /** 复用当前核价及提交保护, 成功后打开需求详情. */
         submitContact() {
             const valid = () => this.data.commerceMode === 'CONTACT' && this.data.checkoutReady
-                && !this.data.submittedIntentId && /^1[3-9][0-9]{9}$/.test(this.data.contactPhone)
-                && this.data.contactConsent && (!this.data.designQuote || !!this.data.customTermsVersion);
+                && !this.data.submittedIntentId && !checkoutIssue(this.data);
             if (!valid()) {
-                util.showErrorToast('请核对结算、填写有效手机号并确认联系授权');
+                this.showCheckoutIssue();
                 return false;
             }
+            this.setData({submissionFailure: ''});
             return performPageAction(this, {
                 canRun: valid,
+                onError: (submissionFailure) => this.setData({submissionFailure}),
                 request: () => util.request(api.PurchaseIntents, {
                     type: this.data.buyType,
                     checkoutId: this.data.checkoutId,
@@ -254,7 +319,9 @@ Page(
 
         /** 跳转失败时仍可从本页打开已提交记录. */
         showContactResult() {
-            wx.redirectTo({url: '/pages/ucenter/purchaseIntents/index?id=' + this.data.submittedIntentId + '&submitted=1'});
+            if (this.data.submittedIntentId) {
+                wx.redirectTo({url: '/pages/ucenter/purchaseIntents/index?id=' + this.data.submittedIntentId + '&submitted=1'});
+            }
         },
 
         /** 提交冻结商品明细并从确认阶段防重, 所有迟到写入结果均核对账号与页面. */
@@ -263,26 +330,17 @@ Page(
             if (this.data.createdOrderId) {
                 return this.continuePayment();
             }
-            if (
-                !this.data.checkoutReady ||
-                !this.data.addressId ||
-                this.data.readLoading ||
-                this.data.readError
-            ) {
-                util.showErrorToast('请先加载有效结算信息并选择地址');
+            if (!this.data.checkoutReady || this.data.readLoading || this.data.readError) return false;
+            if (checkoutIssue(this.data)) {
+                this.showCheckoutIssue();
                 return false;
             }
-            if (this.data.paymentAvailable === false) {
-                util.showErrorToast('微信支付暂未开通，请联系商家');
-                return false;
-            }
-            if (this.data.designQuote && !this.data.customTermsVersion) {
-                util.showErrorToast('请先阅读并确认定制购买须知');
-                return false;
-            }
+            this.setData({submissionFailure: ''});
             const succeeded = await performPageAction(this, {
                 canRun: () =>
-                    this.data.checkoutReady && this.data.addressId > 0 && !this.data.createdOrderId,
+                    this.data.checkoutReady && this.data.addressId > 0
+                    && !this.data.createdOrderId && !checkoutIssue(this.data),
+                onError: (submissionFailure) => this.setData({submissionFailure}),
                 request: () =>
                     util.request(
                         api.OrderSubmit,

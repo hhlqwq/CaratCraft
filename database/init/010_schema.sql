@@ -1468,3 +1468,16 @@ CREATE TABLE IF NOT EXISTS CC_PURCHASE_INTENT (
     UNIQUE KEY ux_purchase_intent_design (user_id, active_design_id),
     KEY ix_purchase_intent_queue (scope_org_no, status, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 空库直接具备 0015 最终结构, 由标准启动登记已发布迁移的原有指纹.
+CREATE TABLE IF NOT EXISTS CC_SERVICE_SETTING (
+    channel VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    draft MEDIUMTEXT NULL,
+    active MEDIUMTEXT NULL,
+    previous MEDIUMTEXT NULL,
+    active_revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    previous_revision BIGINT NOT NULL DEFAULT 0,
+    applied_at DATETIME(3) NULL,
+    PRIMARY KEY (channel)
+) ENGINE=InnoDB;

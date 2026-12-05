@@ -1,13 +1,17 @@
-<view class="requests">
+<view class="requests studio-intents">
     <view wx:if="{{readLoading && !rows.length}}" class="page-note">正在加载…</view>
     <view wx:if="{{readError}}" class="page-note">{{readError}}<button bindtap="load" size="mini">重试</button></view>
     <block wx:elif="{{detail}}">
         <view class="summary">
-            <view wx:if="{{submitted}}" class="completed">购买需求已提交</view>
+            <view wx:if="{{submitted}}" class="intent-success">
+                <view class="intent-check" aria-hidden="true">✓</view>
+                <view class="studio-title">购买需求已提交</view>
+                <view class="studio-note">需求 #{{detail.id}} · {{detail.label}}</view>
+            </view>
             <view class="title">{{detail.goodsName}}</view>
-            <view class="muted">需求 #{{detail.id}} · {{detail.label}}</view>
+            <view wx:if="{{!submitted}}" class="muted">需求 #{{detail.id}} · {{detail.label}}</view>
             <product-photo wx:if="{{detail.snapshot.quote.previewPng}}" class="request-preview" snapshot="{{detail.snapshot.quote.previewPng}}" />
-            <view wx:if="{{detail.status === 'PENDING'}}" class="instructions">请留意 {{detail.phone}} 的来电，商家将确认商品与后续安排。</view>
+            <view wx:if="{{detail.status === 'PENDING'}}" class="instructions">请留意商家联系你填写的手机号 {{detail.phone}}，确认后续安排。</view>
             <view>核对金额 ¥{{detail.amount}} · 未收款</view>
         </view>
         <view class="quote">
@@ -18,7 +22,7 @@
             <view wx:if="{{detail.snapshot.quote}}" class="instructions">正式报价第 {{detail.snapshot.quote.formalQuoteVersion}} 版</view>
         </view>
         <view class="actions">
-            <navigator url="/pages/ucenter/purchaseIntents/index" open-type="redirect">全部购买需求</navigator>
+            <navigator url="/pages/ucenter/purchaseIntents/index" open-type="redirect">{{submitted ? '查看购买需求' : '全部购买需求'}}</navigator>
             <navigator url="/pages/diy/index" open-type="switchTab">返回首页</navigator>
         </view>
         <button wx:if="{{detail.canCancel}}" bindtap="cancel" disabled="{{actionBusy}}">撤回需求</button>

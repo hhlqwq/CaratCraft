@@ -15,6 +15,14 @@ function presentRequest(item) {
     return {...item, statusText: statusNames[item.status] || '待确认状态'};
 }
 
+/** 已确认报价仍须具备当前版本、有效期和主规格才能进入结算. */
+function checkoutBlock(detail) {
+    if (!detail.quote) return '当前没有可用的正式报价，请联系商家更新。';
+    if (detail.quote.expired) return '这份报价已过期，请联系商家重新报价。';
+    if (!detail.primaryProductId) return '商家尚未配置该款式的购买规格，请联系商家处理。';
+    return '';
+}
+
 /** 读取统一接口结果, 由列表或详情呈现失败原因. */
 async function fetchData(url, method, payload) {
     const response = await util.request(url, payload || {}, method, 'application/json');
@@ -48,14 +56,20 @@ Page({
         const sequence = (this.sequence || 0) + 1;
         this.sequence = sequence;
         const {id} = this.data;
-        if (!wx.getStorageSync('token')) {
-            this.setData({loading: false, error: '请先登录查看定制申请'});
+        const token = wx.getStorageSync('token') || '';
+        if (this.readToken !== token) {
+            this.readToken = token;
+            this.setData({detail: null, rows: [], actionError: ''});
+        }
+        if (!token) {
+            this.setData({loading: false, error: '请先登录查看定制申请', detail: null, rows: []});
             return;
         }
+        const current = () => sequence === this.sequence && token === wx.getStorageSync('token');
         this.setData({loading: true, error: ''});
         try {
             const result = await fetchData(api.CustomRequests + (id ? '/' + id : ''), 'GET');
-            if (sequence !== this.sequence) {
+            if (!current()) {
                 return;
             }
             if (id) {
@@ -69,6 +83,7 @@ Page({
                         ...result,
                         request: presentRequest(result.request),
                         quote: quote || null,
+                        checkoutBlock: checkoutBlock({...result, quote}),
                         events: result.events.map((event) => ({
                             ...event,
                             label: statusNames[event.action] || '申请更新',
@@ -79,11 +94,11 @@ Page({
                 this.setData({rows: result.map(presentRequest), detail: null});
             }
         } catch (error) {
-            if (sequence === this.sequence) {
+            if (current()) {
                 this.setData({error: error.message, detail: null, rows: []});
             }
         } finally {
-            if (sequence === this.sequence) {
+            if (current()) {
                 this.setData({loading: false});
             }
         }
@@ -108,18 +123,29 @@ Page({
     /** 按当前显示的报价版本提交决定. */
     async decide(event) {
         const {id, detail, acting} = this.data;
-        if (acting || !detail?.quote) {
+        const accepted = event.currentTarget.dataset.accept === 'yes';
+        const token = wx.getStorageSync('token');
+        if (acting || !token || !detail?.quote || (accepted && detail.quote.expired)) {
             return;
         }
+        const sequence = this.sequence;
         this.setData({acting: true, actionError: ''});
         try {
             await fetchData(api.CustomRequests + '/' + id + '/decision', 'POST', {
                 version: detail.quote.version,
-                accepted: event.currentTarget.dataset.accept === 'yes',
+                accepted,
             });
-            await this.load();
+            if (sequence !== this.sequence || token !== wx.getStorageSync('token')) return;
+            const reading = this.load();
+            const refreshed = this.sequence;
+            await reading;
+            if (refreshed !== this.sequence || token !== wx.getStorageSync('token')) return;
+            if (accepted && !this.data.error && this.data.detail?.request.status === 'ACCEPTED'
+                && !this.data.detail.checkoutBlock) {
+                await this.openCheckoutFor(this.data.detail, token, refreshed);
+            }
         } catch (error) {
-            this.setData({actionError: error.message});
+            if (token === wx.getStorageSync('token')) this.setData({actionError: error.message});
         } finally {
             this.setData({acting: false});
         }
@@ -128,29 +154,34 @@ Page({
     /** 将已确认申请交给现有立即购买和订单支付流程. */
     async checkout() {
         const {detail, acting} = this.data;
-        if (acting || !detail?.primaryProductId || detail.quote?.expired) {
+        const token = wx.getStorageSync('token');
+        if (acting || !token || detail?.request.status !== 'ACCEPTED' || checkoutBlock(detail)) {
             return;
         }
         this.setData({acting: true, actionError: ''});
         try {
-            const {checkoutId} = await fetchData(api.BuyAdd, 'POST', {
-                goodsId: detail.request.goodsId,
-                productId: detail.primaryProductId,
-                number: 1,
-                designSnapshotId: detail.request.snapshotId,
-            });
-            wx.navigateTo({
-                url:
-                    '/pages/shopping/checkout/checkout?isBuy=true&checkoutId=' +
-                    encodeURIComponent(checkoutId) +
-                    '&designSnapshotId=' +
-                    detail.request.snapshotId,
-            });
+            await this.openCheckoutFor(detail, token, this.sequence);
         } catch (error) {
-            this.setData({actionError: error.message});
+            if (token === wx.getStorageSync('token')) this.setData({actionError: error.message});
         } finally {
             this.setData({acting: false});
         }
+    },
+
+    /** 使用服务端颁发的购买上下文, 离页或换号后忽略旧响应. */
+    async openCheckoutFor(detail, token, sequence) {
+        const {checkoutId} = await fetchData(api.BuyAdd, 'POST', {
+            goodsId: detail.request.goodsId,
+            productId: detail.primaryProductId,
+            number: 1,
+            designSnapshotId: detail.request.snapshotId,
+        });
+        if (this.sequence !== sequence || token !== wx.getStorageSync('token')) return;
+        if (!checkoutId) throw new Error('暂未生成结算信息，请从当前报价重新进入');
+        wx.navigateTo({
+            url: '/pages/shopping/checkout/checkout?isBuy=true&checkoutId='
+                + encodeURIComponent(checkoutId) + '&designSnapshotId=' + detail.request.snapshotId,
+        });
     },
 
     /** 回到现有三维编辑器处理商家的修改建议. */

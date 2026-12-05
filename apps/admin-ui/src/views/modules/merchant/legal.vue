@@ -79,7 +79,7 @@ export default {
     /** 独立保存读取修订号和表单, 发布时核对已保存正文未被本地修改. */
     data() {
         return {
-            kind: 'TERMS',
+            kind: this.$route?.query?.kind === 'CUSTOM_PURCHASE' ? 'CUSTOM_PURCHASE' : 'TERMS',
             head: {revision: 0, published_version: 0},
             versions: [],
             form: {title: '', content: ''},
