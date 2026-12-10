@@ -23,6 +23,7 @@ import progress
 import runtime_logs
 import diagnostics
 import service_keys
+import resources
 
 TOKEN = Path('/run/maintenance/token')
 
@@ -81,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, metrics.current())
             elif self.path == '/release':
                 self.reply(200, upgrades.current_release())
+            elif self.path == '/resource-preview':
+                self.reply(200, resources.preview(TOKEN.read_bytes().strip()))
             elif self.path == '/jobs':
                 upgrades.reconcile_workers()
                 self.reply(200, upgrades.jobs())
@@ -175,6 +178,11 @@ class Handler(BaseHTTPRequestHandler):
                 if length <= 0 or length > 4096:
                     raise ValueError('日志策略请求大小异常')
                 self.reply(200, audit_archives.save_policy(json.loads(self.rfile.read(length))))
+            elif self.path == '/resource-cleanup':
+                if not 0 < length <= 4096:
+                    raise ValueError('清理确认数据大小无效')
+                self.reply(200, resources.cleanup(
+                    json.loads(self.rfile.read(length)), TOKEN.read_bytes().strip()))
             elif self.path in ('/confirm', '/restore'):
                 if length < 0 or length > 512:
                     raise ValueError('维护请求格式无效')

@@ -43,6 +43,7 @@
                     </el-sub-menu>
                 </template>
             </el-menu>
+            <div v-if="releaseVersion" class="site-sidebar__version">{{ releaseVersion }}</div>
         </div>
     </aside>
 </template>
@@ -53,7 +54,35 @@ import {workspaceGroups} from '@/router/workspace-navigation';
 export default {
     /** 仅从当前已认证账号的服务端菜单构建分组. */
     data() {
-        return {groups: workspaceGroups(JSON.parse(sessionStorage.getItem('menuList') || '[]'))};
+        return {groups: workspaceGroups(JSON.parse(sessionStorage.getItem('menuList') || '[]')), releaseVersion: ''};
+    },
+    /** 从当前 Nginx 容器的发行记录读取软件版本. */
+    async mounted() {
+        try {
+            const response = await fetch('/release.json', {cache: 'no-store'});
+            if (!response.ok) return;
+            const {version} = await response.json();
+            if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
+                this.releaseVersion = 'v' + version;
+            }
+        } catch {
+            this.releaseVersion = '';
+        }
     },
 };
 </script>
+
+<style scoped>
+.site-sidebar__inner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+.site-sidebar__version {
+    margin-top: auto;
+    padding: 10px 4px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--studio-muted);
+}
+</style>

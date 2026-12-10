@@ -1,0 +1,169 @@
+"""盘点本机容量, 只清理归属明确且已失效的项目产物."""
+
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import json
+import re
+import shutil
+import time
+import uuid
+
+import docker_api
+import upgrades
+
+IMAGE_ID = re.compile(r"sha256:[a-f0-9]{64}")
+CONTAINER_ID = re.compile(r"[a-f0-9]{64}")
+ARCHIVE_TAG = re.compile(r"carat-craft-(backend|admin-ui|maintenance):[0-9]+\.[0-9]+\.[0-9]+-acceptance")
+RECLAIMABLE_STATES = {"SUCCEEDED", "RESTORED", "FAILED_RECOVERED"}
+
+
+def file_size(path):
+    """只统计固定目录下的普通文件, 不跟随符号链接."""
+    if path.is_symlink() or not path.is_file():
+        return 0
+    return path.stat().st_size
+
+
+def directory_size(path):
+    """查看固定维护目录的容量, 遇到链接时跳过而非进入外部路径."""
+    if not path.is_dir() or path.is_symlink():
+        return 0
+    return sum(file_size(child) for child in path.rglob("*"))
+
+
+def deployment_images(deployment):
+    """从已安装、升级和回滚记录抽出不可变的镜像 ID."""
+    return {
+        row["id"] for row in (deployment or {}).values()
+        if isinstance(row, dict) and IMAGE_ID.fullmatch(str(row.get("id", "")))
+    }
+
+
+def snapshot():
+    """按运行引用、回滚链、任务状态及项目归属生成当前清理候选."""
+    disk_use = docker_api.request("/system/df")
+    containers = docker_api.request("/containers/json?all=true")
+    installed = upgrades.current_release()
+    protected = deployment_images(installed.get("deployment"))
+    protected.update(row.get("ImageID") for row in containers)
+    history = []
+    actions = []
+    jobs = {}
+    for path in (upgrades.STATE / "jobs").glob("*/job.json"):
+        if path.parent.is_symlink() or path.is_symlink():
+            continue
+        job = json.loads(path.read_text())
+        if upgrades.job_path(job["id"]) != path:
+            raise ValueError("升级记录归属异常, 无法安全清理")
+        jobs[job["id"]] = job
+        protected.update(deployment_images(job.get("original", {}).get("deployment")))
+        protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
+
+    settled = sorted(
+        (job for job in jobs.values() if job["status"] in RECLAIMABLE_STATES),
+        key=lambda job: job["updatedAt"], reverse=True,
+    )
+    keep = {job["id"] for job in settled[:2]} | {installed.get("jobId")}
+    oldest = datetime.now(timezone.utc) - timedelta(days=14)
+    for job in sorted(jobs.values(), key=lambda row: row["updatedAt"], reverse=True):
+        folder = upgrades.job_path(job["id"]).parent
+        package = folder / "package" / "images.tar"
+        package_size = 0 if package.parent.is_symlink() else file_size(package)
+        backup = folder / "backup"
+        backup_size = 0 if backup.is_symlink() else sum(
+            file_size(backup / name) for name in ("database.sql", "uploads.tar"))
+        eligible = (job["status"] in RECLAIMABLE_STATES and job["id"] not in keep
+                    and datetime.fromisoformat(job["updatedAt"]) < oldest)
+        history.append({"id": job["id"], "version": job["version"], "status": job["status"],
+                        "updatedAt": job["updatedAt"], "imageArchiveBytes": package_size,
+                        "backupBytes": backup_size, "backupComplete": bool(job.get("backupComplete")),
+                        "rollbackVersion": job.get("original", {}).get("version")})
+        if package_size and eligible:
+            actions.append({"kind": "archive", "id": job["id"], "bytes": package_size,
+                            "label": job["version"] + " 历史升级镜像包"})
+
+    for row in disk_use.get("Images") or []:
+        tags = row.get("RepoTags") or []
+        identifier = row.get("Id", "")
+        if (identifier not in protected and IMAGE_ID.fullmatch(identifier) and len(tags) == 1
+                and ARCHIVE_TAG.fullmatch(tags[0]) and row.get("Containers") == 0
+                and not row.get("RepoDigests")):
+            actions.append({"kind": "image", "id": identifier, "tag": tags[0],
+                            "bytes": max(0, row.get("Size", 0) - max(0, row.get("SharedSize", 0))),
+                            "label": tags[0]})
+
+    for row in containers:
+        labels = row.get("Labels", {})
+        task = labels.get("io.caratcraft.maintenance-task")
+        identifier = row.get("Id", "")
+        if (task in jobs and jobs[task]["status"] in RECLAIMABLE_STATES
+                and labels.get("io.caratcraft.maintenance-project") == docker_api.PROJECT
+                and row.get("State") in ("exited", "dead") and CONTAINER_ID.fullmatch(identifier)
+                and row.get("Names") == ["/" + docker_api.PROJECT + "-upgrade-" + task]):
+            actions.append({"kind": "worker", "id": identifier, "bytes": 0,
+                            "label": "已结束的升级工作容器"})
+
+    cache = disk_use.get("BuildCache") or []
+    usage = shutil.disk_usage(upgrades.STATE)
+    return {
+        "imageCount": len(disk_use.get("Images") or []), "imageBytes": disk_use.get("LayersSize", 0),
+        "containerCount": len(containers), "cacheCount": len(cache),
+        "cacheBytes": sum(max(0, row.get("Size", 0)) for row in cache),
+        "diskBytes": usage.total, "availableBytes": usage.free,
+        "upgradeBytes": directory_size(upgrades.STATE / "jobs"),
+        "startupBackupBytes": directory_size(upgrades.STATE / "startup-backups"),
+        "logBytes": sum(directory_size(upgrades.STATE / name) for name in ("runtime", "logs")),
+        "history": history[:100], "candidates": sorted(actions, key=lambda row: (row["kind"], row["id"]))[:24],
+    }
+
+
+def fingerprint(items, expires, secret):
+    """给短期确认快照签名, 防止传入任意资源标识或篡改预览."""
+    value = json.dumps([expires, items], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hmac.new(secret, ("resource-cleanup:" + value).encode(), hashlib.sha256).hexdigest()
+
+
+def preview(secret):
+    """返回真实候选及短时确认标识, 不修改镜像、容器或持久卷."""
+    result = snapshot()
+    expires = int(time.time()) + 300
+    result.update(expires=expires, plan=fingerprint(result["candidates"], expires, secret))
+    return result
+
+
+def cleanup(payload, secret):
+    """锁内重算保护范围, 只执行原预览内明确勾选的操作."""
+    if not isinstance(payload, dict) or set(payload) != {"expires", "plan", "selected"}:
+        raise ValueError("清理确认参数无效")
+    expires, plan, selected = (payload[key] for key in ("expires", "plan", "selected"))
+    if (type(expires) is not int or not time.time() <= expires <= time.time() + 300
+            or not isinstance(plan, str) or not re.fullmatch(r"[a-f0-9]{64}", plan)
+            or not isinstance(selected, list) or not 1 <= len(selected) <= 24
+            or any(not isinstance(key, str) or len(key) > 80 for key in selected)):
+        raise ValueError("清理预览已过期或参数无效, 请重新读取")
+    with upgrades.task_lock():
+        upgrades.assert_idle()
+        items = snapshot()["candidates"]
+        if not hmac.compare_digest(plan, fingerprint(items, expires, secret)):
+            raise ValueError("资源或保护范围已变化, 请重新预览")
+        by_key = {row["kind"] + ":" + row["id"]: row for row in items}
+        if not set(selected) <= by_key.keys() or len(set(selected)) != len(selected):
+            raise ValueError("选择不在清理预览内")
+        results = []
+        for key in selected:
+            row = by_key[key]
+            try:
+                if row["kind"] == "archive":
+                    folder = upgrades.job_path(str(uuid.UUID(row["id"]))).parent
+                    (folder / "package" / "images.tar").unlink()
+                elif row["kind"] == "image":
+                    if docker_api.request("/images/" + row["tag"] + "/json")["Id"] != row["id"]:
+                        raise ValueError("镜像标签已变化")
+                    docker_api.run(["docker", "image", "rm", "--no-prune", row["id"]], timeout=20)
+                elif row["kind"] == "worker":
+                    docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)
+                results.append({"label": row["label"], "success": True})
+            except (OSError, RuntimeError, ValueError):
+                results.append({"label": row["label"], "success": False})
+        return {"items": results}

@@ -148,6 +148,19 @@ public class SysLogAspect {
                 summary = configurationVersions(form.revision(), response);
             }
         }
+        if ("清理平台历史资源".equals(action)) {
+            module = "系统维护";
+            type = "MAINTENANCE";
+            if (response instanceof RestResponse<?> result
+                    && result.getData() instanceof com.fasterxml.jackson.databind.JsonNode data
+                    && data.path("items").isArray()) {
+                long completed = java.util.stream.StreamSupport.stream(data.path("items").spliterator(), false)
+                        .filter(row -> row.path("success").asBoolean()).count();
+                int total = data.path("items").size();
+                success = total > 0 && completed == total;
+                summary = "清理成功 " + completed + " 项，共 " + total + " 项";
+            }
+        }
         audit.write(
                 action,
                 module,

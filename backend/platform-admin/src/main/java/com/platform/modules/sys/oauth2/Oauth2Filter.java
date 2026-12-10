@@ -149,6 +149,7 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                             "/platform/monitor",
                                             "/platform/release",
                                             "/platform/jobs",
+                                            "/platform/resource-preview",
                                             "/platform/logs",
                                             "/platform/logs/management",
                                             "/platform/runtime-logs")
@@ -170,6 +171,7 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                     "/client-diagnostic",
                                     "/platform/confirm",
                                     "/platform/restore",
+                                    "/platform/resource-cleanup",
                                     "/platform/logs/policy",
                                     "/sys/user/password",
                                     "/sys/logout")

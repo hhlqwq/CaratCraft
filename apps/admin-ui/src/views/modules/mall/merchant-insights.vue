@@ -26,7 +26,7 @@
         </p>
         <template v-else>
             <div class="insights-range">{{ summary.start }} 至 {{ summary.end }}</div>
-            <div class="insight-grid">
+            <div class="insight-grid" :class="{'insight-grid--compact': compact}">
                 <div v-for="card in cards" :key="card.label" class="insight-card">
                     <span>{{ card.label }}</span>
                     <strong>{{ card.value }}</strong>
@@ -317,6 +317,23 @@ onUnmounted(() => generation++);
 }
 .insight-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.insight-grid--compact {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.insight-grid--compact .insight-card {
+    grid-column: span 3;
+}
+.insight-grid--compact .insight-card:nth-child(n + 5) {
+    grid-column: span 4;
+}
+@media (max-width: 800px) {
+    .insight-grid--compact .insight-card {
+        grid-column: span 6;
+    }
+    .insight-grid--compact .insight-card:nth-child(n + 5) {
+        grid-column: span 4;
+    }
 }
 .insight-card,
 .insight-panel {

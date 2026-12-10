@@ -82,6 +82,31 @@ public class PlatformController {
         return RestResponse.ok(maintenance.read("release"));
     }
 
+    /** 读取超管专用的资源清理预览. */
+    @GetMapping("/resource-preview")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)
+    public RestResponse<?> resourcePreview() {
+        console.requirePlatform();
+        return RestResponse.ok(maintenance.read("resource-preview"));
+    }
+
+    /** 二次确认后执行有限候选, 维护服务会在锁内重新检查保护范围. */
+    @PostMapping("/resource-cleanup")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)
+    @SysLog("清理平台历史资源")
+    public RestResponse<?> resourceCleanup(@RequestBody com.fasterxml.jackson.databind.JsonNode confirmation) {
+        console.requirePlatform();
+        if (!confirmation.isObject() || confirmation.size() != 3
+                || !confirmation.path("plan").asText("").matches("[a-f0-9]{64}")
+                || !confirmation.path("expires").isIntegralNumber()
+                || !confirmation.path("selected").isArray()
+                || confirmation.path("selected").size() > 24
+                || confirmation.toString().length() > 4096) {
+            throw new IllegalArgumentException("清理确认无效，请重新预览");
+        }
+        return RestResponse.ok(maintenance.cleanupResources(confirmation));
+    }
+
     /** 获取持久升级进度并同步重要结果到统一审计. */
     @GetMapping("/jobs")
     @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)

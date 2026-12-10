@@ -38,10 +38,17 @@ public class MaintenanceClient {
 
     /** 获取固定的非敏感状态, 不接受客户端传入的URL. */
     public JsonNode read(String resource) {
-        if (!java.util.Set.of("monitor", "release", "jobs", "log-status").contains(resource)) {
+        if (!java.util.Set.of("monitor", "release", "jobs", "log-status", "resource-preview")
+                .contains(resource)) {
             throw new IllegalArgumentException("无效维护查询");
         }
         return send(resource, HttpRequest.BodyPublishers.noBody(), false);
+    }
+
+    /** 只将服务端预览签名、时限及候选键发送到固定清理入口. */
+    public JsonNode cleanupResources(JsonNode confirmation) {
+        return send("resource-cleanup",
+                HttpRequest.BodyPublishers.ofString(confirmation.toString()), true);
     }
 
     /** 策略仅发送至固定维护入口, 不接受客户端URL或命令. */

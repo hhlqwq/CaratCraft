@@ -20,6 +20,38 @@
                 time(release.updatedAt)
             }}</el-descriptions-item>
         </el-descriptions>
+        <section class="platform-panel">
+            <h2>历史资源与备份</h2>
+            <el-button :loading="resourceBusy" @click="loadResources">盘点资源</el-button>
+            <p v-if="resourceMessage" role="status">{{ resourceMessage }}</p>
+            <template v-if="resources">
+                <el-descriptions :column="2" border>
+                    <el-descriptions-item label="磁盘可用">{{ bytes(resources.availableBytes) }} / {{ bytes(resources.diskBytes) }}</el-descriptions-item>
+                    <el-descriptions-item label="Docker 镜像">{{ resources.imageCount }} 个 · {{ bytes(resources.imageBytes) }}</el-descriptions-item>
+                    <el-descriptions-item label="构建缓存">{{ resources.cacheCount }} 条 · {{ bytes(resources.cacheBytes) }}</el-descriptions-item>
+                    <el-descriptions-item label="容器">{{ resources.containerCount }} 个</el-descriptions-item>
+                    <el-descriptions-item label="升级任务产物">{{ bytes(resources.upgradeBytes) }}</el-descriptions-item>
+                    <el-descriptions-item label="迁移前数据库备份">{{ bytes(resources.startupBackupBytes) }}</el-descriptions-item>
+                    <el-descriptions-item label="运行日志和归档">{{ bytes(resources.logBytes) }}</el-descriptions-item>
+                </el-descriptions>
+                <el-table :data="resources.history" empty-text="无历史升级产物">
+                    <el-table-column prop="version" label="目标版本" />
+                    <el-table-column label="状态"><template #default="{row}">{{ progressLabel(row.status) }}</template></el-table-column>
+                    <el-table-column prop="rollbackVersion" label="原版本" />
+                    <el-table-column label="镜像归档"><template #default="{row}">{{ bytes(row.imageArchiveBytes) }}</template></el-table-column>
+                    <el-table-column label="备份"><template #default="{row}">{{ bytes(row.backupBytes) }} · {{ row.backupComplete ? '已登记完成' : '无完整登记' }}</template></el-table-column>
+                </el-table>
+                <p>保护运行镜像、恢复所需文件、数据库及上传卷。共享构建缓存仅统计。</p>
+                <el-table :data="resources.candidates" empty-text="当前没有可安全清理的资源"
+                          @selection-change="selectedResources = $event">
+                    <el-table-column type="selection" width="48" />
+                    <el-table-column prop="label" label="可清理资源" />
+                    <el-table-column label="预计释放"><template #default="{row}">{{ bytes(row.bytes) }}</template></el-table-column>
+                </el-table>
+                <el-button type="danger" :loading="resourceBusy" :disabled="active || !selectedResources.length"
+                           @click="cleanResources">清理选中资源</el-button>
+            </template>
+        </section>
         <h2 style="margin-top: 24px">离线升级</h2>
         <p>
             仅接受与本机架构匹配、由预置信任公钥签名的发行包。升级会短暂停止应用，任务在独立维护服务中持续执行。
@@ -171,6 +203,48 @@ import {
 } from '@/../static/maintenance/progress-model';
 const {data: jobs, error, load} = usePlatformSnapshot('jobs', 5000);
 const {data: release} = usePlatformSnapshot('release', 15000);
+const resources = ref(null);
+const selectedResources = ref([]);
+const resourceBusy = ref(false);
+const resourceMessage = ref('');
+
+/** 读取服务器签名的候选及估算, 失效时需重新盘点. */
+async function loadResources() {
+    if (resourceBusy.value) return;
+    resourceBusy.value = true;
+    resourceMessage.value = '';
+    try {
+        resources.value = await platformRequest('resource-preview');
+        selectedResources.value = [];
+    } catch (failure) {
+        resourceMessage.value = failure.message;
+    } finally {
+        resourceBusy.value = false;
+    }
+}
+
+/** 对本次资源范围二次确认, 后端重新校验计划和回滚引用. */
+async function cleanResources() {
+    if (resourceBusy.value || active.value || !selectedResources.value.length) return;
+    const {plan, expires} = resources.value;
+    const selected = selectedResources.value.map((row) => row.kind + ':' + row.id);
+    const size = selectedResources.value.reduce((sum, row) => sum + row.bytes, 0);
+    resourceBusy.value = true;
+    try {
+        await ElMessageBox.confirm(
+            '清理 ' + selected.length + ' 项，预计释放 ' + bytes(size) + '。请核对所选资源。',
+            '确认清理历史资源', {type: 'warning', confirmButtonText: '执行清理'}
+        );
+        const result = await platformRequest('resource-cleanup', {plan, expires, selected});
+        resources.value = null;
+        selectedResources.value = [];
+        resourceMessage.value = result.items.map((row) => row.label + (row.success ? ' 已清理' : ' 清理失败')).join('，');
+    } catch (failure) {
+        if (failure !== 'cancel' && failure !== 'close') resourceMessage.value = failure.message;
+    } finally {
+        resourceBusy.value = false;
+    }
+}
 const file = ref(null);
 const validated = ref(null);
 const busy = ref(false);
