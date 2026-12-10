@@ -27,7 +27,7 @@ Page({
     /** 不保留旧详情到新请求失败之后, 隐藏内容立即显示不可用. */
     load() {
         const seq = (this._seq = (this._seq || 0) + 1);
-        this.setData({loading: true, error: '', post: null, target: null, favorite: false,
+        this.setData({loading: true, error: '', post: null, target: null, favorite: false, show3d: false,
             liked: false, owned: false, busy: false, favoriteReady: false, likeReady: false});
         return community
             .request('detail', {id: this.data.id})

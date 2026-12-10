@@ -477,6 +477,7 @@ public class CartApplicationService {
         BigDecimal goodsTotalPrice;
         if ("cart".equals(type)) {
             List<MallCartEntity> cartItems = currentCart(loginUser.getId());
+            refreshCartPresentation(cartItems);
             for (MallCartEntity cartEntity : cartItems) {
                 if (cartEntity.getChecked() == 1) {
                     if (customDesignService.isTemplate(cartEntity.getGoodsId())) {

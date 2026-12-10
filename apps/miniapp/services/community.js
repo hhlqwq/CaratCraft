@@ -1,5 +1,6 @@
 const util = require('../utils/util.js');
 const api = require('../config/api.js');
+const {currentAssetAddress} = require('../utils/asset-address.js');
 
 /** 检查会话后导航登录, 公共浏览不强制登录. */
 function loggedIn() {
@@ -105,11 +106,12 @@ function present(item, includeScene = false) {
                 return (
                     typeof url === 'string' && (/^https:\/\//i.test(url) ||
                         /^\/upload\//.test(url) ||
-                        /^\/static\/images\/reference-jewelry\/[a-z0-9-]+\.webp$/.test(url))
+                        /^\/static\/images\/reference-jewelry\/[a-z0-9-]+\.(?:webp|jpg)$/.test(url) ||
+                        currentAssetAddress(url, api.ApiOrigin) !== url)
                 );
             })
             .map(function (url) {
-                return /^\/upload\//.test(url) ? api.ApiOrigin + url : url;
+                return currentAssetAddress(url, api.ApiOrigin);
             }),
         arrangement: parts,
         materials: Array.from(counted.values()),

@@ -16,8 +16,8 @@
             <view wx:else class="checkout-thumb checkout-no-photo">无保存预览</view>
             <view class="checkout-description">
                 <view class="studio-tag">已确认报价 · 第 {{designQuote.formalQuoteVersion}} 版</view>
-                <view class="studio-caption">{{designQuote.goodsName || checkedGoodsList[0].goodsName || '定制项链'}}</view>
-                <view class="studio-note" wx:if="{{designQuote.estimatedLengthMm || designQuote.sizing.estimatedFinishedLengthMm}}">成品长度 {{designQuote.estimatedLengthMm || designQuote.sizing.estimatedFinishedLengthMm}} mm</view>
+                <view class="studio-caption">{{designQuote.goodsName || (checkedGoodsList.length && checkedGoodsList[0].goodsName) || '定制项链'}}</view>
+                <view class="studio-note" wx:if="{{designQuote.estimatedLengthMm || (designQuote.sizing && designQuote.sizing.estimatedFinishedLengthMm)}}">成品长度 {{designQuote.estimatedLengthMm || designQuote.sizing.estimatedFinishedLengthMm}} mm</view>
             </view>
         </view>
         <view wx:else class="checkout-section">
@@ -46,7 +46,7 @@
             </button>
         </block>
 
-        <view wx:if="{{issue.target === 'merchant-terms' || issue.target === 'merchant-payment'}}"
+        <view wx:if="{{issue && (issue.target === 'merchant-terms' || issue.target === 'merchant-payment')}}"
               id="{{issue.target}}" class="checkout-section" role="alert">
             <view class="studio-warning">{{issue.message}}</view>
             <view class="studio-group checkout-merchant-actions">
@@ -54,7 +54,7 @@
                 <button class="studio-link" bindtap="getCheckoutInfo">配置完成后刷新</button>
             </view>
         </view>
-        <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId && issue.target !== 'merchant-terms'}}"
+        <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId && (!issue || issue.target !== 'merchant-terms')}}"
               class="checkout-section">
             <view id="contact-phone" class="studio-row"><text class="checkout-label">联系手机号</text><text class="studio-note">仅用于本次需求</text></view>
             <view class="studio-row checkout-phone-choice">
@@ -63,14 +63,14 @@
                         disabled="{{actionBusy}}">{{phoneGrant ? '重新授权' : '授权微信手机号'}}</button>
             </view>
             <view wx:if="{{phoneError}}" class="checkout-hint" role="status">{{phoneError}}</view>
-            <view wx:if="{{issue.target === 'contact-phone'}}" class="checkout-hint">{{issue.message}}</view>
+            <view wx:if="{{issue && issue.target === 'contact-phone'}}" class="checkout-hint">{{issue.message}}</view>
             <checkbox-group id="contact-consent" bindchange="allowContact">
                 <label class="checkout-agree">
                     <checkbox value="agree" checked="{{contactConsent}}" disabled="{{actionBusy}}" color="#542930" />
                     <text>同意商家就本次需求联系我</text>
                 </label>
             </checkbox-group>
-            <view wx:if="{{issue.target === 'contact-consent'}}" class="checkout-hint">{{issue.message}}</view>
+            <view wx:if="{{issue && issue.target === 'contact-consent'}}" class="checkout-hint">{{issue.message}}</view>
         </view>
         <view wx:if="{{designQuote && customTerms && !createdOrderId && !submittedIntentId}}"
               id="customer-terms" class="checkout-section">
@@ -85,7 +85,7 @@
                     <text>我已阅读并同意定制购买须知</text>
                 </label>
             </checkbox-group>
-            <view wx:if="{{issue.target === 'customer-terms'}}" class="checkout-hint">{{issue.message}}</view>
+            <view wx:if="{{issue && issue.target === 'customer-terms'}}" class="checkout-hint">{{issue.message}}</view>
         </view>
         <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId}}" class="checkout-next studio-note">
             提交后在「我的 → 购买需求」查看状态，收货资料在正式履约时提供。

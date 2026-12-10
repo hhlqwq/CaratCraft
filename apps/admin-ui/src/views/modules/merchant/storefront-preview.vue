@@ -7,6 +7,9 @@
             </el-select>
         </div>
         <p v-if="failed" class="preview-status" role="status">部分公开内容暂时无法预览。</p>
+        <p v-else-if="landing.matchesMiniappWorkspace === false" class="preview-status" role="status">
+            当前工作室未设为小程序的默认工作室。预览展示本店运营配置及当前已发布的推荐内容。
+        </p>
         <div class="phone">
             <div class="screen">
                 <header class="brand-header">
@@ -113,6 +116,7 @@ const templates = ref([]);
 const posts = ref([]);
 const promotions = ref([]);
 const failed = ref(false);
+let publicRead = 0;
 let rotateTimer;
 let manualUntil = 0;
 
@@ -127,10 +131,18 @@ async function publicContent(path, method = 'GET') {
 
 /** 各首页预览复用小程序公开数据, 单项异常不遮住其他模块. */
 async function loadPublicContent() {
+    const generation = ++publicRead;
+    failed.value = false;
+    goods.value = [];
+    templates.value = [];
+    posts.value = [];
+    promotions.value = [];
+    if (props.landing.matchesMiniappWorkspace !== true) return;
     const results = await Promise.allSettled([
         publicContent('pearl-catalog/list?page=1&limit=20'), publicContent('customization/styles'),
         publicContent('community/list?page=1&limit=20'), publicContent('index/banner', 'POST'),
     ]);
+    if (generation !== publicRead) return;
     const [catalog, styles, inspiration, banners] = results.map((item) => item.status === 'fulfilled' ? item.value : null);
     goods.value = catalog?.records || [];
     templates.value = Array.isArray(styles) ? styles : [];
@@ -184,7 +196,7 @@ const rail = computed(() => {
     if (props.page === 'DIY') return [['精选模板', 'gem'], ['自由搭配', 'beads'], ['尺寸参考', 'ruler'], ['专属咨询', 'headset']]
         .map(([label, icon]) => [label, iconPath(icon)]);
     if (props.page !== 'SHOP') return [];
-    return [['全部', iconPath('gem')], ...[['项链', 'necklace'], ['耳饰', 'earrings'], ['手链', 'bracelet'], ['戒指', 'ring']]
+    return [['全部', iconPath('shop')], ...[['项链', 'necklace'], ['耳饰', 'earrings'], ['手链', 'bracelet'], ['戒指', 'ring']]
         .map(([label, name]) => [label, '/static/images/brand/category-' + name + '.png'])];
 });
 
@@ -192,16 +204,22 @@ const templateCards = computed(() => {
     const names = ['full-strand', 'gourd-pendant', 'mixed-beads'];
     const notes = ['连续串珠', '链式单珠吊坠', '珍珠与金属隔珠'];
     const rank = new Map((props.landing.featuredTemplates || []).map((id, index) => [Number(id), index]));
-    return templates.value.map((item) => {
+    const rows = props.landing.matchesMiniappWorkspace === false
+        ? (props.landing.templateRecommendations || []).map((row) => ({...row, goodsId: row.id, cover: row.photo}))
+        : templates.value;
+    return rows.map((item) => {
         const kind = names.findIndex((name) => new RegExp('/' + name + '\\.(?:webp|jpg)$').test(item.cover));
         return {...item, photo: homePhoto(item.cover), note: notes[kind], rank: rank.get(Number(item.goodsId))
             ?? rank.size + (kind >= 0 ? kind : names.length + (item.cover ? 0 : 1))};
     }).sort((left, right) => left.rank - right.rank).slice(0, 3);
 });
 
-const productCards = computed(() => goods.value.map((row) => ({
-    ...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl), price: row.retailPrice,
-})));
+const productCards = computed(() => {
+    const rows = props.landing.matchesMiniappWorkspace === false ? props.landing.recommendations || [] : goods.value;
+    return rows.map((row) => ({
+        ...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl || row.photo), price: row.retailPrice ?? row.price,
+    }));
+});
 const showcase = computed(() => {
     const byId = new Map(productCards.value.map((item) => [Number(item.id), item]));
     const sorted = (props.landing.featuredGoods || []).map((id) => byId.get(Number(id))).concat(productCards.value);
@@ -216,7 +234,8 @@ const inspiration = computed(() => posts.value.map((row) => {
     } catch {
         // 损坏的选图数据保留作品标题.
     }
-    return {...row, name: row.title, photo: homePhoto(photos?.[0]), note: row.content};
+    const photo = photos?.[0];
+    return {...row, name: row.title, photo: props.page === 'SHOP' ? photo : homePhoto(photo), note: row.content};
 }));
 const shelves = computed(() => {
     if (props.page === 'DIY') return [
@@ -239,7 +258,7 @@ const shelves = computed(() => {
 });
 const shopPromotions = computed(() => {
     if (props.landing.carousel?.length) return props.landing.carousel;
-    if (props.landing.heroUrl && !goods.value.some((row) => row.id === props.landing.heroGoodsId)) {
+    if (props.landing.heroUrl && !productCards.value.some((row) => Number(row.id) === Number(props.landing.heroGoodsId))) {
         return [props.landing.heroUrl];
     }
     return promotions.value.map((row) => row.imageUrl).filter(Boolean);
@@ -249,15 +268,18 @@ watch(() => shopPromotions.value.length, () => {
 });
 
 /** 同小程序使用五秒节奏, 保留手动轮播状态. */
+watch(() => props.landing.matchesMiniappWorkspace, loadPublicContent, {immediate: true});
 onMounted(() => {
-    loadPublicContent();
     rotateTimer = window.setInterval(() => {
         if (Date.now() >= manualUntil && slides.value.length > 1) {
             frame.value = (frame.value + 1) % slides.value.length;
         }
     }, 5000);
 });
-onBeforeUnmount(() => window.clearInterval(rotateTimer));
+onBeforeUnmount(() => {
+    publicRead++;
+    window.clearInterval(rotateTimer);
+});
 </script>
 
 <style scoped>

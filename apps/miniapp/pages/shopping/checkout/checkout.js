@@ -83,6 +83,10 @@ Page(
             if (this.data.createdOrderId) {
                 return;
             }
+            const token = wx.getStorageSync('token') || '';
+            if (this._readToken !== undefined && this._readToken !== token) {
+                this.setData({contactPhone: '', phoneGrant: '', contactConsent: false, phoneError: ''});
+            }
             this.getCouponData();
             const selected = Number(wx.getStorageSync('addressId'));
             this.setData({
@@ -319,15 +323,15 @@ Page(
                 request: () => util.request(api.PurchaseIntents, {
                     phoneGrant: this.data.phoneGrant,
                     checkout: {
-                    type: this.data.buyType,
-                    checkoutId: this.data.checkoutId,
-                    requestKey: this.data.requestKey,
-                    expectedAmount: this.data.actualPrice,
-                    items: this.data.checkedGoodsList.map(({goodsId, productId, number}) => ({goodsId, productId, number})),
-                    consent: this.data.contactConsent,
-                    designId: this.data.designSnapshotId,
-                    quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null,
-                    termsVersion: this.data.customTermsVersion || null,
+                        type: this.data.buyType,
+                        checkoutId: this.data.checkoutId,
+                        requestKey: this.data.requestKey,
+                        expectedAmount: this.data.actualPrice,
+                        items: this.data.checkedGoodsList.map(({goodsId, productId, number}) => ({goodsId, productId, number})),
+                        consent: this.data.contactConsent,
+                        designId: this.data.designSnapshotId,
+                        quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null,
+                        termsVersion: this.data.customTermsVersion || null,
                     },
                 }, 'POST', 'application/json'),
                 onSuccess: ({data}) => {

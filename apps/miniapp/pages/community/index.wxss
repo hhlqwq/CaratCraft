@@ -28,3 +28,4 @@
 .inspiration-byline {display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:5px;}
 .inspiration-byline image {width:19px; height:19px; border-radius:50%; background:#f0e7de;}
 .inspiration-byline text {font-size:11px; color:#6f584a;}
+.inspiration-like-icon {width:30rpx; height:30rpx; margin-inline-end:8rpx; vertical-align:middle;}

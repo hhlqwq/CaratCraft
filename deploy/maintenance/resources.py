@@ -13,6 +13,9 @@ import docker_api
 import upgrades
 
 IMAGE_ID = re.compile(r"sha256:[a-f0-9]{64}")
+SOURCE_DIGEST = re.compile(r"[a-f0-9]{64}")
+VERSION_LABEL = "org.opencontainers.image.version"
+SOURCE_LABEL = "io.caratcraft.source-digest"
 CONTAINER_ID = re.compile(r"[a-f0-9]{64}")
 ARCHIVE_TAG = re.compile(r"carat-craft-(backend|admin-ui|maintenance):[0-9]+\.[0-9]+\.[0-9]+-acceptance")
 RECLAIMABLE_STATES = {"SUCCEEDED", "RESTORED", "FAILED_RECOVERED"}
@@ -44,6 +47,18 @@ def deployment_images(deployment):
     }
 
 
+def image_tags(image):
+    """统一 Docker 未标记镜像的两种返回格式."""
+    return [tag for tag in image.get("RepoTags") or [] if tag != "<none>:<none>"]
+
+
+def matches_historic_image(image, release, labels):
+    """可删除的已验证旧发行镜像必须无其他标签、仓库引用并匹配登记指纹."""
+    return (not image_tags(image) and not image.get("RepoDigests")
+            and labels.get(VERSION_LABEL) == release["version"]
+            and labels.get(SOURCE_LABEL) == release["sourceDigest"])
+
+
 def snapshot():
     """按运行引用、回滚链、任务状态及项目归属生成当前清理候选."""
     disk_use = docker_api.request("/system/df")
@@ -54,6 +69,7 @@ def snapshot():
     history = []
     actions = []
     jobs = {}
+    historic_images = {}
     for path in (upgrades.STATE / "jobs").glob("*/job.json"):
         if path.parent.is_symlink() or path.is_symlink():
             continue
@@ -97,6 +113,16 @@ def snapshot():
             protection = "归档保留期内"
         else:
             protection = ""
+        if protection:
+            protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
+        elif job["status"] == "SUCCEEDED":
+            # 只使用成功任务验签并实际部署过的镜像身份, 不猜测无标签镜像归属.
+            for image in (job.get("manifest", {}).get("deployment") or {}).values():
+                if (isinstance(image, dict) and IMAGE_ID.fullmatch(str(image.get("id", "")))
+                        and SOURCE_DIGEST.fullmatch(str(image.get("sourceDigest", "")))):
+                    historic_images[image["id"]] = {
+                        "version": job["version"], "sourceDigest": image["sourceDigest"],
+                    }
         history.append({"id": job["id"], "version": job["version"], "status": job["status"],
                         "updatedAt": job["updatedAt"], "imageArchiveBytes": package_size,
                         "backupBytes": backup_size, "backupComplete": bool(job.get("backupComplete")),
@@ -108,13 +134,20 @@ def snapshot():
                             "impact": "仅移除镜像归档文件，保留任务记录、备份及运行镜像。"})
 
     for row in disk_use.get("Images") or []:
-        tags = row.get("RepoTags") or []
+        tags = image_tags(row)
         identifier = row.get("Id", "")
-        if (identifier not in protected and IMAGE_ID.fullmatch(identifier) and len(tags) == 1
-                and ARCHIVE_TAG.fullmatch(tags[0]) and row.get("Containers") == 0
-                and not row.get("RepoDigests")):
-            actions.append({"kind": "image", "id": identifier, "tag": tags[0],
-                            "bytes": max(0, row.get("Size", 0) - max(0, row.get("SharedSize", 0))),
+        if (identifier in protected or not IMAGE_ID.fullmatch(identifier)
+                or row.get("Containers") != 0 or row.get("RepoDigests")):
+            continue
+        shared_size = row.get("SharedSize", -1)
+        reclaimable = max(0, row.get("Size", 0) - shared_size) if shared_size >= 0 else 0
+        release = historic_images.get(identifier)
+        if release and matches_historic_image(row, release, row.get("Labels") or {}):
+            actions.append({"kind": "image", "id": identifier, "release": release, "bytes": reclaimable,
+                            "label": release["version"] + " 历史发行镜像",
+                            "impact": "移除无容器引用的旧发行镜像，保留此次任务记录及数据库与上传备份。"})
+        elif len(tags) == 1 and ARCHIVE_TAG.fullmatch(tags[0]):
+            actions.append({"kind": "image", "id": identifier, "tag": tags[0], "bytes": reclaimable,
                             "label": tags[0], "impact": "移除该验收镜像，本地重用时需重新导入或构建。"})
 
     for row in containers:
@@ -209,8 +242,12 @@ def cleanup(payload, secret):
                     folder = upgrades.job_path(str(uuid.UUID(row["id"]))).parent
                     (folder / "package" / "images.tar").unlink()
                 elif row["kind"] == "image":
-                    if docker_api.request("/images/" + row["tag"] + "/json")["Id"] != row["id"]:
-                        raise ValueError("镜像标签已变化")
+                    image = docker_api.request("/images/" + row["id"] + "/json")
+                    labels = image.get("Config", {}).get("Labels") or {}
+                    unchanged = (matches_historic_image(image, row["release"], labels) if "release" in row
+                                 else image_tags(image) == [row["tag"]] and not image.get("RepoDigests"))
+                    if image["Id"] != row["id"] or not unchanged:
+                        raise ValueError("镜像标签或发行归属已变化")
                     docker_api.run(["docker", "image", "rm", "--no-prune", row["id"]], timeout=20)
                 elif row["kind"] == "worker":
                     docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)

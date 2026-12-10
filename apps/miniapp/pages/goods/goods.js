@@ -3,6 +3,7 @@ const api = require('../../config/api.js');
 const pearlCatalog = require('../../services/pearl-catalog.js');
 const sku = require('../../services/goods-sku.js');
 const bundledPhotos = require('../../components/product-photo/bundled.js');
+const {currentImageSources} = require('../../utils/asset-address.js');
 
 Page({
     data: {
@@ -163,7 +164,7 @@ Page({
                 brand: detail.brand || {},
                 productList: detail.productList || [],
                 userHasCollect: Number(detail.userHasCollect) === 1 ? 1 : 0,
-                goodsDetailHtml: detail.info.goodsDesc || '',
+                goodsDetailHtml: currentImageSources(detail.info.goodsDesc, api.ApiOrigin),
                 number: 1,
                 selectedTotal: '',
             });

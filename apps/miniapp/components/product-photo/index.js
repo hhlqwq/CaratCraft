@@ -1,15 +1,16 @@
 const bundled = require('./bundled.js');
 const api = require('../../config/api.js');
+const {currentAssetAddress} = require('../../utils/asset-address.js');
 
 /** 只替换已登记的参考图, 保留商家地址及上传图. */
 function candidates(value) {
-    const path = typeof value === 'string' ? value.trim() : '';
+    const path = typeof value === 'string' ? currentAssetAddress(value.trim(), api.ApiOrigin) : '';
     if (!path) return [];
     const jpeg = bundled.jpegPath(path, api.ApiOrigin);
     if (jpeg) {
         return [jpeg, api.ApiOrigin + jpeg, jpeg.replace(/\.jpg$/, '.webp')];
     }
-    return [path.startsWith('/upload/') ? api.ApiOrigin + path : path];
+    return [path];
 }
 
 /** 诊断只区分来源类别、失败阶段和错误类别, 不输出地址或用户图片信息. */

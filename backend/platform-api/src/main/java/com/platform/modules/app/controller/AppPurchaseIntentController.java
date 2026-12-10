@@ -39,7 +39,10 @@ public class AppPurchaseIntentController {
     /** 记录顾客明示授权的联系需求. */
     @PostMapping
     public RestResponse<?> submit(@LoginUser WxUserEntity user, @RequestBody ContactSubmission form) {
-        if (form == null || form.checkout() == null || !form.checkout().consent()) {
+        if (form == null || form.checkout() == null) {
+            throw new IllegalArgumentException("请更新小程序后，通过微信授权手机号再提交购买需求");
+        }
+        if (!form.checkout().consent()) {
             throw new IllegalArgumentException("请授权商家就本次需求联系你");
         }
         var checkout = form.checkout();

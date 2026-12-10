@@ -81,9 +81,9 @@
         </view>
 
         <view wx:if="{{!source && !type &&
-                       (storefront.carousel.length || (storefront.heroUrl && !heroShownInShowcase) || promotions.length)}}" class="brand-section">
+                       ((storefront.carousel && storefront.carousel.length) || (storefront.heroUrl && !heroShownInShowcase) || promotions.length)}}" class="brand-section">
             <view class="brand-section-head"><view class="brand-section-title">店铺推荐</view></view>
-            <swiper wx:if="{{storefront.carousel.length}}" class="shop-promotion" indicator-dots="{{storefront.carousel.length > 1}}"
+            <swiper wx:if="{{storefront.carousel && storefront.carousel.length}}" class="shop-promotion" indicator-dots="{{storefront.carousel.length > 1}}"
                     circular="{{storefront.carousel.length > 1}}">
                 <swiper-item wx:for="{{storefront.carousel}}" wx:key="*this">
                     <product-photo class="shop-cover" src="{{item}}" mode="aspectFit" label="店铺宣传图" />
@@ -105,7 +105,7 @@
         </view>
 
         <view wx:if="{{storefront.description}}" class="brand-muted shop-notice">{{storefront.description}}</view>
-        <view wx:if="{{storefront.delivery.description}}" class="brand-muted shop-notice">{{storefront.delivery.description}}</view>
+        <view wx:if="{{storefront.delivery && storefront.delivery.description}}" class="brand-muted shop-notice">{{storefront.delivery.description}}</view>
         <view class="shop-contact"><merchant-contact inline="{{true}}" row="{{true}}" brand="{{true}}" /></view>
     </view>
 </view>

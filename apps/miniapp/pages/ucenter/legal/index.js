@@ -10,6 +10,7 @@ Page({
         saving: false,
         acceptance: null,
         token: '',
+        historical: false,
     },
     /** 保存可选的已发布历史版本参数, 不允许任意路径跳转. */
     onLoad(options) {
@@ -46,6 +47,7 @@ Page({
             const {kind, version} = this.options || {};
             const historical =
                 ['TERMS', 'PRIVACY', 'CUSTOM_PURCHASE'].includes(kind) && /^[1-9]\d*$/.test(version || '');
+            this.setData({historical});
             const response = await util.request(
                 api.LegalDocuments + (historical ? '/' + kind + '/' + version : ''),
                 {},
@@ -58,7 +60,7 @@ Page({
                 return;
             }
             this.setData({documents: historical ? [response.data] : response.data});
-            if (token) {
+            if (token && !historical) {
                 const records = await util.request(api.LegalDocuments + '/history', {}, 'GET');
                 if (records.code !== 0) {
                     throw new Error(records.msg || '确认记录加载失败');

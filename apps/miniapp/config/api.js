@@ -4,18 +4,17 @@ const environment = require('./environment.js');
 function resolveBaseUrl() {
     let version = 'release';
     if (typeof wx.getAccountInfoSync === 'function') {
-        version = wx.getAccountInfoSync().miniProgram.envVersion || 'release';
+        version = wx.getAccountInfoSync()?.miniProgram?.envVersion || 'release';
     }
     const value = String(environment[version + 'BaseUrl'] || '')
         .trim()
         .replace(/\/*$/, '/');
     if (!/^https?:\/\/[^\s?#]+\/$/.test(value)) {
-        throw new Error(`小程序 ${version} 缺少有效 API 地址, 请检查 deploy/.env 并重新生成`);
+        throw new Error(`小程序 ${version} 缺少有效 API 地址, 请核对生效地址并重新生成编译配置`);
     }
     if (
         version !== 'develop' &&
-        (!/^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z0-9.-]+(?::\d+)?\//.test(value) ||
-            /^https:\/\/(localhost|127\.|0\.0\.0\.0)/.test(value))
+        !/^https:\/\/(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*(?::\d+)?\//i.test(value)
     ) {
         throw new Error('体验版和正式版必须使用已配置合法域名的HTTPS地址');
     }

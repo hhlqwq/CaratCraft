@@ -2,6 +2,7 @@ const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 
 Component({
+    properties: {showLinks: {type: Boolean, value: true}},
     data: {documents: [], checked: false, loading: false, error: ''},
     pageLifetimes: {
         /** 从正文页返回时重新读取发布版本, 保证勾选对应当前内容. */
@@ -35,7 +36,8 @@ Component({
                 if (response.code !== 0 || !Array.isArray(response.data)) {
                     throw new Error(response.msg || '协议加载失败');
                 }
-                const documents = response.data;
+                const documents = response.data.filter((item) =>
+                    item.kind === 'TERMS' || item.kind === 'PRIVACY');
                 if (
                     !documents.some((item) => item.kind === 'TERMS') ||
                     !documents.some((item) => item.kind === 'PRIVACY')
@@ -43,7 +45,7 @@ Component({
                     throw new Error('商家尚未发布完整协议, 暂不能授权登录');
                 }
                 if (this.alive) {
-                    this.setData({documents});
+                    this.setData({documents, error: ''});
                 }
             } catch (error) {
                 if (this.alive) {

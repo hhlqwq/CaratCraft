@@ -35,6 +35,23 @@
                         <template v-if="state.appliedAt"> · 生效 {{ time(state.appliedAt) }}</template>
                     </p>
                     <p v-if="definition.note" class="platform-muted">{{ definition.note }}</p>
+                    <el-collapse v-if="selected === 'addresses'" class="environment-commands">
+                        <el-collapse-item title="重新生成和切换小程序地址">
+                            <p>把下载文件保存为 <code>deploy/private/miniapp-release-profile.json</code>。在项目根目录执行相应命令，再在微信开发者工具重新编译。</p>
+                            <dl>
+                                <dt>按当前部署配置生成</dt>
+                                <dd><code>bash deploy/scripts/dev.sh miniapp</code></dd>
+                                <dd><code>.\deploy\scripts\dev.ps1 -Action miniapp</code></dd>
+                                <dt>模拟器切回本机</dt>
+                                <dd><code>bash deploy/scripts/dev.sh miniapp --loopback</code></dd>
+                                <dd><code>.\deploy\scripts\dev.ps1 -Action miniapp -MiniappNetwork loopback</code></dd>
+                                <dt>真机调试或切换 Wi-Fi 后</dt>
+                                <dd><code>bash deploy/scripts/dev.sh miniapp --lan</code></dd>
+                                <dd><code>.\deploy\scripts\dev.ps1 -Action miniapp -MiniappNetwork lan</code></dd>
+                            </dl>
+                            <p>本机和局域网切换只影响开发版。体验版和正式版须使用各自的 HTTPS 合法域名，重新上传后才会使用新地址。</p>
+                        </el-collapse-item>
+                    </el-collapse>
                     <el-alert v-if="state.configurationIssues.length" type="warning" :closable="false"
                         :title="state.configurationIssues.join('；')" />
                     <el-form label-position="top" class="environment-form" @submit.prevent>
@@ -116,7 +133,7 @@ const definitions = [
         {key: 'username', label: '发件邮箱'}, {key: 'password', label: 'SMTP 密码', secret: true},
         {key: 'startTls', label: '启用 STARTTLS', toggle: true},
     ]},
-    {key: 'addresses', name: '小程序地址', note: '生效后可下载发布地址文件。将文件保存为 deploy/private/miniapp-release-profile.json，运行本机的小程序配置生成命令，再重新编译并核对微信公众平台合法域名。', fields: [
+    {key: 'addresses', name: '小程序地址', note: '保存并确认生效后，下载地址文件生成小程序编译配置。', fields: [
         {key: 'local', label: '本地 API 来源'}, {key: 'lan', label: '局域网 API 来源'},
         {key: 'trial', label: '体验版 HTTPS 来源'}, {key: 'release', label: '正式版 HTTPS 来源'},
     ]},

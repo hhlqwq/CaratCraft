@@ -1,5 +1,6 @@
 const api = require('../config/api.js');
 const clientDiagnostics = require('./client-diagnostics.js');
+const {currentAssetAddress} = require('./asset-address.js');
 
 /** 将日期格式化为本地年月日和时分秒文本. */
 function formatTime(date) {
@@ -43,15 +44,14 @@ function showLegalConfirmation() {
     });
 }
 
-/** 将同源上传图片地址转换为当前API来源, 小程序包内静态图片路径保持原样. */
+/** 转换站内上传图片及头像地址, 保持业务文本和外部图片不变. */
 function normalizeAssetUrls(value, key = '') {
     if (
         typeof value === 'string' &&
-        /^\/upload\//.test(value) &&
-        (key === 'data' || /(?:url|pic|image|src|photo)$/i.test(key)) &&
+        (key === 'data' || /(?:urls?|pics?|images?|src|photos?|avatar|headimg)$/i.test(key)) &&
         api.ApiOrigin
     ) {
-        return api.ApiOrigin + value;
+        return currentAssetAddress(value, api.ApiOrigin);
     }
     if (Array.isArray(value)) {
         return value.map(function (item) {

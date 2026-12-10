@@ -355,8 +355,11 @@ const selected = ref(null);
 const adjustment = ref({});
 const adjustedStock = computed(() => {
     const {expected, stock, mode, rolls, meters} = adjustment.value;
-    if (mode === 'roll') return expected + rolls * Math.round(meters * 1000);
-    if (stock == null) return NaN;
+    if (mode === 'roll') {
+        if (!Number.isFinite(meters) || meters < 0.001 || !Number.isSafeInteger(rolls) || rolls < 1) return NaN;
+        return expected + rolls * Math.round(meters * 1000);
+    }
+    if (!Number.isFinite(stock) || stock < 0) return NaN;
     return selected.value?.type === 'wire' ? Math.round(stock * 1000) : stock;
 });
 const movements = ref([]);
@@ -506,10 +509,9 @@ function stock(row) {
 
 /** 保存实际出入库变动. */
 async function saveStock() {
-    const {expected, reason, mode, rolls, meters} = adjustment.value;
+    const {expected, reason} = adjustment.value;
     const quantity = adjustedStock.value;
-    if (!Number.isSafeInteger(quantity) || quantity < 0 ||
-        (mode === 'roll' && (!(meters > 0) || !Number.isSafeInteger(rolls) || rolls < 1))) {
+    if (!Number.isSafeInteger(quantity) || quantity < 0) {
         error.value = '请填写有效库存或入库卷数及每卷长度';
         return;
     }

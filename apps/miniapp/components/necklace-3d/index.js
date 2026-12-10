@@ -2,6 +2,7 @@ const {createRenderer} = require('./renderer.js');
 const {previewScene} = require('./scene.js');
 const {parseGlb, LIMIT_BYTES} = require('./glb.js');
 const {coverPng} = require('./cover-png.js');
+const {currentAssetAddress} = require('../../utils/asset-address.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
@@ -14,7 +15,8 @@ const modelLoads = new WeakMap();
 /** GLB 只读同一微信 API 站点的发行资源或上传模型, 不附加登录凭据. */
 function modelAddress(path, origin) {
     if (typeof path !== 'string') return null;
-    const local = path.startsWith(origin + '/') ? path.slice(origin.length) : path;
+    const address = currentAssetAddress(path, origin);
+    const local = address.startsWith(origin + '/') ? address.slice(origin.length) : address;
     if (!/^\/(?:upload\/model\/[0-9]{8}\/[0-9a-f]{32}|static\/images\/reference-jewelry\/models\/[a-z0-9-]+)\.glb$/.test(local)) {
         return null;
     }

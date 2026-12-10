@@ -15,7 +15,7 @@
         <view class="work-copy">
             <view class="work-byline studio-row">
                 <view class="studio-group"><image class="work-avatar" src="{{post.avatar}}" mode="aspectFill" />
-                    <view><view class="studio-caption">{{target.official ? '珍会玩' : post.author}}</view><view class="studio-note">{{post.publishedDate}}</view></view>
+                    <view><view class="studio-caption">{{post.author}}</view><view class="studio-note">{{post.publishedDate}}</view></view>
                 </view>
                 <button wx:if="{{owned}}" class="studio-link" bindtap="manage">管理</button>
             </view>
@@ -23,10 +23,10 @@
             <view class="work-description" wx:if="{{post.content}}">{{post.content}}</view>
             <view class="work-detail">
                 <text>设计来源</text>
-                <text>{{post.canRecreate ? '可按作品设计' : (target.official ? '首饰搭配' : '作品分享')}}</text>
+                <text>{{post.canRecreate ? '可按作品设计' : (post.official ? '首饰搭配' : '作品分享')}}</text>
             </view>
             <view wx:if="{{post.targetLengthMm}}" class="work-detail"><text>设计目标</text><text>{{post.targetLengthMm / 10}} cm</text></view>
-            <view class="work-detail" wx:if="{{target.customTemplate && !post.canRecreate}}">
+            <view class="work-detail" wx:if="{{target && target.customTemplate && !post.canRecreate}}">
                 <text>搭配提示</text><text>可从相似模板开始，材料和用量以新设计为准。</text>
             </view>
             <view class="work-interactions">
@@ -34,7 +34,8 @@
                     <image class="studio-heart" mode="aspectFit" src="{{favorite ? '/static/images/icon_collect_checked.png' : '/static/images/icon_collect.png'}}" />
                     {{favorite ? '已收藏' : '收藏'}} {{post.favoriteCount || 0}}
                 </button>
-                <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy}}">
+                <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy}}" aria-pressed="{{liked}}">
+                    <image class="studio-heart" mode="aspectFit" src="/static/images/studio-icons/like.svg" />
                     {{liked ? '已赞' : '点赞'}} {{post.likes || 0}}
                 </button>
             </view>
@@ -50,7 +51,7 @@
                 <text>×{{item.quantity}}</text>
             </view>
         </view>
-        <view class="work-action studio-dock" wx:if="{{target.goodsId}}">
+        <view class="work-action studio-dock" wx:if="{{target && target.goodsId}}">
             <button bindtap="recreate" disabled="{{busy}}">{{post.canRecreate ? '设计同款' : target.customTemplate ? '尝试相似搭配' : '查看关联成品'}}</button>
         </view>
     </block>

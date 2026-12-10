@@ -96,6 +96,14 @@ public class StorefrontSettings {
         String shop = requireShop();
         var result = publicStorefront(shop);
         result.putAll(read(shop, "LANDING"));
+        boolean matchesMiniappWorkspace;
+        try {
+            matchesMiniappWorkspace = shop.equals(studio.defaultOrganization());
+        } catch (IllegalStateException invalidDefault) {
+            // 默认工作室暂不可用时仍可编辑本店运营内容, 禁止读取公开预览数据.
+            matchesMiniappWorkspace = false;
+        }
+        result.put("matchesMiniappWorkspace", matchesMiniappWorkspace);
         return result;
     }
 
