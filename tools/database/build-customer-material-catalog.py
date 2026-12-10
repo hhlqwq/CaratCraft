@@ -21,9 +21,10 @@ def render():
              "-- 候选尚未确认实际尺寸及库存, 默认停用且库存为0.", "START TRANSACTION;", ""]
     for index, row in enumerate(catalog["options"], 128):
         kind, code, name, params = map(literal, [row["componentType"], row["optionCode"], row["name"], row["materialParams"]])
+        asset = literal(row["assetUrl"]) if row.get("assetUrl") else "NULL"
         lines.extend([
-            "INSERT INTO CC_COMPONENT_OPTION(id,goods_id,component_type,option_code,name,price_delta,material_params,z_index,enabled)",
-            f"VALUES ({index},1999105,{kind},{code},{name},0,{params},{row['zIndex']},0);",
+            "INSERT INTO CC_COMPONENT_OPTION(id,goods_id,component_type,option_code,name,asset_url,price_delta,material_params,z_index,enabled)",
+            f"VALUES ({index},1999105,{kind},{code},{name},{asset},0,{params},{row['zIndex']},0);",
             "INSERT INTO CC_COMPONENT_STOCK(id,goods_id,component_type,option_code,stock)",
             f"VALUES ({index},1999105,{kind},{code},0);", ""])
     lines.extend(["COMMIT;", ""])

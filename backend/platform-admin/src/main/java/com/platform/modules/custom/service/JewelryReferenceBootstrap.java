@@ -30,6 +30,9 @@ public class JewelryReferenceBootstrap implements ApplicationRunner {
     /** 一次事务安装参考目录, 重复启动保持商家的实际修改. */
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        if (legalDocuments.prepareDevelopmentPurchaseNotice(environment)) {
+            log.info("已发布当前开发环境的默认定制购买须知");
+        }
         if (referenceCatalog.install(environment)) log.info("珍会玩参考商品、材料和模板已登记");
         legalDocuments.prepareBrandDrafts();
     }

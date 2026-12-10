@@ -296,7 +296,8 @@ public class FormalCustomization {
         }
         var rates = new java.util.HashMap<Long, BigDecimal>();
         for (Item item : form.items()) {
-            if (item == null || rates.put(item.optionId(), amount(item.unitPrice())) != null) {
+            if (item == null || !validMaterialRate(item.unitPrice())
+                    || rates.put(item.optionId(), item.unitPrice()) != null) {
                 throw new IllegalArgumentException("报价材料不能重复");
             }
         }
@@ -307,7 +308,9 @@ public class FormalCustomization {
             if (rate == null) {
                 throw new IllegalArgumentException("报价材料与提交的定制设计不一致");
             }
-            BigDecimal price = rate.multiply(BigDecimal.valueOf(item.path("quantity").asInt()));
+            if (!"mm".equals(item.path("unit").asText())) amount(rate);
+            BigDecimal price = rate.multiply(BigDecimal.valueOf(item.path("quantity").asInt()))
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
             line.put("unitPrice", rate);
             line.put("linePrice", price);
             subtotal = subtotal.add(price);
@@ -713,5 +716,11 @@ public class FormalCustomization {
             throw new IllegalArgumentException("金额须为非负且最多两位小数");
         }
         return value;
+    }
+
+    /** 毫米库存的每毫米单价支持元/米的两位小数, 结算金额仍按分. */
+    private static boolean validMaterialRate(BigDecimal value) {
+        return value != null && value.signum() >= 0 && value.stripTrailingZeros().scale() <= 5
+                && value.compareTo(new BigDecimal("99999999.99")) <= 0;
     }
 }

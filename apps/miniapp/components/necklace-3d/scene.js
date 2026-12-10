@@ -76,7 +76,8 @@ function createTrack(length) {
     const distances = [0];
     for (let index = 0; index <= TRACK_STEPS; index++) {
         const angle = (index * 2 * Math.PI) / TRACK_STEPS;
-        const point = [-Math.sin(angle), 1.16 * Math.cos(angle), 0];
+        const height = Math.cos(angle);
+        const point = [-Math.sin(angle) * (1 + height * 0.085), 1.16 * height, 0];
         if (index) {
             const previous = points[index - 1];
             distances.push(distances[index - 1] + Math.hypot(point[0] - previous[0], point[1] - previous[1]));

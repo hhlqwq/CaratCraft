@@ -30,3 +30,17 @@ test('快照最长边限制内生成独立可解压的 PNG，低于后端 128 Ki
     assert.ok(result.png.length < 128 * 1024);
     assert.deepEqual([...result.scan.subarray(-3)], [127, 127, 127]);
 });
+
+test('高清作品在同一后端字节限制内生成带调色板的 352 像素 PNG', () => {
+    const pixels = new Uint8Array(420 * 420 * 4).fill(127);
+    const png = Buffer.from(coverPng({width: 420, height: 420, pixels}, 352));
+    assert.equal(png.readUInt32BE(16), 352);
+    assert.equal(png.readUInt32BE(20), 352);
+    assert.equal(png[25], 3);
+    assert.equal(png.subarray(37, 41).toString(), 'PLTE');
+    assert.deepEqual(Array.from(png.subarray(41, 44)), [127, 127, 127]);
+    const idat = 45 + png.readUInt32BE(33);
+    assert.equal(png.subarray(idat + 4, idat + 8).toString(), 'IDAT');
+    assert.equal(inflateSync(png.subarray(idat + 8, idat + 8 + png.readUInt32BE(idat))).length, 352 * 353);
+    assert.ok(png.length < 128 * 1024);
+});

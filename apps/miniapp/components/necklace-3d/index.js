@@ -35,10 +35,17 @@ function separation(a, b) {
     return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
+/** 两指中心和距离使用同一画布坐标系. */
+function midpoint(a, b) {
+    return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+}
+
 Component({
     properties: {
         captureEnabled: {type: Boolean, value: false},
         compact: {type: Boolean, value: false},
+        interactiveTools: {type: Boolean, value: false},
+        fullscreen: {type: Boolean, value: false},
         optionIds: {type: Array, value: []},
         groups: {type: Array, value: []},
         selected: {type: Number, value: -1},
@@ -49,9 +56,16 @@ Component({
         wireLengthMm: {type: Number, value: 0},
     },
 
-    data: {loading: true, limitation: '', renderError: ''},
+    data: {loading: true, limitation: '', renderError: '', panMode: false, canvasVisible: true},
 
     observers: {
+        /** 全屏沿用同一画布和视角, 等布局完成后重测. */
+        fullscreen() {
+            this.gesture = null;
+            wx.nextTick(() => {
+                if (renderers.has(this) && !this.hidden) this.resizePreview();
+            });
+        },
         /** 材料改动只更新 3D 投影, 不触发业务请求. */
         'optionIds, groups, lengthRules, spacingMm, offsetMm, wireLengthMm'() {
             if (renderers.has(this)) {
@@ -164,7 +178,7 @@ Component({
             this.release();
             const attempt = {tries: 0};
             this.attempt = attempt;
-            this.setData({loading: true, renderError: ''});
+            this.setData({loading: true, renderError: '', canvasVisible: true});
             this.startup = setTimeout(() => {
                 if (this.attempt === attempt) {
                     this.unavailable(new Error('画布节点查询未响应'));
@@ -207,6 +221,15 @@ Component({
                 this.canvas = canvas;
                 const renderer = createRenderer(canvas);
                 renderers.set(this, renderer);
+                if (typeof canvas.addEventListener === 'function') {
+                    this.contextLost = (event) => {
+                        event.preventDefault?.();
+                        if (renderers.get(this) !== renderer || this.hidden) return;
+                        this.viewState = renderer.viewState();
+                        this.unavailable(new Error('WebGL 上下文已丢失'));
+                    };
+                    canvas.addEventListener('webglcontextlost', this.contextLost);
+                }
                 this.fitCanvas(renderer, rect);
                 if (this.viewState) renderer.restoreView(this.viewState);
                 this.applyScene();
@@ -336,9 +359,10 @@ Component({
 
         /** 把渲染失败限制在预览区域, 不修改设计. */
         unavailable(error) {
+            this.viewState = renderers.get(this)?.viewState() || this.viewState;
             this.release();
             console.warn('[CaratCraft DIY 3D]', error.message);
-            this.setData({loading: false, renderError: '3D 预览暂不可用，请重试。'});
+            this.setData({loading: false, canvasVisible: false, renderError: '3D 预览暂不可用，请重试。'});
             this.triggerEvent('unavailable');
         },
 
@@ -417,6 +441,10 @@ Component({
             this.startup = null;
             this.stopFrame();
             this.gesture = null;
+            if (this.contextLost) {
+                this.canvas?.removeEventListener?.('webglcontextlost', this.contextLost);
+                this.contextLost = null;
+            }
             const renderer = renderers.get(this);
             renderers.delete(this);
             const models = modelLoads.get(this);
@@ -452,6 +480,7 @@ Component({
             if (event.touches.length >= 2) {
                 const points = event.touches.slice(0, 2).map((touch) => point(touch, this.bounds));
                 this.gesture.span = separation(...points);
+                this.gesture.midpoint = midpoint(...points);
                 this.gesture.pinched = true;
             }
         },
@@ -467,13 +496,17 @@ Component({
             if (event.touches.length >= 2) {
                 const second = point(event.touches[1], this.bounds);
                 const nextSpan = separation(first, second);
-                if (g.span > 8 && nextSpan > 8) {
-                    const focusX = (first.x + second.x) / this.bounds.width - 1;
-                    const focusY = 1 - (first.y + second.y) / this.bounds.height;
-                    renderer.scale(nextSpan / g.span, focusX, focusY);
+                const current = midpoint(first, second);
+                const previous = g.midpoint;
+                if (previous && g.span > 8 && nextSpan > 8) {
+                    renderer.scale(nextSpan / g.span, previous.x * 2 / this.bounds.width - 1,
+                        1 - previous.y * 2 / this.bounds.height,
+                        2 * (current.x - previous.x) / this.bounds.width,
+                        -2 * (current.y - previous.y) / this.bounds.height);
                     this.queue();
                 }
                 g.span = nextSpan;
+                g.midpoint = current;
                 g.pinched = true;
                 g.last = null;
                 return;
@@ -483,7 +516,13 @@ Component({
                 return;
             }
             if (g.moved || g.pinched || separation(first, g.start) >= 5) {
-                renderer.rotate(first.x - g.last.x, first.y - g.last.y);
+                const dx = first.x - g.last.x;
+                const dy = first.y - g.last.y;
+                if (this.data.panMode) {
+                    renderer.pan(2 * dx / this.bounds.width, -2 * dy / this.bounds.height);
+                } else {
+                    renderer.rotate(dx, dy);
+                }
                 g.moved = true;
                 g.last = first;
                 this.queue();
@@ -500,6 +539,7 @@ Component({
             if (event.touches.length) {
                 g.last = point(event.touches[0], this.bounds);
                 g.span = null;
+                g.midpoint = null;
                 return;
             }
             this.gesture = null;
@@ -530,5 +570,12 @@ Component({
         cancel() {
             this.gesture = null;
         },
+
+        /** 允许单指在旋转和平移之间切换, 短点仍可选材. */
+        togglePan() {
+            this.gesture = null;
+            this.setData({panMode: !this.data.panMode});
+        },
+
     },
 });

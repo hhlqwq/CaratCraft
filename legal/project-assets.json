@@ -991,21 +991,33 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cg.webp",
-    "sha256": "cc2da368c6852e9a3cfefd479ce9b0596408e77fe998e9202b871d3b4c04d65d",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "639cbe9111d1cc52cf502d2b05627cf4db29e146ee1e5d2c5aff5bf84e315f09",
+    "source": "商家提供的《小程序问题整理》图 14",
+    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取链节、缩放及转码",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/co.webp",
-    "sha256": "58099befb560334d5415be45239cf1747b3fd585be6ffde53408f2d6fc1bfd93",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "16c0ef0c13f9094eeaabff8ababe8c18ddc1b4a3cd9c2d1d1e073886cb1d9653",
+    "source": "商家提供的《小程序问题整理》图 12",
+    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取链节、缩放及转码",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cs.webp",
-    "sha256": "3923d4081a0be57c403d9bdbd09f8fe0ac81e4430b2103f5a46426af380e6268",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "b992db22b4ef2bd757be2155b168febe3dce8a36aa09455ecfc9e069a0c5d6b0",
+    "source": "商家提供的《小程序问题整理》图 11",
+    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取链节、缩放及转码",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p105.webp",
@@ -1045,9 +1057,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/w45.webp",
-    "sha256": "e4d49936e9b0df9dc1757958ebfe62873ca450b601d91343b2fd40bff1a6aba7",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "69bea2f2e02b4b8346556b3ab8873f46d7a503694930441641eab2bd73b906bf",
+    "source": "https://commons.wikimedia.org/wiki/File:Stainless_steel_wire.jpg",
+    "purpose": "钢丝外观参考, 不代表模板线径或实物规格",
+    "author": "Stephanie cheks",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "change": "裁剪、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/baroque-ring.jpg",
@@ -1153,21 +1168,33 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cg.jpg",
-    "sha256": "2dfe4b541e5111d5950b7fe18a4e366c575ec424dba440762274d19154d1a843",
-    "source": "apps/miniapp/static/images/material-previews/cg.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "517a1eebfb131e1381cd46c96d71edf842d19c4612f7f486c8316dae3bb8e8a5",
+    "source": "商家提供的《小程序问题整理》图 14",
+    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取链节、缩放及转码",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/co.jpg",
-    "sha256": "a3315f8c9096d868f536cdfa50e7ca84a9870255ad8bfb1ea037b7359d99aa75",
-    "source": "apps/miniapp/static/images/material-previews/co.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "0e9dfe5b2c43f212e4812ac6966148894a123b199eb1f2a1e4cfcfec308cbd33",
+    "source": "商家提供的《小程序问题整理》图 12",
+    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取链节、缩放及转码",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cs.jpg",
-    "sha256": "67fa94cf12f892d9cca6bd10793244a39048d5e8f6dccf15894831d79d9d5d8d",
-    "source": "apps/miniapp/static/images/material-previews/cs.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "96d9a7925a0b991f997a534c520b150ec27a75cda480ed79e61384f3ab0b80f3",
+    "source": "商家提供的《小程序问题整理》图 11",
+    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取链节、缩放及转码",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p105.jpg",
@@ -1207,9 +1234,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/w45.jpg",
-    "sha256": "fcf17a66bc0ecae6daddee155c9fe725155fb1651910f1484d65fa8947c8ef4e",
-    "source": "apps/miniapp/static/images/material-previews/w45.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "b1f7d0a1e2ca3befc2698b4ebc5f2ba36c505c59bb517d13d3197048c7a9447d",
+    "source": "https://commons.wikimedia.org/wiki/File:Stainless_steel_wire.jpg",
+    "purpose": "钢丝外观参考, 不代表模板线径或实物规格",
+    "author": "Stephanie cheks",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "change": "裁剪、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a2.jpg",
@@ -1258,5 +1288,529 @@
     "sha256": "a59884e75141256b28131af315fd985eff666162e0f7665ab2f4bfcb4db13fd1",
     "source": "tools/assets/draw-material-parts.py 经确认的零件轮廓与自制材质示意",
     "purpose": "配饰结构示意，供选材区分"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/pearl-wear-editorial.jpg",
+    "sha256": "1139886630f6a91375e294cf8db5da79f81638eb656ab433b28c7818dc48053d",
+    "source": "https://www.pexels.com/photo/close-up-photo-of-woman-wearing-pearl-necklace-9582095/",
+    "purpose": "DIY 首页佩戴灵感, 与在售商品和模板独立",
+    "author": "Jose Carranza Coico",
+    "license": "https://www.pexels.com/license/",
+    "change": "缩放、JPEG 转码、移除元数据"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/account-active.png",
+    "sha256": "52dbb3a9ad7ffdd770f705f205240517d0657e05570cd4c639396c827266e480",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/account.png",
+    "sha256": "a8bb6d1ac4397c660873061ec8f373565319982ee7cbe274b0356c1211f6d44b",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/cart.png",
+    "sha256": "838c59c114712b1b7c49f60632fa0823d5d31d0409456c7aabf5d16c3c6cd32f",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/diy-active.png",
+    "sha256": "bfcbd8f3cf02a66a13e6b366060a4a985c28ed90805fbbc411810589278ea378",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/diy.png",
+    "sha256": "e669646e87e32f94dff5cfe8cb2b08e12cd19c67e8a6579144b66234909dba2b",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/inspiration-active.png",
+    "sha256": "05e5ad6a6e8ea270d9c85aaa4eac9295f22b647c9fa6cd1ca4791ee4453f3f43",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/inspiration.png",
+    "sha256": "bb1084a3dc91268b2fe0c7cbec96617fa690635aa05a17948ee46295dd5a374e",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/search.png",
+    "sha256": "c6409d466bbe16a36d46a2065ec519a17fde9f0844b87d0b5773925edfc56d6d",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/shop-active.png",
+    "sha256": "df900150cbb02b67dfbd366fc1f60953cdf2c7c44b35082d0f12ff08d63afdd1",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/shop.png",
+    "sha256": "ef5282120a7014ee1bde0469d7f0e0519a91909b27b246c69311b85b9a4ac61c",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/beads.png",
+    "sha256": "e73b4ba7ee0f9953d5a5980a03b50962315b65d80208ea86315b660f54033cbc",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/bracelet.png",
+    "sha256": "d63a86d0de4b0350128babb111a5f907f28506ca58183046477e088dbe045ea9",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/drafts.png",
+    "sha256": "9e8f1643bf445358cbffc23eb94c065a601dab66f979a418d063b0563f17dd47",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/earrings.png",
+    "sha256": "4f79328d2e70364b2dd952dea9795d86ecd5071b67afc58f794b5845a7c0017e",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/gem.png",
+    "sha256": "59ff5ab66f71d2f2d1dc9da17f741fe1a328a8d04ac0fb3e531f63574b8ac9e9",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/headset.png",
+    "sha256": "6cb913ab14a2b282d587685a3bec30943e12f7f7b9d11a9bcbf6d3227b5c99b3",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/necklace.png",
+    "sha256": "fb346013ec91fc860cca3cb2d8b605f152c0d4f3d8fc583e687064967f146505",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/pencil-light.png",
+    "sha256": "b36bdb4cae3167fcff6d5d067d130562603cf0ab6d3868cdd3026aa618fcde00",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/ring.png",
+    "sha256": "240a83f3302be1bf72db129b194e42d9658ac36cff759c3274e3d3176a159dd5",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/ruler.png",
+    "sha256": "4e152ac635719e96f1522dd82ddfb2eb83fc51ac53469837e0cb937f297d7615",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "小程序消费者端导航及工具"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/diy-campaign.jpg",
+    "sha256": "9f2462a797672b36ccee8b2e4fba8a40cdff3a003cd3d0f1d3d1b4352f2a9bcb",
+    "source": "OpenAI ImageGen 生成，珍会玩最终视觉评审构图",
+    "purpose": "DIY 或商城的品牌宣传概念图，不对应具体成品、材料或设计快照",
+    "change": "缩至 864 像素宽并压缩为 JPEG，移除图像元数据"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/shop-campaign.jpg",
+    "sha256": "b28ea727a01795779a0f920b85ef49c496a1955198dc7c7ab1b7da0bc994d7a7",
+    "source": "OpenAI ImageGen 生成，珍会玩最终视觉评审构图",
+    "purpose": "DIY 或商城的品牌宣传概念图，不对应具体成品、材料或设计快照",
+    "change": "缩至 864 像素宽并压缩为 JPEG，移除图像元数据"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/category-bracelet.png",
+    "sha256": "15baa1daaee6fb1942b5ebda3a1dc5e338257098eddc4a4b2bddc906296ef26d",
+    "source": "OpenAI ImageGen 生成，仅取单独的品类图标",
+    "purpose": "商城导航图标，不对应在售商品、材料或客户作品",
+    "change": "分割品类图、缩放、羽化边缘"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/category-earrings.png",
+    "sha256": "a104b31eb880b76df2f1a478d25e4c23677f44f48b81260649abf8a182ce99ed",
+    "source": "OpenAI ImageGen 生成，仅取单独的品类图标",
+    "purpose": "商城导航图标，不对应在售商品、材料或客户作品",
+    "change": "分割品类图、缩放、羽化边缘"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/category-necklace.png",
+    "sha256": "a1fbd1e4905f7028df2ffe5f32b98f52c6de2d09d078ca3e52d37de4e92c836e",
+    "source": "OpenAI ImageGen 生成，仅取单独的品类图标",
+    "purpose": "商城导航图标，不对应在售商品、材料或客户作品",
+    "change": "分割品类图、缩放、羽化边缘"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/category-ring.png",
+    "sha256": "7cfcb5a44fd992908d5f8cfdc808014ea94eb23452dfb2a4039d02ee1184966f",
+    "source": "OpenAI ImageGen 生成，仅取单独的品类图标",
+    "purpose": "商城导航图标，不对应在售商品、材料或客户作品",
+    "change": "分割品类图、缩放、羽化边缘"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-baroque-ring.jpg",
+    "sha256": "9d86223ab7d99d2a95ec0c25c2e63214598d401223d21ef7586d92cdbc687380",
+    "source": "https://commons.wikimedia.org/wiki/File:Finger_Ring_(USA),_1905%E2%80%9314_(CH_18669097-2).jpg，同编号实拍的首页裁片",
+    "author": "Cooper Hewitt, Smithsonian Design Museum",
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "sourceSha256": "c81ce15c1457ae02b768f0ed7162e1cb850bfb081e8ae7bf96c1b7c7e9dc3d2b",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-center-pearl.jpg",
+    "sha256": "97108d8051dca1ce2381b87ea424d3c106979d4e755a62670f5953968d62edf8",
+    "source": "商家提供的《小程序问题整理》图 9，同编号实拍的首页裁片",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "92de081a8e9a670420a2a6cf2ea488e44d71a5b5815a957b6d819195bf5c4cac",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-full-strand.jpg",
+    "sha256": "bcb43ac43dd3285d4562e36966b0e0d3044e221d50dd54dbd86f4c01f025ba7c",
+    "source": "商家提供的《小程序问题整理》图 10，同编号实拍的首页裁片",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "9ffbd9db89fc789086990eccbf68963bc63003dd651b43fe992b65b1068ae4b4",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-gourd-pendant.jpg",
+    "sha256": "145b2fb2b160f59e03bf6ed28aed22262ef9e97e90408fdbefbd63a9781473ed",
+    "source": "商家提供的《小程序问题整理》图 13，同编号实拍的首页裁片",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "14533260c451928e8190ac86d16cbf1ae3ea5cc6961f105fca9b0aa59f5fdae8",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-green-pendant.jpg",
+    "sha256": "989d5b09657b391925f6d1f1498626747a659179f7fc33c9bdd5fd53b3d8121a",
+    "source": "商家提供的《小程序问题整理》图 8，同编号实拍的首页裁片",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "f8a243dcff9992e7648066d091106d1baa872baed247d7207927ecffa3eefc2a",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-mixed-beads.jpg",
+    "sha256": "e9b2032201ad3b523de24ae61536d52de97e82f38bbbb3327361dfb8901c2d7a",
+    "source": "商家提供的《小程序问题整理》图 16，同编号实拍的首页裁片",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "161059461fbf4abf4511c30468eb56e711d740100b684292f6d305cb65e8921b",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-pearl-bracelet.jpg",
+    "sha256": "ce1227dcf8b2f9f310e9b4688dcfa496fbbb8092266c6026cea06e20a35642c0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG，同编号实拍的首页裁片",
+    "author": "Mauro Cateb",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceSha256": "c0582e32264e4069214dac5b4cc0efc222f81649e5daa5eb20695a567767d8af",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-silver-earrings.jpg",
+    "sha256": "7bb2f8f974bb2bdecc7f9123a9781d6268bd949e000da65777f631a4199f1b8a",
+    "source": "https://commons.wikimedia.org/wiki/File:Pearl_and_silver_earrings.jpg，同编号实拍的首页裁片",
+    "author": "Ann-Sophie Qvarnström (W.carter)",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceSha256": "f23b142280a7c5859e8150bbb4dbfdb19a5134358116070d04db909ba2dd7473",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-silver-pendant.jpg",
+    "sha256": "fbe6dc2c942611d145fd75bb576cc3354531b54abfa1946e53f6b3cc3f741d6c",
+    "source": "商家提供的《小程序问题整理》图 11，同编号实拍的首页裁片",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "5711248ab3b7a7c439226a5cf36b0896b7bcee9239214f2983edfe027220a31f",
+    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
+    "purpose": "同一商品或定制款的首页参考照片",
+    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/atelier-campaign.jpg",
+    "sha256": "aaac0d58fbfccb46d1856835f59b9e99b9863cb4bb347f30714037dd0bcb87ba",
+    "source": "OpenAI ImageGen 生成，珍会玩设计参考中的珠宝工作台横幅",
+    "purpose": "仅作两个首页的品牌宣传概念图",
+    "change": "缩至 864 像素宽、JPEG 压缩并移除元数据"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/southsea-white.webp",
+    "sha256": "ed5ce70cf3c2f53418b61dc0c01e3ed85190b802259c8b51d5d0247f05934c8b",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/southsea-gold.webp",
+    "sha256": "7cf82adb6182e908c71cff6438e145b6e074305fe6a99ec61a4c36e6112582d2",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/tahiti-photo.jpg",
+    "sha256": "ebfc4fa8863f7f328c29a80f2dbfc554d8c210624508ad0ceebbc0b7e89a20ac",
+    "source": "https://commons.wikimedia.org/wiki/File:Tahitian-pearls-gauguinspearl.jpg",
+    "author": "Cabmok",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "change": "单独裁出一颗珍珠、缩放、JPEG 转码",
+    "purpose": "大溪地珠外形参考，粒径以所选规格为准"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/akoya-white.webp",
+    "sha256": "457a0ed45ac0823dabba678896360e0f38117f509e30f77a1c5be8a9e3981146",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/akoya-madama.webp",
+    "sha256": "ce492202d3e484d90cec8d83aa4248436fdfd51f8fdf84862c4bd6881829140e",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/akoya-gold.webp",
+    "sha256": "37e3e638882950036f9d11e1f038dfbe0dadb9e7d07c898f6be83df158c08052",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/freshwater-ak.webp",
+    "sha256": "7b15dbbf033fdc8d35361b4e0bed9d5d016b7a3e96d02577e577183867202b7b",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/edison.webp",
+    "sha256": "abcf632b1718565350b0cf134d94e5697b7d3a982aabe3abe55f03b196bcde65",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/freshwater-white.webp",
+    "sha256": "321b3b1160c8069e5968b67a692536bd0b4b5e11a969f9dfba7a75db46ad295f",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/freshwater-purple.webp",
+    "sha256": "dec8c44936fdaf676625b1216ca2c89c152dc64b8036832fcdf63518db8eb2c0",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/freshwater-orange.webp",
+    "sha256": "e4132649fd26dbdb7eaea2323247ec1c19933f300aaee3b7dd9a8e04980c0203",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/baroque.webp",
+    "sha256": "c640c07813c6e7c4a1cdc2f6db3ff24d6ffe14d5467fc0601952371c35e0ec5f",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/extension.webp",
+    "sha256": "bf585220b08ef334caa5c8cb512fff3d336eba827ade6df0b93352c9c36b8608",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/ingot.webp",
+    "sha256": "3a5dbfb06ecc80b59f726c758660f2e4f9c5d21408e134aa080bc31aa4de2427",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/magnetic.webp",
+    "sha256": "b40c94d27f1b7af9202af55ea9cce456086ddab5fbe811661538de9c7ef93bd0",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/hug.webp",
+    "sha256": "a22489129ff2b23ea1cac4f8c78a0248e21e5b6ee6159e827de0af6395e355e7",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/clover.webp",
+    "sha256": "e6c94011e0b8f358ce312b7d91207ad026d9a76b908d9c867e63204dc5c7355e",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/crown.webp",
+    "sha256": "de35f0346b99ea40f9d3f4aa5da1934f55e3a150c85c1b737a7213222aa2b091",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/cotton.webp",
+    "sha256": "b25e21a4a99f76f746e827aece3e56ecad1c3e202bbe88b53c5b3f61a7fd6db5",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/o-alloy.webp",
+    "sha256": "e853cbfb791f34e8740fca535cecef769338e311d16a643f3abb196a5a92f8ad",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/o-yellow.webp",
+    "sha256": "96ae64dccb35bf655eb8672572fb1fea22851cf61b95a68c42bf2686d57d5f86",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/o-white.webp",
+    "sha256": "a26245cd7ad32f7f6ba20daa18dbb8c7a531f433dd8c352a7385c59e977f6817",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/chopin-alloy.webp",
+    "sha256": "a598df44c696378279b705a9c5192c030682cb86a44c31b9d811391d879d1e59",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/chopin-yellow.webp",
+    "sha256": "7ecd5e08d3533c026edce2c83d404400a4c64335b2f742810ba16649a5c2113b",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/chopin-white.webp",
+    "sha256": "e8c920ab118e819d8e67a65b0f2a1ca2d28df0520413d82af7a7350dcbb0f8eb",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/y-alloy.webp",
+    "sha256": "b7a8f027bb78ec9be513b4cd7920ff32a334ec63f7ff68bce695608f7e551603",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/y-yellow.webp",
+    "sha256": "2710d713c4ce3aa8032250ba7e4a73b4f7b3b90e1560e1e29d4e65f54b2bda85",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/y-white.webp",
+    "sha256": "d25be85bbf85d1a75abcd2591e1d1b2d1f83eb4a0be1f3b776be4bb4cfe95158",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/box-alloy.webp",
+    "sha256": "8515ec27c682f9a0d248c16600458e9a8113630efe7080cc7ca35e60dfa6f41b",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/box-yellow.webp",
+    "sha256": "7b08abf8b9e31939e1217586ab1059d8e232a9b44fb68e54e898b69c9a410b7a",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/box-white.webp",
+    "sha256": "ac1cd8677e70293c805c06b1886228519ccce084112817292d7d6d3d3315116c",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/cartier-alloy.webp",
+    "sha256": "b2df6c10edca164a558ba8270a39b453c3c4e9b6f8d61dc3cff747d5c8a91524",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/cartier-yellow.webp",
+    "sha256": "01db5e18b7458f17c4e0fe0fc7cad08cf4b887b6b0f12ef4404823d867da247c",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/material-reference/parts/cartier-white.webp",
+    "sha256": "7933efdb5443ecde98de78ec385ede47bb9ba3b29582ad88eceb464a3e4a09e7",
+    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
+    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/inspiration-wear.jpg",
+    "sha256": "cc7c922d0e6223601201c3aca718ea55651ce7832c5ae90ee093e8913f58eff6",
+    "source": "https://www.pexels.com/photo/woman-in-white-top-wearing-a-pearl-necklace-7253664/",
+    "author": "cottonbro studio",
+    "license": "https://www.pexels.com/license/",
+    "purpose": "灵感首页的实际佩戴摄影，不作为本店成品或作品图片",
+    "change": "缩放、JPEG 转码并去除照片元数据"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/order-payment.png",
+    "sha256": "9e0b2bb47f92410069cba02628a6b62b73254189657df0fe5800a3b74bc742e1",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "个人中心真实订单状态入口"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/order-making.png",
+    "sha256": "7c4743035976eb0bfc152f7b3aade1d5b3a5ae139c2649323d0efb74cc5375e1",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "个人中心真实订单状态入口"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/order-shipping.png",
+    "sha256": "a885ca368177ba1684bcf01101a498b2e244e37d37ffa2b0c2e41b195f0c20f4",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "个人中心真实订单状态入口"
+  },
+  {
+    "file": "apps/miniapp/static/images/studio-icons/order-delivery.png",
+    "sha256": "10e9cb0560694fc3e2b9c4e98510e47223e96b1401678492eb1572e5bf7ca9e8",
+    "source": "CaratCraft 自绘线性图标",
+    "purpose": "个人中心真实订单状态入口"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/editorial-positioning-beads.jpg",
+    "sha256": "567ebd2cd276e60a1927a578190b173eb996fe2532ca8aa5b680689a10553863",
+    "source": "商家提供的《小程序问题整理》图 12",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "sourceSha256": "d1fcada349d11b857d238c292c42afeadc61661ffe7b877e069061e18810d5a0",
+    "change": "同一作品重新取景与缩放，保留实际珠子和定位结构",
+    "purpose": "灵感首页作品卡面"
   }
 ]

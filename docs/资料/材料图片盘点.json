@@ -1,0 +1,311 @@
+{
+  "statusDate": "2026-12-05",
+  "scope": "本机验收库只读盘点及仓库素材核查, 仅列公开样例编号",
+  "currentDatabase": {
+    "total": 130,
+    "publicTemplateSampleFilesPresent": 18,
+    "missingAssetUrlInDisabledCatalog": 112
+  },
+  "sourceCatalog": {
+    "referenceItems": 112,
+    "categoryIllustrations": 5,
+    "perItemAssetUrls": 0
+  },
+  "limits": "已定位包内文件, 微信设备解码及照片与商家实物的符合性仍待核对. 此快照不修改目录启用状态.",
+  "missingByCategory": {
+    "accessory": {
+      "count": 14,
+      "materialNos": [
+        "client-accessory-01",
+        "client-accessory-02",
+        "client-accessory-03",
+        "client-accessory-04",
+        "client-accessory-05",
+        "client-accessory-06",
+        "client-accessory-07",
+        "client-accessory-08",
+        "client-accessory-09",
+        "client-accessory-10",
+        "client-accessory-11",
+        "client-accessory-12",
+        "client-accessory-13",
+        "client-accessory-14"
+      ]
+    },
+    "chain": {
+      "count": 27,
+      "materialNos": [
+        "client-box-18k-white",
+        "client-box-18k-yellow",
+        "client-box-alloy",
+        "client-box-s925-white",
+        "client-box-s925-yellow",
+        "client-cartier-18k-white",
+        "client-cartier-18k-yellow",
+        "client-cartier-alloy",
+        "client-cartier-s925-white",
+        "client-cartier-s925-yellow",
+        "client-chopin-18k-white",
+        "client-chopin-18k-yellow",
+        "client-chopin-alloy",
+        "client-chopin-s925-white",
+        "client-chopin-s925-yellow",
+        "client-cotton",
+        "client-o-18k-white",
+        "client-o-18k-yellow",
+        "client-o-alloy",
+        "client-o-s925-white",
+        "client-o-s925-yellow",
+        "client-steel-wire",
+        "client-y-18k-white",
+        "client-y-18k-yellow",
+        "client-y-alloy",
+        "client-y-s925-white",
+        "client-y-s925-yellow"
+      ]
+    },
+    "clasp": {
+      "count": 4,
+      "materialNos": [
+        "client-extension",
+        "client-hug",
+        "client-ingot",
+        "client-magnetic"
+      ]
+    },
+    "pearl": {
+      "count": 67,
+      "materialNos": [
+        "client-akoya-gold-4-5",
+        "client-akoya-gold-5-6",
+        "client-akoya-gold-6-7",
+        "client-akoya-gold-7-8",
+        "client-akoya-gold-8-9",
+        "client-akoya-madama-4-5",
+        "client-akoya-madama-5-6",
+        "client-akoya-madama-6-7",
+        "client-akoya-madama-7-8",
+        "client-akoya-madama-8-9",
+        "client-akoya-white-4-5",
+        "client-akoya-white-5-6",
+        "client-akoya-white-6-7",
+        "client-akoya-white-7-8",
+        "client-akoya-white-8-9",
+        "client-baroque",
+        "client-edison-10-11",
+        "client-edison-11-12",
+        "client-edison-12-13",
+        "client-edison-13-14",
+        "client-edison-9-10",
+        "client-freshwater-ak-4-5",
+        "client-freshwater-ak-5-6",
+        "client-freshwater-ak-6-7",
+        "client-freshwater-ak-7-8",
+        "client-freshwater-orange-10-11",
+        "client-freshwater-orange-3-4",
+        "client-freshwater-orange-4-5",
+        "client-freshwater-orange-5-6",
+        "client-freshwater-orange-6-7",
+        "client-freshwater-orange-7-8",
+        "client-freshwater-orange-8-9",
+        "client-freshwater-orange-9-10",
+        "client-freshwater-purple-10-11",
+        "client-freshwater-purple-3-4",
+        "client-freshwater-purple-4-5",
+        "client-freshwater-purple-5-6",
+        "client-freshwater-purple-6-7",
+        "client-freshwater-purple-7-8",
+        "client-freshwater-purple-8-9",
+        "client-freshwater-purple-9-10",
+        "client-freshwater-white-10-11",
+        "client-freshwater-white-3-4",
+        "client-freshwater-white-4-5",
+        "client-freshwater-white-5-6",
+        "client-freshwater-white-6-7",
+        "client-freshwater-white-7-8",
+        "client-freshwater-white-8-9",
+        "client-freshwater-white-9-10",
+        "client-southsea-gold-10-11",
+        "client-southsea-gold-11-12",
+        "client-southsea-gold-12-13",
+        "client-southsea-gold-13-14",
+        "client-southsea-gold-8-9",
+        "client-southsea-gold-9-10",
+        "client-southsea-white-10-11",
+        "client-southsea-white-11-12",
+        "client-southsea-white-12-13",
+        "client-southsea-white-13-14",
+        "client-southsea-white-8-9",
+        "client-southsea-white-9-10",
+        "client-tahiti-10-11",
+        "client-tahiti-11-12",
+        "client-tahiti-12-13",
+        "client-tahiti-13-14",
+        "client-tahiti-8-9",
+        "client-tahiti-9-10"
+      ]
+    }
+  },
+  "publicTemplateSampleFiles": [
+    {
+      "materialNo": "REF014-A1",
+      "category": "accessory",
+      "asset": "/static/images/material-previews/a1.webp"
+    },
+    {
+      "materialNo": "REF014-A2",
+      "category": "accessory",
+      "asset": "/static/images/material-previews/a2.webp"
+    },
+    {
+      "materialNo": "REF014-A3",
+      "category": "accessory",
+      "asset": "/static/images/material-previews/a3.webp"
+    },
+    {
+      "materialNo": "REF014-A4",
+      "category": "accessory",
+      "asset": "/static/images/material-previews/a4.webp"
+    },
+    {
+      "materialNo": "REF014-A5",
+      "category": "accessory",
+      "asset": "/static/images/material-previews/a5.webp"
+    },
+    {
+      "materialNo": "REF014-C1",
+      "category": "clasp",
+      "asset": "/static/images/material-previews/c1.webp"
+    },
+    {
+      "materialNo": "REF014-C2",
+      "category": "clasp",
+      "asset": "/static/images/material-previews/c2.webp"
+    },
+    {
+      "materialNo": "REF014-C3",
+      "category": "clasp",
+      "asset": "/static/images/material-previews/c3.webp"
+    },
+    {
+      "materialNo": "REF014-CG",
+      "category": "chain",
+      "asset": "/static/images/material-previews/cg.webp"
+    },
+    {
+      "materialNo": "REF014-CO",
+      "category": "chain",
+      "asset": "/static/images/material-previews/co.webp"
+    },
+    {
+      "materialNo": "REF014-CS",
+      "category": "chain",
+      "asset": "/static/images/material-previews/cs.webp"
+    },
+    {
+      "materialNo": "REF014-P105",
+      "category": "pearl",
+      "asset": "/static/images/material-previews/p105.webp"
+    },
+    {
+      "materialNo": "REF014-P110",
+      "category": "pearl",
+      "asset": "/static/images/material-previews/p110.webp"
+    },
+    {
+      "materialNo": "REF014-P45",
+      "category": "pearl",
+      "asset": "/static/images/material-previews/p45.webp"
+    },
+    {
+      "materialNo": "REF014-P70",
+      "category": "pearl",
+      "asset": "/static/images/material-previews/p70.webp"
+    },
+    {
+      "materialNo": "REF014-P82",
+      "category": "pearl",
+      "asset": "/static/images/material-previews/p82.webp"
+    },
+    {
+      "materialNo": "REF014-P95",
+      "category": "pearl",
+      "asset": "/static/images/material-previews/p95.webp"
+    },
+    {
+      "materialNo": "REF014-W45",
+      "category": "chain",
+      "asset": "/static/images/material-previews/w45.webp"
+    }
+  ],
+  "secondStageAssets": {
+    "knownRecords": 130,
+    "existingPublishedReferenceRecords": 18,
+    "newCandidateReferences": 100,
+    "distinctCandidateImagePaths": 35,
+    "runtimeReadOnlyAudit": {
+      "softwareVersion": "0.1.8",
+      "publishedTemplates": 7,
+      "publishedUniqueOptionCodes": 18,
+      "matchedPublicOptionCodesAndPaths": 18,
+      "candidateBackfillApplied": false
+    },
+    "newByCategory": {
+      "pearl": 67,
+      "clasp": 4,
+      "accessory": 2,
+      "chain": 27
+    },
+    "remainingCandidates": {
+      "client-accessory-01": {
+        "name": "万能扣",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-02": {
+        "name": "戴妃",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-03": {
+        "name": "小睫毛",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-04": {
+        "name": "大睫毛",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-05": {
+        "name": "三钻",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-06": {
+        "name": "奶嘴",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-08": {
+        "name": "瓜子扣",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-09": {
+        "name": "满钻瓜子扣",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-10": {
+        "name": "路路通",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-11": {
+        "name": "大冰雪",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-12": {
+        "name": "小冰雪",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      },
+      "client-accessory-13": {
+        "name": "方糖",
+        "reason": "客户资料未能核对独立零件形态或细分规格，暂未使用通用配饰代替"
+      }
+    },
+    "activation": "代码内对应参考图，当前运行库未写入。生产中按稳定材料编号仅补空图，商家已有图片优先。"
+  }
+}

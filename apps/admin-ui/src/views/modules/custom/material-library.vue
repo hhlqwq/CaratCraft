@@ -56,11 +56,11 @@
                 <template #default="{row}">{{ specs(row) }}</template>
             </el-table-column>
             <el-table-column label="参考单价" width="105">
-                <template #default="{row}">¥ {{ row.price }}</template>
+                <template #default="{row}">¥ {{ quotedRate(row) }} / {{ units[row.type] }}</template>
             </el-table-column>
             <el-table-column label="可用库存" min-width="135">
                 <template #default="{row}">
-                    <strong>{{ row.stock }} {{ row.physical.stockUnit }}</strong>
+                    <strong>{{ quantityLabel(row.stock, row.type) }}</strong>
                     <el-tag
                         v-if="row.enabled && row.stock <= row.warning"
                         type="warning"
@@ -202,7 +202,7 @@
                         ><money-input v-model="form.price" :min="0"
                     /></el-form-item>
                     <el-form-item :label="'库存预警（' + units[form.type] + '）'"
-                        ><el-input-number v-model="form.warning" :min="0" :precision="0"
+                        ><el-input-number v-model="form.warning" :min="0" :precision="form.type === 'wire' ? 3 : 0"
                     /></el-form-item>
                     <el-form-item label="可用于搭配"
                         ><el-switch v-model="form.enabled" active-text="启用"
@@ -224,17 +224,23 @@
                     :label="
                         selected?.name +
                         ' · 当前 ' +
-                        selected?.stock +
-                        ' ' +
-                        (selected?.physical.stockUnit || '')
+                        quantityLabel(selected?.stock || 0, selected?.type)
                     "
                 >
+                    <el-radio-group v-if="selected?.type === 'wire'" v-model="adjustment.mode">
+                        <el-radio-button value="balance">调整余额</el-radio-button>
+                        <el-radio-button value="roll">按卷入库</el-radio-button>
+                    </el-radio-group>
                     <el-input-number
+                        v-if="adjustment.mode === 'balance'"
                         v-model="adjustment.stock"
                         :min="0"
-                        :precision="0"
+                        :precision="selected?.type === 'wire' ? 3 : 0"
                     /> </el-form-item
-                ><el-form-item label="调整原因" required
+                ><template v-if="adjustment.mode === 'roll'">
+                    <el-form-item label="入库卷数"><el-input-number v-model="adjustment.rolls" :min="1" :precision="0" /></el-form-item>
+                    <el-form-item label="每卷长度（米）"><el-input-number v-model="adjustment.meters" :min="0.001" :precision="3" /></el-form-item>
+                </template><el-form-item label="调整原因" required
                     ><el-input
                         v-model.trim="adjustment.reason"
                         maxlength="160"
@@ -254,13 +260,10 @@
         <el-dialog v-model="historyVisible" title="库存流水" width="min(720px, 94vw)">
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
             <el-table :data="movements" empty-text="暂无库存变动"
-                ><el-table-column prop="time" label="时间" min-width="155" /><el-table-column
-                    prop="delta"
-                    label="变动"
-                    width="85" /><el-table-column
-                    prop="balance"
-                    label="余额"
-                    width="85" /><el-table-column
+                ><el-table-column prop="time" label="时间" min-width="155" />
+                <el-table-column label="变动" width="110"><template #default="{row}">{{ quantityLabel(row.delta, historyType) }}</template></el-table-column>
+                <el-table-column label="余额" width="110"><template #default="{row}">{{ quantityLabel(row.balance, historyType) }}</template></el-table-column>
+                <el-table-column
                     prop="operator"
                     label="操作人"
                     min-width="90" /><el-table-column prop="reason" label="原因" min-width="170"
@@ -276,8 +279,19 @@ import http from '@/utils/httpRequest';
 import {isAuth} from '@/utils';
 import ReferenceImageInput from './reference-image-input.vue';
 
-const types = {pearl: '珍珠', wire: '钢丝', chain: '链条', accessory: '配饰', clasp: '尾扣'};
-const units = {pearl: '颗', wire: 'mm', chain: '条', accessory: '件', clasp: '件'};
+const types = {pearl: '珍珠', wire: '钢丝与可裁剪线材', chain: '固定规格链条', accessory: '配饰', clasp: '尾扣'};
+const units = {pearl: '颗', wire: '米', chain: '条', accessory: '件', clasp: '件'};
+const historyType = ref('');
+
+/** 余额和流水按经营单位显示, 存储计量保持毫米. */
+function quantityLabel(value, type) {
+    return (type === 'wire' ? Number(value) / 1000 : value) + ' ' + (units[type] || '');
+}
+
+/** 既有元/毫米单价按等值换算为元/米. */
+function quotedRate(row) {
+    return (row.type === 'wire' ? Number(row.price) * 1000 : Number(row.price)).toFixed(2);
+}
 const shapes = ['正圆', '圆', '近圆', '米珠', '水滴', '扁圆', '巴洛克'];
 const physicalKeys = [
     'material',
@@ -418,6 +432,8 @@ function edit(row) {
     form.value = row
         ? {
               ...row,
+              price: Number(quotedRate(row)),
+              warning: row.type === 'wire' ? row.warning / 1000 : row.warning,
               physical: Object.fromEntries(
                   physicalKeys
                       .filter((key) => row.physical[key] != null)
@@ -440,9 +456,14 @@ function edit(row) {
 /** 保存验证失败不清空表单. */
 async function save() {
     const {type, name, price, photo, physical, warning, enabled, revision} = form.value;
+    if (!Number.isFinite(price) || !Number.isFinite(warning)) {
+        error.value = '请填写有效单价和库存预警';
+        return;
+    }
     await write(
         selected.value ? '/' + selected.value.id : '',
-        {type, name, price, photo, physical, warning, enabled, revision},
+        {type, name, price: type === 'wire' ? Number((price / 1000).toFixed(5)) : price,
+            photo, physical, warning: type === 'wire' ? Math.round(warning * 1000) : warning, enabled, revision},
         visible
     );
 }
@@ -450,14 +471,25 @@ async function save() {
 /** 库存登记保留此次读取的实际余额, 防止覆盖其他操作. */
 function stock(row) {
     selected.value = row;
-    adjustment.value = {expected: row.stock, stock: row.stock, reason: ''};
+    adjustment.value = {expected: row.stock, stock: row.type === 'wire' ? row.stock / 1000 : row.stock,
+        reason: '', mode: 'balance', rolls: 1, meters: undefined};
     error.value = '';
     stockVisible.value = true;
 }
 
 /** 保存实际出入库变动. */
 async function saveStock() {
-    await write('/' + selected.value.id + '/stock', adjustment.value, stockVisible);
+    const {expected, stock, reason, mode, rolls, meters} = adjustment.value;
+    const wire = selected.value.type === 'wire';
+    const quantity = wire && mode === 'roll'
+        ? expected + rolls * Math.round(meters * 1000)
+        : wire ? Math.round(stock * 1000) : stock;
+    if (!Number.isSafeInteger(quantity) || quantity < 0 ||
+        (mode === 'roll' && (!(meters > 0) || !Number.isSafeInteger(rolls) || rolls < 1))) {
+        error.value = '请填写有效库存或入库卷数及每卷长度';
+        return;
+    }
+    await write('/' + selected.value.id + '/stock', {expected, stock: quantity, reason}, stockVisible);
 }
 
 /** 同时保护重复提交和可恢复的表单状态. */
@@ -480,6 +512,7 @@ async function write(path, payload, dialog) {
 
 /** 读取当前材料独立的库存流水. */
 async function history(row) {
+    historyType.value = row.type;
     movements.value = [];
     error.value = '';
     historyVisible.value = true;

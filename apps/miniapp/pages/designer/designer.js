@@ -88,6 +88,12 @@ function initialDesignerState() {
         editConflict: null,
         editMode: 'insert',
         flowStage: 'edit',
+        previewFullscreen: false,
+        previewPanMode: false,
+        drawerOpen: true,
+        accessoryView: '',
+        activeMaterial: null,
+        basisShowLengthGuide: false,
         basisEditing: false,
         basisChain: 0,
         basisClasp: 0,
@@ -413,17 +419,7 @@ Page({
                     const params = object(option.materialParams);
                     option.materialVariant = params.variety || params.chainStyle?.replace(/^o字链$/i, 'O字链') ||
                         ((option.componentType === 'clasp' || option.componentType === 'accessory') ? option.name : '');
-                    if (option.referenceOnly && !option.assetUrl) {
-                        const photos = res.data.referenceImages || [];
-                        const photo = photos.find((item) => item.material === (params.variety || params.claspStyle)) ||
-                            photos.find((item) => item.material === params.pearlSource);
-                        if (photo) {
-                            option.assetUrl = photo.asset;
-                            option.photoCredit = photo.author;
-                            option.photoSource = photo.source;
-                            option.photoLicense = photo.license;
-                        }
-                    }
+                    if (option.referenceOnly && option.assetUrl) option.partIllustration = true;
                     option.displayName = option.name || '';
                     if (option.componentType === 'clasp' && /^\/static\/images\/designer\/layers\/chain-/i.test(option.assetUrl || '')) {
                         option.assetUrl = '';
@@ -655,11 +651,20 @@ Page({
         const chain = this.data.arrangementNodes.find((node) => node.type === 'chain');
         const clasp = this.data.arrangementNodes.find((node) => node.type === 'clasp' && !node.extender);
         const basisChains = this.data.componentGroups.find((group) => group.type === 'chain')?.options
-            .filter((item) => !item.referenceOnly) || [];
+            .filter((item) => !item.referenceOnly)
+            .map((item) => {
+                const physical = object(item.materialParams);
+                const description = physical.carrierKind === 'WIRE' ? '可裁剪，适合连续串珠'
+                    : physical.chainStyle === '肖邦链' ? '链节紧密，适合吊坠搭配'
+                      : /O\s*字链/i.test(physical.chainStyle || '') ? '圆环相扣，适合轻盈的混搭' : '';
+                return {...item, description, photoReference: /\/material-previews\/(co|cs|cg|w45)\.(jpe?g|webp)(?:$|\?)/i.test(item.assetUrl || '')};
+            }) || [];
         const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
             .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
         this.setData({
             basisEditing: editing,
+            drawerOpen: true,
+            basisShowLengthGuide: false,
             flowStage: editing ? 'edit' : 'basis',
             basisChains, basisClasps,
             basisChain: chain?.optionId || 0,
@@ -747,6 +752,11 @@ Page({
         this.setData({basisTarget: String(event.currentTarget.dataset.cm)});
     },
 
+    /** 佩戴位置参考只帮助理解, 不参与可制长度和规格计算. */
+    toggleBasisLengthGuide() {
+        this.setData({basisShowLengthGuide: !this.data.basisShowLengthGuide});
+    },
+
     /** 取消基础编辑保留原设计. */
     closeBasis() {
         this._basisSeq = (this._basisSeq || 0) + 1;
@@ -807,7 +817,8 @@ Page({
         }
         this.setData({editMode: mode});
         if (mode === 'replace') {
-            this.setData({activeGroupType: this.data.activeType, activeMaterialVariant: '', panelAnchor: 'editor-materials'});
+            this.setData({activeGroupType: this.data.activeType, accessoryView: '', drawerOpen: true,
+                activeMaterialVariant: '', panelAnchor: 'editor-materials'});
             this.refreshActiveGroup();
         }
     },
@@ -869,6 +880,7 @@ Page({
             activeIndex: index,
             activeName: node.name,
             activeType: node.type,
+            accessoryView: '',
             editMode: 'insert',
             activeGroupType: node.type,
             activeMaterialVariant: '',
@@ -941,14 +953,26 @@ Page({
     refreshActiveGroup(groups) {
         const list = groups || this.data.componentGroups;
         const current = list.filter((group) => group.type === this.data.activeGroupType)[0];
-        const options = current ? current.options : [];
+        const options = (current?.options || []).filter((option) => {
+            if (current.type !== 'accessory' || !this.data.accessoryView) return true;
+            return object(option.materialParams).lengthRole === this.data.accessoryView;
+        });
         const variants = [...new Set(options.map((option) => option.materialVariant).filter(Boolean))];
         const variant = variants.includes(this.data.activeMaterialVariant) ? this.data.activeMaterialVariant : '';
         const counts = new Map();
         for (const id of this.data.arrangementOptionIds) {
             counts.set(id, (counts.get(id) || 0) + 1);
         }
+        const picked = this.data.arrangementNodes[this.data.activeIndex];
+        const active = picked && list.find((group) => group.type === picked.type)?.options
+            .find((option) => Number(option.id) === Number(picked.optionId));
         this.setData({
+            activeMaterial: active ? {
+                name: active.displayName || active.name,
+                photo: active.assetUrl,
+                ...additionalCapacity(active, picked.type, this.data.lengthRules, this.data.quote?.sizing,
+                    counts.get(Number(active.id)) || 0),
+            } : null,
             activeGroupName: current ? current.name : '',
             activeGroupRequired: current ? current.required : false,
             activeGroupHasSelection: current ? Boolean(current.hasSelection) : false,
@@ -981,7 +1005,7 @@ Page({
 
     /** 取消点选和替换, 不改动作品. */
     clearSelection() {
-        this.setData({activeIndex: -1, activeName: '', activeType: '', editMode: 'insert'});
+        this.setData({activeIndex: -1, activeName: '', activeType: '', activeMaterial: null, editMode: 'insert'});
     },
 
     /** 按需显示本次数量. */
@@ -1004,12 +1028,41 @@ Page({
 
     /** 切换底部材料分组, 插入操作仍落在当前选中实例之后. */
     switchGroup(event) {
-        const type = event.currentTarget.dataset.type;
-        if (!type || type === this.data.activeGroupType) {
-            return;
-        }
-        this.setData({activeGroupType: type, activeMaterialVariant: '', editMode: 'insert'});
+        const {type, role = ''} = event.currentTarget.dataset;
+        if (!type) return;
+        const changed = type !== this.data.activeGroupType || role !== this.data.accessoryView;
+        this.setData({activeGroupType: type, accessoryView: role, drawerOpen: true,
+            activeMaterialVariant: changed ? '' : this.data.activeMaterialVariant,
+            editMode: changed ? 'insert' : this.data.editMode});
         this.refreshActiveGroup();
+    },
+
+    /** 隐藏或展开材料区, 选中的实例和镜头继续保留. */
+    toggleDrawer() {
+        this.setData({drawerOpen: !this.data.drawerOpen});
+    },
+
+    /** 全屏和普通编辑共享同一画布, 不重新载入作品. */
+    toggleFullscreen() {
+        this.setData({previewFullscreen: !this.data.previewFullscreen});
+    },
+
+    /** 在独立工具行切换画布输入, 避免原生画布遮住操作. */
+    togglePreviewPan() {
+        const preview = this.selectComponent?.('#design-preview');
+        if (!preview) return;
+        preview.togglePan();
+        this.setData({previewPanMode: preview.data.panMode});
+    },
+
+    /** 将镜头复位, 保留材料和选中状态. */
+    resetPreview() {
+        this.selectComponent?.('#design-preview')?.resetView();
+    },
+
+    /** 从全屏点选返回同一个实例的精细编辑. */
+    editFullscreenSelection() {
+        this.setData({previewFullscreen: false, drawerOpen: true});
     },
 
     /** 调整使用链身的搭配间距和整体位置, 撤回与材料排列共享历史. */
@@ -1322,9 +1375,17 @@ Page({
             token === (wx.getStorageSync('token') || '');
         this.setData({checkingEdit: true});
         try {
+            const options = this.data.componentGroups.flatMap((group) => group.options);
+            if (arrangement.pendingHangers(ids, options)
+                    > Math.max(1, arrangement.pendingHangers(this.data.arrangementOptionIds, options))) {
+                throw new Error('请先给现有扣头搭配孔径相符的珍珠，再添加扣头。');
+            }
             let result = await this.requestQuote(ids, placement);
             if (!current()) return;
             const sizing = result.sizing;
+            if (Number(sizing.emptyHangers) > Math.max(1, Number(this.data.quote.sizing?.emptyHangers) || 0)) {
+                throw new Error('请先给现有扣头搭配孔径相符的珍珠，再添加扣头。');
+            }
             const target = Number(placement.targetLengthMm ?? this.data.targetLengthMm);
             const estimate = Number(sizing.estimatedFinishedLengthMm);
             const previous = Number(this.data.quote.sizing?.estimatedFinishedLengthMm);
@@ -1415,7 +1476,7 @@ Page({
         if (!this.data.arrangementOptionIds.length) return null;
         const canvas = this.selectComponent?.('#design-preview');
         if (!canvas?.captureCover) throw new Error('请等 3D 预览就绪后重试');
-        const file = await canvas.captureCover(192);
+        const file = await canvas.captureCover(352);
         const files = wx.getFileSystemManager();
         try {
             return await new Promise((resolve, reject) => files.readFile({
@@ -1568,6 +1629,11 @@ Page({
     submitDesign() {
         const {primaryProductId, pearlCount, quote, quoteError} = this.data;
         const missing = this.data.componentGroups.find((group) => group.required && !group.hasSelection);
+        if (arrangement.pendingHangers(this.data.arrangementOptionIds, this.data.componentGroups.flatMap((group) => group.options))) {
+            wx.showModal({title: '还有未连接的扣头', content: '请给每个穿珠扣头配一颗孔径相符的珍珠，或移除空扣头。',
+                showCancel: false});
+            return;
+        }
         if (!primaryProductId || !pearlCount || quoteError || (!quote.checkoutReady && !quote.evaluationAllowed)) {
             const notice = quoteError || quote.sizing?.notice || (!pearlCount ? '先添加一颗珍珠。' : '请补齐材料并校对长度。');
             wx.showModal({

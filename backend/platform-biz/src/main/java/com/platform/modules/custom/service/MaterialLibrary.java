@@ -277,7 +277,7 @@ public class MaterialLibrary {
                 || form.name().length() > 128
                 || form.price() == null
                 || form.price().signum() < 0
-                || form.price().scale() > 2
+                || form.price().stripTrailingZeros().scale() > ("wire".equals(form.type()) ? 5 : 2)
                 || form.price().compareTo(new BigDecimal("999999.99")) > 0
                 || form.warning() < 0
                 || form.warning() > 100000000

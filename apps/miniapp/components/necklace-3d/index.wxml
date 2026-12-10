@@ -1,11 +1,11 @@
-<view class="scene {{compact ? 'scene-compact' : ''}}">
-    <canvas id="necklace-webgl" type="webgl" class="surface"
+<view class="scene {{compact ? 'scene-compact' : ''}} {{interactiveTools ? 'scene-editor' : ''}} {{fullscreen ? 'scene-fullscreen' : ''}}">
+    <canvas wx:if="{{canvasVisible}}" id="necklace-webgl" type="webgl" class="surface"
         bindtouchstart="begin" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancel"></canvas>
     <view wx:if="{{loading}}" class="loading" role="status">正在载入 3D 预览…</view>
     <view wx:elif="{{renderError}}" class="loading" role="status">{{renderError}} <button bindtap="retry" size="mini">重试</button></view>
-    <view class="scene-toolbar" wx:if="{{!loading && !renderError}}">
+    <view class="scene-toolbar" wx:if="{{!interactiveTools && !loading && !renderError}}">
         <view class="caption">单指旋转 · 双指缩放{{readOnly ? '' : ' · 点选材料'}}</view>
         <button class="view-reset" bindtap="resetView" size="mini">复位视角</button>
     </view>
 </view>
-<view wx:if="{{limitation && !loading && !renderError}}" class="scene-limitation {{compact ? 'limitation-compact' : ''}}">{{limitation}}</view>
+<view wx:if="{{limitation && !loading && !renderError && !fullscreen}}" class="scene-limitation {{compact ? 'limitation-compact' : ''}}">{{limitation}}</view>

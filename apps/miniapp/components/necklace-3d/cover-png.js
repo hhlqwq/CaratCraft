@@ -51,30 +51,69 @@ function coverPng(frame, maxSide) {
     const ratio = Math.min(1, Math.max(1, Math.min(640, maxSide)) / Math.max(frame.width, frame.height));
     const width = Math.max(1, Math.round(frame.width * ratio));
     const height = Math.max(1, Math.round(frame.height * ratio));
-    const scan = new Uint8Array(height * (width * 3 + 1));
+    const indexed = height * (width * 3 + 1) > 126000;
+    const stride = width * (indexed ? 1 : 3) + 1;
+    const scan = new Uint8Array(height * stride);
+    const levels = new Map();
+    const colors = indexed ? new Uint16Array(width * height) : null;
     for (let y = 0; y < height; y++) {
         const sourceY = frame.height - 1 - Math.floor((y + 0.5) * frame.height / height);
         for (let x = 0; x < width; x++) {
             const sourceX = Math.floor((x + 0.5) * frame.width / width);
             const source = (sourceY * frame.width + sourceX) * 4;
-            const target = y * (1 + width * 3) + 1 + 3 * x;
-            scan[target] = frame.pixels[source];
-            scan[target + 1] = frame.pixels[source + 1];
-            scan[target + 2] = frame.pixels[source + 2];
+            const r = frame.pixels[source], g = frame.pixels[source + 1], b = frame.pixels[source + 2];
+            if (indexed) {
+                const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+                colors[y * width + x] = key;
+                const level = levels.get(key) || [0, 0, 0, 0];
+                level[0]++; level[1] += r; level[2] += g; level[3] += b;
+                levels.set(key, level);
+            } else {
+                const target = y * stride + 1 + 3 * x;
+                scan.set([r, g, b], target);
+            }
         }
     }
+    const palette = indexed ? assignPalette(levels, colors, scan, width, height, stride) : null;
     const header = new Uint8Array(13);
     const dimensions = new DataView(header.buffer);
     dimensions.setUint32(0, width);
     dimensions.setUint32(4, height);
-    header.set([8, 2], 8);
+    header.set([8, indexed ? 3 : 2], 8);
     const image = zlib(scan);
-    const png = new Uint8Array(57 + image.length);
+    const png = new Uint8Array(57 + image.length + (palette ? palette.length + 12 : 0));
     png.set(SIGNATURE);
     let offset = chunk(png, 8, 'IHDR', header);
+    if (palette) offset = chunk(png, offset, 'PLTE', palette);
     offset = chunk(png, offset, 'IDAT', image);
     chunk(png, offset, 'IEND', new Uint8Array());
     return png.buffer;
+}
+
+/** 为大预览保留场景实际常见颜色, 使 352 像素仍适合现有 PNG 体积上限. */
+function assignPalette(levels, pixels, scan, width, height, stride) {
+    const entries = Array.from(levels.entries()).sort((a, b) => b[1][0] - a[1][0]);
+    const colors = entries.slice(0, 256).map(([key, [count, r, g, b]], index) => {
+        levels.set(key, index);
+        return [Math.round(r / count), Math.round(g / count), Math.round(b / count)];
+    });
+    for (const [key, [count, r, g, b]] of entries.slice(256)) {
+        let best = Infinity;
+        let matched = 0;
+        for (let i = 0; i < colors.length; i++) {
+            const [red, green, blue] = colors[i];
+            const delta = (red - r / count) ** 2 + 2 * (green - g / count) ** 2 + (blue - b / count) ** 2;
+            if (delta < best) {
+                best = delta;
+                matched = i;
+            }
+        }
+        levels.set(key, matched);
+    }
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) scan[y * stride + 1 + x] = levels.get(pixels[y * width + x]);
+    }
+    return Uint8Array.from(colors.flat());
 }
 
 module.exports = {coverPng};

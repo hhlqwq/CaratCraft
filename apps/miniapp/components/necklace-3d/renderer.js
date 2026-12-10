@@ -380,14 +380,21 @@ function createRenderer(canvas) {
         pitch = Math.max(-1.26, Math.min(1.26, pitch + dy * 0.009));
     }
 
-    /** 围绕两指中点缩放, 回到全景比例时恢复居中. */
-    function scale(factor, focusX = 0, focusY = 0) {
+    /** 合并双指缩放与中心位移, 只限幅一次, 坐标与拾取保持一致. */
+    function scale(factor, focusX = 0, focusY = 0, dx = 0, dy = 0) {
         const next = Math.max(0.78, Math.min(2.75, zoom * factor));
         const ratio = next / zoom;
-        const limit = Math.max(0, next - 1);
-        centerX = Math.max(-limit, Math.min(limit, centerX * ratio + focusX * (1 - ratio)));
-        centerY = Math.max(-limit, Math.min(limit, centerY * ratio + focusY * (1 - ratio)));
+        const x = centerX * ratio + focusX * (1 - ratio) + dx;
+        const y = centerY * ratio + focusY * (1 - ratio) + dy;
         zoom = next;
+        pan(x - centerX, y - centerY);
+    }
+
+    /** 平移投影中心, 拾取和阴影使用同一个中心, 不改毫米坐标. */
+    function pan(dx, dy) {
+        const limit = 0.32 + Math.max(0, zoom - 1);
+        centerX = Math.max(-limit, Math.min(limit, centerX + dx));
+        centerY = Math.max(-limit, Math.min(limit, centerY + dy));
         projection[8] = -centerX;
         projection[9] = -centerY;
     }
@@ -492,7 +499,7 @@ function createRenderer(canvas) {
         projection[9] = -centerY;
     }
 
-    return {fit, draw, rotate, scale, select, setScene, setSelection, resetView, putModel,
+    return {fit, draw, rotate, scale, pan, select, setScene, setSelection, resetView, putModel,
         viewState, restoreView, coverFrame, dispose};
 }
 

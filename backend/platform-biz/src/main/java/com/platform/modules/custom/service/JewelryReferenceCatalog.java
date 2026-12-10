@@ -39,6 +39,7 @@ public class JewelryReferenceCatalog {
     private static final BigDecimal LENGTH = BigDecimal.valueOf(450);
     private static final String SEED_KEY = "caratcraft.references.014.";
     private static final String DISPLAY_KEY = "caratcraft.references.presentation.017.";
+    private static final String PHOTO_KEY = "caratcraft.references.candidate-photos.001.";
     private static final String OLD_BRIEF = "参考样例 · 价格与库存仅供验收";
     private static final String OLD_PHOTO_NOTE =
             "<p>图片为实物款式参考, 公开销售前请核对原材料、库存与价格。</p>";
@@ -71,7 +72,14 @@ public class JewelryReferenceCatalog {
         jdbc.queryForObject(
                 "SELECT ORG_NO FROM SYS_ORG WHERE ORG_NO=? FOR UPDATE", String.class, shop);
         boolean installed = registered(SEED_KEY + shop);
-        if (installed && registered(DISPLAY_KEY + shop)) return false;
+        boolean displayed = installed && registered(DISPLAY_KEY + shop);
+        boolean photosReady = installed && registered(PHOTO_KEY + shop);
+        if (displayed && photosReady) return false;
+        if (installed && !photosReady) {
+            fillCandidatePhotos(shop);
+            register(PHOTO_KEY + shop, "为停用的候选材料补齐空白参考图");
+            if (displayed) return true;
+        }
         boolean local = Set.of("local", "lan").contains(environment);
         JsonNode catalog;
         try (var input =
@@ -86,12 +94,13 @@ public class JewelryReferenceCatalog {
         for (var option : CustomerMaterialCatalog.options()) {
             jdbc.update(
                     "INSERT INTO"
-                        + " CC_MATERIAL(scope_org_no,material_no,component_type,name,physical_json,sample)"
-                        + " VALUES(?,?,?,?,?,1) ON DUPLICATE KEY UPDATE id=id",
+                        + " CC_MATERIAL(scope_org_no,material_no,component_type,name,photo_url,physical_json,sample)"
+                        + " VALUES(?,?,?,?,?,?,1) ON DUPLICATE KEY UPDATE id=id",
                     shop,
                     option.getOptionCode(),
                     option.getComponentType(),
                     option.getName(),
+                    option.getAssetUrl(),
                     option.getMaterialParams());
         }
         var materialIds = new java.util.LinkedHashMap<String, Long>();
@@ -126,7 +135,29 @@ public class JewelryReferenceCatalog {
         addDefaults(shop, local);
         register(SEED_KEY + shop, "预置商品与独立材料初始化");
         register(DISPLAY_KEY + shop, "预置目录展示更新");
+        fillCandidatePhotos(shop);
+        register(PHOTO_KEY + shop, "为停用的候选材料补齐空白参考图");
         return true;
+    }
+
+    /** 仅补本工作室稳定位号下仍停用、且没有图片的候选样例. */
+    private void fillCandidatePhotos(String shop) {
+        for (var option : CustomerMaterialCatalog.options()) {
+            if (option.getAssetUrl() == null || option.getAssetUrl().isBlank()) continue;
+            jdbc.update("""
+                    UPDATE CC_MATERIAL SET photo_url=?
+                    WHERE scope_org_no=? AND material_no=? AND component_type=? AND sample=1 AND enabled=0
+                    AND BINARY name=BINARY ? AND (photo_url IS NULL OR TRIM(photo_url)='')
+                    """, option.getAssetUrl(), shop, option.getOptionCode(), option.getComponentType(), option.getName());
+            jdbc.update("""
+                    UPDATE CC_COMPONENT_OPTION o
+                    JOIN CC_MATERIAL m ON m.id=o.material_id AND m.scope_org_no=?
+                    JOIN mall_goods g ON g.id=o.goods_id AND g.scope_org_no=m.scope_org_no
+                    SET o.asset_url=m.photo_url
+                    WHERE m.material_no=? AND m.sample=1 AND m.enabled=0 AND o.enabled=0
+                    AND BINARY m.photo_url=BINARY ? AND (o.asset_url IS NULL OR TRIM(o.asset_url)='')
+                    """, shop, option.getOptionCode(), option.getAssetUrl());
+        }
     }
 
     /** 读取工作室自己的版本登记, 不依靠名称推断初始化状态. */

@@ -70,7 +70,10 @@
         "ignore": [],
         "include": [
             {"type": "folder", "value": "static/images/reference-jewelry"},
-            {"type": "folder", "value": "static/images/material-previews"}
+            {"type": "folder", "value": "static/images/material-previews"},
+            {"type": "folder", "value": "static/images/material-reference"},
+            {"type": "folder", "value": "static/images/brand"},
+            {"type": "folder", "value": "static/images/studio-icons"}
         ]
     },
     "editorSetting": {

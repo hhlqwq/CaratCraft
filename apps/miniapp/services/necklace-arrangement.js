@@ -59,4 +59,25 @@ function describe(ids, options) {
     });
 }
 
-module.exports = {edit, describe, isExtender};
+/** 按商家已登记的穿针尺寸计算暂未挂珠的实例, 与服务端同序约束一致. */
+function pendingHangers(ids, options) {
+    const entries = new Map(options.map((option) => {
+        let details = {};
+        try {
+            details = JSON.parse(option.materialParams || '{}') || {};
+        } catch {
+            // 未知参数由原工艺校验给出提示.
+        }
+        return [Number(option.id), {type: option.componentType, details}];
+    }));
+    return ids.reduce((total, id, index) => {
+        const item = entries.get(id);
+        const pin = item?.details.hangerPinDiameterMm;
+        if (item?.type !== 'accessory' || item.details.lengthRole !== 'HANGING' || !(pin > 0)) return total;
+        const bead = entries.get(ids[index + 1]);
+        return bead?.type === 'pearl' && bead.details.lengthRole !== 'INLINE'
+                && Number(bead.details.holeDiameterMm) >= Number(pin) ? total : total + 1;
+    }, 0);
+}
+
+module.exports = {edit, describe, isExtender, pendingHangers};

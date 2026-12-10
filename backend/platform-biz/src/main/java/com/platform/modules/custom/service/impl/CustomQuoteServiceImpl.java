@@ -304,7 +304,8 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
             }
             component.put("unitPrice", unitPrice);
             BigDecimal linePrice =
-                    unitPrice.multiply(BigDecimal.valueOf(wire ? quantity : instances));
+                    unitPrice.multiply(BigDecimal.valueOf(wire ? quantity : instances))
+                            .setScale(2, java.math.RoundingMode.HALF_UP);
             component.put("linePrice", linePrice);
             component.put("assetUrl", option.getAssetUrl());
             component.put("zIndex", option.getZIndex());
@@ -366,12 +367,21 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
                         .filter(ComponentRules::isExtender)
                         .mapToLong(option -> counts.get(option.getId()))
                         .sum();
+        Set<Object> usedHangers = new HashSet<>();
+        placements.stream().map(item -> item.get("attachedToPosition"))
+                .filter(Objects::nonNull).forEach(usedHangers::add);
+        long emptyHangers = placements.stream().filter(item -> item.get("hangerPinDiameterMm") != null
+                && !usedHangers.contains(item.get("position"))).count();
+        if (necklace && emptyHangers > 0) sizing.put("emptyHangers", emptyHangers);
         if (necklace && !selectedTypes.contains("pearl")) {
             sizing.put("ready", false);
             sizing.put("notice", "请至少添加一颗珍珠");
         } else if (necklace && extenderCount > 0 && claspCount != 1) {
             sizing.put("ready", false);
             sizing.put("notice", "延长链须搭配一个兼容的主尾扣");
+        } else if (necklace && emptyHangers > 0) {
+            sizing.put("ready", false);
+            sizing.put("notice", "请在每个穿珠扣头后配一颗孔径匹配的珍珠，或移除空扣头");
         } else if (!requiredComplete) {
             sizing.put("ready", false);
             sizing.put("notice", "必选材料尚未补齐, 可以保存草稿后继续编辑");

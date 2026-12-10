@@ -1,5 +1,9 @@
 <template>
     <section>
+        <el-alert v-if="purchaseNoticeMissing" class="purchase-notice-alert" type="warning" :closable="false"
+                  title="定制购买须知尚未发布，顾客确认报价后仍无法提交购买需求。">
+            <router-link :to="{name: 'merchant-legal', query: {kind: 'CUSTOM_PURCHASE'}}">前往定制购买须知</router-link>
+        </el-alert>
         <div class="request-toolbar">
             <el-select
                 v-model="status"
@@ -11,7 +15,7 @@
                 <el-option label="待商家报价" value="TO_QUOTE" />
                 <el-option v-for="(name, key) in states" :key="key" :label="name" :value="key" />
             </el-select>
-            <el-button @click="load">刷新申请</el-button>
+            <el-button @click="refreshRequests">刷新申请</el-button>
         </div>
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
         <el-table :data="rows" v-loading="loading" empty-text="暂无符合条件的定制申请">
@@ -85,8 +89,10 @@
                     </header>
                     <el-alert v-if="detail.design.assessment" title="顾客申请工艺评估" type="warning" :closable="false" />
                     <p v-if="detail.design.notes">顾客备注：{{ detail.design.notes }}</p>
-                    <img v-if="detail.design.previewPng" class="submitted-preview"
-                         :src="'data:image/png;base64,' + detail.design.previewPng" alt="当前提交版本的三维预览" />
+                    <el-image v-if="detail.design.previewPng" class="submitted-preview" fit="contain"
+                         :src="'data:image/png;base64,' + detail.design.previewPng"
+                         :preview-src-list="['data:image/png;base64,' + detail.design.previewPng]"
+                         preview-teleported alt="当前提交版本的三维预览，点击放大" />
                     <p v-else class="request-copy">该提交版本没有保存三维预览。</p>
                     <p v-if="detail.design.referenceEstimate != null" class="request-copy">
                         提交时参考估价 ¥{{ detail.design.referenceEstimate }}。正式报价可按实际工艺调整。
@@ -106,7 +112,7 @@
                                 <el-table-column prop="name" label="材料" min-width="165" />
                                 <el-table-column label="制作总用量" min-width="105">
                                     <template #default="{row}"
-                                        >{{ row.quantity }} {{ row.unit }}</template
+                                        >{{ row.unit === 'mm' ? row.quantity / 1000 + ' 米' : row.quantity + ' ' + row.unit }}</template
                                     >
                                 </el-table-column>
                                 <el-table-column
@@ -155,17 +161,18 @@
                                     <el-table-column prop="name" label="材料" min-width="130" />
                                     <el-table-column label="实际用量" min-width="90">
                                         <template #default="{row}"
-                                            >{{ row.quantity }} {{ row.unit }}</template
+                                            >{{ row.unit === 'mm' ? row.quantity / 1000 + ' 米' : row.quantity + ' ' + row.unit }}</template
                                         >
                                     </el-table-column>
                                     <el-table-column label="实际单价（元）" min-width="165">
                                         <template #default="{row}">
                                             <money-input
                                                 v-model="row.unitPrice"
-                                                aria-label="实际单价"
+                                                :aria-label="row.unit === 'mm' ? '实际单价（元/米）' : '实际单价'"
                                                 :min="0"
                                                 :controls="false"
                                             />
+                                            <span v-if="row.unit === 'mm'">元 / 米</span>
                                         </template>
                                     </el-table-column>
                                 </el-table>
@@ -294,6 +301,7 @@ const route = useRoute();
 const status = ref('');
 const loading = ref(false);
 const listError = ref('');
+const purchaseNoticeMissing = ref(false);
 const detailLoading = ref(false);
 const visible = ref(false);
 const selected = ref(0);
@@ -323,7 +331,7 @@ const quoteCents = computed(() => {
         return 0;
     }
     const materials = fields.items.reduce(
-        (sum, line) => sum + cents(line.unitPrice) * line.quantity,
+        (sum, line) => sum + Math.round(cents(line.unitPrice) * line.quantity / (line.unit === 'mm' ? 1000 : 1)),
         0
     );
     return (
@@ -425,8 +433,9 @@ async function open(id) {
             items: (result.estimate.components || []).map((line) => ({
                 ...line,
                 unitPrice:
-                    lastItems.get(line.optionId) ??
-                    Math.round((Number(line.linePrice) / (line.quantity || 1)) * 100) / 100,
+                    Math.round(Number(lastItems.get(line.optionId) ??
+                        (line.unit === 'mm' ? line.unitPrice : Number(line.linePrice) / (line.quantity || 1)))
+                        * (line.unit === 'mm' ? 1000 : 1) * 100) / 100,
             })),
             labor: previous?.labor ?? 0,
             extra: previous?.extra ?? 0,
@@ -495,7 +504,9 @@ async function publish() {
         error.value = '报价已变更，请重新确认';
         return;
     }
-    const items = fields.items.map(({optionId, unitPrice}) => ({optionId, unitPrice}));
+    const items = fields.items.map(({optionId, unitPrice, unit}) => ({
+        optionId, unitPrice: unit === 'mm' ? Number((unitPrice / 1000).toFixed(5)) : unitPrice,
+    }));
     await update('quote', {...fields, items}, '正式报价已发布');
 }
 
@@ -506,11 +517,33 @@ function loadRoute() {
     filter();
 }
 
-onMounted(loadRoute);
+/** 沿用协议读取权限, 向有资格的商家显示真正缺失的发布配置. */
+async function loadPurchaseNotice() {
+    if (!isAuth('merchant:legal:read')) return;
+    purchaseNoticeMissing.value = false;
+    try {
+        const result = await request('', 'get', {url: '/merchant/legal/CUSTOM_PURCHASE'});
+        purchaseNoticeMissing.value = Number(result?.head?.published_version) === 0;
+    } catch {
+        // 无法读取时不能将网络或权限错误标为协议未发布.
+    }
+}
+
+/** 同时刷新申请及发布状态, 以反映商家刚完成的发布操作. */
+function refreshRequests() {
+    load();
+    loadPurchaseNotice();
+}
+
+onMounted(() => {
+    loadRoute();
+    loadPurchaseNotice();
+});
 watch(() => route.query.todo, loadRoute);
 </script>
 
 <style scoped>
+.purchase-notice-alert {margin-bottom:12px;}
 .request-toolbar,
 .request-heading,
 .quote-footer {
@@ -558,7 +591,7 @@ watch(() => route.query.todo, loadRoute);
     font-size: 17px;
     color: var(--el-color-primary);
 }
-.submitted-preview {display: block; width: min(100%, 300px); max-height: 180px; object-fit: contain; margin: 8px 0; background: #f7f4ef;}
+.submitted-preview {display: block; width: min(100%, 480px); height: clamp(200px, 42vw, 375px); margin: 10px 0; background: #f7f4ef; cursor: zoom-in;}
 .request-copy {color: #655b60; margin: 8px 0;}
 
 .arrangement-list {

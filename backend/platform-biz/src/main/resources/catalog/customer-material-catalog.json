@@ -11,7 +11,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 0,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-white.webp"
         },
         {
             "componentType": "pearl",
@@ -20,7 +21,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 1,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-white.webp"
         },
         {
             "componentType": "pearl",
@@ -29,7 +31,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 2,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-white.webp"
         },
         {
             "componentType": "pearl",
@@ -38,7 +41,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 3,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-white.webp"
         },
         {
             "componentType": "pearl",
@@ -47,7 +51,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 4,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-white.webp"
         },
         {
             "componentType": "pearl",
@@ -56,7 +61,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 5,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"澳白\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-white.webp"
         },
         {
             "componentType": "pearl",
@@ -65,7 +71,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 6,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -74,7 +81,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 7,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -83,7 +91,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 8,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -92,7 +101,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 9,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -101,7 +111,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 10,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -110,7 +121,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 11,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"金珠\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/southsea-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -119,7 +131,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 12,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/tahiti-photo.jpg"
         },
         {
             "componentType": "pearl",
@@ -128,7 +141,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 13,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/tahiti-photo.jpg"
         },
         {
             "componentType": "pearl",
@@ -137,7 +151,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 14,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/tahiti-photo.jpg"
         },
         {
             "componentType": "pearl",
@@ -146,7 +161,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 15,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/tahiti-photo.jpg"
         },
         {
             "componentType": "pearl",
@@ -155,7 +171,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 16,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/tahiti-photo.jpg"
         },
         {
             "componentType": "pearl",
@@ -164,7 +181,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 17,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"大溪地\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/tahiti-photo.jpg"
         },
         {
             "componentType": "pearl",
@@ -173,7 +191,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 18,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-white.webp"
         },
         {
             "componentType": "pearl",
@@ -182,7 +201,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 19,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-white.webp"
         },
         {
             "componentType": "pearl",
@@ -191,7 +211,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 20,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-white.webp"
         },
         {
             "componentType": "pearl",
@@ -200,7 +221,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 21,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-white.webp"
         },
         {
             "componentType": "pearl",
@@ -209,7 +231,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 22,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya白色\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-white.webp"
         },
         {
             "componentType": "pearl",
@@ -218,7 +241,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 23,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-madama.webp"
         },
         {
             "componentType": "pearl",
@@ -227,7 +251,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 24,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-madama.webp"
         },
         {
             "componentType": "pearl",
@@ -236,7 +261,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 25,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-madama.webp"
         },
         {
             "componentType": "pearl",
@@ -245,7 +271,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 26,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-madama.webp"
         },
         {
             "componentType": "pearl",
@@ -254,7 +281,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 27,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya真多麻\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-madama.webp"
         },
         {
             "componentType": "pearl",
@@ -263,7 +291,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 28,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -272,7 +301,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 29,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -281,7 +311,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 30,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -290,7 +321,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 31,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -299,7 +331,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 32,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"Akoya羽黄金\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"海水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/akoya-gold.webp"
         },
         {
             "componentType": "pearl",
@@ -308,7 +341,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 33,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-ak.webp"
         },
         {
             "componentType": "pearl",
@@ -317,7 +351,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 34,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-ak.webp"
         },
         {
             "componentType": "pearl",
@@ -326,7 +361,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 35,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-ak.webp"
         },
         {
             "componentType": "pearl",
@@ -335,7 +371,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 36,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水AK\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-ak.webp"
         },
         {
             "componentType": "pearl",
@@ -344,7 +381,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 37,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/edison.webp"
         },
         {
             "componentType": "pearl",
@@ -353,7 +391,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 38,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/edison.webp"
         },
         {
             "componentType": "pearl",
@@ -362,7 +401,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 39,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":11,\"candidateDiameterMaxMm\":12,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/edison.webp"
         },
         {
             "componentType": "pearl",
@@ -371,7 +411,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 40,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":12,\"candidateDiameterMaxMm\":13,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/edison.webp"
         },
         {
             "componentType": "pearl",
@@ -380,7 +421,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 41,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"爱迪生\",\"candidateDiameterMinMm\":13,\"candidateDiameterMaxMm\":14,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/edison.webp"
         },
         {
             "componentType": "pearl",
@@ -389,7 +431,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 42,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":3,\"candidateDiameterMaxMm\":4,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":3,\"candidateDiameterMaxMm\":4,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -398,7 +441,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 43,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -407,7 +451,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 44,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -416,7 +461,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 45,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -425,7 +471,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 46,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -434,7 +481,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 47,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -443,7 +491,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 48,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -452,7 +501,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 49,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核白\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-white.webp"
         },
         {
             "componentType": "pearl",
@@ -461,7 +511,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 50,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":3,\"candidateDiameterMaxMm\":4,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":3,\"candidateDiameterMaxMm\":4,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -470,7 +521,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 51,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -479,7 +531,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 52,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -488,7 +541,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 53,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -497,7 +551,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 54,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -506,7 +561,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 55,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -515,7 +571,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 56,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -524,7 +581,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 57,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核紫\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-purple.webp"
         },
         {
             "componentType": "pearl",
@@ -533,7 +591,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 58,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":3,\"candidateDiameterMaxMm\":4,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":3,\"candidateDiameterMaxMm\":4,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -542,7 +601,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 59,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":4,\"candidateDiameterMaxMm\":5,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -551,7 +611,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 60,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":5,\"candidateDiameterMaxMm\":6,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -560,7 +621,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 61,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":6,\"candidateDiameterMaxMm\":7,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -569,7 +631,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 62,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":7,\"candidateDiameterMaxMm\":8,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -578,7 +641,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 63,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":8,\"candidateDiameterMaxMm\":9,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -587,7 +651,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 64,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":9,\"candidateDiameterMaxMm\":10,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -596,7 +661,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 65,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"淡水无核橙\",\"candidateDiameterMinMm\":10,\"candidateDiameterMaxMm\":11,\"shape\":\"近正圆\",\"luster\":\"极光\",\"blemish\":\"微瑕\",\"pearlSource\":\"淡水珍珠\"}",
+            "assetUrl": "/static/images/material-reference/parts/freshwater-orange.webp"
         },
         {
             "componentType": "pearl",
@@ -605,7 +671,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 66,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"巴洛克\",\"shape\":\"待实测\",\"luster\":\"极光\",\"blemish\":\"微瑕\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"巴洛克\",\"shape\":\"待实测\",\"luster\":\"极光\",\"blemish\":\"微瑕\"}",
+            "assetUrl": "/static/images/material-reference/parts/baroque.webp"
         },
         {
             "componentType": "clasp",
@@ -614,7 +681,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 67,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"claspRole\":\"EXTENDER\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"claspRole\":\"EXTENDER\"}",
+            "assetUrl": "/static/images/material-reference/parts/extension.webp"
         },
         {
             "componentType": "clasp",
@@ -623,7 +691,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 68,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}",
+            "assetUrl": "/static/images/material-reference/parts/ingot.webp"
         },
         {
             "componentType": "clasp",
@@ -632,7 +701,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 69,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}",
+            "assetUrl": "/static/images/material-reference/parts/magnetic.webp"
         },
         {
             "componentType": "clasp",
@@ -641,7 +711,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 70,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}",
+            "assetUrl": "/static/images/material-reference/parts/hug.webp"
         },
         {
             "componentType": "accessory",
@@ -704,7 +775,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 77,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}",
+            "assetUrl": "/static/images/material-reference/parts/clover.webp"
         },
         {
             "componentType": "accessory",
@@ -767,7 +839,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 84,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true}",
+            "assetUrl": "/static/images/material-reference/parts/crown.webp"
         },
         {
             "componentType": "chain",
@@ -776,7 +849,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 85,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"钢丝\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"钢丝\"}",
+            "assetUrl": "/static/images/material-previews/w45.jpg"
         },
         {
             "componentType": "chain",
@@ -785,7 +859,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 86,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"棉线\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"棉线\"}",
+            "assetUrl": "/static/images/material-reference/parts/cotton.webp"
         },
         {
             "componentType": "chain",
@@ -794,7 +869,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 87,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"合金\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"合金\"}",
+            "assetUrl": "/static/images/material-reference/parts/o-alloy.webp"
         },
         {
             "componentType": "chain",
@@ -803,7 +879,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 88,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"S925纯银镀金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"S925纯银镀金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/o-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -812,7 +889,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 89,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"S925纯银镀金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"S925纯银镀金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/o-white.webp"
         },
         {
             "componentType": "chain",
@@ -821,7 +899,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 90,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"18K金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"18K金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/o-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -830,7 +909,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 91,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"18K金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"O字链\",\"material\":\"18K金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/o-white.webp"
         },
         {
             "componentType": "chain",
@@ -839,7 +919,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 92,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"合金\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"合金\"}",
+            "assetUrl": "/static/images/material-reference/parts/chopin-alloy.webp"
         },
         {
             "componentType": "chain",
@@ -848,7 +929,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 93,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"S925纯银镀金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"S925纯银镀金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/chopin-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -857,7 +939,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 94,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"S925纯银镀金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"S925纯银镀金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/chopin-white.webp"
         },
         {
             "componentType": "chain",
@@ -866,7 +949,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 95,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"18K金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"18K金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/chopin-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -875,7 +959,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 96,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"18K金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"肖邦链\",\"material\":\"18K金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/chopin-white.webp"
         },
         {
             "componentType": "chain",
@@ -884,7 +969,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 97,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"合金\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"合金\"}",
+            "assetUrl": "/static/images/material-reference/parts/y-alloy.webp"
         },
         {
             "componentType": "chain",
@@ -893,7 +979,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 98,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"S925纯银镀金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"S925纯银镀金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/y-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -902,7 +989,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 99,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"S925纯银镀金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"S925纯银镀金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/y-white.webp"
         },
         {
             "componentType": "chain",
@@ -911,7 +999,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 100,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"18K金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"18K金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/y-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -920,7 +1009,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 101,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"18K金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"Y字链\",\"material\":\"18K金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/y-white.webp"
         },
         {
             "componentType": "chain",
@@ -929,7 +1019,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 102,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"合金\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"合金\"}",
+            "assetUrl": "/static/images/material-reference/parts/box-alloy.webp"
         },
         {
             "componentType": "chain",
@@ -938,7 +1029,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 103,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"S925纯银镀金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"S925纯银镀金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/box-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -947,7 +1039,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 104,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"S925纯银镀金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"S925纯银镀金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/box-white.webp"
         },
         {
             "componentType": "chain",
@@ -956,7 +1049,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 105,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"18K金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"18K金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/box-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -965,7 +1059,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 106,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"18K金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"盒仔链\",\"material\":\"18K金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/box-white.webp"
         },
         {
             "componentType": "chain",
@@ -974,7 +1069,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 107,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"合金\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"合金\"}",
+            "assetUrl": "/static/images/material-reference/parts/cartier-alloy.webp"
         },
         {
             "componentType": "chain",
@@ -983,7 +1079,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 108,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"S925纯银镀金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"S925纯银镀金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/cartier-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -992,7 +1089,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 109,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"S925纯银镀金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"S925纯银镀金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/cartier-white.webp"
         },
         {
             "componentType": "chain",
@@ -1001,7 +1099,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 110,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"18K金黄\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"18K金黄\"}",
+            "assetUrl": "/static/images/material-reference/parts/cartier-yellow.webp"
         },
         {
             "componentType": "chain",
@@ -1010,7 +1109,8 @@
             "priceDelta": 0,
             "enabled": 0,
             "zIndex": 111,
-            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"18K金白\"}"
+            "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"件\",\"candidateOnly\":true,\"chainStyle\":\"卡地亚链\",\"material\":\"18K金白\"}",
+            "assetUrl": "/static/images/material-reference/parts/cartier-white.webp"
         }
     ],
     "referenceImages": [
