@@ -37,7 +37,7 @@ public class AppGoodsController {
     }
 
     /** 读取商品目录detail接口数据. */
-    @IgnoreAuth
+    @IgnoreAuth(resolveUser = true)
     @PostMapping("detail")
     public RestResponse<Object> detail(
             @LoginUser WxUserEntity loginUser, Integer id, Long referrer) {

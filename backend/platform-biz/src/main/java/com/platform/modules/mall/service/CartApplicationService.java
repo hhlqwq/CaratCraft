@@ -58,7 +58,7 @@ public class CartApplicationService {
         Map<String, Object> resultObj = new HashMap<>();
         // 用户条件必须保留, 不允许查询其他账号的购物车.
         List<MallCartEntity> cartList = currentCart(loginUser.getId());
-        // 展示金额来自购物车快照, 正式结算另行读取当前规格价格.
+        refreshCartPresentation(cartList);
         int goodsCount = 0;
         BigDecimal goodsAmount = new BigDecimal("0.00");
         int checkedGoodsCount = 0;
@@ -86,6 +86,32 @@ public class CartApplicationService {
         resultObj.put("cartList", cartList);
         resultObj.put("couponInfoList", couponHints(checkedGoodsAmount));
         return resultObj;
+    }
+
+    /** 只更新未成交购物车的读取结果, 已有订单及持久化快照原样保留. */
+    private void refreshCartPresentation(List<MallCartEntity> rows) {
+        if (rows.isEmpty()) return;
+        var goods = goodsService.listByIds(rows.stream().map(MallCartEntity::getGoodsId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(MallGoodsEntity::getId, item -> item));
+        var products = productService.listByIds(rows.stream().map(MallCartEntity::getProductId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(MallProductEntity::getId, item -> item));
+        for (MallCartEntity line : rows) {
+            var current = goods.get(line.getGoodsId());
+            if (!shopAccess.visible(current)) continue;
+            line.setGoodsName(current.getName());
+            String image = current.getPrimaryPicUrl();
+            line.setListPicUrl(image == null || image.isBlank() ? current.getListPicUrl() : image);
+            var product = products.get(line.getProductId());
+            if (product != null && line.getGoodsId().equals(product.getGoodsId())
+                    && product.getRetailPrice() != null) {
+                line.setRetailPrice(product.getRetailPrice());
+                try {
+                    line.setGoodsSpecifitionNameValue(specificationText(product));
+                } catch (IllegalArgumentException invalid) {
+                    // 保留失效规格的原名称, 正式结算仍核对当前在售状态和规格.
+                }
+            }
+        }
     }
 
     /** 隐藏其他工作室购物车行, 保留历史行供原工作室和原用户使用. */

@@ -57,9 +57,12 @@
         <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId && issue.target !== 'merchant-terms'}}"
               class="checkout-section">
             <view id="contact-phone" class="studio-row"><text class="checkout-label">联系手机号</text><text class="studio-note">仅用于本次需求</text></view>
-            <input id="checkout-phone" class="checkout-input" type="number" maxlength="11" value="{{contactPhone}}"
-                   bindinput="inputContact" bindblur="blurContact" focus="{{focusPhone}}" disabled="{{actionBusy}}"
-                   placeholder="填写 11 位手机号" aria-label="联系手机号" />
+            <view class="studio-row checkout-phone-choice">
+                <text wx:if="{{contactPhone}}">{{contactPhone}}</text>
+                <button class="studio-secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeContact"
+                        disabled="{{actionBusy}}">{{phoneGrant ? '重新授权' : '授权微信手机号'}}</button>
+            </view>
+            <view wx:if="{{phoneError}}" class="checkout-hint" role="status">{{phoneError}}</view>
             <view wx:if="{{issue.target === 'contact-phone'}}" class="checkout-hint">{{issue.message}}</view>
             <checkbox-group id="contact-consent" bindchange="allowContact">
                 <label class="checkout-agree">

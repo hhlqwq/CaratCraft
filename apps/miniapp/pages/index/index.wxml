@@ -12,7 +12,7 @@
 <view class="brand-home shop-home">
     <brand-header id="shop-header" subtitle="珍珠首饰" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" shop="{{true}}" cart-count="{{cartCount}}" />
     <brand-campaign wx:if="{{storefrontSlides.length}}" id="home-campaign" slides="{{storefrontSlides}}" bindaction="campaignAction" />
-    <view class="brand-rail shop-rail" role="group" aria-label="首饰品类">
+    <view class="brand-rail shop-rail" style="top:{{stickyTop}}px" role="group" aria-label="首饰品类">
         <button wx:for="{{types}}" wx:key="id" class="brand-rail-item {{type === item.id ? 'shop-rail-current' : ''}}"
                 data-field="type" data-id="{{item.id}}" bindtap="chooseCollection" aria-label="{{item.id ? item.name : '全部珍珠首饰'}}">
             <image class="brand-icon" src="{{item.id ? '/static/images/brand/category-' + categoryIcons[item.id] + '.png' : '/static/images/studio-icons/shop.png'}}" mode="aspectFit" />

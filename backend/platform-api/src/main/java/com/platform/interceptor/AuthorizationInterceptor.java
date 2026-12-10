@@ -74,7 +74,7 @@ public class AuthorizationInterceptor implements HandlerInterceptor {
         }
 
         // 如果有@IgnoreAuth注解，则不验证token
-        if (annotation != null) {
+        if (annotation != null && !annotation.resolveUser()) {
             return true;
         }
 
@@ -86,7 +86,7 @@ public class AuthorizationInterceptor implements HandlerInterceptor {
 
         // 凭证为空
         if (StringUtils.isBlank(token)) {
-            if (Arrays.stream(IGNORE_TOKEN_URI)
+            if (annotation != null || Arrays.stream(IGNORE_TOKEN_URI)
                     .anyMatch(uri -> request.getRequestURI().contains(uri))) {
                 return true;
             }
@@ -96,6 +96,7 @@ public class AuthorizationInterceptor implements HandlerInterceptor {
 
         Claims claims = jwtUtils.getClaimByToken(token);
         if (claims == null || jwtUtils.isTokenExpired(claims.getExpiration())) {
+            if (annotation != null) return true;
             throw new BusinessException(
                     jwtUtils.getHeader() + "失效，请重新登录", HttpStatus.UNAUTHORIZED.value());
         }

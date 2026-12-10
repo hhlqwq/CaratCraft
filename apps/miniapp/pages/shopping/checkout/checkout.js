@@ -14,8 +14,8 @@ function checkoutIssue(data) {
         return {target: 'merchant-payment', message: '店铺选择了在线支付，但微信支付尚未就绪。请联系商家。'};
     }
     if (data.commerceMode === 'CONTACT') {
-        if (!/^1[3-9][0-9]{9}$/.test(data.contactPhone)) {
-            return {target: 'contact-phone', message: '请填写有效的 11 位联系手机号。'};
+        if (!data.phoneGrant) {
+            return {target: 'contact-phone', message: '请先授权微信手机号，供商家联系本次需求。'};
         }
         if (!data.contactConsent) return {target: 'contact-consent', message: '请先同意商家就本次需求联系你。'};
     } else if (!data.checkedAddress.id) {
@@ -52,6 +52,8 @@ Page(
             createdOrderId: null,
             commerceMode: '',
             contactPhone: '',
+            phoneGrant: '',
+            phoneError: '',
             contactConsent: false,
             submittedIntentId: null,
             designQuote: null,
@@ -60,7 +62,6 @@ Page(
             issue: null,
             checkoutFailure: '',
             submissionFailure: '',
-            focusPhone: false,
             showMaterials: false,
         },
         /** 每次新结算建立独立提交键, 不复用其他页面的购买意图. */
@@ -187,12 +188,6 @@ Page(
             if (!current) return;
             if (current.target === 'shipping-address') return this.addAddress();
             wx.pageScrollTo?.({selector: '#' + current.target, duration: 180});
-            if (current.target === 'contact-phone') this.setData({focusPhone: true});
-        },
-
-        /** 收起键盘后允许底栏再次定位手机号. */
-        blurContact() {
-            this.setData({focusPhone: false});
         },
 
         /** 报价详情可按需展开, 不影响已确认费用和提交资格. */
@@ -272,10 +267,28 @@ Page(
             });
             return true;
         },
-        /** 联系方式只用于本次需求, 不自动使用历史地址或客户档案. */
-        inputContact(event) {
-            this.setData({contactPhone: event.detail.value.trim()});
-            this.refreshCheckoutIssue();
+        /** 微信号码只为本次购买授权, 页面只显示掩码. */
+        authorizeContact(event) {
+            if (this.data.actionBusy || this.data.commerceMode !== 'CONTACT') return;
+            const code = event.detail?.code;
+            if (!code) {
+                const denied = /deny|cancel/i.test(event.detail?.errMsg || '');
+                this.setData({phoneError: denied ? '你取消了手机号授权，可以稍后重新授权。'
+                    : '微信暂时无法取得号码，请重试。'});
+                return;
+            }
+            this.setData({phoneError: ''});
+            return performPageAction(this, {
+                canRun: () => this.data.commerceMode === 'CONTACT' && !this.data.submittedIntentId,
+                request: () => util.request(api.PurchaseIntents + '/contact-phone',
+                    {requestKey: this.data.requestKey, code}, 'POST', 'application/json'),
+                onError: (phoneError) => this.setData({phoneError}),
+                onSuccess: ({data}) => {
+                    if (!data?.grant || !data.masked) throw new Error('微信没有返回有效号码，请重试');
+                    this.setData({phoneGrant: data.grant, contactPhone: data.masked, contactConsent: false});
+                    this.refreshCheckoutIssue();
+                },
+            });
         },
 
         /** 顾客可随时撤回当前尚未提交的联系授权. */
@@ -295,23 +308,32 @@ Page(
             this.setData({submissionFailure: ''});
             return performPageAction(this, {
                 canRun: valid,
-                onError: (submissionFailure) => this.setData({submissionFailure}),
+                onError: (submissionFailure) => {
+                    if (submissionFailure.includes('手机号授权已失效')) {
+                        this.setData({phoneGrant: '', contactPhone: '', contactConsent: false, phoneError: submissionFailure});
+                        this.refreshCheckoutIssue();
+                        return;
+                    }
+                    this.setData({submissionFailure});
+                },
                 request: () => util.request(api.PurchaseIntents, {
+                    phoneGrant: this.data.phoneGrant,
+                    checkout: {
                     type: this.data.buyType,
                     checkoutId: this.data.checkoutId,
                     requestKey: this.data.requestKey,
                     expectedAmount: this.data.actualPrice,
                     items: this.data.checkedGoodsList.map(({goodsId, productId, number}) => ({goodsId, productId, number})),
-                    phone: this.data.contactPhone,
                     consent: this.data.contactConsent,
                     designId: this.data.designSnapshotId,
                     quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null,
                     termsVersion: this.data.customTermsVersion || null,
+                    },
                 }, 'POST', 'application/json'),
                 onSuccess: ({data}) => {
                     const id = Number(data?.id);
                     if (!Number.isSafeInteger(id) || id < 1) throw new Error('请到购买需求列表核对提交状态');
-                    this.setData({submittedIntentId: id, contactPhone: '', contactConsent: false});
+                    this.setData({submittedIntentId: id, contactPhone: '', phoneGrant: '', contactConsent: false});
                     this.showContactResult();
                 },
             });

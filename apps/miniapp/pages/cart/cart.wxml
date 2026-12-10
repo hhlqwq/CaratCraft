@@ -1,52 +1,38 @@
-<view class="container">
-    <view class="cart-feedback" wx:if="{{loading}}">正在读取购物车...</view>
-    <view class="cart-feedback" wx:if="{{saving}}">正在保存, 请稍候...</view>
-    <view class="cart-feedback cart-error" wx:if="{{error}}">
-        <text>{{error}}</text>
-        <button size="mini" bindtap="getCartList" disabled="{{loading || saving}}">重新读取</button>
+<view class="studio-page shopping-bag">
+    <view class="studio-row bag-heading">
+        <view class="studio-title">购物车</view>
+        <button wx:if="{{cartGoods.length}}" class="studio-link" bindtap="editCart" disabled="{{loading || saving}}">{{isEditCart ? '完成' : '编辑'}}</button>
     </view>
-    <view class="no-cart" wx:if="{{!loading && !error && cartGoods.length <= 0}}">
-        <view class="c">
-            <view class="title-box">购物车空空如也～</view>
-            <view class="to-index-btn" bindtap="toIndexPage">去逛逛</view>
-        </view>
+    <view wx:if="{{loading}}" class="studio-status">正在读取购物车…</view>
+    <view wx:if="{{error}}" class="studio-warning"><text>{{error}}</text><button class="studio-link" bindtap="getCartList">重试</button></view>
+    <view wx:if="{{!loading && !error && !cartGoods.length}}" class="bag-empty">
+        <view class="studio-section-title">购物车还没有首饰</view>
+        <button class="studio-secondary" bindtap="toIndexPage">逛逛商城</button>
     </view>
-
-    <view class="cart-view" wx:if="{{cartGoods.length > 0}}">
-        <view class="list">
-            <view class="group-item">
-                <view class="goods">
-                    <view class="item {{isEditCart ? 'edit' : ''}}" wx:for="{{cartGoods}}" wx:key="id">
-                        <view class="checkbox {{(isEditCart ? item.editChecked : item.checked) ? 'checked' : ''}}" bindtap="checkedItem" data-item-index="{{index}}" aria-label="选择商品"></view>
-                        <view class="cart-goods">
-                            <product-photo class="img" src="{{item.listPicUrl}}"></product-photo>
-                            <view class="info">
-                                <view class="t">
-                                    <text class="name">{{item.goodsName}}</text>
-                                    <text class="num">x{{item.number}}</text>
-                                </view>
-                                <view class="attr">{{isEditCart ? '已选择: ' : ''}}{{item.goodsSpecifitionNameValue || ''}}</view>
-                                <view class="b">
-                                    <text class="price">￥{{item.retailPrice}}</text>
-                                    <view class="selnum">
-                                        <view class="cut" bindtap="cutNumber" data-item-index="{{index}}">-</view>
-                                        <input value="{{item.number}}" class="number" disabled="true" type="number" />
-                                        <view class="add" bindtap="addNumber" data-item-index="{{index}}">+</view>
-                                    </view>
-                                </view>
-                            </view>
-                        </view>
+    <view class="bag-lines" wx:else>
+        <view class="bag-item" wx:for="{{cartGoods}}" wx:key="id">
+            <button class="bag-check {{(isEditCart ? item.editChecked : item.checked) ? 'bag-checked' : ''}}"
+                bindtap="checkedItem" data-item-index="{{index}}" disabled="{{saving}}"
+                aria-label="{{(isEditCart ? item.editChecked : item.checked) ? '取消选择' : '选择商品'}}"><view /></button>
+            <product-photo class="bag-photo" src="{{item.listPicUrl || ''}}" label="{{item.goodsName}}" mode="aspectFit" />
+            <view class="bag-info">
+                <view class="studio-caption">{{item.goodsName}}</view>
+                <view wx:if="{{item.goodsSpecifitionNameValue}}" class="studio-note">{{item.goodsSpecifitionNameValue}}</view>
+                <view class="bag-quantity">
+                    <view class="studio-price">¥{{item.retailPrice}}</view>
+                    <view class="studio-stepper">
+                        <button aria-label="减少数量" bindtap="cutNumber" data-item-index="{{index}}" disabled="{{item.number <= 1 || saving}}">−</button>
+                        <text class="studio-stepper-value">{{item.number}}</text>
+                        <button aria-label="增加数量" bindtap="addNumber" data-item-index="{{index}}" disabled="{{saving}}">+</button>
                     </view>
                 </view>
             </view>
         </view>
-
-        <view class="cart-bottom">
-            <view class="checkbox {{checkedAllStatus ? 'checked' : ''}}" bindtap="checkedAll">全选（{{selectedCount}}）</view>
-            <view class="total">{{!isEditCart ? '￥' + cartTotal.checkedGoodsAmount : ''}}</view>
-            <view class="delete" bindtap="editCart">{{!isEditCart ? '编辑' : '完成'}}</view>
-            <view class="checkout" bindtap="deleteCart" wx:if="{{isEditCart}}">删除所选</view>
-            <view class="checkout" bindtap="checkoutOrder" wx:if="{{!isEditCart}}">下单</view>
-        </view>
+    </view>
+    <view wx:if="{{cartGoods.length}}" class="studio-dock">
+        <button class="studio-link" bindtap="checkedAll" disabled="{{loading || saving}}">{{checkedAllStatus ? '取消全选' : '全选'}} {{selectedCount}}</button>
+        <text wx:if="{{!isEditCart}}" class="bag-total studio-price">¥{{cartTotal.checkedGoodsAmount}}</text>
+        <button wx:if="{{isEditCart}}" class="studio-secondary bag-submit" bindtap="deleteCart" disabled="{{!selectedCount || saving}}">删除所选</button>
+        <button wx:else class="studio-primary bag-submit" bindtap="checkoutOrder" disabled="{{!selectedCount || loading || saving}}">去结算</button>
     </view>
 </view>

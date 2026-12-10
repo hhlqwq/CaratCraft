@@ -5,12 +5,19 @@ Page({
     ...store,
     data: {
         ...store.data,
+        stickyTop: 64,
         categoryIcons: {
             NECKLACE: 'necklace',
             EARRINGS: 'earrings',
             BRACELET: 'bracelet',
             RING: 'ring',
         },
+    },
+
+    /** 贴合原生胶囊页头底边, 共享同一坐标定位分类. */
+    onReady() {
+        const header = this.selectComponent('#shop-header');
+        if (header) this.setData({stickyTop: header.data.top + header.data.height});
     },
 
     /** 招牌入口进入下方真实的商品筛选, 保留已选珍珠来源和品类. */
@@ -26,7 +33,7 @@ Page({
     /** 使用当前设备品牌页头的实际高度对齐滚动位置. */
     headerOffset() {
         const header = this.selectComponent?.('#shop-header');
-        return header ? header.data.top + header.data.height + 8 : 94;
+        return (header ? header.data.top + header.data.height : this.data.stickyTop) + 74;
     },
 
     /** 分类和系列按钮沿用原查询, 将筛选结果带入当前视口. */

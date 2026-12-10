@@ -2,6 +2,7 @@ package com.platform.modules.app.controller;
 
 import com.platform.annotation.LoginUser;
 import com.platform.common.utils.RestResponse;
+import com.platform.modules.app.service.PurchaseContactPhoneService;
 import com.platform.modules.mall.service.PurchaseIntentService;
 import com.platform.modules.wx.entity.WxUserEntity;
 
@@ -21,11 +22,32 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AppPurchaseIntentController {
     private final PurchaseIntentService intents;
+    private final PurchaseContactPhoneService phones;
+
+    /** 微信授权只供当前账号、当前结算使用. */
+    public record PhoneAuthorization(String requestKey, String code) {}
+
+    /** 结算内容与已经核验的手机号凭据分开读取. */
+    public record ContactSubmission(PurchaseIntentService.Submit checkout, String phoneGrant) {}
+
+    /** 对微信号码返回掩码, 不接受手动填写的号码. */
+    @PostMapping("/contact-phone")
+    public RestResponse<?> authorize(@LoginUser WxUserEntity user, @RequestBody PhoneAuthorization form) {
+        return RestResponse.ok(phones.authorize(user.getId(), form.requestKey(), form.code()));
+    }
 
     /** 记录顾客明示授权的联系需求. */
     @PostMapping
-    public RestResponse<?> submit(@LoginUser WxUserEntity user, @RequestBody PurchaseIntentService.Submit form) {
-        return RestResponse.ok(intents.submit(user, form));
+    public RestResponse<?> submit(@LoginUser WxUserEntity user, @RequestBody ContactSubmission form) {
+        if (form == null || form.checkout() == null || !form.checkout().consent()) {
+            throw new IllegalArgumentException("请授权商家就本次需求联系你");
+        }
+        var checkout = form.checkout();
+        String phone = phones.contactPhone(user.getId(), checkout.requestKey(), form.phoneGrant());
+        return RestResponse.ok(intents.submit(user, new PurchaseIntentService.Submit(
+                checkout.type(), checkout.checkoutId(), checkout.requestKey(), checkout.expectedAmount(),
+                checkout.items(), phone, checkout.consent(), checkout.designId(), checkout.quoteVersion(),
+                checkout.termsVersion())));
     }
 
     /** 分页返回本人提交记录. */

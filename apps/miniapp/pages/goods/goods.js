@@ -162,7 +162,7 @@ Page({
                 comment: detail.comment || {},
                 brand: detail.brand || {},
                 productList: detail.productList || [],
-                userHasCollect: detail.userHasCollect === 1 ? 1 : 0,
+                userHasCollect: Number(detail.userHasCollect) === 1 ? 1 : 0,
                 goodsDetailHtml: detail.info.goodsDesc || '',
                 number: 1,
                 selectedTotal: '',

@@ -47,3 +47,5 @@
 .shop-diy-banner image {position: absolute; inset: 0; width: 100%; height: 100%;}
 .shop-notice {margin-top: 16px;}
 .shop-contact {border-top: 1px solid #e8dacd; margin-top: 16px;}
+
+.shop-rail {position: sticky; z-index: 20; background: #fbf6ef;}

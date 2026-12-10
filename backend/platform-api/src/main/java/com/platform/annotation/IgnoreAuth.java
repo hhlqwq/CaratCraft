@@ -32,4 +32,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-public @interface IgnoreAuth {}
+public @interface IgnoreAuth {
+    /** 公开页面可读取有效会话以恢复本人状态. */
+    boolean resolveUser() default false;
+}

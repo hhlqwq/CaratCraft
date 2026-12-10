@@ -1,3 +1,4 @@
+@import "../../styles/studio.wxss";
 @import '../../styles/product-editorial.wxss';
 
 .container {
@@ -879,3 +880,18 @@ page {
 .gallery-photo {width: 100%; height: 100%;}
 .cart-added {position: fixed; z-index: 19; bottom: calc(112rpx + env(safe-area-inset-bottom)); left: 18rpx; right: 18rpx; display: flex; align-items: center; justify-content: space-between; padding: 8rpx 18rpx; background: #fffdfa; border: 1rpx solid #e7e0df;}
 .cart-added button {margin: 0; min-height: 44px; color: #5b3a2e; background: #f1e6d8; font-size: 25rpx;}
+
+/* 规格头、选项和合计是独立区域, 窄屏只滚动选项. */
+.attr-pop {display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;}
+.attr-pop .img-info {display: flex; align-items: center; gap: 12px; height: auto; min-height: 84px; padding: 10px 0; flex: none;}
+.attr-pop .img {position: static; width: 72px; height: 72px; flex: none; margin: 0; border-radius: 8px;}
+.attr-pop .info {position: static; margin: 0; width: auto; min-width: 0; flex: 1;}
+.attr-pop .info .c {position: static; height: auto;}
+.sku-product-name {font-weight: 650; line-height: 1.35; word-break: break-word;}
+.attr-pop .p, .attr-pop .a {height: auto; line-height: 1.4; margin: 3px 0;}
+.attr-pop .spec-con {flex: 1 1 auto; min-height: 0; max-height: 39vh;}
+.attr-pop .spec-con .values {display: flex; gap: 6px; flex-wrap: wrap;}
+.attr-pop .spec-con .value {display: inline-flex; align-items: center; min-height: 44px; height: auto; line-height: 1.35; white-space: normal; margin: 0;}
+.attr-pop .number-item {display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 50px;}
+.goods-info .name {font-family: "Songti SC", STSong, serif; line-height: 1.25; white-space: normal; word-break: break-word;}
+.bottom-btn .c, .bottom-btn .r {display: flex; align-items: center; justify-content: center; line-height: 1.35; min-height: 44px;}
