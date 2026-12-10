@@ -31,6 +31,8 @@
                         <template #title>
                             <icon-svg :name="group.icon" class="site-sidebar__menu-icon" />
                             <span>{{ group.title }}</span>
+                            <span v-if="groupCount(group)" class="todo-badge todo-badge--group"
+                                  :aria-label="'待办 ' + groupCount(group) + ' 项'">{{ badge(groupCount(group)) }}</span>
                         </template>
                         <el-menu-item
                             v-for="page in group.pages"
@@ -39,6 +41,8 @@
                             :route="{name: page.name}"
                         >
                             {{ page.title }}
+                            <span v-if="pageCount(page.name)" class="todo-badge"
+                                  :aria-label="'待办 ' + pageCount(page.name) + ' 项'">{{ badge(pageCount(page.name)) }}</span>
                         </el-menu-item>
                     </el-sub-menu>
                 </template>
@@ -50,24 +54,93 @@
 
 <script>
 import {workspaceGroups} from '@/router/workspace-navigation';
+import {loadDashboardSummary} from '@/utils/dashboard-summary';
+
+const todoKeys = {
+    'custom-component-stock': ['stockOut'],
+    'custom-requests': ['customReview', 'customQuote'],
+    'custom-work-order': ['workReview', 'workMaking', 'workQuality'],
+    'mall-order': ['contactPending', 'toShip'],
+    'mall-aftersale': ['supportPending'],
+    'mall-aftercare': ['careReview', 'careShipping'],
+    'mall-refund': ['refundReview', 'refundExecute', 'refundRetry', 'refundAttention'],
+    'mall-feedback': ['feedbackPending'],
+    'community-posts': ['communityReview'],
+};
 
 export default {
     /** 仅从当前已认证账号的服务端菜单构建分组. */
     data() {
-        return {groups: workspaceGroups(JSON.parse(sessionStorage.getItem('menuList') || '[]')), releaseVersion: ''};
+        return {
+            groups: workspaceGroups(JSON.parse(sessionStorage.getItem('menuList') || '[]')),
+            releaseVersion: '',
+            summary: {},
+            timer: null,
+        };
     },
-    /** 从当前 Nginx 容器的发行记录读取软件版本. */
-    async mounted() {
-        try {
-            const response = await fetch('/release.json', {cache: 'no-store'});
-            if (!response.ok) return;
-            const {version} = await response.json();
-            if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
-                this.releaseVersion = 'v' + version;
-            }
-        } catch {
-            this.releaseVersion = '';
+    watch: {
+        /** 切换页面时重新读取状态, 查看页面本身不扣减待办. */
+        '$route.name'() {
+            this.refreshTodos();
+        },
+    },
+    /** 仅在商家导航存在可办事项时持续更新服务端统计. */
+    mounted() {
+        this.loadVersion();
+        if (this.groups.some((group) => group.pages.some((page) => todoKeys[page.name]))) {
+            this.refreshTodos();
+            this.timer = window.setInterval(this.refreshTodos, 30000);
+            window.addEventListener('focus', this.refreshTodos);
         }
+    },
+    /** 退出管理布局后停止查询. */
+    beforeUnmount() {
+        window.clearInterval(this.timer);
+        window.removeEventListener('focus', this.refreshTodos);
+    },
+    methods: {
+        /** 从当前 Nginx 的发行记录读取实际软件版本. */
+        async loadVersion() {
+            try {
+                const response = await fetch('/release.json', {cache: 'no-store'});
+                if (!response.ok) return;
+                const {version} = await response.json();
+                if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
+                    this.releaseVersion = 'v' + version;
+                }
+            } catch {
+                this.releaseVersion = '';
+            }
+        },
+        /** 仅显示已授权的真实数字, 临时失败时保留上次成功值. */
+        async refreshTodos() {
+            if (document.hidden || !this.groups.some((group) =>
+                group.pages.some((page) => todoKeys[page.name]))) return;
+            try {
+                this.summary = await loadDashboardSummary();
+            } catch {
+                // 下一次刷新从服务端重新读取.
+            }
+        },
+        /** 相同记录若匹配同页两个待办, 只在角标计一次. */
+        pageCount(name) {
+            const count = (todoKeys[name] || []).reduce((sum, key) => sum + (this.summary[key] || 0), 0);
+            const overlap = {'custom-requests': 'customOverlap', 'mall-refund': 'refundOverlap'}[name];
+            return Math.max(0, count - (this.summary[overlap] || 0));
+        },
+        /** 售后受理与退款页的同一笔申请只在一级角标计一次. */
+        groupCount(group) {
+            const names = group.pages.map((page) => page.name);
+            const count = names.reduce((sum, name) => sum + this.pageCount(name), 0);
+            const overlap = names.includes('mall-aftersale') && names.includes('mall-refund')
+                ? (this.summary.supportReviewOverlap || 0) + (this.summary.supportExecuteOverlap || 0)
+                : 0;
+            return Math.max(0, count - overlap);
+        },
+        /** 角标限制三字符, 完整数量由无障碍标签提供. */
+        badge(count) {
+            return count > 99 ? '99+' : count;
+        },
     },
 };
 </script>
@@ -80,9 +153,32 @@ export default {
 }
 .site-sidebar__version {
     margin-top: auto;
-    padding: 10px 4px;
+    margin-inline: 12px;
+    padding: 10px 0 13px;
+    border-top: 1px solid var(--el-border-color-light);
     text-align: center;
     font-size: 12px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
     color: var(--studio-muted);
 }
+.todo-badge {
+    margin-inline-start: auto;
+    padding: 0 5px;
+    min-width: 18px;
+    border-radius: 9px;
+    background: #b83b42;
+    color: white;
+    text-align: center;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 18px;
+}
+.todo-badge--group { margin-inline-end: 14px; }
+.el-menu--collapse .todo-badge--group {
+    position: absolute;
+    inset: 2px 2px auto auto;
+    margin: 0;
+}
+.el-menu--collapse + .site-sidebar__version { margin-inline: 4px; font-size: 10px; }
 </style>

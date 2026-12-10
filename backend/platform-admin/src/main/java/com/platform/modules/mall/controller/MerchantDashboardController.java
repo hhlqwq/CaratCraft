@@ -174,7 +174,35 @@ public class MerchantDashboardController {
                 "custom:stock:update",
                 "m.scope_org_no",
                 "CC_MATERIAL m WHERE m.enabled=1 AND m.stock<=m.warn_at");
+        if (hasCounts(data, "customReview", "customQuote")) {
+            count(data, "customOverlap", "custom:request:list", "custom:request:review",
+                    "r.scope_org_no", "CC_CUSTOM_REQUEST r WHERE r.status='SUBMITTED'",
+                    "custom:request:quote");
+        }
+        if (hasCounts(data, "refundRetry", "refundAttention")) {
+            count(data, "refundOverlap", "mall:refund:list", "mall:refund:retry", "o.scope_org_no",
+                    refunds + " WHERE r.status='RETRY' AND (r.next_check_time IS NULL OR r.next_check_time<=NOW())",
+                    "mall:refund:reconcile");
+        }
+        if (hasCounts(data, "supportPending", "refundReview")) {
+            count(data, "supportReviewOverlap", "mall:aftersale:list", "mall:aftersale:handle",
+                    "o.scope_org_no", refunds + " WHERE r.status='PENDING_REVIEW'"
+                            + " AND r.support_handled_at IS NULL AND r.review_result IS NULL",
+                    "mall:refund:list", "mall:refund:review");
+        }
+        if (hasCounts(data, "supportPending", "refundExecute")) {
+            count(data, "supportExecuteOverlap", "mall:aftersale:list", "mall:aftersale:handle",
+                    "o.scope_org_no", refunds + " WHERE r.status='PENDING_REVIEW'"
+                            + " AND r.support_handled_at IS NULL AND r.review_result IS NOT NULL",
+                    "mall:refund:list", "mall:refund:execute");
+        }
         return RestResponse.ok(data);
+    }
+
+    /** 两类待办都存在时才查询它们的交集. */
+    private boolean hasCounts(Map<String, Object> summary, String first, String second) {
+        return ((Number) summary.getOrDefault(first, 0)).longValue() > 0
+                && ((Number) summary.getOrDefault(second, 0)).longValue() > 0;
     }
 
     /** 只有可进入的页面才提供工作台快捷入口. */
@@ -195,12 +223,17 @@ public class MerchantDashboardController {
             String permission,
             String action,
             String organization,
-            String query) {
+            String query,
+            String... extraPermissions) {
         var subject = SecurityUtils.getSubject();
-        if (!subject.isPermittedAll(permission, action)) {
+        if (!subject.isPermittedAll(permission, action)
+                || (extraPermissions.length > 0 && !subject.isPermittedAll(extraPermissions))) {
             return;
         }
         var scope = authority.scope(permission).intersect(authority.scope(action));
+        for (String extra : extraPermissions) {
+            scope = scope.intersect(authority.scope(extra));
+        }
         if (!scope.emergency() && scope.organizations().isEmpty()) {
             return;
         }

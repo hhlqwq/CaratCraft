@@ -62,6 +62,7 @@
 <script>
 import ServerMonitor from '../modules/sys/server-monitor';
 import MerchantInsights from '../modules/mall/merchant-insights';
+import {loadDashboardSummary} from '@/utils/dashboard-summary';
 
 export default {
     components: {ServerMonitor, MerchantInsights},
@@ -226,11 +227,7 @@ export default {
             this.loading = true;
             this.error = '';
             try {
-                const {data} = await this.$http({url: '/mall/dashboard/summary', method: 'get'});
-                if (data.code !== 0) {
-                    throw new Error(data.msg);
-                }
-                this.summary = data.data || {};
+                this.summary = await loadDashboardSummary();
             } catch (error) {
                 this.summary = {};
                 this.error = error.message || '业务待办读取失败';
