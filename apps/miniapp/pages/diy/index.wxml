@@ -1,35 +1,77 @@
-<view class="diy-home">
-    <view class="brand-head"><view class="brand-mark" aria-hidden="true"></view><text class="wordmark">珍会玩</text><text class="brand-label">珍珠定制</text></view>
-    <view class="diy-hero">
-        <product-photo class="diy-hero-image" mode="aspectFit" src="/static/images/reference-jewelry/center-pearl.webp" />
-    </view>
-    <view class="diy-intro">
-        <view class="diy-title">设计你的珍珠项链</view>
-        <view class="diy-description">从满串到一颗吊坠，选择珍珠、链条和尾扣。</view>
+<view class="brand-home diy-home">
+    <view class="diy-mast">
+    <brand-header id="diy-header" subtitle="珠宝设计工作室" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" />
+        <brand-campaign id="home-campaign" slides="{{slides}}" tall bindaction="campaignAction" />
         <view class="diy-actions">
-            <button class="diy-primary" bindtap="startDesign">开始设计</button>
-            <button class="diy-secondary" data-id="{{styles[0].goodsId}}" data-free="{{true}}" bindtap="openStyle" disabled="{{loading || error || !styles.length}}">自由设计</button>
+            <button class="brand-action" bindtap="startDesign">
+                <image class="brand-icon" src="/static/images/studio-icons/pencil-light.png" mode="aspectFit" />开始设计<view class="brand-arrow"></view>
+            </button>
+            <button class="brand-action brand-action-secondary" bindtap="openDrafts">
+                <image class="brand-icon" src="/static/images/studio-icons/drafts.png" mode="aspectFit" />{{recentDraft ? '继续草稿' : '我的草稿'}}<view class="brand-arrow"></view>
+            </button>
+        </view>
+        <view class="brand-rail diy-rail">
+            <button class="brand-rail-item" bindtap="startDesign">
+                <image class="brand-icon" src="/static/images/studio-icons/gem.png" mode="aspectFit" />
+                <text>精选模板</text>
+            </button>
+            <button class="brand-rail-item" data-id="{{styles[0].goodsId}}" data-free="{{true}}"
+                    disabled="{{loading || error || !styles.length}}" bindtap="openStyle">
+                <image class="brand-icon" src="/static/images/studio-icons/beads.png" mode="aspectFit" />
+                <text>自由搭配</text>
+            </button>
+            <button class="brand-rail-item" bindtap="toggleSizeGuide">
+                <image class="brand-icon" src="/static/images/studio-icons/ruler.png" mode="aspectFit" />
+                <text>尺寸参考</text>
+            </button>
+            <merchant-contact inline="{{true}}" brand="{{true}}" class="diy-contact"
+                              icon="/static/images/studio-icons/headset.png" label="专属咨询" />
         </view>
     </view>
 
-    <view id="diy-templates" class="diy-section">
-        <view class="diy-section-title">推荐模板</view>
-        <view class="diy-state" wx:if="{{loading}}">正在加载款式…</view>
-        <view wx:elif="{{error}}" class="diy-state"><text>{{error}}</text><button class="diy-secondary" bindtap="loadStyles">重新加载</button></view>
-        <view class="diy-state" wx:elif="{{!styles.length}}">店铺暂未开放项链定制。</view>
-        <view class="diy-grid" wx:else>
-            <button class="diy-template" wx:for="{{styles}}" wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">
-                <product-photo wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFit" />
-                <view wx:else class="template-without-photo">待上传图片</view>
-                <text class="diy-template-name">{{item.name}}</text>
-            </button>
+    <view class="brand-content">
+        <view id="diy-templates" class="brand-section">
+            <view class="brand-section-head">
+                <view class="brand-section-title">灵感模板</view>
+                <button wx:if="{{styles.length > 3 && !loading}}" class="brand-link" bindtap="showAllStyles">
+                    查看更多<view class="brand-arrow"></view>
+                </button>
+            </view>
+            <view wx:if="{{loading}}" class="brand-muted" role="status">正在读取定制款式…</view>
+            <view wx:elif="{{error}}" class="brand-muted" role="alert">
+                {{error}}<button class="brand-link" bindtap="loadStyles">重新加载</button>
+            </view>
+            <view wx:elif="{{!styles.length}}" class="brand-muted">店铺暂未开放项链定制。</view>
+            <view wx:else class="brand-card-grid">
+                <button class="diy-template brand-card-link" wx:for="{{featured}}"
+                        wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">
+                    <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo diy-template-photo"
+                                   src="{{item.cardPhoto}}" label="{{item.name}}" mode="aspectFit" />
+                    <view wx:else class="brand-photo diy-template-photo brand-empty">作品图片待上传</view>
+                    <text class="brand-caption">{{item.name}}</text>
+                    <text wx:if="{{item.photoNote}}" class="diy-photo-note">{{item.photoNote}}</text>
+                </button>
+            </view>
+        </view>
+        <view class="brand-section diy-inspiration" data-action="{{banner.action}}" data-id="{{banner.id}}" bindtap="bannerAction">
+            <view class="diy-inspiration-copy">
+                <view class="brand-section-title">{{banner.title}}</view>
+                <view wx:if="{{banner.secondLine}}" class="brand-section-title">{{banner.secondLine}}</view>
+                <view class="brand-link">{{banner.label}} <view class="brand-arrow"></view></view>
+            </view>
+            <image src="{{banner.photo}}" mode="aspectFill" aria-hidden="true" />
         </view>
     </view>
-    <view class="diy-section diy-account">
-        <view class="diy-section-title">继续你的设计</view>
-        <button wx:if="{{hasSavedDesign}}" class="diy-secondary" bindtap="resumeDesign">继续上次设计</button>
-        <navigator wx:else class="diy-secondary" url="/pages/ucenter/design/design">我的设计</navigator>
-        <navigator class="diy-inspiration" url="/pages/community/index" open-type="switchTab">逛逛搭配灵感</navigator>
-        <merchant-contact inline="{{true}}" />
+
+    <view wx:if="{{sizeGuide}}" class="diy-guide-mask" bindtap="toggleSizeGuide">
+        <view class="diy-guide-sheet" catchtap="keepGuideOpen">
+            <view class="brand-section-head">
+                <view class="brand-section-title">尺寸参考</view>
+                <button class="brand-link" bindtap="toggleSizeGuide">关闭</button>
+            </view>
+            <image class="diy-guide-photo brand-photo" src="/static/images/reference-jewelry/pearl-wear-editorial.jpg"
+                   mode="aspectFill" aria-label="项链叠戴位置参考" />
+            <view class="brand-muted">短链通常更靠近颈侧，长链的吊坠会垂得更低。用软尺围到想佩戴的位置，再在选链页核对可选长度。</view>
+        </view>
     </view>
 </view>

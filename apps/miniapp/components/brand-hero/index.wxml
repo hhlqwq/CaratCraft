@@ -1,0 +1,12 @@
+<view class="brand-hero {{tall ? 'brand-hero-tall' : ''}}">
+    <image wx:if="{{photo && !photoFailed}}" class="brand-hero-photo" src="{{photo}}"
+           aria-hidden="true" mode="aspectFill" binderror="photoError" />
+    <view class="brand-hero-copy">
+        <view class="brand-hero-title">
+            <view class="brand-hero-line">{{title}}</view>
+            <view class="brand-hero-line">{{secondLine}}</view>
+        </view>
+        <view wx:if="{{subtitle}}" class="brand-hero-subtitle">{{subtitle}}</view>
+        <slot />
+    </view>
+</view>

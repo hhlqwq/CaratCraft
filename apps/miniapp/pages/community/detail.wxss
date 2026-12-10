@@ -65,7 +65,7 @@ page {
 
 .work-interactions button {
     background: #fffdfa;
-    color: #682d45;
+    color: #5b3a2e;
     flex: none;
     line-height: 44px;
     margin: 0;
@@ -99,7 +99,7 @@ page {
 }
 
 .work-action button {
-    background: #682d45;
+    background: #5b3a2e;
     border-radius: 10rpx;
     color: #fff;
     font-weight: 650;

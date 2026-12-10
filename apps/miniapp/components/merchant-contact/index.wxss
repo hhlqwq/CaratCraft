@@ -117,3 +117,25 @@
 .contact-inline::after {
     border: 0;
 }
+.contact-icon-entry {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 60px;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #51362a;
+    font-size: 12px;
+    line-height: 1.32;
+}
+.contact-entry-icon {width: 24px; height: 24px;}
+.contact-brand-entry {min-height: 44px; color: #5b3a2e;}
+.contact-brand-entry.contact-icon-entry {min-height: 60px;}
+.contact-brand-sheet {background: #fffaf4; color: #40291f;}
+.contact-brand-sheet .close,
+.contact-brand-sheet .contact-action {background: #eee2d5; color: #5b3a2e;}

@@ -1,0 +1,4 @@
+{
+    "component": true,
+    "usingComponents": {"brand-hero": "/components/brand-hero/index"}
+}

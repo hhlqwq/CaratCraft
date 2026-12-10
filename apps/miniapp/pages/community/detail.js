@@ -12,6 +12,8 @@ Page({
         busy: false,
         favorite: false,
         target: null,
+        favoriteReady: false,
+        likeReady: false,
     },
     /** 读取公开帖子ID, 非法参数交给服务端统一拒绝. */
     onLoad(options) {
@@ -24,7 +26,8 @@ Page({
     /** 不保留旧详情到新请求失败之后, 隐藏内容立即显示不可用. */
     load() {
         const seq = (this._seq = (this._seq || 0) + 1);
-        this.setData({loading: true, error: '', post: null, target: null, favorite: false});
+        this.setData({loading: true, error: '', post: null, target: null, favorite: false,
+            liked: false, owned: false, busy: false, favoriteReady: false, likeReady: false});
         return community
             .request('detail', {id: this.data.id})
             .then((post) => {
@@ -41,6 +44,7 @@ Page({
                                 this.setData({
                                     liked: Boolean(Number(states[0].liked)),
                                     owned: Boolean(Number(states[0].owned)),
+                                    likeReady: true,
                                 });
                             }
                         });
@@ -67,7 +71,7 @@ Page({
                 ? community.inspiration(String(id), {action: 'VIEW', enabled: true}, 'POST', true)
                 : community.inspiration(String(id), {}, 'GET', true));
             if (seq === this._seq) {
-                this.setData({target, favorite: Boolean(target.favorite)});
+                this.setData({target, favorite: Boolean(Number(target.favorite)), favoriteReady: true});
             }
         } catch {
             if (seq === this._seq) {
@@ -78,7 +82,10 @@ Page({
 
     /** 收藏是本人的独立状态, 与点赞及浏览区分. */
     async favorite() {
-        if (!community.loggedIn() || this.data.busy) {
+        if (!community.loggedIn() || this.data.busy) return;
+        if (!this.data.favoriteReady) {
+            wx.showToast({title: '正在重新读取收藏状态，请稍后再操作', icon: 'none'});
+            this.load();
             return;
         }
         const seq = this._seq;
@@ -90,7 +97,7 @@ Page({
                 'POST'
             );
             if (seq === this._seq) {
-                this.setData({favorite: Boolean(result.favorite)});
+                this.setData({favorite: Boolean(Number(result.favorite))});
             }
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
@@ -149,21 +156,25 @@ Page({
     },
     /** 发送目标点赞状态, 同一详情只允许一个在途操作. */
     like() {
-        if (!community.loggedIn() || this.data.busy) {
+        if (!community.loggedIn() || this.data.busy) return;
+        if (!this.data.likeReady) {
+            wx.showToast({title: '正在重新读取点赞状态，请稍后再操作', icon: 'none'});
+            this.load();
             return;
         }
 
+        const seq = this._seq;
         this.setData({busy: true});
         community
             .request('like', {id: this.data.id, liked: !this.data.liked}, 'POST')
             .then((result) => {
-                this.setData({liked: result.liked, 'post.likes': result.likes});
+                if (seq === this._seq) this.setData({liked: result.liked, 'post.likes': result.likes});
             })
             .catch(function (error) {
                 wx.showToast({title: error.message, icon: 'none'});
             })
             .finally(() => {
-                this.setData({busy: false});
+                if (seq === this._seq) this.setData({busy: false});
             });
     },
     /** 删除本人帖子后返回列表. */

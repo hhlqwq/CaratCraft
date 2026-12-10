@@ -221,6 +221,7 @@ public class InspirationService {
         return jdbc.queryForList(
                 """
                 SELECT p.id,p.title,p.kind,p.content,CAST(p.images_json AS CHAR CHARACTER SET utf8mb4) AS imagesJson,
+                  CAST(p.design_json AS CHAR CHARACTER SET utf8mb4) AS designJson,
                   p.create_time AS createTime,COALESCE(f.official,0) AS official,
                   (SELECT COUNT(*) FROM CC_COMMUNITY_LIKE l WHERE l.post_id=p.id) AS likes
                 FROM CC_INSPIRATION_MARK m JOIN CC_COMMUNITY_POST p ON p.id=m.post_id

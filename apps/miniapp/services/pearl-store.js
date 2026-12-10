@@ -1,12 +1,15 @@
 const util = require('../utils/util.js');
 const api = require('../config/api.js');
 const community = require('./community.js');
+const {homePhoto} = require('./home-photo.js');
+const {publicSlides} = require('./home-campaign.js');
 
 /** 为商城与历史分类入口创建独立筛选状态, 共用相同商品服务. */
 function pearlStore(isStoreHome) {
     return {
         data: {
             sources: [
+                {id: '', name: '全部来源'},
                 {id: 'FRESHWATER', name: '淡水珍珠'},
                 {id: 'SEAWATER', name: '海水珍珠'},
             ],
@@ -20,13 +23,15 @@ function pearlStore(isStoreHome) {
             isStoreHome,
             promotions: [],
             storefront: {},
+            storefrontSlides: isStoreHome ? publicSlides('SHOP') : [],
+            shopBanner: isStoreHome ? publicSlides('SHOP_BANNER')[0] : null,
             inspiration: [],
-            source: 'FRESHWATER',
+            source: '',
             type: '',
             goods: [],
             visibleGoods: [],
-            featured: null,
-            visibleRecommendations: [],
+            showcase: [],
+            heroShownInShowcase: false,
             total: 0,
             page: 1,
             loading: false,
@@ -57,7 +62,7 @@ function pearlStore(isStoreHome) {
             this.requestVersion = 0;
             const source = this.data.sources.some((item) => item.id === options.source)
                 ? options.source
-                : 'FRESHWATER';
+                : '';
             const type = this.data.types.some((item) => item.id === options.type)
                 ? options.type
                 : '';
@@ -73,13 +78,17 @@ function pearlStore(isStoreHome) {
                 .request(api.Storefront, {}, 'GET', 'application/json', true)
                 .then((result) => {
                     if (version === this.promotionVersion && result.code === 0) {
-                        this.setData({storefront: result.data || {}});
+                        const config = result.data || {};
+                        this.setData({storefront: config, storefrontSlides: publicSlides('SHOP', config, api.ApiOrigin),
+                            shopBanner: publicSlides('SHOP_BANNER', config, api.ApiOrigin)[0]});
                         this.presentGoods();
                     }
                 })
                 .catch(() => {
                     if (version === this.promotionVersion) {
-                        this.setData({storefront: {}});
+                        this.setData({storefront: {}, storefrontSlides: publicSlides('SHOP'),
+                            shopBanner: publicSlides('SHOP_BANNER')[0]});
+                        this.presentGoods();
                     }
                 });
             try {
@@ -185,22 +194,29 @@ function pearlStore(isStoreHome) {
             }
         },
 
-        /** 主推只取商品或店铺发布的资料, 同一个商品只在一个成品区域展示. */
+        /** 精选优先取当前筛选内的商家推荐, 其余为有图的在售商品. */
         presentGoods() {
             const {goods, isStoreHome, source, type, storefront} = this.data;
-            const defaultShelf = isStoreHome && source === 'FRESHWATER' && !type && !storefront.carousel?.length;
-            const published = (storefront.recommendations || []).filter((row) => row.id && row.photo);
-            const chosen = defaultShelf ?
-                (published.find((row) => Number(row.id) === Number(storefront.heroGoodsId)) ||
-                    (storefront.heroGoodsId ? goods.find((row) => Number(row.id) === Number(storefront.heroGoodsId)) : null) ||
-                    published[0] || goods.find((row) => row.listPicUrl || row.primaryPicUrl)) : null;
-            const featured = chosen ? {...chosen, retailPrice: chosen.retailPrice ?? chosen.price, photo:
-                (Number(chosen.id) === Number(storefront.heroGoodsId) && storefront.heroUrl) ||
-                chosen.photo || chosen.primaryPicUrl || chosen.listPicUrl} : null;
-            const used = new Set(featured ? [Number(featured.id)] : []);
-            const visibleRecommendations = published.filter((entry) => !used.has(Number(entry.id)));
-            for (const entry of visibleRecommendations) used.add(Number(entry.id));
-            this.setData({featured, visibleRecommendations, visibleGoods: goods.filter((row) => !used.has(Number(row.id)))});
+            const showcase = [];
+            const used = new Set();
+            if (isStoreHome && !type && !source) {
+                const byId = new Map(goods.map((row) => [Number(row.id), row]));
+                const recommended = (storefront.recommendations || [])
+                    .map((entry) => byId.get(Number(entry.id)))
+                    .filter(Boolean);
+                for (const row of recommended.concat(goods)) {
+                    if (showcase.length >= 3) break;
+                    const id = Number(row.id);
+                    const photo = row.primaryPicUrl || row.listPicUrl;
+                    if (!photo || used.has(id)) continue;
+                    showcase.push({...row, photo: homePhoto(photo, api.ApiOrigin)});
+                    used.add(id);
+                }
+            }
+            const visibleGoods = goods.filter((row) => !used.has(Number(row.id)));
+            this.setData({showcase, heroShownInShowcase: goods.some((row) => Number(row.id) === Number(storefront.heroGoodsId)), visibleGoods: isStoreHome ? visibleGoods.map((row) => ({
+                ...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin),
+            })) : visibleGoods});
         },
 
         /** 触底继续加载下一页, 加载中和到达末页时保持当前列表. */

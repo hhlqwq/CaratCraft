@@ -77,6 +77,42 @@
                                 </div>
                             </div>
                         </el-form-item>
+                        <el-form-item label="品牌轮播、横幅及灵感">
+                            <div class="campaign-editor">
+                                <el-button v-for="(label, page) in campaignNames" :key="page"
+                                           :disabled="landing.campaigns.filter((item) => item.page === page).length >= campaignLimit[page]"
+                                           @click="addCampaign(page)">添加{{ label }}</el-button>
+                                <div v-for="(slide, index) in landing.campaigns" :key="index" class="campaign-entry">
+                                    <strong>{{ campaignNames[slide.page] }}</strong>
+                                    <el-switch v-model="slide.enabled" active-text="启用" />
+                                    <el-button link :disabled="index === 0" @click="moveCampaign(index, -1)">上移</el-button>
+                                    <el-button link :disabled="index === landing.campaigns.length - 1" @click="moveCampaign(index, 1)">下移</el-button>
+                                    <el-button link type="danger" @click="landing.campaigns.splice(index, 1)">移除</el-button>
+                                    <label class="picture-control">上传图片
+                                        <input type="file" accept="image/jpeg,image/png,image/webp" @change="upload($event, slide)" />
+                                    </label>
+                                    <img v-if="slide.photo" :src="slide.photo" alt="轮播图片" />
+                                    <el-input v-model="slide.title" maxlength="14" placeholder="标题" />
+                                    <el-input v-model="slide.secondLine" maxlength="14" placeholder="第二行标题（选填）" />
+                                    <el-input v-model="slide.subtitle" maxlength="30" placeholder="副标题（选填）" />
+                                    <el-select v-model="slide.action" @change="slide.id = null" placeholder="点击后前往">
+                                        <el-option v-for="item in campaignTargets[slide.page]" :key="item.value"
+                                                   :label="item.label" :value="item.value" />
+                                    </el-select>
+                                    <el-select v-if="slide.action === 'post'" v-model="slide.id"
+                                               remote filterable :remote-method="searchPosts" @visible-change="$event && searchPosts('')"
+                                               placeholder="选本店已公开的作品">
+                                        <el-option v-for="item in posts" :key="item.id" :label="item.name" :value="item.id" />
+                                    </el-select>
+                                    <el-select v-if="slide.action === 'goods' || slide.action === 'template'" v-model="slide.id"
+                                               remote filterable :remote-method="searchGoods" @visible-change="$event && searchGoods('')"
+                                               placeholder="选本店在售内容">
+                                        <el-option v-for="item in choices.filter((item) => Boolean(item.customized) === (slide.action === 'template'))"
+                                                   :key="item.id" :label="item.name" :value="item.id" />
+                                    </el-select>
+                                </div>
+                            </div>
+                        </el-form-item>
                         <el-form-item label="精选商品">
                             <el-select
                                 v-model="landing.featuredGoods"
@@ -151,7 +187,7 @@
                             >
                         </div>
                     </el-form>
-                    <aside class="landing-preview" aria-label="当前首页固定布局预览">
+                    <aside class="landing-preview" aria-label="小程序运营内容预览">
                         <img
                             v-if="landing.logoUrl"
                             :src="landing.logoUrl"
@@ -160,15 +196,13 @@
                         />
                         <div class="preview-name">{{ landing.name || '珍会玩' }}</div>
                         <p v-if="landing.description">{{ landing.description }}</p>
-                        <div class="preview-shelves"><strong>普通成品</strong><span>定制模板</span></div>
-                        <div v-if="landing.carousel.length" class="landing-gallery">
-                            <img v-for="photo in landing.carousel" :key="photo" :src="photo" alt="首页轮播" />
+                        <el-select v-model="previewPage" aria-label="选择预览内容">
+                            <el-option v-for="(label, page) in campaignNames" :key="page" :value="page" :label="label" />
+                        </el-select>
+                        <div v-for="(slide, index) in previewSlides" :key="index" class="preview-feature">
+                            <div><strong>{{ slide.title }}{{ slide.secondLine }}</strong><small>{{ slide.subtitle }}</small></div>
+                            <img :src="slide.photo" alt="首页运营图片" />
                         </div>
-                        <div v-else-if="landing.heroUrl" class="preview-feature">
-                            <div><small>店铺主推</small><strong>{{ choices.find((item) => item.id === landing.heroGoodsId)?.name || '首页实拍' }}</strong></div>
-                            <img :src="landing.heroUrl" alt="首页实拍" />
-                        </div>
-                        <div v-else class="preview-empty">待上传首页图片</div>
                         <div v-for="shelf in previewShelves" :key="shelf.title" class="preview-shelf">
                             <template v-if="shelf.items.length">
                                 <h3>{{ shelf.title }}</h3>
@@ -398,6 +432,74 @@ const loaded = ref(false);
 const saving = ref(false);
 const error = ref('');
 const landing = ref({});
+const campaignNames = {DIY_PRIMARY: '定制首图', SHOP_PRIMARY: '商城首图', DIY: '定制轮播', SHOP: '商城轮播',
+    DIY_BANNER: '定制横幅', SHOP_BANNER: '商城横幅', INSPIRATION: '灵感主图'};
+const campaignLimit = {DIY: 2, SHOP: 2, DIY_PRIMARY: 1, SHOP_PRIMARY: 1, DIY_BANNER: 1, SHOP_BANNER: 1, INSPIRATION: 1};
+const diyTargets = [{value: 'templates', label: '模板列表'}, {value: 'template', label: '指定模板'}, {value: 'inspiration', label: '灵感'}];
+const shopTargets = [{value: 'products', label: '商品列表'}, {value: 'goods', label: '指定商品'}, {value: 'diy', label: '定制首页'}, {value: 'inspiration', label: '灵感'}];
+const campaignTargets = {
+    DIY: diyTargets,
+    DIY_PRIMARY: diyTargets,
+    SHOP: shopTargets,
+    SHOP_PRIMARY: shopTargets,
+    DIY_BANNER: [{value: 'inspiration', label: '灵感'}, {value: 'templates', label: '模板列表'}, {value: 'template', label: '指定模板'}],
+    SHOP_BANNER: [{value: 'diy', label: '定制首页'}, {value: 'products', label: '商品列表'}, {value: 'goods', label: '指定商品'}, {value: 'inspiration', label: '灵感'}],
+    INSPIRATION: [{value: 'explore', label: '灵感列表'}, {value: 'post', label: '指定公开作品'}, {value: 'diy', label: '定制首页'}],
+};
+const posts = ref([]);
+const previewPage = ref('DIY');
+const previewDefaults = ref({});
+const previewSlides = computed(() => {
+    const page = previewPage.value;
+    const fallback = previewDefaults.value[page.replace('_PRIMARY', '')] || [];
+    const configured = (landing.value.campaigns || []).filter((slide) => slide.enabled && slide.photo);
+    const matching = configured.filter((slide) => slide.page === page);
+    if (page.endsWith('_PRIMARY')) return matching.length ? matching : fallback.slice(0, 1);
+    if (page === 'DIY' || page === 'SHOP') {
+        const primary = configured.find((slide) => slide.page === page + '_PRIMARY') || fallback[0];
+        return [primary, ...(matching.length ? matching : fallback.slice(1))].filter(Boolean);
+    }
+    return matching.length ? matching : fallback;
+});
+
+/** 读取和小程序一致的公开默认素材清单, 作为运营预览的首图及缺省内容. */
+async function loadPreviewDefaults() {
+    try {
+        const response = await fetch('/static/images/brand/home-content.js');
+        if (response.ok) previewDefaults.value = JSON.parse((await response.text()).replace(/^module\.exports = /, '').trim().replace(/;$/, ''));
+    } catch {
+        previewDefaults.value = {};
+    }
+}
+
+let postSequence = 0;
+/** 搜索本店已公开的灵感作品, 忽略迟到的查询结果. */
+async function searchPosts(keyword) {
+    const sequence = ++postSequence;
+    try {
+        const result = await request('/merchant/storefront/inspiration-choices', 'get', {params: {keyword}});
+        if (sequence === postSequence) posts.value = result;
+    } catch (failure) {
+        if (sequence === postSequence) error.value = failure.message;
+    }
+}
+
+onMounted(loadPreviewDefaults);
+
+/** 在已验收首屏之后追加可独立启停的内容. */
+function addCampaign(page) {
+    landing.value.campaigns.push({
+        page, photo: '', title: '', secondLine: '', subtitle: '', action: campaignTargets[page][0].value,
+        id: null, enabled: true,
+    });
+}
+
+/** 顺序与已有草稿及发布表单一同保存. */
+function moveCampaign(index, amount) {
+    const rows = landing.value.campaigns;
+    const target = index + amount;
+    if (target >= 0 && target < rows.length) rows.splice(target, 0, rows.splice(index, 1)[0]);
+}
 const draftRevision = ref(0);
 const delivery = ref({});
 const payment = ref(null);
@@ -503,6 +605,7 @@ async function load() {
             heroGoodsId: home.heroGoodsId || undefined,
             logoUrl: home.logoUrl || '',
             carousel: Array.isArray(home.carousel) ? home.carousel : [],
+            campaigns: Array.isArray(home.campaigns) ? home.campaigns : [],
             featuredGoods: (home.recommendations || []).map((item) => item.id),
             featuredTemplates: (home.templateRecommendations || []).map((item) => item.id),
         };
@@ -546,7 +649,9 @@ async function upload(event, slot) {
             data,
             headers: {'Content-Type': 'multipart/form-data'},
         });
-        if (slot === 'carousel') {
+        if (typeof slot === 'object') {
+            slot.photo = image.url;
+        } else if (slot === 'carousel') {
             if (!landing.value.carousel.includes(image.url) && landing.value.carousel.length < 5) {
                 landing.value.carousel.push(image.url);
             }
@@ -593,6 +698,7 @@ function landingForm(revision) {
         heroGoodsId,
         logoUrl,
         carousel,
+        campaigns,
         featuredGoods,
         featuredTemplates,
     } = landing.value;
@@ -604,6 +710,7 @@ function landingForm(revision) {
         heroGoodsId,
         logoUrl,
         carousel,
+        campaigns,
         featuredGoods,
         featuredTemplates,
     };
@@ -733,6 +840,10 @@ onMounted(load);
 </script>
 
 <style scoped>
+.campaign-editor {width: 100%;}
+.campaign-entry {display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 8px; padding: 10px; border: 1px solid var(--el-border-color-lighter);}
+.campaign-entry img {width: 110px; height: 60px; object-fit: cover;}
+.campaign-entry .el-input, .campaign-entry .el-select {width: 175px;}
 .landing-gallery {
     display: flex;
     flex-wrap: wrap;

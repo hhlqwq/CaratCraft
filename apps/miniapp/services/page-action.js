@@ -1,7 +1,7 @@
 const util = require('../utils/util.js');
 
 /** 锁定一次页面写入, 确认后复核账号及页面归属, 失败只提示而不自动重放. */
-async function performPageAction(page, {confirmation, canRun, request, onSuccess}) {
+async function performPageAction(page, {confirmation, canRun, request, onSuccess, onError}) {
     const token = wx.getStorageSync('token') || '';
     if (
         page.data.actionBusy ||
@@ -51,7 +51,9 @@ async function performPageAction(page, {confirmation, canRun, request, onSuccess
         return true;
     } catch (error) {
         if (isCurrent()) {
-            util.showErrorToast(error?.message || '操作失败, 请刷新后确认状态');
+            const message = error?.message || '操作失败, 请刷新后确认状态';
+            if (onError) onError(message);
+            else util.showErrorToast(message);
         }
         return false;
     } finally {

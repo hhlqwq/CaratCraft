@@ -1,5 +1,9 @@
 {
-    "navigationBarTitleText": "",
-    "navigationBarBackgroundColor": "#fffdfa",
-    "enablePullDownRefresh": true
+    "navigationStyle": "custom",
+    "backgroundColor": "#F9F5EF",
+    "enablePullDownRefresh": true,
+    "usingComponents": {
+        "brand-header": "/components/brand-header/index",
+        "brand-campaign": "/components/brand-campaign/index"
+    }
 }

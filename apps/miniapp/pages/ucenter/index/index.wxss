@@ -1,126 +1,24 @@
-page {
-    background: #faf8f3;
-    min-height: 100%;
-}
+@import "../../../styles/studio.wxss";
 
-.container {
-    background: #faf8f3;
-    min-height: 100vh;
-    padding-bottom: 42rpx;
-}
-
-.header {
-    background: #e9eee6;
-    padding: 36rpx 30rpx;
-    position: relative;
-}
-
-.profile-btn {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    display: flex;
-    line-height: normal;
-    padding: 0;
-    position: relative;
-    text-align: left;
-    width: 100%;
-    z-index: 1;
-}
-
-.avatar {
-    border: 1rpx solid #d8e0d5;
-    border-radius: 50%;
-    height: 126rpx;
-    padding: 6rpx;
-    width: 126rpx;
-}
-
-.meta {
-    margin-left: 26rpx;
-}
-
-.nickname {
-    color: #20332a;
-    font-family: serif;
-    font-size: 38rpx;
-    font-weight: 600;
-}
-
-.profile-caption {
-    display: block;
-    color: #526257;
-    font-size: 24rpx;
-    margin-top: 8rpx;
-}
-.account-section {
-    background: #fffdf9;
-    margin: 20rpx 24rpx 0;
-    border: 1rpx solid #ebe5db;
-    border-radius: 8rpx;
-    padding: 8rpx 20rpx;
-}
-.account-heading, .account-heading view, .account-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10rpx;
-    min-height: 68rpx;
-    color: #20332a;
-}
-.account-heading {
-    font-size: 29rpx;
-    font-weight: 600;
-}
-.account-heading image {
-    width: 32rpx;
-    height: 32rpx;
-}
-.account-heading navigator, .row-arrow {
-    font-weight: 400;
-    font-size: 24rpx;
-    color: #53655c;
-}
-.account-row {
-    box-sizing: border-box;
-    width: 100%;
-    font-size: 26rpx;
-    border-top: 1rpx solid #eee9df;
-    padding: 0 5rpx;
-}
-.order-shortcuts {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8rpx;
-    padding: 8rpx 0 16rpx;
-    text-align: center;
-    color: #682d45;
-    font-size: 25rpx;
-}
+.account-profile {width:100%; background:none; border-radius:0; padding:15px 0; text-align:left; line-height:1.35;}
+.account-profile .studio-title {font-size:28px;}
+.account-avatar {width:46px; height:46px; border-radius:50%; background:#efe8de; flex:none;}
+.account-design {margin:4px 0 18px;}
+.account-resume,.account-design-empty {min-height:70px; padding:8px 12px; border-radius:3px; background:#efe5db;}
+.account-preview {width:54px; height:54px; border-radius:3px; background:#f7f2e9; flex:none;}
+.account-resume .studio-caption,.account-design-empty .studio-caption {margin-top:0;}
+.account-module {margin-top:19px;}
+.account-module .studio-section-title {margin-bottom:3px;}
+.account-module .studio-navline .studio-arrow,.account-profile .studio-arrow {color:#685e58;}
+.account-small-link,.account-new {font-size:12px; color:#542930;}
+.order-shortcuts {display:grid; grid-template-columns:repeat(4,minmax(0,1fr));}
 .order-shortcuts navigator {
-    padding: 15rpx 0;
-    background: #e9eee7;
-    border-radius: 6rpx;
+    display:flex; justify-content:center; align-items:center; min-height:44px; color:#685e58;
+    font-size:13px; padding:0 2px; text-align:center;
 }
-.profile-row {
-    border-radius: 0;
-    margin: 0;
-    text-align: left;
-    background: transparent;
-    line-height: 68rpx;
-}
-.profile-row::after, .logout::after {
-    border: 0;
-}
-.contact-row-inline {
-    display: block;
-}
-.logout {
-    color: #6b4943;
-    font-size: 25rpx;
-    background: transparent;
-    margin: 24rpx auto 0;
-}
+.contact-row-inline {display:flex; align-items:center;}
+.account-logout {width:100%; margin-top:22px;}
+
 .profile-mask {
     background: rgba(12, 20, 17, 0.68);
     bottom: 0;
@@ -225,7 +123,7 @@ page, .container {
 .design-empty navigator,
 .latest-design {
     align-items: center;
-    color: #682d45;
+    color: #5b3a2e;
     display: flex;
     gap: 14rpx;
     min-height: 44px;
@@ -242,5 +140,23 @@ page, .container {
     text-align: left;
 }
 
-.quote-reminder {display: flex; align-items: center; min-height: 44px; margin: 16rpx 24rpx; padding: 0 20rpx; background: #f4e9ee; color: #682d45;}
+.quote-reminder {display: flex; align-items: center; min-height: 44px; margin: 16rpx 24rpx; padding: 0 20rpx; background: #f1e6d8; color: #5b3a2e;}
 .profile-hint {color: #655b60; margin-bottom: 10rpx;}
+
+.account-page {background: #f9f5ef; color: #40291f;}
+.account-profile {min-height: 82px; color: #40291f;}
+.account-avatar {width: 51px; height: 51px; border: 1px solid #e6d5c3;}
+.account-page .studio-title, .account-page .studio-section-title {color: #4b2e20;}
+.account-module .studio-section-title {font-size: 21px;}
+.account-resume, .account-design-empty {border-radius: 11px; background: #efe0cf; padding: 8px 10px;}
+.account-preview {border-radius: 7px;}
+.account-module .studio-navline {border-bottom-color: #eee1d5; color: #4b3328; min-height: 46px;}
+.account-orders {border-radius: 10px; padding: 6px 9px 4px; background: #fff9f1;}
+.order-shortcuts navigator {min-height: 54px; flex-direction: column; gap: 3px;}
+.order-shortcuts image {width: 24px; height: 24px;}
+.order-shortcuts text {font-size: 12px; color: #634a3d;}
+.account-small-link,.account-new,.account-page .studio-link {color: #7f4e2e;}
+.account-logout {border-radius: 22px; border-color: #d8c0ac; color: #5b3a2e; background: #fff8ef;}
+.profile-editor {background: #fffaf4; border-radius: 14px;}
+.profile-editor-title {color: #4b2e20;}
+.profile-actions .primary {background: #5b3a2e;}

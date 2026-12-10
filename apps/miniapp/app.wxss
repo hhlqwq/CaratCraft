@@ -85,7 +85,7 @@ textarea {
 
 .bottom-btn,
 .to-index-btn {
-    background: #682d45;
+    background: #5b3a2e;
     border-radius: 8rpx;
     color: #fff;
 }

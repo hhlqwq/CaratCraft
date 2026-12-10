@@ -6,11 +6,26 @@ const vm = require('node:vm');
 const arrangement = require('../../apps/miniapp/services/necklace-arrangement.js');
 const root = path.resolve(__dirname, '../../apps/miniapp');
 
+test('穿珠扣头可按一扣一珠分别连接，空扣与孔径不匹配均计入待配对', () => {
+    const options = [
+        {id: 1, componentType: 'accessory', materialParams: '{"lengthRole":"HANGING","hangerPinDiameterMm":0.6}'},
+        {id: 2, componentType: 'pearl', materialParams: '{"holeDiameterMm":0.7}'},
+        {id: 3, componentType: 'pearl', materialParams: '{"holeDiameterMm":0.45}'},
+        {id: 4, componentType: 'accessory', materialParams: '{"lengthRole":"HANGING"}'},
+    ];
+    assert.equal(arrangement.pendingHangers([1, 2, 1, 2, 4], options), 0);
+    assert.equal(arrangement.pendingHangers([1, 1, 2, 1, 3], options), 2);
+    assert.equal(arrangement.pendingHangers([2, 1], options), 1);
+});
+
 /** 隔离微信运行环境, 控制请求返回顺序和登录身份. */
 function pageFixture(relative, dependencies, wx = {}) {
     let page;
     vm.runInNewContext(fs.readFileSync(path.join(root, relative), 'utf8'), {
         require: (name) => {
+            if (name === '../../services/home-photo.js') {
+                return require('../../apps/miniapp/services/home-photo.js');
+            }
             if (!(name in dependencies)) {
                 throw new Error(name);
             }
@@ -127,6 +142,9 @@ test('社区分类切换隔离迟到响应', async () => {
     const page = pageFixture(
         'pages/community/index.js',
         {
+            '../../config/api.js': {ApiOrigin: 'https://example.test'},
+            '../../utils/util.js': {},
+            '../../services/home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
             '../../services/community.js': {
                 request: () => new Promise((resolve) => pending.push(resolve)),
                 present: (item) => item,
@@ -150,6 +168,9 @@ test('社区分页失败可以重试同一页', async () => {
     const page = pageFixture(
         'pages/community/index.js',
         {
+            '../../config/api.js': {ApiOrigin: 'https://example.test'},
+            '../../utils/util.js': {},
+            '../../services/home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
             '../../services/community.js': {
                 request: (route, data) => {
                     pages.push(data.page);

@@ -19,13 +19,13 @@ function renderReadState(page, context) {
 }
 
 /** 执行只读请求并隔离旧响应; 写入和支付不得通过此入口自动重试. */
-async function readPage(page, key, requestFactory, apply) {
+async function readPage(page, key, requestFactory, apply, onError) {
     const context = contextFor(page);
     if (!context.alive) {
         return false;
     }
     const token = wx.getStorageSync('token') || '';
-    const request = {loading: true, failed: false, requestFactory, apply};
+    const request = {loading: true, failed: false, requestFactory, apply, onError};
     context.requests.set(key, request);
     renderReadState(page, context);
     /** 只有当前账号、当前页面和同接口的最后一次读取可以更新视图. */
@@ -43,13 +43,14 @@ async function readPage(page, key, requestFactory, apply) {
             return false;
         }
         if (!response || response.code !== 0) {
-            throw new Error('读取失败');
+            throw new Error(response?.msg || '读取失败，请重试');
         }
         apply(response);
         return true;
     } catch (error) {
         if (isCurrent()) {
             request.failed = true;
+            onError?.(error);
         }
         return false;
     } finally {
@@ -115,7 +116,7 @@ function withPageReads(definition) {
                 Array.from(context.requests.entries())
                     .filter(([, request]) => request.failed)
                     .map(([key, request]) =>
-                        readPage(this, key, request.requestFactory, request.apply)
+                        readPage(this, key, request.requestFactory, request.apply, request.onError)
                     )
             );
         },

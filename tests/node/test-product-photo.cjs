@@ -9,6 +9,7 @@ const root = path.join(__dirname, '../..');
 const miniapp = path.join(root, 'apps/miniapp');
 const base = path.join(miniapp, 'components/product-photo');
 const bundled = require(path.join(base, 'bundled.js'));
+const {homePhoto} = require(path.join(miniapp, 'services/home-photo.js'));
 
 /** 捕获组件状态与微信文件回调, 无登录和网络. */
 function loadComponent() {
@@ -64,6 +65,16 @@ test('同源参考图回退，上传照片仍使用原地址，且旧图的错�
     component.retry();
     onError(reference + '.webp');
     assert.equal(component.data.current, 'https://example.test/upload/merchant-photo.webp');
+});
+
+test('首页裁片只用于准确对应的参考照片', () => {
+    const origin = 'https://example.test';
+    const original = '/static/images/reference-jewelry/full-strand.webp';
+    const editorial = homePhoto(origin + original, origin);
+    assert.equal(editorial, '/static/images/brand/editorial-full-strand.jpg');
+    assert.ok(fs.existsSync(path.join(miniapp, editorial.slice(1))));
+    assert.equal(homePhoto('/upload/full-strand.webp', origin), '/upload/full-strand.webp');
+    assert.equal(homePhoto('https://other.test' + original, origin), 'https://other.test' + original);
 });
 
 test('私有预览写入失败后可重试，更换照片会移除本地预览', () => {

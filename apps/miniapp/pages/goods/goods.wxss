@@ -796,7 +796,7 @@ page {
     font-size: 45rpx;
 }
 .goods-info .price {
-    color: #682d45;
+    color: #5b3a2e;
 }
 .sheet-shade {
     background: rgba(33, 20, 27, .44);
@@ -831,7 +831,7 @@ page {
 }
 .sku-sheet-heading text,
 .sku-sheet-total text:last-child {
-    color: #682d45;
+    color: #5b3a2e;
     font-size: 32rpx;
     font-weight: 650;
 }
@@ -847,7 +847,7 @@ page {
 }
 .number-item .selnum button {
     background: #f4efeb;
-    color: #682d45;
+    color: #5b3a2e;
     line-height: 44px;
     margin: 0;
     min-height: 44px;
@@ -863,19 +863,19 @@ page {
     z-index: 102;
 }
 .bottom-btn .c {
-    background: #682d45;
+    background: #5b3a2e;
     color: #fff;
 }
 .bottom-btn .r {
-    background: #f4e9ee;
-    color: #682d45;
+    background: #f1e6d8;
+    color: #5b3a2e;
 }
 .spec-con .value.selected {
-    background: #f4e9ee;
-    border-color: #682d45;
-    color: #682d45;
+    background: #f1e6d8;
+    border-color: #5b3a2e;
+    color: #5b3a2e;
 }
 
 .gallery-photo {width: 100%; height: 100%;}
 .cart-added {position: fixed; z-index: 19; bottom: calc(112rpx + env(safe-area-inset-bottom)); left: 18rpx; right: 18rpx; display: flex; align-items: center; justify-content: space-between; padding: 8rpx 18rpx; background: #fffdfa; border: 1rpx solid #e7e0df;}
-.cart-added button {margin: 0; min-height: 44px; color: #682d45; background: #f4e9ee; font-size: 25rpx;}
+.cart-added button {margin: 0; min-height: 44px; color: #5b3a2e; background: #f1e6d8; font-size: 25rpx;}

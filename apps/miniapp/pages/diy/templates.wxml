@@ -1,0 +1,13 @@
+<view class="brand-home brand-content template-page">
+    <view class="brand-section-head"><view class="brand-section-title">从喜欢的款式开始</view></view>
+    <view wx:if="{{loading}}" class="brand-muted" role="status">正在读取定制款式…</view>
+    <view wx:elif="{{error}}" class="brand-muted" role="alert">{{error}}<button class="brand-link" bindtap="readTemplates">重试</button></view>
+    <view wx:elif="{{!items.length}}" class="brand-muted">店铺暂未开放定制款式。</view>
+    <view wx:else class="brand-card-grid templates-grid">
+        <navigator wx:for="{{items}}" wx:key="goodsId" url="/pages/designer/designer?goodsId={{item.goodsId}}">
+            <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo template-photo" src="{{item.cardPhoto}}" mode="aspectFit" label="{{item.name}}" />
+            <view wx:else class="brand-photo brand-empty template-photo">图片待补充</view>
+            <view class="brand-caption">{{item.name}}</view><view wx:if="{{item.photoNote}}" class="brand-muted">{{item.photoNote}}</view>
+        </navigator>
+    </view>
+</view>

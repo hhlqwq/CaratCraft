@@ -48,7 +48,7 @@ function normalizeAssetUrls(value, key = '') {
     if (
         typeof value === 'string' &&
         /^\/upload\//.test(value) &&
-        (key === 'data' || /(?:url|pic|image|src)$/i.test(key)) &&
+        (key === 'data' || /(?:url|pic|image|src|photo)$/i.test(key)) &&
         api.ApiOrigin
     ) {
         return api.ApiOrigin + value;

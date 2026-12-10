@@ -1,1 +1,111 @@
-<include src="../catalog/catalog.wxml" />
+<template name="jewelry-card">
+    <navigator class="brand-card-link" url="/pages/goods/goods?id={{item.id}}">
+        <product-photo wx:if="{{item.photo || item.primaryPicUrl || item.listPicUrl}}"
+                       class="brand-photo {{compact ? 'shop-tile' : 'shop-tile shop-tile-wide'}}"
+                       src="{{item.photo || item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" mode="{{item.photo ? 'aspectFill' : 'aspectFit'}}" />
+        <view wx:else class="brand-photo shop-tile shop-tile-wide brand-empty">商品图待上传</view>
+        <text class="brand-caption">{{item.name}}</text>
+        <text wx:if="{{item.retailPrice != null}}" class="shop-price">¥{{item.retailPrice}}</text>
+    </navigator>
+</template>
+
+<view class="brand-home shop-home">
+    <brand-header id="shop-header" subtitle="珍珠首饰" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" shop="{{true}}" cart-count="{{cartCount}}" />
+    <brand-campaign id="home-campaign" slides="{{storefrontSlides}}" bindaction="campaignAction" />
+    <view class="brand-rail shop-rail" role="group" aria-label="首饰品类">
+        <button wx:for="{{types}}" wx:key="id" class="brand-rail-item {{type === item.id ? 'shop-rail-current' : ''}}"
+                data-field="type" data-id="{{item.id}}" bindtap="chooseCollection" aria-label="{{item.id ? item.name : '全部珍珠首饰'}}">
+            <image class="brand-icon" src="{{item.id ? '/static/images/brand/category-' + categoryIcons[item.id] + '.png' : '/static/images/studio-icons/shop.png'}}" mode="aspectFit" />
+            <text>{{item.name}}</text>
+        </button>
+    </view>
+
+    <view class="brand-content">
+        <view id="jewelry-catalog" class="brand-section shop-shelf">
+            <view class="brand-section-head shop-shelf-heading">
+                <view class="brand-section-title">{{type || source || !showcase.length ? '在售成品' : '精选设计'}}</view>
+                <view class="shop-origin-switch" role="group" aria-label="珍珠来源">
+                    <button wx:for="{{sources}}" wx:key="id" class="{{item.id === source ? 'shop-origin-current' : ''}}"
+                            data-field="source" data-id="{{item.id}}" bindtap="selectFilter" aria-label="{{item.name}}">{{item.id ? (item.id === 'SEAWATER' ? '海水' : '淡水') : '全部'}}</button>
+                </view>
+                <button wx:if="{{type}}" data-field="type" data-id="" class="brand-link" bindtap="selectFilter">查看全部品类 <view class="brand-arrow"></view></button>
+                <button wx:elif="{{!source && visibleGoods.length}}" class="brand-link" bindtap="browseAll">查看全部 <view class="brand-arrow"></view></button>
+            </view>
+            <view wx:if="{{showcase.length}}" class="brand-card-grid shop-showcase">
+                <block wx:for="{{showcase}}" wx:key="id"><template is="jewelry-card" data="{{item, compact: true}}" /></block>
+            </view>
+            <view wx:if="{{(type || source) && visibleGoods.length}}" class="brand-card-grid shop-products">
+                <block wx:for="{{visibleGoods}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>
+            </view>
+            <button wx:if="{{(type || source) && goods.length && !loading && (error || hasMore)}}" class="brand-link" bindtap="loadMore">{{error ? '重新加载更多' : '加载更多'}}</button>
+            <view wx:if="{{loading && !goods.length}}" class="shop-status brand-muted" role="status">正在读取在售商品…</view>
+            <view wx:elif="{{error && !goods.length}}" class="shop-status brand-muted" role="alert">
+                {{error}}<button class="brand-link" bindtap="loadMore">重试</button>
+            </view>
+            <view wx:elif="{{!goods.length}}" class="shop-status brand-muted">这个品类暂没有在售首饰。</view>
+        </view>
+
+        <view wx:if="{{!type && !source && shopBanner}}" class="shop-diy-banner brand-section"
+              data-action="{{shopBanner.action}}" data-id="{{shopBanner.id}}" bindtap="bannerAction">
+            <view class="shop-diy-copy">
+                <view class="brand-section-title">{{shopBanner.title}}{{shopBanner.secondLine}}</view>
+                <view class="brand-muted">{{shopBanner.subtitle}}</view>
+                <view class="brand-action">{{shopBanner.label}} <view class="brand-arrow"></view></view>
+            </view>
+            <image src="{{shopBanner.photo}}" mode="aspectFill" aria-hidden="true" />
+        </view>
+
+        <view wx:if="{{!type && !source && inspiration.length}}" class="brand-section">
+            <view class="brand-section-head">
+                <view class="brand-section-title">灵感穿搭</view>
+                <navigator class="brand-link" url="/pages/community/index" open-type="switchTab">更多灵感 <view class="brand-arrow"></view></navigator>
+            </view>
+            <view class="brand-card-grid">
+                <navigator class="brand-card-link" wx:for="{{inspiration}}" wx:key="id" url="/pages/community/detail?id={{item.id}}">
+                    <product-photo class="brand-photo shop-tile" src="{{item.images[0]}}" label="{{item.title}}" mode="aspectFit" />
+                    <text class="brand-caption">{{item.title}}</text>
+                </navigator>
+            </view>
+        </view>
+        <view id="shop-all" wx:if="{{!type && !source}}" class="{{visibleGoods.length ? 'brand-section' : 'shop-filtered'}}">
+            <view wx:if="{{!type && visibleGoods.length}}" class="brand-section-head">
+                <view class="brand-section-title">{{showcase.length ? '更多成品' : '在售成品'}}</view>
+                <navigator class="brand-link" url="/pages/search/search">搜索全店 <view class="brand-arrow"></view></navigator>
+            </view>
+            <view wx:if="{{visibleGoods.length}}" class="brand-card-grid shop-products">
+                <block wx:for="{{visibleGoods}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>
+            </view>
+            <view wx:if="{{loading && goods.length}}" class="shop-status brand-muted" role="status">正在读取更多首饰…</view>
+            <button wx:elif="{{error && goods.length}}" class="brand-link" bindtap="loadMore">重新加载更多</button>
+            <button wx:elif="{{hasMore && goods.length}}" class="brand-link" bindtap="loadMore">加载更多 <view class="brand-arrow"></view></button>
+        </view>
+
+        <view wx:if="{{!source && !type &&
+                       (storefront.carousel.length || (storefront.heroUrl && !heroShownInShowcase) || promotions.length)}}" class="brand-section">
+            <view class="brand-section-head"><view class="brand-section-title">店铺推荐</view></view>
+            <swiper wx:if="{{storefront.carousel.length}}" class="shop-promotion" indicator-dots="{{storefront.carousel.length > 1}}"
+                    circular="{{storefront.carousel.length > 1}}">
+                <swiper-item wx:for="{{storefront.carousel}}" wx:key="*this">
+                    <product-photo class="shop-cover" src="{{item}}" mode="aspectFit" label="店铺宣传图" />
+                </swiper-item>
+            </swiper>
+            <navigator wx:elif="{{storefront.heroUrl && storefront.heroGoodsId && !heroShownInShowcase}}" class="shop-promotion"
+                       url="/pages/goods/goods?id={{storefront.heroGoodsId}}">
+                <product-photo class="shop-cover" src="{{storefront.heroUrl}}" mode="aspectFit" label="店铺主推首饰" />
+            </navigator>
+            <product-photo wx:elif="{{storefront.heroUrl && !heroShownInShowcase}}" class="shop-promotion" src="{{storefront.heroUrl}}" mode="aspectFit" label="店铺宣传图" />
+            <swiper wx:else class="shop-promotion" indicator-dots="{{promotions.length > 1}}" circular="{{promotions.length > 1}}">
+                <swiper-item wx:for="{{promotions}}" wx:key="id">
+                    <navigator wx:if="{{item.productPath}}" class="shop-cover" url="{{item.productPath}}">
+                        <product-photo class="shop-cover" src="{{item.imageUrl}}" mode="aspectFit" label="{{item.name}}" />
+                    </navigator>
+                    <product-photo wx:else class="shop-cover" src="{{item.imageUrl}}" mode="aspectFit" label="{{item.name}}" />
+                </swiper-item>
+            </swiper>
+        </view>
+
+        <view wx:if="{{storefront.description}}" class="brand-muted shop-notice">{{storefront.description}}</view>
+        <view wx:if="{{storefront.delivery.description}}" class="brand-muted shop-notice">{{storefront.delivery.description}}</view>
+        <view class="shop-contact"><merchant-contact inline="{{true}}" row="{{true}}" brand="{{true}}" /></view>
+    </view>
+</view>

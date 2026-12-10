@@ -1,5 +1,6 @@
 const util = require('../../../utils/util.js');
 const api = require('../../../config/api.js');
+const {recentDesign} = require('../../../services/recent-design.js');
 const app = getApp();
 const DEFAULT_AVATAR = '/static/images/logo.png';
 
@@ -27,9 +28,6 @@ Page({
             {title: '待收货', stage: 'delivery'},
         ],
         menuGroups: [
-            {title: '我的定制', icon: 'sort', links: [
-                {title: '定制申请与报价', url: '/pages/ucenter/customRequests/index'},
-            ]},
             {title: '售后服务', icon: 'topic', links: [
                 {title: '退换货与退款', url: '/pages/ucenter/aftersales/index'},
                 {title: '维修与改款', url: '/pages/ucenter/care/index'},
@@ -82,15 +80,6 @@ Page({
             }
         } catch {
             // 辅助数量暂不可用时, 顾客仍可进入定制列表手动刷新.
-        }
-    },
-
-    /** 历史设计可能没有保存过三维预览. */
-    readDesignPreview(text) {
-        try {
-            return JSON.parse(text || '{}').previewPng || '';
-        } catch {
-            return '';
         }
     },
 
@@ -188,16 +177,10 @@ Page({
         this.setData({designStatus: token ? 'loading' : 'guest', latestDesign: null});
         if (!token) return;
         try {
-            const response = await util.request(api.CustomizationList, {page: 1, limit: 1},
-                'POST', 'application/x-www-form-urlencoded', true);
-            if (!this.isCurrentProfileRequest(token, version)) return;
-            if (response.code !== 0 || !Array.isArray(response.data?.records)) {
-                throw new Error('设计列表暂不可用');
+            const latest = await recentDesign();
+            if (this.isCurrentProfileRequest(token, version)) {
+                this.setData({designStatus: latest ? 'saved' : 'empty', latestDesign: latest});
             }
-            const latest = response.data.records[0];
-            this.setData({designStatus: latest ? 'saved' : 'empty', latestDesign: latest ? {
-                id: latest.id, status: latest.status, previewPng: this.readDesignPreview(latest.configurationJson),
-            } : null});
         } catch (error) {
             if (this.isCurrentProfileRequest(token, version)) this.setData({designStatus: 'error'});
         }

@@ -45,7 +45,7 @@ page button[type='primary'] {
 page .price,
 page .actual-price,
 page .order-total .l {
-    color: #682d45;
+    color: #5b3a2e;
     font-weight: 700;
 }
 

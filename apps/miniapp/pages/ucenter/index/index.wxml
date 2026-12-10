@@ -1,59 +1,72 @@
-<view class="container">
-    <view class="header">
-        <button class="profile-btn" bindtap="openAccount">
-            <image class="avatar" src="{{ avatarUrl }}" mode="aspectFill"></image>
-            <view class="meta">
-                <text class="nickname">{{ signedIn ? nicknameText : '微信登录' }}</text>
-                <text class="profile-caption">{{ signedIn ? (memberLevel || '编辑个人资料') : '登录后查看订单和定制进度' }}</text>
+<view class="studio-page account-page">
+    <button class="account-profile studio-row" bindtap="openAccount">
+        <view class="studio-group">
+            <image class="account-avatar" src="{{avatarUrl}}" mode="aspectFill" />
+            <view>
+                <view class="studio-title">{{signedIn ? nicknameText : '微信登录'}}</view>
+                <view class="studio-note">{{signedIn ? (memberLevel || '编辑个人资料') : '登录后继续设计、查看报价与订单'}}</view>
             </view>
-        </button>
-    </view>
+        </view>
+        <view class="studio-arrow"></view>
+    </button>
 
-    <navigator wx:if="{{signedIn && waitingQuotes > 0}}" class="quote-reminder" url="/pages/ucenter/customRequests/index">
-        有 {{waitingQuotes}} 份报价待处理 · 查看定制
-    </navigator>
-    <view class="account-section design-overview">
-        <view class="account-heading"><view>我的设计</view>
-            <navigator wx:if="{{signedIn}}" url="/pages/ucenter/design/design">查看全部 ›</navigator>
-        </view>
-        <text wx:if="{{designStatus === 'guest'}}" class="design-status">登录后可保存搭配并继续编辑。</text>
-        <text wx:elif="{{designStatus === 'loading'}}" class="design-status">正在读取你的设计…</text>
-        <view wx:elif="{{designStatus === 'empty'}}" class="design-empty">
-            <text class="design-status">你还没有保存过设计。</text>
-            <navigator url="/pages/diy/index" open-type="switchTab">开始设计</navigator>
-        </view>
-        <button wx:elif="{{designStatus === 'error'}}" class="design-retry" bindtap="loadDesignSummary">设计暂不可读 · 重试</button>
-        <navigator wx:elif="{{latestDesign}}" class="latest-design"
-            url="{{latestDesign.status === 'DRAFT' ? '/pages/designer/designer?snapshotId=' + latestDesign.id : '/pages/ucenter/design/design'}}">
-            <product-photo wx:if="{{latestDesign.previewPng}}" snapshot="{{latestDesign.previewPng}}" />
-            <text>{{latestDesign.status === 'DRAFT' ? '继续最近的草稿' : '查看已保存设计'}}</text>
-        </navigator>
-    </view>
-    <view class="account-section">
-        <view class="account-heading">
-            <view><image src="/static/images/ic_menu_shoping_nor.png" />我的订单</view>
-            <navigator url="/pages/ucenter/order/order">全部订单 ›</navigator>
-        </view>
-        <navigator wx:if="{{signedIn}}" url="/pages/ucenter/purchaseIntents/index" class="account-row">购买需求 <text class="row-arrow">›</text></navigator>
-        <view class="order-shortcuts">
-            <navigator wx:for="{{orderLinks}}" wx:key="stage"
-                url="/pages/ucenter/order/order?stage={{item.stage}}">{{item.title}}</navigator>
-        </view>
-    </view>
-    <view class="account-section" wx:for="{{menuGroups}}" wx:key="title">
-        <view class="account-heading"><view><image src="/static/images/ic_menu_{{item.icon}}_nor.png" />{{item.title}}</view></view>
-        <navigator wx:for="{{item.links}}" wx:for-item="link" wx:key="url" class="account-row" url="{{link.url}}">
-            <text>{{link.title}}</text><text class="row-arrow">›</text>
-        </navigator>
-        <view wx:if="{{item.contact}}" class="account-row contact-row-inline"><merchant-contact inline="{{true}}" row="{{true}}" /></view>
-        <block wx:if="{{item.account}}">
-            <button class="account-row profile-row" bindtap="openAccount">{{signedIn ? '编辑个人资料' : '微信登录'}}</button>
-            <navigator wx:if="{{signedIn}}" class="account-row" url="/pages/auth/mobile/mobile">
-                <text>{{hasMobile ? '管理手机号' : '绑定手机号'}}</text><text class="row-arrow">›</text>
+    <block wx:if="{{signedIn}}">
+        <view class="account-design">
+            <navigator wx:if="{{latestDesign}}" class="studio-row account-resume"
+                       url="{{latestDesign.status === 'DRAFT' ? '/pages/designer/designer?snapshotId=' + latestDesign.id : '/pages/ucenter/design/design'}}">
+                <view class="studio-group">
+                    <product-photo wx:if="{{latestDesign.previewPng}}" class="account-preview" snapshot="{{latestDesign.previewPng}}" label="本人作品" />
+                    <view>
+                        <view class="studio-caption">{{latestDesign.status === 'DRAFT' ? '继续最近的草稿' : '查看最新设计'}}</view>
+                        <view class="studio-note">我的设计</view>
+                    </view>
+                </view>
+                <view class="studio-arrow"></view>
             </navigator>
-        </block>
+            <view wx:elif="{{designStatus === 'loading'}}" class="studio-status" role="status">正在读取你的设计…</view>
+            <view wx:elif="{{designStatus === 'empty'}}" class="studio-row account-design-empty">
+                <view><view class="studio-caption">还没有保存设计</view><view class="studio-note">从喜欢的款式开始</view></view>
+                <navigator class="studio-link" url="/pages/diy/index" open-type="switchTab">去 DIY <view class="studio-arrow"></view></navigator>
+            </view>
+            <button wx:elif="{{designStatus === 'error'}}" class="studio-link" bindtap="loadDesignSummary">设计暂不可读 · 重试</button>
+        </view>
+
+        <view class="account-module">
+            <view class="studio-row"><view class="studio-section-title">进行中</view>
+                <navigator class="studio-link account-small-link" url="/pages/ucenter/design/design">全部设计 <view class="studio-arrow"></view></navigator>
+            </view>
+            <navigator class="studio-row studio-navline" url="/pages/ucenter/customRequests/index">
+                定制申请与报价
+                <view class="studio-group"><text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认</text><view class="studio-arrow"></view></view>
+            </navigator>
+            <navigator class="studio-row studio-navline" url="/pages/ucenter/purchaseIntents/index">购买需求 <view class="studio-arrow"></view></navigator>
+        </view>
+        <view class="account-module account-orders">
+            <view class="studio-row">
+                <view class="studio-section-title">我的订单</view>
+                <navigator class="studio-link account-small-link" url="/pages/ucenter/order/order">全部订单 <view class="studio-arrow"></view></navigator>
+            </view>
+            <view class="order-shortcuts">
+                <navigator wx:for="{{orderLinks}}" wx:key="stage"
+                           url="/pages/ucenter/order/order?stage={{item.stage}}">
+                    <image src="/static/images/studio-icons/order-{{item.stage}}.png" mode="aspectFit" />
+                    <text>{{item.title}}</text>
+                </navigator>
+            </view>
+        </view>
+    </block>
+
+    <view class="account-module" wx:for="{{menuGroups}}" wx:key="title">
+        <view class="studio-section-title">{{item.title}}</view>
+        <navigator wx:for="{{item.links}}" wx:for-item="link" wx:key="url" class="studio-row studio-navline" url="{{link.url}}">
+            {{link.title}} <view class="studio-arrow"></view>
+        </navigator>
+        <view wx:if="{{item.contact}}" class="studio-navline contact-row-inline"><merchant-contact inline="{{true}}" row="{{true}}" /></view>
+        <navigator wx:if="{{item.account && signedIn}}" class="studio-row studio-navline" url="/pages/auth/mobile/mobile">
+            {{hasMobile ? '管理手机号' : '绑定手机号'}} <view class="studio-arrow"></view>
+        </navigator>
     </view>
-    <button class="logout" wx:if="{{signedIn}}" bindtap="exitLogin">退出登录</button>
+    <button class="account-logout studio-secondary" wx:if="{{signedIn}}" bindtap="exitLogin">退出登录</button>
 
     <view class="profile-mask" wx:if="{{profileVisible}}" bindtap="closeProfileEditor"></view>
     <view class="profile-editor" wx:if="{{profileVisible}}">

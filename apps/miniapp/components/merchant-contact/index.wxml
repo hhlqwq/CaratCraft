@@ -1,8 +1,9 @@
-<button class="contact-entry {{inline ? 'contact-inline' : ''}} {{row ? 'contact-menu-row' : ''}}" bindtap="open" aria-label="联系客服">
-    <text>联系客服</text><text wx:if="{{row}}" class="contact-arrow">›</text>
+<button class="contact-entry {{inline ? 'contact-inline' : ''}} {{row ? 'contact-menu-row' : ''}} {{icon ? 'contact-icon-entry' : ''}} {{brand ? 'contact-brand-entry' : ''}}" bindtap="open" aria-label="{{label}}">
+    <image wx:if="{{icon}}" class="contact-entry-icon" src="{{icon}}" mode="aspectFit" />
+    <text>{{label}}</text><text wx:if="{{row}}" class="contact-arrow">›</text>
 </button>
 <view wx:if="{{visible}}" class="contact-mask" bindtap="close"></view>
-<view wx:if="{{visible}}" class="contact-sheet" catchtap="stopPropagation">
+<view wx:if="{{visible}}" class="contact-sheet {{brand ? 'contact-brand-sheet' : ''}}" catchtap="stopPropagation">
     <view class="contact-heading"><text>{{contact.merchantName || '商家客服'}}</text><button class="close" bindtap="close">关闭</button></view>
     <view wx:if="{{loading}}" class="notice">正在读取客服资料...</view>
     <view wx:elif="{{error}}" class="notice"><text>{{error}}</text><button class="contact-action" bindtap="open">重试加载</button></view>

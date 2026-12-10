@@ -1,0 +1,18 @@
+<view class="campaign">
+    <swiper class="campaign-swiper {{tall ? 'campaign-swiper-tall' : ''}}" current="{{current}}"
+            circular="{{slides.length > 1}}" duration="360" bindchange="change"
+            bindtouchstart="hold" bindtouchend="pause" bindtouchcancel="pause">
+        <swiper-item wx:for="{{slides}}" wx:key="key">
+            <brand-hero tall="{{tall}}" photo="{{item.photo}}" title="{{item.title}}" second-line="{{item.secondLine}}" subtitle="{{item.subtitle}}">
+                <button wx:if="{{item.action && item.label}}" class="campaign-cta" data-action="{{item.action}}"
+                        data-id="{{item.id}}" bindtap="action">{{item.label}} <view class="campaign-arrow"></view></button>
+            </brand-hero>
+        </swiper-item>
+    </swiper>
+    <view class="campaign-dots" wx:if="{{slides.length > 1}}">
+        <button wx:for="{{slides}}" wx:key="key" class="dot-button" data-index="{{index}}"
+                aria-label="第 {{index + 1}} 张" bindtap="choose">
+            <view class="dot {{index === active ? 'dot-active' : ''}}"></view>
+        </button>
+    </view>
+</view>

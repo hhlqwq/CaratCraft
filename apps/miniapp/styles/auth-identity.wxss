@@ -35,7 +35,7 @@ page .register-btn,
 page .reset-btn,
 page .mobile-btn {
     border-radius: 14rpx;
-    background: #682d45;
+    background: #5b3a2e;
     color: #ffffff;
     box-shadow: none;
 }

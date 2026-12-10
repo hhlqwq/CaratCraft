@@ -1,1 +1,10 @@
-{"navigationBarTitleText": "灵感", "enablePullDownRefresh": true}
+{
+    "navigationBarTitleText": "灵感",
+    "enablePullDownRefresh": true,
+    "navigationBarBackgroundColor": "#fcfaf6",
+    "navigationStyle": "custom",
+    "backgroundColor": "#F9F5EF",
+    "usingComponents": {
+        "brand-header": "/components/brand-header/index"
+    }
+}

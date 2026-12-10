@@ -120,6 +120,7 @@ test('个人资料回调同时核对账号和页面代次', async () => {
     const {page, storage} = fixture('pages/ucenter/index/index.js', {
         '../../../utils/util.js': util,
         '../../../config/api.js': {},
+        '../../../services/recent-design.js': {recentDesign: async () => null},
     });
     page.onShow();
     storage.token = 'B';
@@ -165,6 +166,8 @@ test('商城游客首页只请求宣传和组合商品，切换品类保留珍�
     const {exported} = fixture('services/pearl-store.js', {
         '../utils/util.js': {request},
         './community.js': {present: (record) => record},
+        './home-photo.js': {homePhoto: (url) => url},
+        './home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
         '../config/api.js': {Storefront: 'storefront', IndexUrlBanner: 'banner', PearlCatalog: 'catalog', CommunityBase: 'community/'},
     });
     const {page} = fixture('pages/index/index.js', {'../../services/pearl-store.js': exported});
@@ -174,4 +177,48 @@ test('商城游客首页只请求宣传和组合商品，切换品类保留珍�
     assert.equal(calls.map((item) => item.endpoint).join(','), 'storefront,banner,catalog,community/list,catalog');
     assert.equal(calls.at(-1).data.source, 'SEAWATER');
     assert.equal(calls.at(-1).data.type, 'RING');
+});
+
+/** 首屏精选根据实际筛选商品去重, 不从商家宣传数据伪造商品或价格. */
+test('商城精选只展示当前来源的真实商品且不会在下方重复', () => {
+    const {exported} = fixture('services/pearl-store.js', {
+        '../utils/util.js': {},
+        './community.js': {},
+        './home-photo.js': {homePhoto: (url) => url},
+        './home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
+        '../config/api.js': {},
+    });
+    const {page} = fixture('pages/index/index.js', {'../../services/pearl-store.js': exported});
+    page.setData({
+        storefront: {
+            recommendations: [{id: 10}, {id: 2, price: 1}],
+        },
+        goods: [
+            {id: 1, retailPrice: 99, primaryPicUrl: 'one.jpg'},
+            {id: 2, retailPrice: 120, listPicUrl: 'two.jpg'},
+            {id: 3, retailPrice: 160, listPicUrl: 'three.jpg'},
+            {id: 4, retailPrice: 55, listPicUrl: 'four.jpg'},
+        ],
+    });
+    page.presentGoods();
+    assert.equal(page.data.showcase.map((item) => item.id).join(','), '2,1,3');
+    assert.equal(page.data.showcase[0].retailPrice, 120);
+    assert.equal(page.data.visibleGoods.map((item) => item.id).join(','), '4');
+    page.setData({type: 'RING'});
+    page.presentGoods();
+    assert.equal(page.data.showcase.length, 0);
+    assert.equal(page.data.visibleGoods.length, 4);
+});
+
+/** 确保只允许开发环境的同源上传 HTTP 地址, 默认轮播和栏目横幅各自使用不同素材. */
+test('默认首页运营素材独立且本地上传只接受开发同源地址', () => {
+    const {publicSlides} = require('../../apps/miniapp/services/home-campaign.js');
+    const sections = ['DIY', 'SHOP', 'DIY_BANNER', 'SHOP_BANNER'];
+    const photos = sections.flatMap((section) => publicSlides(section).map((slide) => slide.photo));
+    assert.equal(new Set(photos).size, photos.length);
+    const origin = 'http://127.0.0.1:8888';
+    const photo = origin + '/upload/sample.jpg';
+    const config = {campaigns: [{page: 'SHOP', enabled: true, action: 'products', photo}]};
+    assert.equal(publicSlides('SHOP', config, origin)[1].photo, photo);
+    assert.notEqual(publicSlides('SHOP', config, 'https://release.example.test')[1].photo, photo);
 });

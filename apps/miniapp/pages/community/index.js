@@ -1,4 +1,8 @@
 const community = require('../../services/community.js');
+const api = require('../../config/api.js');
+const util = require('../../utils/util.js');
+const {homePhoto} = require('../../services/home-photo.js');
+const {publicSlides} = require('../../services/home-campaign.js');
 
 /** 社区公共信息流与本人审核进度, 不提供用户主页或评论入口. */
 Page({
@@ -11,6 +15,8 @@ Page({
         kind: '',
         mine: false,
         favorites: false,
+        storefront: {},
+        hero: publicSlides('INSPIRATION')[0],
         kinds: [
             {key: '', name: '全部'},
             {key: 'DESIGN', name: '定制搭配'},
@@ -20,7 +26,37 @@ Page({
 
     /** 从详情返回后刷新审核状态和点赞数. */
     onShow() {
+        if (!wx.getStorageSync('token') && (this.data.favorites || this.data.mine)) {
+            this.setData({favorites: false, mine: false});
+        }
         this.load(true);
+    },
+
+    /** 读取已经发布的灵感入口, 失败时继续使用内置内容. */
+    onLoad() {
+        util.request(api.Storefront, {}, 'GET', 'application/json', true).then((result) => {
+            if (result.code === 0) {
+                const storefront = result.data || {};
+                this.setData({storefront, hero: publicSlides('INSPIRATION', storefront, api.ApiOrigin)[0]});
+            }
+        }).catch(() => {});
+    },
+
+    /** 主视觉引导到当前公开灵感列表. */
+    explore() {
+        const {action, id} = this.data.hero;
+        const post = Number(id);
+        if (action === 'post' && Number.isSafeInteger(post) && post > 0) {
+            wx.navigateTo({url: '/pages/community/detail?id=' + post});
+            return;
+        }
+        if (action === 'diy') {
+            wx.switchTab({url: '/pages/diy/index'});
+            return;
+        }
+        const header = this.selectComponent('#inspiration-header');
+        const offset = header ? header.data.top + header.data.height + 8 : 94;
+        wx.pageScrollTo({selector: '#inspiration-results', offsetTop: -offset, duration: 180});
     },
 
     /** 切换分类后从第一页重新读取. */
@@ -52,9 +88,11 @@ Page({
             return Promise.resolve();
         }
         const seq = (this._seq = (this._seq || 0) + 1);
+        const token = wx.getStorageSync('token') || '';
+        if (reset) this.interactionGeneration = (this.interactionGeneration || 0) + 1;
         const page = reset ? 1 : this.data.page + 1;
         const mine = this.data.mine;
-        this.setData({loading: true, error: ''});
+        this.setData(reset ? {loading: true, error: '', records: [], total: 0} : {loading: true, error: ''});
         const request = this.data.favorites
             ? community
                   .inspiration('favorites')
@@ -69,7 +107,10 @@ Page({
                 if (seq !== this._seq) {
                     return;
                 }
-                const records = data.records.map(community.present);
+                const records = data.records.map((entry) => {
+                    const record = community.present(entry);
+                    return {...record, cover: homePhoto(record.images?.[0], api.ApiOrigin), likeReady: !token};
+                });
                 this.setData({
                     records: reset ? records : this.data.records.concat(records),
                     total: data.total,
@@ -79,7 +120,7 @@ Page({
                     return community
                         .request(
                             'states',
-                            this.data.records
+                            records
                                 .map(function (row) {
                                     return row.id;
                                 })
@@ -100,6 +141,7 @@ Page({
                                         ? Object.assign({}, row, {
                                               liked: Boolean(Number(state.liked)),
                                               owned: Boolean(Number(state.owned)),
+                                              likeReady: true,
                                           })
                                         : row;
                                 }),
@@ -157,22 +199,29 @@ Page({
         const item = this.data.records.find(function (row) {
             return row.id === id;
         });
-        if (!item || item.busy) {
+        if (!item || item.busy || !item.likeReady) {
             return;
         }
-        item.busy = true;
+        const generation = this.interactionGeneration;
+        const token = wx.getStorageSync('token');
+        const current = () => generation === this.interactionGeneration && token === wx.getStorageSync('token');
+        const index = this.data.records.indexOf(item);
+        this.setData({['records[' + index + '].busy']: true});
         community
             .request('like', {id: id, liked: !item.liked}, 'POST')
             .then((result) => {
-                this.setData({
+                if (current()) this.setData({
                     records: this.data.records.map(function (row) {
                         return row.id === id ? Object.assign({}, row, result, {busy: false}) : row;
                     }),
                 });
             })
-            .catch(function (error) {
-                item.busy = false;
-                wx.showToast({title: error.message, icon: 'none'});
+            .catch((error) => {
+                if (current()) {
+                    const rowIndex = this.data.records.findIndex((row) => row.id === id);
+                    if (rowIndex >= 0) this.setData({['records[' + rowIndex + '].busy']: false});
+                    wx.showToast({title: error.message, icon: 'none'});
+                }
             });
     },
     /** 删除前确认, 失败时保留当前内容和操作入口. */

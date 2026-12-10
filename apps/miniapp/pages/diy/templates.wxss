@@ -1,0 +1,5 @@
+@import "../../styles/brand-home.wxss";
+
+.template-page {padding-top: 8px;}
+.templates-grid {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 12px;}
+.template-photo {height: 44vw; max-height: 280px;}

@@ -74,9 +74,9 @@ page {
 }
 
 .chip.selected {
-    background: #f4e9ee;
-    border-color: #682d45;
-    color: #682d45;
+    background: #f1e6d8;
+    border-color: #5b3a2e;
+    color: #5b3a2e;
     font-weight: 600;
 }
 
@@ -140,7 +140,7 @@ page {
 }
 
 .price {
-    color: #682d45;
+    color: #5b3a2e;
     font-size: 27rpx;
     font-weight: 600;
 }
@@ -152,9 +152,9 @@ page {
 
 .retry,
 .more {
-    background: #f4e9ee;
+    background: #f1e6d8;
     border-radius: 12rpx;
-    color: #682d45;
+    color: #5b3a2e;
     font-size: 25rpx;
     margin-top: 20rpx;
 }
@@ -197,7 +197,7 @@ page {
     align-items: center;
     padding: 0 18rpx;
     color: #244b3d;
-    background: #f4e9ee;
+    background: #f1e6d8;
     font-size: 27rpx;
 }
 .path-arrow {
@@ -288,13 +288,13 @@ page {
 }
 
 .shop-shelves text {
-    border-bottom: 3rpx solid #682d45;
-    color: #682d45;
+    border-bottom: 3rpx solid #5b3a2e;
+    color: #5b3a2e;
     font-weight: 650;
 }
 
 .shop-feature {
-    background: #f4e9ee;
+    background: #f1e6d8;
     border-radius: 12rpx;
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -314,7 +314,7 @@ page {
 }
 
 .shop-feature-copy text {
-    color: #682d45;
+    color: #5b3a2e;
     display: block;
     font-size: 22rpx;
     line-height: 1.4;
@@ -329,8 +329,8 @@ page {
     overflow-wrap: anywhere;
 }
 .catalog-page .intro {position: sticky; top: 0; z-index: 5; background: #fffdfa;}
-.shop-cart {display: flex; align-items: center; min-height: 44px; color: #682d45; font-weight: 600; white-space: nowrap;}
-.shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #682d45; color: #fffdfa; font-size: 18rpx;}
+.shop-cart {display: flex; align-items: center; min-height: 44px; color: #5b3a2e; font-weight: 600; white-space: nowrap;}
+.shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #5b3a2e; color: #fffdfa; font-size: 18rpx;}
 
 .catalog-page .intro {gap: 12rpx; padding: 0 0 8rpx; margin-bottom: 12rpx;}
 .catalog-utilities {flex: 0 0 auto; gap: 16rpx;}

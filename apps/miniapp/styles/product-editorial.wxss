@@ -29,7 +29,7 @@ page .related-goods .name {
 page .price,
 page .goods-info .price,
 page .related-goods .price {
-    color: #682d45;
+    color: #5b3a2e;
     font-family: 'PingFang SC', sans-serif;
     font-weight: 700;
 }
@@ -38,7 +38,7 @@ page .service-policy {
     margin: 18rpx 24rpx;
     border-radius: 999rpx;
     background: #272123;
-    color: #f4e9ee;
+    color: #f1e6d8;
 }
 
 page .section-nav {
@@ -67,7 +67,7 @@ page .spec-con {
 }
 
 page .spec-item .value.selected {
-    border-color: #682d45;
-    background: #f4e9ee;
-    color: #682d45;
+    border-color: #5b3a2e;
+    background: #f1e6d8;
+    color: #5b3a2e;
 }

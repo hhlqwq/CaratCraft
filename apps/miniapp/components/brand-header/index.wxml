@@ -1,0 +1,20 @@
+<view class="brand-header-space" style="height:{{top + height}}px;"></view>
+<view class="brand-header {{shop ? 'brand-header-shop' : 'brand-header-studio'}}" style="padding-top:{{top}}px;">
+    <view class="brand-header-row" style="height:{{height}}px; padding-right:{{capsuleSpace}}px;">
+        <view class="brand-identity">
+            <image wx:if="{{logo}}" class="brand-logo" src="{{logo}}" mode="aspectFit" />
+            <view wx:elif="{{!shop}}" class="brand-pearl" aria-hidden="true"></view>
+            <text class="brand-wordmark">{{brandName || '珍会玩'}}</text>
+            <text wx:if="{{subtitle && showSubtitle}}" class="brand-subtitle">{{subtitle}}</text>
+        </view>
+        <view wx:if="{{shop}}" class="brand-tools">
+            <navigator class="brand-tool" url="/pages/search/search" aria-label="搜索商品" hover-class="brand-tool-pressed">
+                <image class="brand-tool-icon" src="/static/images/studio-icons/search.png" mode="aspectFit" />
+            </navigator>
+            <navigator class="brand-tool" url="/pages/cart/cart" aria-label="购物车" hover-class="brand-tool-pressed">
+                <image class="brand-tool-icon" src="/static/images/studio-icons/shop.png" mode="aspectFit" />
+                <text wx:if="{{cartCount > 0}}" class="brand-cart-count">{{cartCount > 99 ? '99+' : cartCount}}</text>
+            </navigator>
+        </view>
+    </view>
+</view>

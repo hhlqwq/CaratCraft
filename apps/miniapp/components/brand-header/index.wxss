@@ -1,0 +1,48 @@
+:host {display: block;}
+.brand-header {position: fixed; z-index: 60; top: 0; left: 0; right: 0; background: #f9f5ef; color: #3e291e;}
+.brand-header-studio {background: #f2e6db;}
+.brand-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 18px;
+}
+.brand-identity, .brand-tools {display: flex; align-items: center; min-width: 0;}
+.brand-identity {gap: 7px; white-space: nowrap;}
+.brand-wordmark {font-family: "Songti SC", STSong, serif; font-weight: 700; font-size: 27px; letter-spacing: 1px; color: #3d2519;}
+.brand-wordmark {min-width: 0; overflow: hidden; text-overflow: ellipsis;}
+.brand-logo {width: 24px; height: 24px; flex: none;}
+.brand-subtitle {
+    border-left: 1px solid #cbb5a2;
+    padding-left: 10px;
+    margin-left: 3px;
+    color: #6b5547;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.brand-pearl {
+    height: 22px;
+    width: 22px;
+    flex: none;
+    border: 1px solid #ac865e;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 24%, #fffefb 10%, #efe0ce 38%, #c99c77 83%, #a7755a);
+}
+.brand-tools {flex: none;}
+.brand-tool {position: relative; display: grid; place-items: center; width: 44px; height: 44px;}
+.brand-tool-icon {width: 22px; height: 22px;}
+.brand-tool-pressed {background: #efe5d9; border-radius: 50%;}
+.brand-cart-count {
+    position: absolute;
+    right: 1px;
+    top: 4px;
+    min-width: 14px;
+    border-radius: 16px;
+    padding: 1px 3px;
+    font-size: 10px;
+    line-height: 13px;
+    text-align: center;
+    background: #5b3a2e;
+    color: #fffaf3;
+}

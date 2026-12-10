@@ -1,0 +1,54 @@
+/* 珍会玩消费者端的标题、图片与操作. 仅由已改造的页面引入. */
+.studio-page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+    background: #fcfaf6;
+    color: #261d1b;
+}
+.studio-row {display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0;}
+.studio-group {display:flex; align-items:center; gap:8px; min-width:0;}
+.studio-title, .studio-section-title {
+    color:#261d1b;
+    font-family:"Songti SC",STSong,serif;
+    font-weight:650;
+    line-height:1.18;
+    overflow-wrap:break-word;
+}
+.studio-title {font-size:32px;}
+.studio-section-title {font-size:23px;}
+.studio-note,.studio-note text {color:#685e58; font-size:13px; line-height:1.55;}
+.studio-status {padding:18px 0; color:#685e58; font-size:14px; line-height:1.55;}
+.studio-status button {margin:4px 0 0;}
+.studio-primary, .studio-secondary, .studio-link {
+    display:flex;
+    min-height:44px;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    margin:0;
+    padding:0 12px;
+    border:1px solid transparent;
+    border-radius:5px;
+    box-sizing:border-box;
+    font-size:14px;
+    font-weight:600;
+    line-height:1.32;
+    text-align:center;
+}
+.studio-primary {color:#fffdf8; background:#542930;}
+.studio-primary[disabled], .studio-secondary[disabled] {color:#685e58; background:#eee8e1; border-color:#e2dad2;}
+.studio-secondary {color:#542930; background:#fffdf9; border-color:#d9cbc4;}
+.studio-link {justify-content:flex-start; padding:0; background:transparent; color:#542930;}
+.studio-arrow {width:7px; height:7px; margin:0 3px; border-top:1px solid currentColor; border-right:1px solid currentColor; transform:rotate(45deg); flex:none;}
+.studio-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; row-gap:18px;}
+.studio-photo {display:block; width:100%; height:52vw; overflow:hidden; border-radius:3px; background:#f0ece6;}
+.studio-photo-empty {display:flex; align-items:center; justify-content:center; color:#685e58; font-size:13px;}
+.studio-caption {font-size:14px; font-weight:570; color:#261d1b; line-height:1.35; margin-top:8px;}
+.studio-navline {min-height:44px; border-bottom:1px solid #e2dad2; color:#261d1b; line-height:1.4; font-size:15px;}
+.studio-price {color:#261d1b; font-weight:650; font-variant-numeric:tabular-nums;}
+.studio-tag {color:#2f5947; font-size:13px; font-weight:600;}
+.studio-warning {padding:11px 13px; color:#803b2b; background:#f2e8de; border-left:2px solid #a45e40; font-size:14px; line-height:1.45;}
+.studio-quiet {margin:12px 0; color:#685e58; font-size:13px;}
+.studio-icon {width:20px; height:20px; display:block; flex:none;}
+.studio-icon-tap {display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0; margin:0; background:transparent; position:relative;}

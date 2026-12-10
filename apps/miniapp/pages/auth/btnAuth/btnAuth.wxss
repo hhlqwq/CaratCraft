@@ -9,7 +9,7 @@
     margin-bottom: 54rpx;
 }
 .sign-in-brand text {
-    color: #682d45;
+    color: #5b3a2e;
     font-size: 26rpx;
     font-weight: 600;
 }
@@ -25,7 +25,7 @@
     min-height: 44px;
     margin-top: 27rpx;
     padding: 17rpx;
-    color: #682d45;
+    color: #5b3a2e;
     font-size: 26rpx;
     text-align: center;
 }

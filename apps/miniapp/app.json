@@ -1,6 +1,7 @@
 {
     "pages": [
         "pages/diy/index",
+        "pages/diy/templates",
         "pages/index/index",
         "pages/catalog/catalog",
         "pages/newGoods/newGoods",
@@ -53,33 +54,33 @@
         "enablePullDownRefresh": true
     },
     "tabBar": {
-        "backgroundColor": "#fffdfa",
+        "backgroundColor": "#FBF6EF",
         "borderStyle": "white",
-        "selectedColor": "#682d45",
-        "color": "#666",
+        "selectedColor": "#905722",
+        "color": "#665347",
         "list": [
             {
                 "pagePath": "pages/diy/index",
-                "iconPath": "static/images/ic_menu_choice_nor.png",
-                "selectedIconPath": "static/images/ic_menu_choice_pressed.png",
+                "iconPath": "static/images/studio-icons/diy.png",
+                "selectedIconPath": "static/images/studio-icons/diy-active.png",
                 "text": "DIY"
             },
             {
                 "pagePath": "pages/index/index",
-                "iconPath": "static/images/ic_menu_shoping_nor.png",
-                "selectedIconPath": "static/images/ic_menu_shoping_pressed.png",
+                "iconPath": "static/images/studio-icons/shop.png",
+                "selectedIconPath": "static/images/studio-icons/shop-active.png",
                 "text": "商城"
             },
             {
                 "pagePath": "pages/community/index",
-                "iconPath": "static/images/ic_menu_topic_nor.png",
-                "selectedIconPath": "static/images/ic_menu_topic_pressed.png",
+                "iconPath": "static/images/studio-icons/inspiration.png",
+                "selectedIconPath": "static/images/studio-icons/inspiration-active.png",
                 "text": "灵感"
             },
             {
                 "pagePath": "pages/ucenter/index/index",
-                "iconPath": "static/images/ic_menu_me_nor.png",
-                "selectedIconPath": "static/images/ic_menu_me_pressed.png",
+                "iconPath": "static/images/studio-icons/account.png",
+                "selectedIconPath": "static/images/studio-icons/account-active.png",
                 "text": "我的"
             }
         ]

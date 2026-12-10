@@ -35,7 +35,20 @@ public class StorefrontSettings {
             String logoUrl,
             List<String> carousel,
             List<Integer> featuredGoods,
-            List<Integer> featuredTemplates) {}
+            List<Integer> featuredTemplates,
+            List<Campaign> campaigns) {
+        /** 保留使用既有首页字段的调用方. */
+        public Landing(int revision, String name, String description, String heroUrl,
+                Integer heroGoodsId, String logoUrl, List<String> carousel,
+                List<Integer> featuredGoods, List<Integer> featuredTemplates) {
+            this(revision, name, description, heroUrl, heroGoodsId, logoUrl, carousel,
+                    featuredGoods, featuredTemplates, null);
+        }
+    }
+
+    /** 首页追加轮播槽位, 顺序由发布数组决定. */
+    public record Campaign(String page, String photo, String title, String secondLine,
+            String subtitle, String action, Integer id, boolean enabled) {}
 
     /** 现有订单的运费列使用整数元, 满额包邮门槛支持分. */
     public record Delivery(
@@ -64,7 +77,19 @@ public class StorefrontSettings {
             result.put(
                     "templateRecommendations",
                     links(shop, result.remove("featuredTemplates"), true));
+            if (result.get("campaigns") instanceof List<?> campaigns) {
+                result.put("campaigns", campaigns.stream().filter(candidate ->
+                        candidate instanceof Map<?, ?> slide && Boolean.TRUE.equals(slide.get("enabled"))
+                                && linkedCampaign(shop, slide.get("action"), slide.get("id"))).toList());
+            }
         }
+        return result;
+    }
+
+    /** 商家编辑页保留停用与暂时下架的轮播记录. */
+    public Map<String, Object> campaignEditor() {
+        var result = current();
+        result.put("campaigns", read(requireShop(), "LANDING").getOrDefault("campaigns", List.of()));
         return result;
     }
 
@@ -252,7 +277,80 @@ public class StorefrontSettings {
         body.put("carousel", images);
         body.put("featuredGoods", recommend(shop, form.featuredGoods(), false));
         body.put("featuredTemplates", recommend(shop, form.featuredTemplates(), true));
+        body.put("campaigns", form.campaigns() == null
+                ? previous.getOrDefault("campaigns", List.of())
+                : campaignContent(shop, form.campaigns(), previous.get("campaigns")));
         return body;
+    }
+
+    /** 过滤下架的轮播目标, 店铺固定入口无需商品编号. */
+    private boolean linkedCampaign(String shop, Object action, Object id) {
+        if ("post".equals(action)) {
+            return id instanceof Number target && inspirationAvailable(shop, target.intValue());
+        }
+        if ("goods".equals(action) || "template".equals(action)) {
+            return id instanceof Number target
+                    && !linkedGoods(shop, target.intValue(), "template".equals(action)).isEmpty();
+        }
+        return id == null && action instanceof String value
+                && List.of("templates", "diy", "products", "inspiration", "explore").contains(value);
+    }
+
+    /** 灵感运营可选择本工作室已公开的作品, 不读取作者资料. */
+    public List<Map<String, Object>> inspirationChoices(String keyword) {
+        String search = text(keyword, 64);
+        return jdbc.queryForList("""
+                SELECT id,title AS name FROM CC_COMMUNITY_POST
+                WHERE scope_org_no=? AND status='PUBLISHED' AND (?='' OR INSTR(title,?)>0)
+                ORDER BY id DESC LIMIT 40
+                """, requireShop(), search, search);
+    }
+
+    /** 发布和公开输出共用作品状态及归属校验. */
+    private boolean inspirationAvailable(String shop, int id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM CC_COMMUNITY_POST
+                    WHERE scope_org_no=? AND id=? AND status='PUBLISHED')
+                """, Boolean.class, shop, id));
+    }
+
+    /** 复用首页图片与同店商品校验, 配置仍保存在原首页发布版本. */
+    private List<Campaign> campaignContent(String shop, List<Campaign> campaigns, Object previous) {
+        if (campaigns.size() > 9 || campaigns.stream().anyMatch(item -> item == null || item.page() == null)) {
+            throw new IllegalArgumentException("首页运营内容数量或分区无效");
+        }
+        var limits = Map.of("DIY", 2, "SHOP", 2, "DIY_PRIMARY", 1, "SHOP_PRIMARY", 1,
+                "DIY_BANNER", 1, "SHOP_BANNER", 1, "INSPIRATION", 1);
+        for (var limit : limits.entrySet()) {
+            if (campaigns.stream().filter(item -> limit.getKey().equals(item.page())).count() > limit.getValue()) {
+                throw new IllegalArgumentException("运营分区已达到内容数量上限");
+            }
+        }
+        var result = new java.util.ArrayList<Campaign>();
+        for (Campaign slide : campaigns) {
+            var actions = switch (slide.page()) {
+                case "DIY", "DIY_PRIMARY", "DIY_BANNER" -> List.of("templates", "template", "inspiration");
+                case "SHOP", "SHOP_PRIMARY", "SHOP_BANNER" -> List.of("products", "goods", "diy", "inspiration");
+                case "INSPIRATION" -> List.of("explore", "post", "diy");
+                default -> List.<String>of();
+            };
+            if (slide.action() == null
+                    || !actions.contains(slide.action())
+                    || (slide.enabled() && !linkedCampaign(shop, slide.action(), slide.id()))) {
+                throw new IllegalArgumentException("请选择当前首页可用的链接目标");
+            }
+            Object existing = previous instanceof List<?> old && old.stream().anyMatch(entry ->
+                    entry instanceof Map<?, ?> map && java.util.Objects.equals(map.get("photo"), slide.photo()))
+                    ? slide.photo() : null;
+            String image = picture(shop, slide.photo(), existing);
+            String title = text(slide.title(), 14);
+            if (image.isEmpty() || title.isEmpty()) {
+                throw new IllegalArgumentException("轮播须填写标题并上传店铺图片");
+            }
+            result.add(new Campaign(slide.page(), image, title, text(slide.secondLine(), 14),
+                    text(slide.subtitle(), 30), slide.action(), slide.id(), slide.enabled()));
+        }
+        return result;
     }
 
     /** 新图必须登记在本店, 商家可保留该首页已发布的参考图. */

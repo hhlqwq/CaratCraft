@@ -1,7 +1,13 @@
 const contacts = require('../../services/merchant-contact.js');
 
 Component({
-    properties: {inline: {type: Boolean, value: false}, row: {type: Boolean, value: false}},
+    properties: {
+        inline: {type: Boolean, value: false},
+        row: {type: Boolean, value: false},
+        brand: {type: Boolean, value: false},
+        icon: String,
+        label: {type: String, value: '联系客服'},
+    },
     data: {visible: false, loading: false, contact: {}, error: '', configured: false},
     lifetimes: {
         /** 记录组件存活状态, 防止迟到请求更新已经卸载的页面组件. */

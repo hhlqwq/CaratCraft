@@ -1,37 +1,55 @@
-<view class="inspiration-page">
-    <view class="inspiration-heading">
-        <view class="inspiration-title">搭配灵感</view>
-        <view class="inspiration-tools">
-            <button size="mini" bindtap="toggleFavorites">{{favorites ? '返回全部' : '收藏夹'}}</button>
-            <button size="mini" bindtap="toggleMine">{{mine ? '返回全部' : '我的分享'}}</button>
+<view class="brand-home inspiration-page">
+    <brand-header id="inspiration-header" subtitle="珍珠佩戴与搭配" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" />
+    <view class="inspiration-nav">
+        <button wx:for="{{kinds}}" wx:key="key" class="{{kind === item.key && !mine && !favorites ? 'active' : ''}}"
+                data-kind="{{item.key}}" bindtap="filter">{{item.name === '全部' ? '灵感推荐' : item.name}}</button>
+        <button class="{{favorites ? 'active' : ''}}" bindtap="toggleFavorites">收藏夹</button>
+    </view>
+    <view wx:if="{{!mine && !favorites && !kind}}" class="inspiration-mast">
+        <image class="inspiration-mast-photo" src="{{hero.photo}}" mode="aspectFill" aria-hidden="true" />
+        <view class="inspiration-mast-copy">
+            <view>{{hero.title}}</view><view wx:if="{{hero.secondLine}}">{{hero.secondLine}}</view>
+            <text>{{hero.subtitle}}</text>
+            <button class="brand-action" bindtap="explore">{{hero.label}} <view class="brand-arrow"></view></button>
         </view>
     </view>
-    <view class="inspiration-filters">
-        <button wx:for="{{kinds}}" wx:key="key"
-                class="{{!mine && !favorites && kind === item.key ? 'active' : ''}}"
-                data-kind="{{item.key}}" bindtap="filter">{{item.name}}</button>
-    </view>
-    <view wx:if="{{error}}" class="inspiration-state" role="alert">
-        <text>{{error}}</text><button size="mini" bindtap="retry">重试</button>
-    </view>
-    <view wx:if="{{!loading && !error && !records.length}}" class="inspiration-state">
-        {{mine ? '还没有分享' : favorites ? '还没有收藏作品' : '这一类作品暂未发布'}}
-    </view>
-    <view class="inspiration-grid">
-        <view wx:for="{{records}}" wx:key="id" class="inspiration-card">
-            <view data-id="{{item.id}}" bindtap="open">
-                <product-photo wx:if="{{item.images.length}}" src="{{item.images[0]}}" mode="aspectFit" />
-                <view wx:else class="inspiration-placeholder">作品图片待补充</view>
-                <view class="inspiration-copy">
-                    <view class="inspiration-category">{{item.official ? '店铺推荐' : item.kindText}}<text wx:if="{{mine}}"> · {{item.statusText}}</text></view>
-                    <view class="inspiration-name">{{item.title}}</view>
-                    <view wx:if="{{!mine || item.status === 'PUBLISHED'}}" class="view-work">查看搭配 ›</view>
+    <view class="brand-content">
+        <view id="inspiration-results" class="brand-section">
+            <view class="brand-section-head">
+                <view class="brand-section-title">{{mine ? '我的分享' : favorites ? '收藏的搭配' : '本期灵感'}}</view>
+                <button wx:if="{{mine}}" class="brand-link" bindtap="toggleMine">返回全部</button>
+                <button wx:else class="brand-link" bindtap="toggleMine">我的分享 <view class="brand-arrow"></view></button>
+            </view>
+            <view wx:if="{{error}}" class="brand-muted" role="alert">
+                {{error}}<button class="brand-link" bindtap="retry">重试</button>
+            </view>
+            <view wx:if="{{!loading && !error && !records.length}}" class="brand-muted">
+                {{mine ? '还没有分享' : favorites ? '还没有收藏作品' : '这一类作品暂未发布'}}
+            </view>
+            <view class="inspiration-grid">
+                <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.images.length ? 'inspiration-lead' : ''}}">
+                    <view class="inspiration-card" data-id="{{item.id}}" bindtap="open">
+                        <product-photo wx:if="{{item.cover}}" class="brand-photo inspiration-photo" src="{{item.cover}}"
+                                       label="{{item.title}}" mode="{{index === 0 ? 'aspectFit' : 'aspectFill'}}" />
+                        <view wx:else class="brand-photo inspiration-photo brand-empty">作品图片待补充</view>
+                        <view class="inspiration-copy">
+                            <view class="brand-caption">{{item.title}}</view>
+                            <view wx:if="{{index === 0 && item.content}}" class="inspiration-note brand-muted">{{item.content}}</view>
+                            <text wx:if="{{mine}}" class="brand-muted">{{item.statusText}}</text>
+                            <text wx:elif="{{item.canRecreate}}" class="inspiration-action">查看同款搭配 ›</text>
+                            <text wx:else class="inspiration-action">查看搭配 ›</text>
+                        </view>
+                    </view>
+                    <view wx:if="{{mine && item.moderationReason}}" class="brand-muted">{{item.moderationReason}}</view>
+                    <button wx:if="{{!mine || item.status === 'PUBLISHED'}}" class="brand-link inspiration-interaction"
+                            data-id="{{item.id}}" bindtap="like" disabled="{{item.busy}}">{{item.liked ? '已赞' : '点赞'}}{{item.likes ? ' ' + item.likes : ''}}</button>
+                    <button wx:if="{{mine || item.owned}}" class="brand-link inspiration-remove" data-id="{{item.id}}" bindtap="remove">删除分享</button>
                 </view>
             </view>
-            <view wx:if="{{mine && item.moderationReason}}" class="moderation-note">{{item.moderationReason}}</view>
-            <button wx:if="{{mine || item.owned}}" size="mini" data-id="{{item.id}}" bindtap="remove">删除分享</button>
+            <view wx:if="{{loading}}" class="brand-muted" role="status">正在加载搭配…</view>
+        </view>
+        <view class="inspiration-footer">
+            <button class="brand-action brand-action-secondary" bindtap="compose">分享我的作品</button>
         </view>
     </view>
-    <view wx:if="{{loading}}" class="inspiration-state" role="status">正在加载搭配…</view>
-    <view class="share-footer"><button size="mini" bindtap="compose">分享我的作品</button></view>
 </view>

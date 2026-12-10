@@ -1,0 +1,87 @@
+/* 消费者首页统一的暖白表面、深咖啡动作和香槟金细节. */
+.brand-home {
+    min-height: 100vh;
+    background: #f9f5ef;
+    color: #40291f;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+}
+.brand-home button::after {border: 0;}
+.brand-content {padding: 0 16px;}
+.brand-section {margin-top: 23px;}
+.brand-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    margin-bottom: 8px;
+}
+.brand-section-title {
+    font-family: "Songti SC", STSong, serif;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: #40291f;
+}
+.brand-action {
+    display: inline-flex;
+    min-height: 44px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 18px;
+    margin: 0;
+    border: 1px solid #5b3a2e;
+    border-radius: 24px;
+    background: #5b3a2e;
+    color: #fffaf4;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.brand-action-secondary {background: #fffaf2; color: #5b3a2e; border-color: #d4beab;}
+.brand-action .brand-arrow {color: #fff8ef;}
+.brand-action-secondary .brand-arrow {color: #5b3a2e;}
+.brand-link {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: #765033;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+.brand-icon {display: block; width: 24px; height: 24px; flex: none;}
+.brand-rail {display: grid; align-items: stretch; padding: 12px 10px; background: #fbf6ef;}
+.brand-rail-item {
+    min-width: 0;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin: 0;
+    padding: 4px 1px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #51362a;
+    line-height: 1.32;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.brand-rail-item + .brand-rail-item {border-left: 1px solid #e8dacd;}
+.brand-photo {display: block; overflow: hidden; border-radius: 9px; background: #f0e7de;}
+.brand-caption {display: block; margin-top: 6px; color: #40291f; font-weight: 600; font-size: 13px; line-height: 1.45;}
+.brand-card-link {min-width: 0; display: block;}
+.brand-card-grid {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
+.brand-arrow {width: 6px; height: 6px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg); flex: none;}
+.brand-muted {color: #6f584a; font-size: 13px; line-height: 1.5;}
+.brand-empty {display: flex; align-items: center; justify-content: center; color: #6f584a; font-size: 12px; text-align: center;}

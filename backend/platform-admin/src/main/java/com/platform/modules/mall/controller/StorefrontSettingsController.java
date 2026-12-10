@@ -41,7 +41,7 @@ public class StorefrontSettingsController {
     @RequiresPermissions(LIST)
     public RestResponse<Map<String, Object>> current() {
         authority.requireWorkspace(LIST);
-        return RestResponse.ok(settings.current());
+        return RestResponse.ok(settings.campaignEditor());
     }
 
     /** 视觉选择器与发布入口使用同一已授权工作室. */
@@ -61,6 +61,15 @@ public class StorefrontSettingsController {
             @RequestParam(required = false) String keyword) {
         authority.requireWorkspace(PUBLISH);
         return RestResponse.ok(settings.assets(category, keyword));
+    }
+
+    /** 运营入口仅能链接本店的公开作品. */
+    @GetMapping("/inspiration-choices")
+    @RequiresPermissions(PUBLISH)
+    public RestResponse<java.util.List<Map<String, Object>>> inspirationChoices(
+            @RequestParam(required = false) String keyword) {
+        authority.requireWorkspace(PUBLISH);
+        return RestResponse.ok(settings.inspirationChoices(keyword));
     }
 
     /** 经营配置历史与当前工作室读取同一范围, 凭据不进入版本记录. */
