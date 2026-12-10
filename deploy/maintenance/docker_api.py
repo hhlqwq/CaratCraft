@@ -6,7 +6,7 @@ import os
 import re
 import socket
 import subprocess
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 PROJECT = os.environ.get("CARATCRAFT_COMPOSE_PROJECT", "platform-wxshop")
 NAMES = {"mysql": "platform-mysql", "redis": "platform-redis", "platform-admin": "platform-admin",
@@ -57,6 +57,25 @@ def inspect(service):
     if labels.get("com.docker.compose.project") != PROJECT or labels.get("com.docker.compose.service") != service:
         raise RuntimeError("容器项目或服务归属异常")
     return data
+
+
+def prune_build_cache(identifier, days):
+    """只请求 Docker 回收单条过期、未共享且未使用的构建记录."""
+    if not re.fullmatch(r"[a-z0-9]{12,64}", identifier) or days != 7:
+        raise ValueError("构建缓存清理范围无效")
+    # Engine 把 id 转成正则, private 是布尔选择器. BuildKit 本身拒绝移除仍在用的记录.
+    filters = {"id": {f"^{identifier}$": True}, "type": {"regular": True},
+               "private": {}, "until": {f"{days * 24}h": True}}
+    query = urlencode({"filters": json.dumps(filters)})
+    connection = DockerConnection()
+    try:
+        connection.timeout = 60
+        connection.request("POST", "/v1.47/build/prune?" + query, body=b"")
+        response = connection.getresponse()
+        if response.status != 200 or json.loads(response.read(65536)).get("CachesDeleted") != [identifier]:
+            raise ValueError("缓存已变化或当前 Docker 不支持定向清理")
+    finally:
+        connection.close()
 
 
 def run(arguments, *, input_data=None, output=None, timeout=300):

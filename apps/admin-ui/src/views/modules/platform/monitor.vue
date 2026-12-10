@@ -36,7 +36,7 @@
                         <el-progress
                             :percentage="Math.min(100, item.value || 0)"
                             :show-text="false"
-                            :color="item.value >= 90 ? '#bc4c45' : '#27654f'"
+                            :color="item.name === '磁盘' ? diskUsageColor(item.value) : (item.value >= 90 ? '#bc4c45' : '#27654f')"
                         />
                         <p class="platform-muted">{{ item.note }}</p>
                     </div>
@@ -245,6 +245,7 @@ import {
     bytes,
     time,
     percent,
+    diskUsageColor,
     duration,
     label,
     tone,

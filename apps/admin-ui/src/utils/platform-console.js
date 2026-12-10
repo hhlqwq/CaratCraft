@@ -123,6 +123,11 @@ export function percent(value) {
     return Number.isFinite(value) ? value.toFixed(1) + '%' : '待采样';
 }
 
+/** 平台磁盘统一显示三级容量提示. */
+export function diskUsageColor(value) {
+    return value >= 90 ? '#bc4c45' : value >= 80 ? '#b76119' : '#27654f';
+}
+
 /** 用中文表达后台实际运行时长, 缺失值保持未知. */
 export function duration(milliseconds) {
     if (!Number.isFinite(milliseconds)) {

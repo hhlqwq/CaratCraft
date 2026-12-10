@@ -16,6 +16,10 @@ IMAGE_ID = re.compile(r"sha256:[a-f0-9]{64}")
 CONTAINER_ID = re.compile(r"[a-f0-9]{64}")
 ARCHIVE_TAG = re.compile(r"carat-craft-(backend|admin-ui|maintenance):[0-9]+\.[0-9]+\.[0-9]+-acceptance")
 RECLAIMABLE_STATES = {"SUCCEEDED", "RESTORED", "FAILED_RECOVERED"}
+CACHE_MARKER = re.compile(r"(?:^|[ ;])CARATCRAFT_BUILD_CACHE=(java|admin)(?:[ ;]|$)")
+CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
+ARCHIVE_DAYS = 3
+CACHE_DAYS = 7
 
 
 def file_size(path):
@@ -57,15 +61,23 @@ def snapshot():
         if upgrades.job_path(job["id"]) != path:
             raise ValueError("升级记录归属异常, 无法安全清理")
         jobs[job["id"]] = job
-        protected.update(deployment_images(job.get("original", {}).get("deployment")))
-        protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
+        if job["status"] not in RECLAIMABLE_STATES:
+            protected.update(deployment_images(job.get("original", {}).get("deployment")))
+            protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
 
-    settled = sorted(
-        (job for job in jobs.values() if job["status"] in RECLAIMABLE_STATES),
-        key=lambda job: job["updatedAt"], reverse=True,
-    )
-    keep = {job["id"] for job in settled[:2]} | {installed.get("jobId")}
-    oldest = datetime.now(timezone.utc) - timedelta(days=14)
+    current_job = installed.get("jobId")
+    original = jobs.get(current_job, {}).get("original", {})
+    rollback_job = original.get("jobId")
+    protected.update(deployment_images(original.get("deployment")))
+    fallback_jobs = set()
+    if current_job not in jobs:
+        settled = sorted((job for job in jobs.values() if job["status"] in RECLAIMABLE_STATES),
+                         key=lambda job: job["updatedAt"], reverse=True)
+        fallback_jobs = {job["id"] for job in settled[:2]}
+        for job in settled[:2]:
+            protected.update(deployment_images(job.get("original", {}).get("deployment")))
+            protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
+    oldest = datetime.now(timezone.utc) - timedelta(days=ARCHIVE_DAYS)
     for job in sorted(jobs.values(), key=lambda row: row["updatedAt"], reverse=True):
         folder = upgrades.job_path(job["id"]).parent
         package = folder / "package" / "images.tar"
@@ -73,15 +85,27 @@ def snapshot():
         backup = folder / "backup"
         backup_size = 0 if backup.is_symlink() else sum(
             file_size(backup / name) for name in ("database.sql", "uploads.tar"))
-        eligible = (job["status"] in RECLAIMABLE_STATES and job["id"] not in keep
-                    and datetime.fromisoformat(job["updatedAt"]) < oldest)
+        if job["id"] == current_job:
+            protection = "当前安装版本"
+        elif job["id"] == rollback_job:
+            protection = "当前版本的上一可回退发行"
+        elif job["id"] in fallback_jobs:
+            protection = "安装记录缺少任务关联，保留最近的历史归档"
+        elif job["status"] not in RECLAIMABLE_STATES:
+            protection = "任务未确认结束或仍需保留恢复条件"
+        elif datetime.fromisoformat(job["updatedAt"]) >= oldest:
+            protection = "归档保留期内"
+        else:
+            protection = ""
         history.append({"id": job["id"], "version": job["version"], "status": job["status"],
                         "updatedAt": job["updatedAt"], "imageArchiveBytes": package_size,
                         "backupBytes": backup_size, "backupComplete": bool(job.get("backupComplete")),
-                        "rollbackVersion": job.get("original", {}).get("version")})
-        if package_size and eligible:
+                        "rollbackVersion": job.get("original", {}).get("version"),
+                        "archiveProtection": protection or ("可清理镜像归档" if package_size else "无镜像归档")})
+        if package_size and not protection:
             actions.append({"kind": "archive", "id": job["id"], "bytes": package_size,
-                            "label": job["version"] + " 历史升级镜像包"})
+                            "label": job["version"] + " 历史升级镜像包",
+                            "impact": "仅移除镜像归档文件，保留任务记录、备份及运行镜像。"})
 
     for row in disk_use.get("Images") or []:
         tags = row.get("RepoTags") or []
@@ -91,7 +115,7 @@ def snapshot():
                 and not row.get("RepoDigests")):
             actions.append({"kind": "image", "id": identifier, "tag": tags[0],
                             "bytes": max(0, row.get("Size", 0) - max(0, row.get("SharedSize", 0))),
-                            "label": tags[0]})
+                            "label": tags[0], "impact": "移除该验收镜像，本地重用时需重新导入或构建。"})
 
     for row in containers:
         labels = row.get("Labels", {})
@@ -102,20 +126,47 @@ def snapshot():
                 and row.get("State") in ("exited", "dead") and CONTAINER_ID.fullmatch(identifier)
                 and row.get("Names") == ["/" + docker_api.PROJECT + "-upgrade-" + task]):
             actions.append({"kind": "worker", "id": identifier, "bytes": 0,
-                            "label": "已结束的升级工作容器"})
+                            "label": row["Names"][0].lstrip("/"),
+                            "impact": "仅移除已停止的升级工作容器，保留挂载卷。"})
 
     cache = disk_use.get("BuildCache") or []
+    cache_candidates = cache_actions(cache)
+    actions.extend(cache_candidates)
     usage = shutil.disk_usage(upgrades.STATE)
     return {
         "imageCount": len(disk_use.get("Images") or []), "imageBytes": disk_use.get("LayersSize", 0),
         "containerCount": len(containers), "cacheCount": len(cache),
         "cacheBytes": sum(max(0, row.get("Size", 0)) for row in cache),
+        "cacheEligible": len(cache_candidates),
         "diskBytes": usage.total, "availableBytes": usage.free,
         "upgradeBytes": directory_size(upgrades.STATE / "jobs"),
         "startupBackupBytes": directory_size(upgrades.STATE / "startup-backups"),
         "logBytes": sum(directory_size(upgrades.STATE / name) for name in ("runtime", "logs")),
         "history": history[:100], "candidates": sorted(actions, key=lambda row: (row["kind"], row["id"]))[:24],
     }
+
+
+def cache_actions(cache):
+    """只认项目构建步骤的专用标记, 共享、在用、未标记和近期缓存不清理."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=CACHE_DAYS)
+    result = []
+    for row in cache:
+        identifier = row.get("ID", "")
+        match = CACHE_MARKER.search(row.get("Description") or "")
+        if (not match or not CACHE_ID.fullmatch(identifier) or row.get("Type") != "regular"
+                or row.get("Shared") is not False or row.get("InUse") is not False
+                or not (row.get("Size") or 0) > 0):
+            continue
+        last_use = row.get("LastUsedAt") or row.get("CreatedAt")
+        try:
+            if not last_use or datetime.fromisoformat(last_use.replace("Z", "+00:00")) >= cutoff:
+                continue
+        except (ValueError, TypeError):
+            continue
+        result.append({"kind": "cache", "id": identifier, "bytes": row["Size"],
+                       "label": ("Java" if match[1] == "java" else "管理端") + "构建缓存",
+                       "impact": "只回收该项目构建步骤的未共享缓存；下次构建可能重算。"})
+    return result
 
 
 def fingerprint(items, expires, secret):
@@ -163,6 +214,8 @@ def cleanup(payload, secret):
                     docker_api.run(["docker", "image", "rm", "--no-prune", row["id"]], timeout=20)
                 elif row["kind"] == "worker":
                     docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)
+                elif row["kind"] == "cache":
+                    docker_api.prune_build_cache(row["id"], CACHE_DAYS)
                 results.append({"label": row["label"], "success": True})
             except (OSError, RuntimeError, ValueError):
                 results.append({"label": row["label"], "success": False})

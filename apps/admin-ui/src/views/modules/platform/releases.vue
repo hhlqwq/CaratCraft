@@ -26,7 +26,10 @@
             <p v-if="resourceMessage" role="status">{{ resourceMessage }}</p>
             <template v-if="resources">
                 <el-descriptions :column="2" border>
-                    <el-descriptions-item label="磁盘可用">{{ bytes(resources.availableBytes) }} / {{ bytes(resources.diskBytes) }}</el-descriptions-item>
+                    <el-descriptions-item label="磁盘占用">
+                        <el-progress :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />
+                        {{ bytes(resources.availableBytes) }} 可用 / {{ bytes(resources.diskBytes) }}
+                    </el-descriptions-item>
                     <el-descriptions-item label="Docker 镜像">{{ resources.imageCount }} 个 · {{ bytes(resources.imageBytes) }}</el-descriptions-item>
                     <el-descriptions-item label="构建缓存">{{ resources.cacheCount }} 条 · {{ bytes(resources.cacheBytes) }}</el-descriptions-item>
                     <el-descriptions-item label="容器">{{ resources.containerCount }} 个</el-descriptions-item>
@@ -39,14 +42,20 @@
                     <el-table-column label="状态"><template #default="{row}">{{ progressLabel(row.status) }}</template></el-table-column>
                     <el-table-column prop="rollbackVersion" label="原版本" />
                     <el-table-column label="镜像归档"><template #default="{row}">{{ bytes(row.imageArchiveBytes) }}</template></el-table-column>
-                    <el-table-column label="备份"><template #default="{row}">{{ bytes(row.backupBytes) }} · {{ row.backupComplete ? '已登记完成' : '无完整登记' }}</template></el-table-column>
+                    <el-table-column label="备份"><template #default="{row}">{{ bytes(row.backupBytes) }} · {{ row.backupComplete ? '保留完整备份' : '无完整登记' }}</template></el-table-column>
+                    <el-table-column prop="archiveProtection" label="归档处理与保护原因" min-width="190" />
                 </el-table>
-                <p>保护运行镜像、恢复所需文件、数据库及上传卷。共享构建缓存仅统计。</p>
+                <p>保护当前版本、上一可回退发行及恢复中的任务。其他已结束任务的镜像归档保留三天，备份和业务卷继续保留。</p>
+                <p>项目可清理缓存 {{ resources.cacheEligible ?? 0 }} 条。共享、未识别、在用及最近七天使用的缓存只统计。</p>
                 <el-table :data="resources.candidates" empty-text="当前没有可安全清理的资源"
                           @selection-change="selectedResources = $event">
                     <el-table-column type="selection" width="48" />
                     <el-table-column prop="label" label="可清理资源" />
+                    <el-table-column label="资源编号" min-width="155" show-overflow-tooltip>
+                        <template #default="{row}">{{ row.id }}</template>
+                    </el-table-column>
                     <el-table-column label="预计释放"><template #default="{row}">{{ bytes(row.bytes) }}</template></el-table-column>
+                    <el-table-column prop="impact" label="影响范围" min-width="230" />
                 </el-table>
                 <el-button type="danger" :loading="resourceBusy" :disabled="active || !selectedResources.length"
                            @click="cleanResources">清理选中资源</el-button>
@@ -191,7 +200,7 @@
 <script setup>
 import {ref, computed, onMounted, onBeforeUnmount} from 'vue';
 import {ElMessageBox} from 'element-plus';
-import {platformRequest, usePlatformSnapshot, time, tone, bytes} from '@/utils/platform-console';
+import {platformRequest, usePlatformSnapshot, time, tone, bytes, diskUsageColor} from '@/utils/platform-console';
 import {
     elapsed,
     eventTime,
@@ -207,6 +216,9 @@ const resources = ref(null);
 const selectedResources = ref([]);
 const resourceBusy = ref(false);
 const resourceMessage = ref('');
+const diskUsed = computed(() => resources.value?.diskBytes
+    ? Math.max(0, Math.min(100, Math.floor(100 * (1 - resources.value.availableBytes / resources.value.diskBytes) + 1e-9)))
+    : 0);
 
 /** 读取服务器签名的候选及估算, 失效时需重新盘点. */
 async function loadResources() {
