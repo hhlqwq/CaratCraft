@@ -10,7 +10,7 @@
 </template>
 
 <view class="brand-home shop-home">
-    <brand-header id="shop-header" subtitle="珍珠首饰" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" shop="{{true}}" cart-count="{{cartCount}}" />
+    <brand-header id="shop-header" subtitle="珍珠首饰" brand-name="{{storefront.name || '珍会玩'}}" logo="{{storefront.logoUrl || ''}}" shop="{{true}}" cart-count="{{cartCount}}" />
     <brand-campaign wx:if="{{storefrontSlides.length}}" id="home-campaign" slides="{{storefrontSlides}}" bindaction="campaignAction" />
     <view class="brand-rail shop-rail" style="top:{{stickyTop}}px" role="group" aria-label="首饰品类">
         <button wx:for="{{types}}" wx:key="id" class="brand-rail-item {{type === item.id ? 'shop-rail-current' : ''}}"

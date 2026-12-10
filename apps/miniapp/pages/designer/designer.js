@@ -58,6 +58,26 @@ function materialName(option, params) {
         .replace(/\s*[oＯ]\s*字链/i, 'O字链').trim() || '链材';
 }
 
+/** 已登记的尺寸用于选材提示, 缺项和最终工艺仍由服务端校验. */
+function materialFitHint(option, carrier, hanger) {
+    if (option.componentType !== 'pearl' || !carrier) return '';
+    const part = object(option.materialParams);
+    const base = object(carrier.materialParams);
+    const pin = hanger?.componentType === 'accessory' ? object(hanger.materialParams).hangerPinDiameterMm : null;
+    if (pin > 0 && part.lengthRole !== 'INLINE') {
+        return part.holeDiameterMm == null ? '扣头配合尺寸待确认'
+            : part.holeDiameterMm < pin ? '珠孔小于扣头穿针，建议换扣头' : '可配当前扣头';
+    }
+    if (part.lengthRole === 'HANGING') return '';
+    const width = base.endDiameterMm ?? base.wireDiameterMm;
+    if (part.holeDiameterMm != null && width != null && part.holeDiameterMm < width) return '珠孔不足，可换细链或用扣头';
+    if (base.carrierKind === 'CHAIN') {
+        if (part.diameterMm && part.diameterMm < 5) return '小珠建议穿钢丝或用扣头悬挂';
+        if (part.holeDiameterMm == null || width == null) return '直穿需确认珠孔及链端尺寸';
+    }
+    return '';
+}
+
 /** 根据服务端剩余空间和配置时的库存计算可追加件数. */
 function additionalCapacity(option, type, rules, sizing, used) {
     const params = object(option.materialParams);
@@ -104,6 +124,9 @@ function initialDesignerState() {
         accessoryView: '',
         activeMaterial: null,
         basisShowLengthGuide: false,
+        basisChainLengths: [],
+        basisChainFamily: '',
+        confirmationLines: [],
         basisEditing: false,
         basisChain: 0,
         basisClasp: 0,
@@ -393,7 +416,9 @@ Page({
                     });
                     return;
                 }
-                if (res.data.goodsName) wx.setNavigationBarTitle({title: this._freeStyle || restoredConfiguration?.freeStyle ? '自由设计' : res.data.goodsName});
+                this._recreatedStyle = Boolean(this._entry?.postId || restoredConfiguration?.recreatedStyle);
+                const title = this._recreatedStyle ? '同款设计' : this._freeStyle || restoredConfiguration?.freeStyle ? '自由设计' : res.data.goodsName;
+                if (title) wx.setNavigationBarTitle({title});
                 const groups = {};
                 const groupNames = {
                     pearl: '珍珠',
@@ -677,6 +702,11 @@ Page({
             }) || [];
         const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
             .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
+        const firstByName = new Map();
+        for (const option of basisChains) {
+            option.familyFirst = !firstByName.has(option.name);
+            firstByName.set(option.name, option.id);
+        }
         this.setData({
             basisEditing: editing,
             drawerOpen: true,
@@ -689,6 +719,8 @@ Page({
             basisError: '',
             basisRange: null,
             basisChoices: [],
+            basisChainLengths: this.chainLengths(basisChains, chain?.optionId),
+            basisChainFamily: basisChains.find((option) => option.id === chain?.optionId)?.name || '',
             panelAnchor: editing ? 'basis-edit' : '',
         });
         if (chain) this.readBasis();
@@ -701,10 +733,22 @@ Page({
 
     /** 读取表单中指定链材, 暂存变更不改动原排列. */
     selectBasisPart(event) {
-        const {kind, id} = event.currentTarget.dataset;
+        const {kind, id, family} = event.currentTarget.dataset;
+        if (family && this.data.basisChainFamily === family) return;
         const key = kind === 'clasp' ? 'basisClasp' : 'basisChain';
-        this.setData({[key]: Number(id), basisRange: null, basisChoices: [], basisError: ''});
+        this.setData({[key]: Number(id), basisRange: null, basisChoices: [], basisError: '',
+            basisChainFamily: kind === 'clasp' ? this.data.basisChainFamily :
+                this.data.basisChains.find((option) => Number(option.id) === Number(id))?.name || '',
+            basisChainLengths: this.chainLengths(this.data.basisChains, kind === 'clasp' ? this.data.basisChain : Number(id))});
         if (this.data.basisChain) this.readBasis();
+    },
+
+    /** 同一名称的链材按实际在售尺寸列出, 成品长度仍读服务端结果. */
+    chainLengths(chains, id) {
+        const name = chains.find((chain) => Number(chain.id) === Number(id))?.name;
+        return chains.filter((chain) => chain.name === name)
+            .map((chain) => ({id: chain.id, label: inCm(object(chain.materialParams).lengthMm)}))
+            .filter((chain) => chain.label);
     },
 
     /** 把链材和主尾扣替换到原位置, 其余材料及排列完全保留. */
@@ -982,6 +1026,8 @@ Page({
         const picked = this.data.arrangementNodes[this.data.activeIndex];
         const active = picked && list.find((group) => group.type === picked.type)?.options
             .find((option) => Number(option.id) === Number(picked.optionId));
+        const carrier = list.find((group) => group.type === 'chain')?.options.find((option) => counts.has(Number(option.id)));
+        const wireLine = this.data.quote?.components?.find((row) => row.unit === 'mm');
         this.setData({
             activeMaterial: active ? {
                 name: active.displayName || active.name,
@@ -997,6 +1043,11 @@ Page({
             activeOptions: options.filter((option) => !variant || option.materialVariant === variant)
                 .map((option) => ({
                     ...option,
+                    usedCount: counts.get(Number(option.id)) || 0,
+                    editing: Number(option.id) === Number(active?.id),
+                    wireOption: current.type === 'chain' && object(option.materialParams).carrierKind === 'WIRE',
+                    wireCost: wireLine?.optionId === option.id ? wireLine.linePrice : null,
+                    fitHint: materialFitHint(option, carrier, active),
                     ...additionalCapacity(option, current.type, this.data.lengthRules, this.data.quote.sizing,
                         counts.get(Number(option.id)) || 0),
                 })),
@@ -1447,8 +1498,19 @@ Page({
 
     /** 参考费用仅在有实际选材时展示, 与商家的正式报价区分. */
     showQuote(quote) {
+        const options = new Map(this.data.componentGroups.flatMap((group) => group.options)
+            .map((option) => [Number(option.id), option]));
+        const confirmationLines = (quote.components || []).map((item) => {
+            const option = options.get(Number(item.optionId));
+            const wire = item.unit === 'mm';
+            const diameter = option && object(option.materialParams).diameterMm;
+            const size = item.componentType === 'pearl' && diameter ? diameter + ' mm' : '';
+            return {...item, title: option?.displayName || item.name, photo: option?.assetUrl || item.assetUrl || '',
+                usage: wire ? Number(item.quantity) / 1000 + ' 米' : item.instances + (item.componentType === 'pearl' ? ' 颗' : ' 件'),
+                size: size && !option.displayName.replace(/\s/g, '').includes(size.replace(/\s/g, '')) ? size : ''};
+        });
         this.setData({
-            quote, quoting: false, quoteError: '',
+            quote, confirmationLines, quoting: false, quoteError: '',
             estimatedLengthCm: inCm(quote.sizing?.estimatedFinishedLengthMm),
             wearingClearanceCm: inCm(quote.sizing?.wearingClearanceMm),
         });
@@ -1555,6 +1617,7 @@ Page({
                     version: this.data.draftVersion,
                     previewPng,
                     freeStyle: Boolean(this._freeStyle),
+                    recreatedStyle: Boolean(this._recreatedStyle),
                     notes: this.data.notes,
                     arrangementOptionIds: this.data.arrangementOptionIds,
                     layoutSpacingMm: this.data.layoutSpacingMm || null,

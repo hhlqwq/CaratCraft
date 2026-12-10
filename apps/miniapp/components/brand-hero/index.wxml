@@ -4,7 +4,7 @@
     <view class="brand-hero-copy">
         <view class="brand-hero-title">
             <view class="brand-hero-line">{{title}}</view>
-            <view class="brand-hero-line">{{secondLine}}</view>
+            <view wx:if="{{secondLine}}" class="brand-hero-line">{{secondLine}}</view>
         </view>
         <view wx:if="{{subtitle}}" class="brand-hero-subtitle">{{subtitle}}</view>
         <slot />

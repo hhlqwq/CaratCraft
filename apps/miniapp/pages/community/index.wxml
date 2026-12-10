@@ -1,5 +1,5 @@
 <view class="brand-home inspiration-page">
-    <brand-header id="inspiration-header" subtitle="珍珠佩戴与搭配" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" />
+    <brand-header id="inspiration-header" subtitle="珍珠佩戴与搭配" brand-name="{{storefront.name || '珍会玩'}}" logo="{{storefront.logoUrl || ''}}" />
     <view class="inspiration-nav">
         <button wx:for="{{kinds}}" wx:key="key" class="{{kind === item.key && !mine && !favorites ? 'active' : ''}}"
                 data-kind="{{item.key}}" bindtap="filter">{{item.name === '全部' ? '灵感推荐' : item.name}}</button>

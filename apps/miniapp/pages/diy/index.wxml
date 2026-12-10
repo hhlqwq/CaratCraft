@@ -1,6 +1,6 @@
 <view class="brand-home diy-home">
     <view class="diy-mast">
-    <brand-header id="diy-header" subtitle="珠宝设计工作室" brand-name="{{storefront.name}}" logo="{{storefront.logoUrl}}" />
+    <brand-header id="diy-header" subtitle="珠宝设计工作室" brand-name="{{storefront.name || '珍会玩'}}" logo="{{storefront.logoUrl || ''}}" />
         <brand-campaign wx:if="{{slides.length}}" id="home-campaign" slides="{{slides}}" tall bindaction="campaignAction" />
         <view class="diy-actions">
             <button class="brand-action" bindtap="startDesign">

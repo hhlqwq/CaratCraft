@@ -163,7 +163,10 @@ Page(
                         actualPrice: data.actualPrice,
                         addressId: Number(data.checkedAddress.id) || 0,
                         designSnapshotId: snapshot || this.data.designSnapshotId,
-                        designQuote: data.designQuote || null,
+                        designQuote: data.designQuote ? {...data.designQuote,
+                            finishedCm: data.designQuote.sizing?.estimatedFinishedLengthMm > 0
+                                ? Number(data.designQuote.sizing.estimatedFinishedLengthMm) / 10 : null,
+                        } : null,
                         customTerms: terms,
                         customTermsVersion:
                             terms?.version === this.data.customTermsVersion

@@ -17,7 +17,7 @@
             <view class="checkout-description">
                 <view class="studio-tag">已确认报价 · 第 {{designQuote.formalQuoteVersion}} 版</view>
                 <view class="studio-caption">{{designQuote.goodsName || (checkedGoodsList.length && checkedGoodsList[0].goodsName) || '定制项链'}}</view>
-                <view class="studio-note" wx:if="{{designQuote.estimatedLengthMm || (designQuote.sizing && designQuote.sizing.estimatedFinishedLengthMm)}}">成品长度 {{designQuote.estimatedLengthMm || designQuote.sizing.estimatedFinishedLengthMm}} mm</view>
+                <view class="studio-note" wx:if="{{designQuote.finishedCm}}">预计成品 {{designQuote.finishedCm}} cm</view>
             </view>
         </view>
         <view wx:else class="checkout-section">

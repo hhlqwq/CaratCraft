@@ -25,10 +25,13 @@ function modelAddress(path, origin) {
 
 /** 取 Canvas 输入的本地坐标, 兼容只报告 x/y 的基础库. */
 function point(touch, bounds) {
+    if (Number.isFinite(touch.clientX) && Number.isFinite(touch.clientY)) {
+        return {x: touch.clientX - bounds.left, y: touch.clientY - bounds.top};
+    }
     if (Number.isFinite(touch.x) && Number.isFinite(touch.y)) {
         return {x: touch.x, y: touch.y};
     }
-    return {x: touch.clientX - bounds.left, y: touch.clientY - bounds.top};
+    return {x: touch.pageX - bounds.left, y: touch.pageY - bounds.top};
 }
 
 /** 计算手势像素距离. */
@@ -60,8 +63,8 @@ Component({
     data: {loading: true, limitation: '', renderError: '', panMode: false, canvasVisible: true},
 
     observers: {
-        /** 全屏沿用同一画布和视角, 等布局完成后重测. */
-        fullscreen() {
+        /** 全屏、确认作品及紧凑布局沿用同一画布和视角, 等布局后重测. */
+        'fullscreen, compact, interactiveTools'() {
             this.gesture = null;
             wx.nextTick(() => {
                 if (renderers.has(this) && !this.hidden) this.resizePreview();
@@ -195,7 +198,7 @@ Component({
             try {
                 const query = this.createSelectorQuery();
                 query.select('#necklace-webgl').node();
-                query.select('#necklace-webgl').boundingClientRect();
+                query.select('.scene').boundingClientRect();
                 query.exec((values) => {
                     if (this.attempt !== attempt) return;
                     const canvas = values?.[0]?.node;
@@ -247,7 +250,7 @@ Component({
                 return;
             }
             const query = this.createSelectorQuery();
-            query.select('#necklace-webgl').boundingClientRect();
+            query.select('.scene').boundingClientRect();
             query.exec(([rect] = []) => {
                 if (renderers.get(this) !== renderer || !(rect?.width > 0 && rect?.height > 0)) return;
                 this.bounds = rect;
