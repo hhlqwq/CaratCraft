@@ -217,30 +217,39 @@
             >
         </el-dialog>
 
-        <el-dialog v-model="stockVisible" title="材料出入库" width="min(460px, 92vw)">
+        <el-dialog v-model="stockVisible" title="调整库存" width="min(500px, 92vw)">
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
-            <el-form label-position="top"
-                ><el-form-item
-                    :label="
-                        selected?.name +
-                        ' · 当前 ' +
-                        quantityLabel(selected?.stock || 0, selected?.type)
-                    "
-                >
-                    <el-radio-group v-if="selected?.type === 'wire'" v-model="adjustment.mode">
-                        <el-radio-button value="balance">调整余额</el-radio-button>
+            <el-form label-position="top">
+                <el-form-item v-if="selected?.type === 'wire'" :label="selected.name">
+                    <el-radio-group v-model="adjustment.mode">
+                        <el-radio-button value="balance">调整库存</el-radio-button>
                         <el-radio-button value="roll">按卷入库</el-radio-button>
                     </el-radio-group>
+                </el-form-item>
+                <el-form-item v-if="adjustment.mode === 'balance'" :label="'目标库存（' + units[selected?.type] + '）'">
                     <el-input-number
-                        v-if="adjustment.mode === 'balance'"
                         v-model="adjustment.stock"
                         :min="0"
                         :precision="selected?.type === 'wire' ? 3 : 0"
-                    /> </el-form-item
-                ><template v-if="adjustment.mode === 'roll'">
-                    <el-form-item label="入库卷数"><el-input-number v-model="adjustment.rolls" :min="1" :precision="0" /></el-form-item>
+                    />
+                </el-form-item>
+                <template v-if="adjustment.mode === 'roll'">
+                    <el-form-item label="入库卷数（卷）"><el-input-number v-model="adjustment.rolls" :min="1" :precision="0" /></el-form-item>
                     <el-form-item label="每卷长度（米）"><el-input-number v-model="adjustment.meters" :min="0.001" :precision="3" /></el-form-item>
-                </template><el-form-item label="调整原因" required
+                </template>
+                <el-descriptions v-if="selected" :column="3" direction="vertical" border class="stock-summary">
+                    <el-descriptions-item label="原库存">{{ quantityLabel(adjustment.expected, selected.type) }}</el-descriptions-item>
+                    <el-descriptions-item label="本次变动">
+                        <span v-if="Number.isSafeInteger(adjustedStock)" :class="deltaTone(adjustedStock - adjustment.expected)">
+                            {{ signedQuantity(adjustedStock - adjustment.expected, selected.type) }}
+                        </span>
+                        <span v-else>—</span>
+                    </el-descriptions-item>
+                    <el-descriptions-item label="变动后库存">
+                        {{ Number.isSafeInteger(adjustedStock) ? quantityLabel(adjustedStock, selected.type) : '—' }}
+                    </el-descriptions-item>
+                </el-descriptions>
+                <el-form-item label="调整原因" required
                     ><el-input
                         v-model.trim="adjustment.reason"
                         maxlength="160"
@@ -251,7 +260,7 @@
                 ><el-button
                     type="primary"
                     :loading="saving"
-                    :disabled="!adjustment.reason"
+                    :disabled="!adjustment.reason || !Number.isSafeInteger(adjustedStock)"
                     @click="saveStock"
                     >登记变动</el-button
                 ></template
@@ -261,8 +270,10 @@
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
             <el-table :data="movements" empty-text="暂无库存变动"
                 ><el-table-column prop="time" label="时间" min-width="155" />
-                <el-table-column label="变动" width="110"><template #default="{row}">{{ quantityLabel(row.delta, historyType) }}</template></el-table-column>
-                <el-table-column label="余额" width="110"><template #default="{row}">{{ quantityLabel(row.balance, historyType) }}</template></el-table-column>
+                <el-table-column label="变动" width="110"><template #default="{row}">
+                    <span :class="deltaTone(row.delta)">{{ signedQuantity(row.delta, historyType) }}</span>
+                </template></el-table-column>
+                <el-table-column label="变动后库存" width="124"><template #default="{row}">{{ quantityLabel(row.balance, historyType) }}</template></el-table-column>
                 <el-table-column
                     prop="operator"
                     label="操作人"
@@ -286,6 +297,16 @@ const historyType = ref('');
 /** 余额和流水按经营单位显示, 存储计量保持毫米. */
 function quantityLabel(value, type) {
     return (type === 'wire' ? Number(value) / 1000 : value) + ' ' + (units[type] || '');
+}
+
+/** 同时用符号和颜色区分增减. */
+function signedQuantity(value, type) {
+    return (value > 0 ? '+' : '') + quantityLabel(value, type);
+}
+
+/** 负数强调出库, 正数强调入库. */
+function deltaTone(value) {
+    return value > 0 ? 'stock-in' : value < 0 ? 'stock-out' : '';
 }
 
 /** 既有元/毫米单价按等值换算为元/米. */
@@ -332,6 +353,12 @@ const historyVisible = ref(false);
 const form = ref({physical: {}});
 const selected = ref(null);
 const adjustment = ref({});
+const adjustedStock = computed(() => {
+    const {expected, stock, mode, rolls, meters} = adjustment.value;
+    if (mode === 'roll') return expected + rolls * Math.round(meters * 1000);
+    if (stock == null) return NaN;
+    return selected.value?.type === 'wire' ? Math.round(stock * 1000) : stock;
+});
 const movements = ref([]);
 let generation = 0;
 const dimensions = computed(
@@ -479,11 +506,8 @@ function stock(row) {
 
 /** 保存实际出入库变动. */
 async function saveStock() {
-    const {expected, stock, reason, mode, rolls, meters} = adjustment.value;
-    const wire = selected.value.type === 'wire';
-    const quantity = wire && mode === 'roll'
-        ? expected + rolls * Math.round(meters * 1000)
-        : wire ? Math.round(stock * 1000) : stock;
+    const {expected, reason, mode, rolls, meters} = adjustment.value;
+    const quantity = adjustedStock.value;
     if (!Number.isSafeInteger(quantity) || quantity < 0 ||
         (mode === 'roll' && (!(meters > 0) || !Number.isSafeInteger(rolls) || rolls < 1))) {
         error.value = '请填写有效库存或入库卷数及每卷长度';
@@ -527,6 +551,9 @@ onMounted(load);
 </script>
 
 <style scoped>
+.stock-summary { margin-bottom: 16px; }
+.stock-in { color: #27654f; font-weight: 650; }
+.stock-out { color: #ae3d39; font-weight: 650; }
 .library-title,
 .library-tools,
 .material-identity {

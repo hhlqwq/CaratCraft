@@ -991,33 +991,30 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cg.webp",
-    "sha256": "639cbe9111d1cc52cf502d2b05627cf4db29e146ee1e5d2c5aff5bf84e315f09",
-    "source": "商家提供的《小程序问题整理》图 14",
-    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
-    "author": "商家资料提供方",
-    "license": "本项目参考用途",
-    "change": "截取链节、缩放及转码",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "sha256": "1d68ec7ffe85611c8df15a27bce12c6f5b279ced9288c002b52fe5942ffa4e97",
+    "source": "https://commons.wikimedia.org/wiki/File:Spiga_chain_in_18K_gold.jpg",
+    "purpose": "金色肖邦链编织外观参考，不证明当前材料的成色或规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/co.webp",
-    "sha256": "16c0ef0c13f9094eeaabff8ababe8c18ddc1b4a3cd9c2d1d1e073886cb1d9653",
-    "source": "商家提供的《小程序问题整理》图 12",
-    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "sha256": "c2c2b6f4d7940ea4e6368ef3e3c465eafc7e58136e79ecc4c5d238b142aad392",
+    "source": "apps/miniapp/static/images/reference-jewelry/positioning-beads.jpg",
+    "purpose": "银色 O 字链局部，展示开放椭圆链节，不证明本店材质或长度。",
     "author": "商家资料提供方",
     "license": "本项目参考用途",
-    "change": "截取链节、缩放及转码",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cs.webp",
-    "sha256": "b992db22b4ef2bd757be2155b168febe3dce8a36aa09455ecfc9e069a0c5d6b0",
-    "source": "商家提供的《小程序问题整理》图 11",
-    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "sha256": "22434b2b6b74b92419f7409c7c4d1f1c736405e46d6f31b5a44cf586b5dcb3ff",
+    "source": "apps/miniapp/static/images/reference-jewelry/silver-pendant.jpg",
+    "purpose": "银色肖邦链局部，展示紧密交织链节，不证明本店材质或长度。",
     "author": "商家资料提供方",
     "license": "本项目参考用途",
-    "change": "截取链节、缩放及转码",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p105.webp",
@@ -1033,21 +1030,30 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p45.webp",
-    "sha256": "50d77aba3ab52454d7e3a7db278cfab937d3a2e61188214dff361e248c246948",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "6e97ca3654daaee7da6bbb3e5a6a1fe5b8f3c49fc85dacf0298254f699b25854",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "天然白色淡水近圆珠的局部实拍参考，不代表本店规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p70.webp",
-    "sha256": "b35b2fe8a8aae564e37243b3da96c6b376f52de54bfc252ea9a342193fc9b3ac",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "7c7c83bbfe26909e195f160a667e1fd7e6473ed91bbbff3975ec1bce6e245e8a",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "天然白色淡水近圆珠的局部实拍参考，不代表本店规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p82.webp",
-    "sha256": "babf27bba6c988460539e1a410b0595c456d126df56d8df634b955178d7de133",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "9bf992eba5e100ceb74884014ce2e9b50064b9ceacf970ad7a6a5319adae800b",
+    "source": "apps/miniapp/static/images/reference-jewelry/cherry-pendant.jpg",
+    "purpose": "商家淡水紫色近圆珠实拍局部，不代表本店各尺寸或色号。",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p95.webp",
@@ -1057,12 +1063,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/w45.webp",
-    "sha256": "69bea2f2e02b4b8346556b3ab8873f46d7a503694930441641eab2bd73b906bf",
-    "source": "https://commons.wikimedia.org/wiki/File:Stainless_steel_wire.jpg",
-    "purpose": "钢丝外观参考, 不代表模板线径或实物规格",
-    "author": "Stephanie cheks",
-    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "change": "裁剪、缩放及转码"
+    "sha256": "8dc315e478acfab18cc7ffb07161954c7e9db78727631068bb64addb172414a8",
+    "source": "https://commons.wikimedia.org/wiki/File:Wire.agr.jpg",
+    "purpose": "钢丝卷及散放线段的实拍参考，不代表本店钢丝线径。",
+    "author": "Arnold Reinhold",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/baroque-ring.jpg",
@@ -1168,33 +1174,30 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cg.jpg",
-    "sha256": "517a1eebfb131e1381cd46c96d71edf842d19c4612f7f486c8316dae3bb8e8a5",
-    "source": "商家提供的《小程序问题整理》图 14",
-    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
-    "author": "商家资料提供方",
-    "license": "本项目参考用途",
-    "change": "截取链节、缩放及转码",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "sha256": "9f387e2cb522f4d3ba64fbf16526402b8ea2be77e676b8c828f96c0129a1032d",
+    "source": "https://commons.wikimedia.org/wiki/File:Spiga_chain_in_18K_gold.jpg",
+    "purpose": "金色肖邦链编织外观参考，不证明当前材料的成色或规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/co.jpg",
-    "sha256": "0e9dfe5b2c43f212e4812ac6966148894a123b199eb1f2a1e4cfcfec308cbd33",
-    "source": "商家提供的《小程序问题整理》图 12",
-    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "sha256": "b658bb9689d4fe6670323ef03d5d0cfdb56fddcef292512b40c4dff5b9bc9dab",
+    "source": "apps/miniapp/static/images/reference-jewelry/positioning-beads.jpg",
+    "purpose": "银色 O 字链局部，展示开放椭圆链节，不证明本店材质或长度。",
     "author": "商家资料提供方",
     "license": "本项目参考用途",
-    "change": "截取链节、缩放及转码",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/cs.jpg",
-    "sha256": "96d9a7925a0b991f997a534c520b150ec27a75cda480ed79e61384f3ab0b80f3",
-    "source": "商家提供的《小程序问题整理》图 11",
-    "purpose": "同款参考照片中的链节外观, 不代表材质或规格证明",
+    "sha256": "9ba2e04895e89b3ac2acb57b1a51c36f586294228d78c3206641a6e20d81487e",
+    "source": "apps/miniapp/static/images/reference-jewelry/silver-pendant.jpg",
+    "purpose": "银色肖邦链局部，展示紧密交织链节，不证明本店材质或长度。",
     "author": "商家资料提供方",
     "license": "本项目参考用途",
-    "change": "截取链节、缩放及转码",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p105.jpg",
@@ -1210,21 +1213,30 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p45.jpg",
-    "sha256": "1b58372689af29f9e94aceea4ec9cca8704f0be00768573b83ff6d4b24c77e1b",
-    "source": "apps/miniapp/static/images/material-previews/p45.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "7ee19b82db2011daac37fe34303b33bde0a996159136f07f01944e8d45ca57e2",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "天然白色淡水近圆珠的局部实拍参考，不代表本店规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p70.jpg",
-    "sha256": "bcd6077afc09eb9ab714482cd4fabcb2c3ce8b58b1ebfaba329015ae98ee2c36",
-    "source": "apps/miniapp/static/images/material-previews/p70.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "607c11f0def64f1428ba8a736eccc6001bcc2f27b42b5c6de834fa526b5ef2d3",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "天然白色淡水近圆珠的局部实拍参考，不代表本店规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p82.jpg",
-    "sha256": "707ccef760508b21151a80faf24b3e6079efbfd4718ec909bfd6b773234eb179",
-    "source": "apps/miniapp/static/images/material-previews/p82.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "cf92108a190afc08790898259043e34a201dfffe8a7dd811d7805dbf931741fa",
+    "source": "apps/miniapp/static/images/reference-jewelry/cherry-pendant.jpg",
+    "purpose": "商家淡水紫色近圆珠实拍局部，不代表本店各尺寸或色号。",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p95.jpg",
@@ -1234,12 +1246,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/w45.jpg",
-    "sha256": "b1f7d0a1e2ca3befc2698b4ebc5f2ba36c505c59bb517d13d3197048c7a9447d",
-    "source": "https://commons.wikimedia.org/wiki/File:Stainless_steel_wire.jpg",
-    "purpose": "钢丝外观参考, 不代表模板线径或实物规格",
-    "author": "Stephanie cheks",
-    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "change": "裁剪、缩放及转码"
+    "sha256": "0aaff384e24ffec3b791af215cb542bc98a4d343d049a8843528d4350b9ade13",
+    "source": "https://commons.wikimedia.org/wiki/File:Wire.agr.jpg",
+    "purpose": "钢丝卷及散放线段的实拍参考，不代表本店钢丝线径。",
+    "author": "Arnold Reinhold",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/a2.jpg",
@@ -1586,9 +1598,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/akoya-white.webp",
-    "sha256": "457a0ed45ac0823dabba678896360e0f38117f509e30f77a1c5be8a9e3981146",
-    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
-    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+    "sha256": "b74109692cb5dfc095b5b0aa331ec9be31ed9fc1df269a63872fa6fcf6aef70c",
+    "source": "https://commons.wikimedia.org/wiki/File:Akoya_pearl.jpg",
+    "purpose": "白色 Akoya 珍珠实拍参考，不代表本店规格。",
+    "author": "MASAYUKI KATO",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/akoya-madama.webp",
@@ -1616,15 +1631,21 @@
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/freshwater-white.webp",
-    "sha256": "321b3b1160c8069e5968b67a692536bd0b4b5e11a969f9dfba7a75db46ad295f",
-    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
-    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+    "sha256": "7c7c83bbfe26909e195f160a667e1fd7e6473ed91bbbff3975ec1bce6e245e8a",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "天然白色淡水近圆珠的局部实拍参考，不代表本店规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/freshwater-purple.webp",
-    "sha256": "dec8c44936fdaf676625b1216ca2c89c152dc64b8036832fcdf63518db8eb2c0",
-    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
-    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+    "sha256": "9bf992eba5e100ceb74884014ce2e9b50064b9ceacf970ad7a6a5319adae800b",
+    "source": "apps/miniapp/static/images/reference-jewelry/cherry-pendant.jpg",
+    "purpose": "商家淡水紫色近圆珠实拍局部，不代表本店各尺寸或色号。",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/freshwater-orange.webp",
@@ -1694,9 +1715,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/o-white.webp",
-    "sha256": "a26245cd7ad32f7f6ba20daa18dbb8c7a531f433dd8c352a7385c59e977f6817",
-    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
-    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+    "sha256": "c2c2b6f4d7940ea4e6368ef3e3c465eafc7e58136e79ecc4c5d238b142aad392",
+    "source": "apps/miniapp/static/images/reference-jewelry/positioning-beads.jpg",
+    "purpose": "银色 O 字链局部，展示开放椭圆链节，不证明本店材质或长度。",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/chopin-alloy.webp",
@@ -1706,15 +1730,21 @@
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/chopin-yellow.webp",
-    "sha256": "7ecd5e08d3533c026edce2c83d404400a4c64335b2f742810ba16649a5c2113b",
-    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
-    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+    "sha256": "1d68ec7ffe85611c8df15a27bce12c6f5b279ced9288c002b52fe5942ffa4e97",
+    "source": "https://commons.wikimedia.org/wiki/File:Spiga_chain_in_18K_gold.jpg",
+    "purpose": "金色肖邦链编织外观参考，不证明当前材料的成色或规格。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/chopin-white.webp",
-    "sha256": "e8c920ab118e819d8e67a65b0f2a1ca2d28df0520413d82af7a7350dcbb0f8eb",
-    "source": "CaratCraft 正式 WebGL 网格和材质离线渲染",
-    "purpose": "候选材料的形态参考。不承诺来源、真实色号、库存或实测尺寸。"
+    "sha256": "22434b2b6b74b92419f7409c7c4d1f1c736405e46d6f31b5a44cf586b5dcb3ff",
+    "source": "apps/miniapp/static/images/reference-jewelry/silver-pendant.jpg",
+    "purpose": "银色肖邦链局部，展示紧密交织链节，不证明本店材质或长度。",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "change": "截取已识别材料细节、缩放及转码"
   },
   {
     "file": "apps/miniapp/static/images/material-reference/parts/y-alloy.webp",
