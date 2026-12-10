@@ -4,6 +4,7 @@ import com.platform.annotation.LoginUser;
 import com.platform.common.utils.RestResponse;
 import com.platform.modules.app.service.PurchaseContactPhoneService;
 import com.platform.modules.mall.service.PurchaseIntentService;
+import com.platform.modules.custom.service.FormalCustomization;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import lombok.RequiredArgsConstructor;
@@ -23,17 +24,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class AppPurchaseIntentController {
     private final PurchaseIntentService intents;
     private final PurchaseContactPhoneService phones;
+    private final FormalCustomization customization;
 
     /** 微信授权只供当前账号、当前结算使用. */
-    public record PhoneAuthorization(String requestKey, String code) {}
+    public record PhoneAuthorization(String requestKey, String code, String appId) {}
 
     /** 结算内容与已经核验的手机号凭据分开读取. */
-    public record ContactSubmission(PurchaseIntentService.Submit checkout, String phoneGrant) {}
+    public record ContactSubmission(PurchaseIntentService.Submit checkout, String phoneGrant, boolean reuseDesignContact) {}
 
     /** 对微信号码返回掩码, 不接受手动填写的号码. */
     @PostMapping("/contact-phone")
     public RestResponse<?> authorize(@LoginUser WxUserEntity user, @RequestBody PhoneAuthorization form) {
-        return RestResponse.ok(phones.authorize(user.getId(), form.requestKey(), form.code()));
+        return RestResponse.ok(phones.authorize(user.getId(), form.requestKey(), form.code(), form.appId()));
     }
 
     /** 记录顾客明示授权的联系需求. */
@@ -46,11 +48,25 @@ public class AppPurchaseIntentController {
             throw new IllegalArgumentException("请授权商家就本次需求联系你");
         }
         var checkout = form.checkout();
-        String phone = phones.contactPhone(user.getId(), checkout.requestKey(), form.phoneGrant());
+        String phone;
+        if (form.reuseDesignContact() && checkout.designId() != null && checkout.quoteVersion() != null) {
+            phone = customization.purchaseContact(checkout.designId(), user.getId(), checkout.quoteVersion());
+            if (phone == null) throw new IllegalArgumentException("本次定制没有可复用的手机号，请重新授权");
+        } else {
+            phone = phones.contactPhone(user.getId(), checkout.requestKey(), form.phoneGrant());
+        }
         return RestResponse.ok(intents.submit(user, new PurchaseIntentService.Submit(
                 checkout.type(), checkout.checkoutId(), checkout.requestKey(), checkout.expectedAmount(),
                 checkout.items(), phone, checkout.consent(), checkout.designId(), checkout.quoteVersion(),
                 checkout.termsVersion())));
+    }
+
+    /** 顾客确认复用前只查看同一申请的掩码. */
+    @GetMapping("/design-contact")
+    public RestResponse<?> designContact(@LoginUser WxUserEntity user, @RequestParam long designId,
+            @RequestParam int quoteVersion) {
+        String phone = customization.purchaseContact(designId, user.getId(), quoteVersion);
+        return RestResponse.ok(java.util.Map.of("masked", phone == null ? "" : PurchaseContactPhoneService.mask(phone)));
     }
 
     /** 分页返回本人提交记录. */

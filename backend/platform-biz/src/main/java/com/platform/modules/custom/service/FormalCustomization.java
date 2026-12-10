@@ -87,6 +87,13 @@ public class FormalCustomization {
     @Transactional
     public Request submit(long snapshotId, long userId, Long sourcePostId, Long snapshotVersion,
             boolean assessment) {
+        return submit(snapshotId, userId, sourcePostId, snapshotVersion, assessment, null);
+    }
+
+    /** 为本次设计修订保存已授权联系号码, 与申请一起提交事务. */
+    @Transactional
+    public Request submit(long snapshotId, long userId, Long sourcePostId, Long snapshotVersion,
+            boolean assessment, String contactPhone) {
         lockSnapshot(snapshotId, userId);
         var snapshot = ownSnapshot(snapshotId, userId);
         if (!"DRAFT".equals(snapshot.getStatus())) {
@@ -111,7 +118,10 @@ public class FormalCustomization {
         Request current = bySnapshot(snapshotId, userId, true);
         boolean existing = current != null && List.of("SUBMITTED", "QUOTED", "ACCEPTED").contains(current.status())
                 && designVersion(current) == snapshot.getVersion() && org.equals(current.organization());
-        if (existing) return current;
+        if (existing) {
+            recordContact(current, contactPhone);
+            return current;
+        }
         var design = JsonContract.read(snapshot.getConfigurationJson(), CustomQuoteRequest.class);
         var check = estimates.quoteDraft(design);
         if (!Boolean.TRUE.equals(check.get("checkoutReady"))
@@ -164,6 +174,7 @@ public class FormalCustomization {
                 current.designRevision(),
                 snapshot.getVersion(),
                 JsonContract.write(design));
+        recordContact(current, contactPhone);
         event(current, "SUBMITTED", Boolean.TRUE.equals(design.getAssessment()) ? "申请商家评估工艺" : "");
         if (sourcePostId != null) {
             inspiration.linkRequest(
@@ -171,6 +182,27 @@ public class FormalCustomization {
                     inspiration.trustedSource(sourcePostId, userId, snapshot.getGoodsId(), true));
         }
         return current;
+    }
+
+    /** 保存一次设计版本的独立授权, 不覆写重试前的号码或历史资料. */
+    private void recordContact(Request request, String phone) {
+        if (phone == null) return;
+        if (!phone.matches("1[3-9][0-9]{9}")) throw new IllegalArgumentException("无效的授权联系号码");
+        jdbc.update("""
+                INSERT INTO CC_CUSTOM_REQUEST_CONTACT(request_id, design_revision, phone) VALUES (?,?,?)
+                ON DUPLICATE KEY UPDATE authorized_at=authorized_at
+                """, request.id(), request.designRevision(), phone);
+    }
+
+    /** 仅复用本人在同一工作室且对应当前已确认报价的设计号码. */
+    public String purchaseContact(long snapshotId, long userId, int quoteVersion) {
+        return jdbc.queryForList("""
+                SELECT c.phone FROM CC_CUSTOM_REQUEST r JOIN CC_CUSTOM_REQUEST_CONTACT c
+                    ON c.request_id=r.id AND c.design_revision=r.design_revision
+                WHERE r.snapshot_id=? AND r.user_id=? AND r.scope_org_no=?
+                    AND r.quote_version=? AND r.status='ACCEPTED'
+                """, String.class, snapshotId, userId, organizations.defaultOrganization(), quoteVersion)
+                .stream().findFirst().orElse(null);
     }
 
     /** 本人页面只返回自己的申请, 不需要运营权限. */
@@ -255,7 +287,22 @@ public class FormalCustomization {
         var result = new java.util.LinkedHashMap<>(detail(row));
         var configuration = configuration(row);
         result.put("estimate", estimates.quoteDraft(configuration));
+        String number = jdbc.queryForList("""
+                SELECT phone FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
+                """, String.class, row.id(), row.designRevision()).stream().findFirst().orElse(null);
+        if (number != null) {
+            result.put("contactMasked", number.substring(0, 3) + "****" + number.substring(7));
+        }
         return result;
+    }
+
+    /** 只有处理定制的岗位可查看完整号码, 调用方须以相同权限审计. */
+    public String staffContact(long id, OrgActionScope scope) {
+        Request row = get(id, false);
+        requireScope(row, scope);
+        return jdbc.queryForList("""
+                SELECT phone FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
+                """, String.class, row.id(), row.designRevision()).stream().findFirst().orElse("");
     }
 
     /** 商家建议修改后允许顾客按新设计版本再提交. */

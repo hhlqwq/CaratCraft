@@ -47,6 +47,15 @@ public class CustomRequestController {
         return RestResponse.ok(requests.staffDetail(id, authority.scope(LIST)));
     }
 
+    /** 仅处理人员可以主动查看已授权号码, 审计不保存号码. */
+    @GetMapping("/{id}/contact")
+    @RequiresPermissions(REVIEW)
+    public RestResponse<Map<String, String>> contact(@PathVariable long id) {
+        String phone = requests.staffContact(id, authority.scope(REVIEW));
+        authority.audit("查看定制联系号码", Long.toString(id), "查看当前定制申请已授权号码");
+        return RestResponse.ok(Map.of("phone", phone));
+    }
+
     /** 建议修改时提交当前申请版本, 避免其他操作覆盖. */
     public record Advice(int revision, String note) {}
 

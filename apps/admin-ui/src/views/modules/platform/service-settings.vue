@@ -35,6 +35,15 @@
                         <template v-if="state.appliedAt"> · 生效 {{ time(state.appliedAt) }}</template>
                     </p>
                     <p v-if="definition.note" class="platform-muted">{{ definition.note }}</p>
+                    <el-descriptions v-if="selected === 'miniapp' && data.miniappPhone" title="手机号授权诊断"
+                                     :column="1" size="small" border>
+                        <el-descriptions-item label="最近结果">{{ phoneDiagnosis }}</el-descriptions-item>
+                        <el-descriptions-item v-if="data.miniappPhone.time" label="时间与配置版本">
+                            {{ time(data.miniappPhone.time) }} · {{ data.miniappPhone.revision }}
+                        </el-descriptions-item>
+                        <el-descriptions-item v-if="data.miniappPhone.wechatCode" label="微信错误码">{{ data.miniappPhone.wechatCode }}</el-descriptions-item>
+                        <el-descriptions-item label="核对方式">确认开发者工具及真机属于生效 AppID，在微信公众平台核对主体认证、手机号能力、可用额度及隐私声明，再用真机授权。</el-descriptions-item>
+                    </el-descriptions>
                     <el-collapse v-if="selected === 'addresses'" class="environment-commands">
                         <el-collapse-item title="重新生成和切换小程序地址">
                             <p>把下载文件保存为 <code>deploy/private/miniapp-release-profile.json</code>。在项目根目录执行相应命令，再在微信开发者工具重新编译。</p>
@@ -157,6 +166,14 @@ const busy = ref(false);
 const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
+const phoneDiagnosis = computed(() => {
+    const observed = data.value?.miniappPhone || {};
+    if (observed.time && (observed.revision >= 0 && observed.revision !== state.value?.activeRevision)) return '观测来自上一配置版本，当前能力待验证';
+    return ({VERIFIED: '最近一次真实微信授权成功', CONFIGURATION: '微信服务配置异常',
+        APP_ID_MISMATCH: '编译 AppID 与生效配置不一致', CODE_INVALID: '授权凭据无效或已使用',
+        PERMISSION: '微信权限或额度不可用', WECHAT_ERROR: '微信接口返回异常', NUMBER_UNSUPPORTED: '号码不在支持范围',
+        STORAGE_ERROR: '授权凭据存储失败', UNAVAILABLE: '诊断存储不可读', UNOBSERVED: '尚无服务端授权记录'}[observed.outcome]) || '待核验';
+});
 /** 只有实际生效的非空地址可用于生成编译配置. */
 const canExportAddresses = computed(() => selected.value === 'addresses' && state.value?.activeRevision > 0
     && state.value.status !== 'ERROR' && Object.values(state.value.active).some(Boolean));

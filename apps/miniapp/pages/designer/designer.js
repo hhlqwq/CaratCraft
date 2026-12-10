@@ -1,6 +1,7 @@
 const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 const arrangement = require('../../services/necklace-arrangement.js');
+const contact = require('../../services/contact-phone.js');
 
 const SEED_PART_PHOTOS = {
     P45: 'full-strand', P70: 'center-pearl', P95: 'silver-pendant',
@@ -112,6 +113,11 @@ function initialDesignerState() {
         basisBusy: false,
         basisError: '',
         notes: '',
+        designPhone: '',
+        designPhoneGrant: '',
+        designContactConsent: false,
+        designPhoneError: '',
+        authorizingDesign: false,
         showTools: false,
         showBatch: false,
         panelAnchor: '',
@@ -1604,7 +1610,9 @@ Page({
                     .request(
                         api.CustomRequests,
                         {snapshotId: res.data.snapshotId, snapshotVersion: res.data.version,
-                            assessment: savedQuote.evaluationAllowed === true, sourcePostId: this._sourcePost || null},
+                            assessment: savedQuote.evaluationAllowed === true, sourcePostId: this._sourcePost || null,
+                            requestKey: this.designContactKey, phoneGrant: this.data.designPhoneGrant,
+                            contactConsent: this.data.designContactConsent},
                         'POST',
                         'application/json'
                     )
@@ -1624,6 +1632,11 @@ Page({
             .catch((error) => {
                 if (!current()) {
                     return;
+                }
+                if (startCheckout && error.message?.includes('手机号授权已失效')) {
+                    this.setData({designPhone: '', designPhoneGrant: '', designContactConsent: false,
+                        designPhoneError: error.message});
+                    throw error;
                 }
                 wx.showToast({title: error.message || '操作失败', icon: 'none'});
                 throw error;
@@ -1674,7 +1687,44 @@ Page({
 
     /** 已核对本次作品才触发保存及提交. */
     confirmDesign() {
+        if (!this.data.designPhoneGrant || !this.data.designContactConsent) {
+            this.setData({designPhoneError: '请授权微信手机号，并确认仅用于本次定制。'});
+            return;
+        }
         this.persistDesign(true).catch(() => {});
+    },
+
+    /** 通过真实微信回调验证定制电话, 切换账号或离开时丢弃结果. */
+    async authorizeDesignPhone(event) {
+        const token = wx.getStorageSync('token') || '';
+        if (!token) {
+            wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+            return;
+        }
+        if (this.data.authorizingDesign || this.data.saving) return;
+        const detail = event.detail;
+        if (!detail?.code) {
+            this.setData({designPhoneError: contact.callbackIssue(detail)});
+            return;
+        }
+        this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+        const key = this.designContactKey;
+        this.setData({authorizingDesign: true, designPhoneError: '', designPhoneGrant: '', designPhone: '', designContactConsent: false});
+        try {
+            const result = await contact.exchange(key, detail.code);
+            if (this._unloaded || token !== wx.getStorageSync('token')) return;
+            if (result?.code !== 0 || !result.data?.grant) throw new Error(result?.msg || '微信暂时无法取得号码');
+            this.setData({designPhoneGrant: result.data.grant, designPhone: result.data.masked});
+        } catch (error) {
+            if (!this._unloaded && token === wx.getStorageSync('token')) this.setData({designPhoneError: error.message});
+        } finally {
+            if (!this._unloaded) this.setData({authorizingDesign: false});
+        }
+    },
+
+    /** 本次联系须单独同意, 不能从登录或勾选协议继承. */
+    allowDesignContact(event) {
+        this.setData({designContactConsent: event.detail.value.includes('agree'), designPhoneError: ''});
     },
 
     /** 使用已验证的路由编号, 旧的编辑器深链接仍然有效. */
@@ -1730,6 +1780,8 @@ Page({
         const preserve = this._pendingLogin && !previous && token && !this._entry.snapshotId;
         this._pendingLogin = false;
         this._sessionToken = token;
+        this.designContactKey = '';
+        this.setData({designPhone: '', designPhoneGrant: '', designContactConsent: false, designPhoneError: ''});
         if (previous && this._entry.snapshotId) this._entry = {goodsId: 0, snapshotId: 0, postId: 0};
         this.resolveEditConflict();
         if (preserve) {

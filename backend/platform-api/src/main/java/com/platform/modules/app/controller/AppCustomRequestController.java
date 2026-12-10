@@ -3,6 +3,7 @@ package com.platform.modules.app.controller;
 import com.platform.annotation.LoginUser;
 import com.platform.common.utils.RestResponse;
 import com.platform.modules.custom.service.FormalCustomization;
+import com.platform.modules.app.service.PurchaseContactPhoneService;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import lombok.RequiredArgsConstructor;
@@ -23,9 +24,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AppCustomRequestController {
     private final FormalCustomization requests;
+    private final PurchaseContactPhoneService phones;
 
     /** 顾客主动提交所选草稿. */
-    public record Submission(long snapshotId, Long sourcePostId, Long snapshotVersion, boolean assessment) {}
+    public record Submission(long snapshotId, Long sourcePostId, Long snapshotVersion, boolean assessment,
+            String requestKey, String phoneGrant, boolean contactConsent) {}
 
     /** 查看本人最近的定制申请. */
     @GetMapping
@@ -37,9 +40,12 @@ public class AppCustomRequestController {
     @PostMapping
     public RestResponse<FormalCustomization.Request> submit(
             @LoginUser WxUserEntity user, @RequestBody Submission body) {
+        if (!body.contactConsent() || body.requestKey() == null || !body.requestKey().startsWith("design_")) {
+            throw new IllegalArgumentException("请授权微信手机号，并同意商家联系本次定制");
+        }
         return RestResponse.ok(
                 requests.submit(body.snapshotId(), user.getId(), body.sourcePostId(), body.snapshotVersion(),
-                        body.assessment()));
+                        body.assessment(), phones.contactPhone(user.getId(), body.requestKey(), body.phoneGrant())));
     }
 
     /** 查看本人申请、报价和处理记录. */

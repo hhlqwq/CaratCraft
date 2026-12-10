@@ -57,20 +57,22 @@
         <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId && (!issue || issue.target !== 'merchant-terms')}}"
               class="checkout-section">
             <view id="contact-phone" class="studio-row"><text class="checkout-label">联系手机号</text><text class="studio-note">仅用于本次需求</text></view>
+            <button wx:if="{{savedDesignPhone && !contactPhone}}" class="studio-secondary" bindtap="reuseContact"
+                    disabled="{{actionBusy}}">使用定制时授权的 {{savedDesignPhone}}</button>
             <view class="studio-row checkout-phone-choice">
                 <text wx:if="{{contactPhone}}">{{contactPhone}}</text>
                 <button class="studio-secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeContact"
                         disabled="{{actionBusy}}">{{phoneGrant ? '重新授权' : '授权微信手机号'}}</button>
             </view>
             <view wx:if="{{phoneError}}" class="checkout-hint" role="status">{{phoneError}}</view>
-            <view wx:if="{{issue && issue.target === 'contact-phone'}}" class="checkout-hint">{{issue.message}}</view>
+            <view wx:elif="{{attempted && issue && issue.target === 'contact-phone'}}" class="checkout-hint">{{issue.message}}</view>
             <checkbox-group id="contact-consent" bindchange="allowContact">
                 <label class="checkout-agree">
-                    <checkbox value="agree" checked="{{contactConsent}}" disabled="{{actionBusy}}" color="#542930" />
+                    <checkbox value="agree" checked="{{contactConsent}}" disabled="{{actionBusy || !contactPhone}}" color="#5b3a2e" />
                     <text>同意商家就本次需求联系我</text>
                 </label>
             </checkbox-group>
-            <view wx:if="{{issue && issue.target === 'contact-consent'}}" class="checkout-hint">{{issue.message}}</view>
+            <view wx:if="{{attempted && issue && issue.target === 'contact-consent'}}" class="checkout-hint">{{issue.message}}</view>
         </view>
         <view wx:if="{{designQuote && customTerms && !createdOrderId && !submittedIntentId}}"
               id="customer-terms" class="checkout-section">
@@ -85,7 +87,7 @@
                     <text>我已阅读并同意定制购买须知</text>
                 </label>
             </checkbox-group>
-            <view wx:if="{{issue && issue.target === 'customer-terms'}}" class="checkout-hint">{{issue.message}}</view>
+            <view wx:if="{{attempted && issue && issue.target === 'customer-terms'}}" class="checkout-hint">{{issue.message}}</view>
         </view>
         <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId}}" class="checkout-next studio-note">
             提交后在「我的 → 购买需求」查看状态，收货资料在正式履约时提供。
@@ -110,9 +112,6 @@
             <view><view class="studio-note">{{commerceMode === 'CONTACT' ? (designQuote ? '正式报价 · 未收款' : '核对金额 · 未收款') : '应付金额'}}</view>
                 <view class="studio-price checkout-total">¥{{actualPrice}}</view></view>
             <button wx:if="{{submittedIntentId}}" class="studio-primary" bindtap="showContactResult">查看购买需求</button>
-            <button wx:elif="{{issue}}" class="studio-secondary" bindtap="showCheckoutIssue">
-                {{issue.target === 'merchant-terms' || issue.target === 'merchant-payment' ? '查看商家待处理项' : '查看待补项'}}
-            </button>
             <button wx:else class="studio-primary" bindtap="submitOrder" loading="{{actionBusy}}" disabled="{{actionBusy}}">
                 {{createdOrderId ? '继续付款' : commerceMode === 'CONTACT' ? '提交购买需求' : '去付款'}}
             </button>

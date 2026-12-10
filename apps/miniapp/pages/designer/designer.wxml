@@ -260,6 +260,16 @@
             <view class="confirm-spec">参考估价 <text>¥{{quote.totalPrice}}</text></view>
             <view class="basis-warning" wx:if="{{quote.evaluationAllowed}}">{{quote.sizing.notice}}，提交后由商家评估。</view>
             <label class="basis-label">备注（选填）<textarea value="{{notes}}" maxlength="200" bindinput="inputNotes" placeholder="告诉商家你在意的细节" disabled="{{saving}}" /></label>
+            <view class="design-contact">
+                <view class="basis-label">定制联系方式</view>
+                <view wx:if="{{designPhone}}" class="confirm-spec">联系号码 <text>{{designPhone}}</text></view>
+                <button class="secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeDesignPhone"
+                        loading="{{authorizingDesign}}" disabled="{{authorizingDesign || saving}}">{{designPhone ? '更换微信手机号' : '授权微信手机号'}}</button>
+                <checkbox-group wx:if="{{designPhone}}" bindchange="allowDesignContact">
+                    <label><checkbox value="agree" checked="{{designContactConsent}}" disabled="{{saving}}" />同意商家就本次定制联系我</label>
+                </checkbox-group>
+                <view wx:if="{{designPhoneError}}" class="basis-warning" role="status">{{designPhoneError}}</view>
+            </view>
             <text class="basis-muted">商家核对工艺后提供正式报价。</text>
         </view>
     </scroll-view>

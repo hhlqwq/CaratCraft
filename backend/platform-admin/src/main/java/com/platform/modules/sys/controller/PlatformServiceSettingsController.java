@@ -5,6 +5,7 @@ import com.platform.common.utils.RestResponse;
 import com.platform.modules.sys.service.BackOfficePermissions;
 import com.platform.modules.sys.service.PlatformConsole;
 import com.platform.modules.sys.service.ServiceSettings;
+import com.platform.modules.sys.service.MiniappPhoneDiagnostics;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,12 +26,15 @@ import java.util.Map;
 public class PlatformServiceSettingsController {
     private final ServiceSettings settings;
     private final PlatformConsole console;
+    private final MiniappPhoneDiagnostics phoneDiagnostics;
 
     /** 单一入口展示生效、安全回退和启动依赖状态. */
     @GetMapping
     public RestResponse<?> describe() {
         console.requirePlatform();
-        return RestResponse.ok(settings.describe());
+        var result = new java.util.LinkedHashMap<>(settings.describe());
+        result.put("miniappPhone", phoneDiagnostics.latest());
+        return RestResponse.ok(result);
     }
 
     /** 新值只保存成待生效版本, 审计不包含表单. */
