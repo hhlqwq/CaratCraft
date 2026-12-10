@@ -10,15 +10,17 @@
         <el-upload
             :http-request="upload"
             :show-file-list="false"
-            accept="image/*"
-            :disabled="uploading"
+            :accept="accept"
+            :disabled="disabled || uploading"
         >
-            <el-button :loading="uploading">{{
-                modelValue ? '更换实物图片' : '上传实物图片'
+            <el-button :loading="uploading" :disabled="disabled">{{
+                modelValue ? (library ? '更换图片' : '更换实物图片') : (library ? '上传图片' : '上传实物图片')
             }}</el-button>
         </el-upload>
         <el-progress v-if="uploading" :percentage="progress" />
-        <el-button v-if="modelValue" link @click="emit('update:modelValue', '')">移除</el-button>
+        <el-button v-if="library" :disabled="disabled || uploading" @click="emit('choose')">从素材库选择</el-button>
+        <el-button v-if="modelValue" link type="danger" :disabled="disabled || uploading"
+                   @click="emit('update:modelValue', '')">移除</el-button>
         <small v-if="error" role="alert">{{ error }}</small>
     </div>
 </template>
@@ -27,17 +29,30 @@
 import {ref} from 'vue';
 import http from '@/utils/httpRequest';
 
-defineProps({modelValue: {type: String, default: ''}});
-const emit = defineEmits(['update:modelValue']);
+const props = defineProps({
+    modelValue: {type: String, default: ''},
+    accept: {type: String, default: 'image/*'},
+    disabled: Boolean,
+    library: Boolean,
+    maxSize: {type: Number, default: 0},
+});
+const emit = defineEmits(['update:modelValue', 'choose', 'busy']);
 const uploading = ref(false);
 const progress = ref(0);
 const error = ref('');
 
 /** 复用现有素材登记接口, 上传失败时保留当前图片可重试. */
 async function upload({file}) {
+    error.value = '';
+    if (props.disabled || uploading.value) return;
+    if (props.maxSize && (!props.accept.split(',').includes(file.type) || file.size > props.maxSize)) {
+        error.value = '请选择 5 MB 以内的 JPEG、PNG、WebP 或 GIF 图片';
+        return;
+    }
     const body = new FormData();
     body.append('file', file);
     uploading.value = true;
+    emit('busy', true);
     progress.value = 0;
     error.value = '';
     try {
@@ -45,6 +60,7 @@ async function upload({file}) {
             url: '/sys/oss/upload',
             method: 'post',
             data: body,
+            headers: {'Content-Type': 'multipart/form-data'},
             loading: false,
             showError: false,
             onUploadProgress: ({loaded, total}) => {
@@ -61,6 +77,7 @@ async function upload({file}) {
         error.value = failure.response?.data?.msg || failure.message || '图片上传失败';
     } finally {
         uploading.value = false;
+        emit('busy', false);
     }
 }
 </script>

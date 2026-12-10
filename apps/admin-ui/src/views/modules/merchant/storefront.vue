@@ -3,220 +3,152 @@
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <el-tabs v-if="loaded" v-model="tab" @tab-change="visit">
             <el-tab-pane label="店铺与首页" name="landing">
+                <header class="landing-toolbar">
+                    <div>
+                        <h2>小程序首页</h2>
+                        <p class="muted">{{ landing.revision ? '已发布版本 ' + landing.revision : '使用内置首页' }} · 右侧预览当前编辑内容</p>
+                    </div>
+                    <div v-if="canEdit" class="landing-actions">
+                        <el-button :disabled="editingBusy" @click="openLandingDraft">读取草稿</el-button>
+                        <el-button :disabled="editingBusy" @click="saveLandingDraft">保存草稿</el-button>
+                        <el-button type="primary" :loading="saving" :disabled="editingBusy" @click="saveLanding">发布首页</el-button>
+                    </div>
+                </header>
                 <div class="landing-layout">
-                    <el-form
-                        label-position="top"
-                        :disabled="saving || !isAuth('merchant:storefront:publish')"
-                    >
-                        <el-form-item label="店铺显示名称">
-                            <el-input
-                                v-model.trim="landing.name"
-                                maxlength="36"
-                                placeholder="珍会玩"
-                            />
-                        </el-form-item>
-                        <el-form-item label="首页介绍">
-                            <el-input
-                                v-model.trim="landing.description"
-                                type="textarea"
-                                :rows="3"
-                                maxlength="320"
-                                show-word-limit
-                            />
-                        </el-form-item>
-                        <el-form-item label="品牌标志">
-                            <label class="picture-control"
-                                >上传标志
-                                <input
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/webp"
-                                    @change="upload($event, 'logoUrl')"
-                                />
-                            </label>
-                            <el-button v-if="landing.logoUrl" link @click="landing.logoUrl = ''"
-                                >移除标志</el-button
-                            >
-                        </el-form-item>
-                        <el-form-item label="首页主图">
-                            <div class="picture-control">
-                                <label
-                                    >上传工作室实拍
-                                    <input
-                                        type="file"
-                                        accept="image/png,image/jpeg,image/gif"
-                                        @change="upload($event, 'heroUrl')"
-                                /></label>
-                                <el-button
-                                    v-if="landing.heroUrl"
-                                    link
-                                    type="danger"
-                                    @click="removeHero"
-                                    >移除主图</el-button
-                                >
-                            </div>
-                        </el-form-item>
-                        <el-form-item label="轮播实拍">
-                            <label class="picture-control"
-                                >添加照片（最多五张）
-                                <input
-                                    :disabled="landing.carousel.length >= 5"
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/webp"
-                                    @change="upload($event, 'carousel')"
-                                />
-                            </label>
-                            <div class="landing-gallery">
-                                <div v-for="(photo, index) in landing.carousel" :key="photo">
-                                    <img :src="photo" alt="首页轮播" />
-                                    <el-button
-                                        link
-                                        type="danger"
-                                        @click="landing.carousel.splice(index, 1)"
-                                        >移除</el-button
-                                    >
-                                </div>
-                            </div>
-                        </el-form-item>
-                        <el-form-item label="品牌轮播、横幅及灵感">
-                            <div class="campaign-editor">
-                                <el-button v-for="(label, page) in campaignNames" :key="page"
-                                           :disabled="landing.campaigns.filter((item) => item.page === page).length >= campaignLimit[page]"
-                                           @click="addCampaign(page)">添加{{ label }}</el-button>
-                                <div v-for="(slide, index) in landing.campaigns" :key="index" class="campaign-entry">
-                                    <strong>{{ campaignNames[slide.page] }}</strong>
-                                    <el-switch v-model="slide.enabled" active-text="启用" />
-                                    <el-button link :disabled="index === 0" @click="moveCampaign(index, -1)">上移</el-button>
-                                    <el-button link :disabled="index === landing.campaigns.length - 1" @click="moveCampaign(index, 1)">下移</el-button>
-                                    <el-button link type="danger" @click="landing.campaigns.splice(index, 1)">移除</el-button>
-                                    <label class="picture-control">上传图片
-                                        <input type="file" accept="image/jpeg,image/png,image/webp" @change="upload($event, slide)" />
-                                    </label>
-                                    <img v-if="slide.photo" :src="slide.photo" alt="轮播图片" />
-                                    <el-input v-model="slide.title" maxlength="14" placeholder="标题" />
-                                    <el-input v-model="slide.secondLine" maxlength="14" placeholder="第二行标题（选填）" />
-                                    <el-input v-model="slide.subtitle" maxlength="30" placeholder="副标题（选填）" />
-                                    <el-select v-model="slide.action" @change="slide.id = null" placeholder="点击后前往">
-                                        <el-option v-for="item in campaignTargets[slide.page]" :key="item.value"
-                                                   :label="item.label" :value="item.value" />
-                                    </el-select>
-                                    <el-select v-if="slide.action === 'post'" v-model="slide.id"
-                                               remote filterable :remote-method="searchPosts" @visible-change="$event && searchPosts('')"
-                                               placeholder="选本店已公开的作品">
-                                        <el-option v-for="item in posts" :key="item.id" :label="item.name" :value="item.id" />
-                                    </el-select>
-                                    <el-select v-if="slide.action === 'goods' || slide.action === 'template'" v-model="slide.id"
-                                               remote filterable :remote-method="searchGoods" @visible-change="$event && searchGoods('')"
-                                               placeholder="选本店在售内容">
-                                        <el-option v-for="item in choices.filter((item) => Boolean(item.customized) === (slide.action === 'template'))"
-                                                   :key="item.id" :label="item.name" :value="item.id" />
-                                    </el-select>
-                                </div>
-                            </div>
-                        </el-form-item>
-                        <el-form-item label="精选商品">
-                            <el-select
-                                v-model="landing.featuredGoods"
-                                multiple
-                                filterable
-                                remote
-                                clearable
-                                :multiple-limit="12"
-                                :remote-method="searchGoods"
-                                @visible-change="$event && searchGoods('')"
-                                placeholder="搜索本店在售商品"
-                            >
-                                <el-option
-                                    v-for="item in choices.filter((item) => !item.customized)"
-                                    :key="item.id"
-                                    :value="item.id"
-                                    :label="item.name"
-                                />
-                            </el-select>
-                        </el-form-item>
-                        <el-form-item label="推荐定制模板">
-                            <el-select
-                                v-model="landing.featuredTemplates"
-                                multiple
-                                filterable
-                                remote
-                                clearable
-                                :multiple-limit="12"
-                                :remote-method="searchGoods"
-                                @visible-change="$event && searchGoods('')"
-                                placeholder="搜索在售定制模板"
-                            >
-                                <el-option
-                                    v-for="item in choices.filter((item) => item.customized)"
-                                    :key="item.id"
-                                    :value="item.id"
-                                    :label="item.name"
-                                />
-                            </el-select>
-                        </el-form-item>
-                        <el-form-item label="主图链接商品">
-                            <el-select
-                                v-model="landing.heroGoodsId"
-                                :disabled="!landing.heroUrl"
-                                filterable
-                                remote
-                                clearable
-                                :remote-method="searchGoods"
-                                @visible-change="$event && searchGoods('')"
-                                placeholder="搜索本店在售商品"
-                            >
-                                <el-option
-                                    v-for="item in choices"
-                                    :key="item.id"
-                                    :value="item.id"
-                                    :label="item.name"
-                                >
-                                    {{ item.name }} ·
-                                    {{ item.customized ? '定制模板' : '普通商品' }}
-                                </el-option>
-                            </el-select>
-                        </el-form-item>
-                        <div v-if="isAuth('merchant:storefront:publish')">
-                            <el-button :disabled="saving" @click="openLandingDraft"
-                                >读取草稿</el-button
-                            >
-                            <el-button :disabled="saving" @click="saveLandingDraft"
-                                >保存草稿</el-button
-                            >
-                            <el-button type="primary" :loading="saving" @click="saveLanding"
-                                >发布店铺首页</el-button
-                            >
-                        </div>
-                    </el-form>
-                    <aside class="landing-preview" aria-label="小程序运营内容预览">
-                        <img
-                            v-if="landing.logoUrl"
-                            :src="landing.logoUrl"
-                            alt="品牌标志"
-                            class="preview-logo"
-                        />
-                        <div class="preview-name">{{ landing.name || '珍会玩' }}</div>
-                        <p v-if="landing.description">{{ landing.description }}</p>
-                        <el-select v-model="previewPage" aria-label="选择预览内容">
-                            <el-option v-for="(label, page) in campaignNames" :key="page" :value="page" :label="label" />
-                        </el-select>
-                        <div v-for="(slide, index) in previewSlides" :key="index" class="preview-feature">
-                            <div><strong>{{ slide.title }}{{ slide.secondLine }}</strong><small>{{ slide.subtitle }}</small></div>
-                            <img :src="slide.photo" alt="首页运营图片" />
-                        </div>
-                        <div v-for="shelf in previewShelves" :key="shelf.title" class="preview-shelf">
-                            <template v-if="shelf.items.length">
-                                <h3>{{ shelf.title }}</h3>
-                                <div class="preview-products">
-                                    <div v-for="item in shelf.items" :key="item.id">
-                                        <img v-if="item.photo" :src="item.photo" :alt="item.name" />
-                                        <div v-else class="preview-empty">待上传图片</div>
-                                        <span>{{ item.name }}</span>
-                                    </div>
-                                </div>
+                    <div class="landing-editor">
+                        <el-radio-group v-model="homeTab" class="landing-sections" aria-label="首页配置分区">
+                            <el-radio-button v-for="(label, key) in homeTabs" :key="key" :value="key">{{ label }}</el-radio-button>
+                        </el-radio-group>
+                        <el-form label-position="top" :disabled="!canEdit || editingBusy">
+                            <template v-if="homeTab === 'BRAND'">
+                                <el-form-item label="店铺显示名称"><el-input v-model.trim="landing.name" maxlength="36" placeholder="珍会玩" /></el-form-item>
+                                <el-form-item label="店铺介绍"><el-input v-model.trim="landing.description" type="textarea" :rows="3" maxlength="320" show-word-limit /></el-form-item>
+                                <el-form-item label="品牌标志">
+                                    <reference-image-input v-model="landing.logoUrl" v-bind="imageOptions" @choose="openPicker('logo')" @busy="uploading = $event" />
+                                </el-form-item>
                             </template>
-                        </div>
-                    </aside>
+                            <template v-else>
+                                <div class="editor-heading">
+                                    <h3>{{ homeTab === 'INSPIRATION' ? '灵感主图' : '首页轮播' }}</h3>
+                                    <el-button v-if="homeTab !== 'INSPIRATION'" :disabled="campaignRows.length >= 3 || !defaultsReady" @click="editCampaign('carousel')">新增轮播</el-button>
+                                </div>
+                                <p v-if="defaultsError" class="muted" role="alert">内置首页图片读取失败，请重新加载页面。</p>
+                                <p v-else-if="!campaignRows.length" class="muted">
+                                    {{ homeTab === 'INSPIRATION' ? '暂无可预览的灵感主图。' : '暂无轮播，预览会跳过该区域。' }}
+                                </p>
+                                <p v-if="homeTab === 'INSPIRATION' && campaignRows[0]?.enabled === false" class="muted">店铺主图已停用，预览使用内置主图。</p>
+                                <article v-for="(item, index) in campaignRows" :key="index" class="slide-card">
+                                    <el-image :src="item.photo" :preview-src-list="item.photo ? [item.photo] : []" fit="cover" preview-teleported />
+                                    <div class="slide-copy">
+                                        <strong>{{ [item.title, item.secondLine].filter(Boolean).join(' ') }}</strong>
+                                        <span v-if="item.subtitle">{{ item.subtitle }}</span>
+                                        <span class="muted">{{ targetName(item) }}<template v-if="item.builtIn"> · 内置素材</template></span>
+                                    </div>
+                                    <div class="slide-actions">
+                                        <el-switch :model-value="item.enabled" :disabled="!canEdit || editingBusy" active-text="启用" @change="toggleCampaign(index, $event)" />
+                                        <div>
+                                            <el-button link @click="editCampaign(homeTab === 'INSPIRATION' ? 'section' : 'carousel', index)">编辑</el-button>
+                                            <template v-if="homeTab !== 'INSPIRATION'">
+                                                <el-button link :disabled="index === 0" @click="moveCampaign(index, -1)">上移</el-button>
+                                                <el-button link :disabled="index === campaignRows.length - 1" @click="moveCampaign(index, 1)">下移</el-button>
+                                            </template>
+                                            <el-button link type="danger" @click="removeCampaign(index)">{{ homeTab === 'INSPIRATION' ? '恢复默认' : '删除' }}</el-button>
+                                        </div>
+                                    </div>
+                                </article>
+                                <template v-if="homeTab !== 'INSPIRATION'">
+                                    <div class="editor-heading"><h3>宣传横幅</h3><el-button link @click="editCampaign('banner')">编辑横幅</el-button></div>
+                                    <article v-if="banner" class="slide-card">
+                                        <el-image :src="banner.photo" :preview-src-list="[banner.photo]" fit="cover" preview-teleported />
+                                        <div class="slide-copy"><strong>{{ banner.title }}{{ banner.secondLine }}</strong><span>{{ banner.subtitle }}</span><span class="muted">{{ targetName(banner) }}</span></div>
+                                        <el-button link @click="resetSection(homeTab + '_BANNER')">恢复默认</el-button>
+                                    </article>
+                                    <el-form-item :label="homeTab === 'DIY' ? '推荐定制模板' : '精选商品'">
+                                        <el-select v-model="landing[recommendationKey]" multiple filterable remote clearable :multiple-limit="12"
+                                                   :remote-method="searchGoods" @visible-change="$event && searchGoods('')" placeholder="搜索同店在售内容">
+                                            <el-option v-for="item in recommendationChoices" :key="item.id" :value="item.id" :label="item.name" />
+                                        </el-select>
+                                    </el-form-item>
+                                </template>
+                                <template v-if="homeTab === 'SHOP'">
+                                    <el-collapse>
+                                        <el-collapse-item title="店铺推荐（位于商城下方）" name="shop-promotion">
+                                            <el-form-item label="店铺主推图">
+                                                <reference-image-input :model-value="landing.heroUrl" v-bind="imageOptions"
+                                                    @update:model-value="updateHero" @choose="openPicker('hero')" @busy="uploading = $event" />
+                                            </el-form-item>
+                                            <el-form-item v-if="landing.heroUrl" label="店铺主推图链接（选填）">
+                                                <el-select v-model="landing.heroGoodsId" clearable filterable remote :remote-method="searchGoods"
+                                                           @visible-change="$event && searchGoods('')" placeholder="搜索本店在售商品">
+                                                    <el-option v-for="item in choices" :key="item.id" :value="item.id" :label="item.name" />
+                                                </el-select>
+                                            </el-form-item>
+                                            <div class="legacy-gallery">
+                                                <div v-for="(photo, index) in landing.carousel" :key="index">
+                                                    <reference-image-input :model-value="photo" v-bind="imageOptions"
+                                                        @update:model-value="updateAlbum(index, $event)" @choose="openPicker('album', index)" @busy="uploading = $event" />
+                                                </div>
+                                                <el-button v-if="landing.carousel.length < 5" @click="openPicker('album', landing.carousel.length)">添加店铺推荐图</el-button>
+                                            </div>
+                                        </el-collapse-item>
+                                    </el-collapse>
+                                </template>
+                            </template>
+                        </el-form>
+                    </div>
+                    <storefront-preview v-model:page="previewPage" :landing="landing" :defaults="previewDefaults" />
                 </div>
+                <el-dialog v-model="campaignVisible" :title="campaignIndex < 0 && campaignMode === 'carousel' ? '新增轮播' : '编辑运营内容'"
+                           width="min(530px, 92vw)" :close-on-click-modal="false">
+                    <el-form v-if="campaignDraft" label-position="top" :disabled="editingBusy">
+                        <el-form-item label="图片" required>
+                            <reference-image-input v-model="campaignDraft.photo" v-bind="imageOptions"
+                                @choose="openPicker('campaign')" @busy="uploading = $event" />
+                        </el-form-item>
+                        <div class="campaign-text">
+                            <el-form-item label="标题" required><el-input v-model.trim="campaignDraft.title" maxlength="14" /></el-form-item>
+                            <el-form-item label="第二行标题"><el-input v-model.trim="campaignDraft.secondLine" maxlength="14" /></el-form-item>
+                        </div>
+                        <el-form-item label="副标题"><el-input v-model.trim="campaignDraft.subtitle" maxlength="30" /></el-form-item>
+                        <el-form-item label="跳转目标" required>
+                            <el-select v-model="campaignDraft.action" @change="campaignDraft.id = null">
+                                <el-option v-for="item in campaignTargets[campaignDraft.page]" :key="item.value" :value="item.value" :label="item.label" />
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item v-if="campaignDraft.action === 'post'" label="公开作品" required>
+                            <el-select v-model="campaignDraft.id" remote filterable :remote-method="searchPosts" @visible-change="$event && searchPosts('')">
+                                <el-option v-for="item in posts" :key="item.id" :value="item.id" :label="item.name" />
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item v-else-if="['goods', 'template'].includes(campaignDraft.action)" label="在售内容" required>
+                            <el-select v-model="campaignDraft.id" remote filterable :remote-method="searchGoods" @visible-change="$event && searchGoods('')">
+                                <el-option v-for="item in choices.filter((row) => Boolean(row.customized) === (campaignDraft.action === 'template'))"
+                                           :key="item.id" :value="item.id" :label="item.name" />
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item v-if="campaignMode === 'carousel'" label="是否启用"><el-switch v-model="campaignDraft.enabled" /></el-form-item>
+                    </el-form>
+                    <template #footer>
+                        <el-button :disabled="editingBusy" @click="campaignVisible = false">取消</el-button>
+                        <el-button type="primary" :disabled="!canApplyCampaign || editingBusy" @click="applyCampaign">应用到首页草稿</el-button>
+                    </template>
+                </el-dialog>
+                <el-dialog v-model="pickerVisible" title="选择本店图片" width="min(650px, 94vw)">
+                    <el-form inline @submit.prevent="loadAssets">
+                        <el-form-item><el-input v-model.trim="assetKeyword" clearable placeholder="搜索素材名称" /></el-form-item>
+                        <el-button native-type="submit">搜索</el-button>
+                    </el-form>
+                    <div v-if="pickerTarget === 'album' && pickerIndex === landing.carousel.length" class="picker-upload">
+                        <reference-image-input v-bind="imageOptions" :library="false"
+                            @update:model-value="takeImage" @busy="uploading = $event" />
+                    </div>
+                    <el-empty v-if="!pickerChoices.length && !assetLoading" description="没有可选择的本店图片" :image-size="56" />
+                    <div v-loading="assetLoading" class="picker-grid">
+                        <button v-for="row in pickerChoices" :key="row.url" type="button" :disabled="uploading" @click="takeImage(row.url)">
+                            <img :src="row.url" :alt="row.name" /><span>{{ row.name }}</span>
+                        </button>
+                    </div>
+                </el-dialog>
             </el-tab-pane>
             <el-tab-pane label="配送与营业规则" name="delivery">
                 <el-form
@@ -412,7 +344,9 @@
                     <el-table-column label="分类" width="135">
                         <template #default="{row}">{{ assetLabels[row.category] }}</template>
                     </el-table-column>
-                    <el-table-column prop="referencesCount" label="当前类别引用次数" width="165" />
+                    <el-table-column label="当前类别引用次数" width="165">
+                        <template #default="{row}">{{ row.category === 'UPLOAD' ? '—' : row.referencesCount }}</template>
+                    </el-table-column>
                 </el-table>
             </el-tab-pane>
         </el-tabs>
@@ -421,10 +355,12 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref} from 'vue';
+import {computed, onMounted, ref, watch} from 'vue';
 import {ElMessage} from 'element-plus';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
+import ReferenceImageInput from '../custom/reference-image-input.vue';
+import StorefrontPreview from './storefront-preview.vue';
 
 const tab = ref('landing');
 const loading = ref(false);
@@ -432,9 +368,6 @@ const loaded = ref(false);
 const saving = ref(false);
 const error = ref('');
 const landing = ref({});
-const campaignNames = {DIY_PRIMARY: '定制首图', SHOP_PRIMARY: '商城首图', DIY: '定制轮播', SHOP: '商城轮播',
-    DIY_BANNER: '定制横幅', SHOP_BANNER: '商城横幅', INSPIRATION: '灵感主图'};
-const campaignLimit = {DIY: 2, SHOP: 2, DIY_PRIMARY: 1, SHOP_PRIMARY: 1, DIY_BANNER: 1, SHOP_BANNER: 1, INSPIRATION: 1};
 const diyTargets = [{value: 'templates', label: '模板列表'}, {value: 'template', label: '指定模板'}, {value: 'inspiration', label: '灵感'}];
 const shopTargets = [{value: 'products', label: '商品列表'}, {value: 'goods', label: '指定商品'}, {value: 'diy', label: '定制首页'}, {value: 'inspiration', label: '灵感'}];
 const campaignTargets = {
@@ -447,28 +380,186 @@ const campaignTargets = {
     INSPIRATION: [{value: 'explore', label: '灵感列表'}, {value: 'post', label: '指定公开作品'}, {value: 'diy', label: '定制首页'}],
 };
 const posts = ref([]);
+const homeTabs = {BRAND: '品牌设置', DIY: 'DIY 首页', SHOP: '商城首页', INSPIRATION: '灵感首页'};
+const homeTab = ref('BRAND');
 const previewPage = ref('DIY');
 const previewDefaults = ref({});
-const previewSlides = computed(() => {
-    const page = previewPage.value;
-    const fallback = previewDefaults.value[page.replace('_PRIMARY', '')] || [];
-    const configured = (landing.value.campaigns || []).filter((slide) => slide.enabled && slide.photo);
-    const matching = configured.filter((slide) => slide.page === page);
-    if (page.endsWith('_PRIMARY')) return matching.length ? matching : fallback.slice(0, 1);
-    if (page === 'DIY' || page === 'SHOP') {
-        const primary = configured.find((slide) => slide.page === page + '_PRIMARY') || fallback[0];
-        return [primary, ...(matching.length ? matching : fallback.slice(1))].filter(Boolean);
-    }
-    return matching.length ? matching : fallback;
+const defaultsReady = ref(false);
+const defaultsError = ref(false);
+const uploading = ref(false);
+const canEdit = computed(() => isAuth('merchant:storefront:publish'));
+const editingBusy = computed(() => saving.value || uploading.value);
+const imageOptions = computed(() => ({
+    accept: 'image/jpeg,image/png,image/webp,image/gif',
+    maxSize: 5 * 1024 * 1024,
+    library: true,
+    disabled: !canEdit.value || saving.value,
+}));
+const campaignVisible = ref(false);
+const campaignDraft = ref(null);
+const campaignIndex = ref(-1);
+const campaignMode = ref('carousel');
+const pickerVisible = ref(false);
+const pickerTarget = ref('');
+const pickerIndex = ref(0);
+const recommendationKey = computed(() => homeTab.value === 'DIY' ? 'featuredTemplates' : 'featuredGoods');
+const recommendationChoices = computed(() =>
+    choices.value.filter((item) => Boolean(item.customized) === (homeTab.value === 'DIY'))
+);
+
+/** 已发布槽位、停用状态与内置默认素材一起展示. */
+function defaultCampaign(page, index = 0) {
+    const row = previewDefaults.value[page]?.[index];
+    return row && {...row, page, enabled: true, builtIn: true};
+}
+
+/** 横幅和灵感主图保留现有的缺省内容. */
+function sectionRow(page) {
+    return landing.value.campaigns?.find((item) => item.page === page) || defaultCampaign(page);
+}
+
+const campaignRows = computed(() => {
+    const page = homeTab.value;
+    if (page === 'BRAND') return [];
+    if (page === 'INSPIRATION') return [sectionRow(page)].filter(Boolean);
+    const configured = landing.value.campaigns || [];
+    const primary = configured.find((item) => item.page === page + '_PRIMARY');
+    const extra = configured.filter((item) => item.page === page);
+    if (landing.value.managedCarousels?.includes(page)) return [primary, ...extra].filter(Boolean);
+    return [
+        primary || defaultCampaign(page),
+        ...(extra.some((item) => item.enabled) || extra.length >= 2 ? extra : [defaultCampaign(page, 1), ...extra]),
+    ].filter(Boolean);
+});
+const banner = computed(() => sectionRow(homeTab.value + '_BANNER'));
+
+/** 改动后使用明确保存的顺序, 包括商家选择保留的停用卡片. */
+function storeCarousel(rows) {
+    const page = homeTab.value;
+    landing.value.campaigns = landing.value.campaigns.filter((item) => item.page !== page && item.page !== page + '_PRIMARY');
+    landing.value.campaigns.push(...rows.map(({builtIn, label, ...item}, index) => ({
+        ...item, page: index === 0 ? page + '_PRIMARY' : page,
+    })));
+    if (!landing.value.managedCarousels.includes(page)) landing.value.managedCarousels.push(page);
+}
+
+/** 只在同一轮播区调整显示顺序. */
+function moveCampaign(index, step) {
+    const rows = [...campaignRows.value];
+    rows.splice(index + step, 0, rows.splice(index, 1)[0]);
+    storeCarousel(rows);
+}
+
+/** 恢复单个固定区域的默认内容. */
+function resetSection(page) {
+    landing.value.campaigns = landing.value.campaigns.filter((item) => item.page !== page);
+}
+
+/** 删除当前槽位, 灵感主图删除后恢复内置素材. */
+function removeCampaign(index) {
+    if (homeTab.value === 'INSPIRATION') resetSection('INSPIRATION');
+    else storeCarousel(campaignRows.value.filter((_item, position) => position !== index));
+}
+
+/** 启用或停用当前卡片, 不改变其他卡片及原图. */
+function toggleCampaign(index, enabled) {
+    const row = {...campaignRows.value[index], enabled};
+    if (homeTab.value === 'INSPIRATION') replaceSection(row);
+    else storeCarousel(campaignRows.value.map((item, position) => position === index ? row : item));
+}
+
+/** 列表和发布表单沿用同一套受支持的导航目标. */
+function targetName(item) {
+    const name = campaignTargets[item.page]?.find((target) => target.value === item.action)?.label;
+    const linked = (item.action === 'post' ? posts.value : choices.value).find((row) => row.id === item.id);
+    return [name, linked?.name].filter(Boolean).join(' · ');
+}
+
+const canApplyCampaign = computed(() => {
+    const row = campaignDraft.value;
+    return row?.photo && row?.title && row.action
+        && (!['goods', 'template', 'post'].includes(row.action) || row.id != null || !row.enabled);
 });
 
-/** 读取和小程序一致的公开默认素材清单, 作为运营预览的首图及缺省内容. */
+/** 编辑副本, 取消时保留运营草稿原值. */
+function editCampaign(mode, index = -1) {
+    campaignIndex.value = index;
+    campaignMode.value = mode;
+    const page = mode === 'banner' ? homeTab.value + '_BANNER' : homeTab.value;
+    const current = mode === 'banner' ? banner.value : campaignRows.value[index];
+    campaignDraft.value = {
+        title: '', secondLine: '', subtitle: '', photo: '', id: null, enabled: true,
+        ...current, page, action: current?.action || campaignTargets[page][0].value,
+    };
+    campaignVisible.value = true;
+}
+
+/** 固定区域单独保留一个配置. */
+function replaceSection({builtIn, label, ...item}) {
+    resetSection(item.page);
+    landing.value.campaigns.push(item);
+}
+
+/** 先更新本页状态供预览, 再由操作者单独保存或发布. */
+function applyCampaign() {
+    if (!canApplyCampaign.value || editingBusy.value) return;
+    const row = {...campaignDraft.value};
+    if (campaignMode.value === 'carousel') {
+        const rows = [...campaignRows.value];
+        if (campaignIndex.value < 0) rows.push(row);
+        else rows[campaignIndex.value] = row;
+        storeCarousel(rows);
+    } else {
+        replaceSection(row);
+    }
+    campaignVisible.value = false;
+}
+
+/** 打开同一素材库, 仅提供已登记的本店图片. */
+function openPicker(target, index = 0) {
+    if (!canEdit.value || editingBusy.value) return;
+    pickerTarget.value = target;
+    pickerIndex.value = index;
+    assetType.value = '';
+    assetKeyword.value = '';
+    pickerVisible.value = true;
+    loadAssets();
+}
+
+const pickerChoices = computed(() => Array.from(new Map(assets.value.filter(
+    (row) => row.selectable && !['MODEL', 'VIDEO'].includes(row.category) && safeAsset(row.url)
+).map((row) => [row.url, row])).values()));
+
+/** 选图仅替换当前草稿槽位. */
+function takeImage(url) {
+    if (pickerTarget.value === 'logo') landing.value.logoUrl = url;
+    else if (pickerTarget.value === 'hero') updateHero(url);
+    else if (pickerTarget.value === 'campaign' && campaignDraft.value) campaignDraft.value.photo = url;
+    else if (pickerTarget.value === 'album') updateAlbum(pickerIndex.value, url);
+    pickerVisible.value = false;
+}
+
+/** 移除主推图时同步清除该图的跳转. */
+function updateHero(url) {
+    landing.value.heroUrl = url;
+    if (!url) landing.value.heroGoodsId = undefined;
+}
+
+/** 既有店铺推荐图保持原顺序和五张上限. */
+function updateAlbum(index, url) {
+    if (url && !landing.value.carousel.includes(url) && index < 5) landing.value.carousel.splice(index, 1, url);
+    else if (!url) landing.value.carousel.splice(index, 1);
+}
+
+/** 读取与小程序共享的公开默认素材清单, 加载失败保留真实状态. */
 async function loadPreviewDefaults() {
     try {
-        const response = await fetch('/static/images/brand/home-content.js');
-        if (response.ok) previewDefaults.value = JSON.parse((await response.text()).replace(/^module\.exports = /, '').trim().replace(/;$/, ''));
+        const response = await fetch('/static/images/brand/home-content.js', {cache: 'no-store'});
+        if (!response.ok) throw new Error('内置素材不可用');
+        previewDefaults.value = JSON.parse((await response.text()).replace(/^module\.exports = /, '').trim().replace(/;$/, ''));
+        defaultsReady.value = true;
     } catch {
-        previewDefaults.value = {};
+        defaultsError.value = true;
     }
 }
 
@@ -486,20 +577,6 @@ async function searchPosts(keyword) {
 
 onMounted(loadPreviewDefaults);
 
-/** 在已验收首屏之后追加可独立启停的内容. */
-function addCampaign(page) {
-    landing.value.campaigns.push({
-        page, photo: '', title: '', secondLine: '', subtitle: '', action: campaignTargets[page][0].value,
-        id: null, enabled: true,
-    });
-}
-
-/** 顺序与已有草稿及发布表单一同保存. */
-function moveCampaign(index, amount) {
-    const rows = landing.value.campaigns;
-    const target = index + amount;
-    if (target >= 0 && target < rows.length) rows.splice(target, 0, rows.splice(index, 1)[0]);
-}
 const draftRevision = ref(0);
 const delivery = ref({});
 const payment = ref(null);
@@ -509,22 +586,11 @@ const historySection = ref('LANDING');
 const historyLoading = ref(false);
 const choices = ref([]);
 
-const previewShelves = computed(() => [
-    {
-        title: '更多成品',
-        items: (landing.value.featuredGoods || []).filter((id) => id !== landing.value.heroGoodsId)
-            .map((id) => choices.value.find((item) => item.id === id)).filter(Boolean),
-    },
-    {
-        title: '推荐定制',
-        items: (landing.value.featuredTemplates || []).map((id) => choices.value.find((item) => item.id === id)).filter(Boolean),
-    },
-]);
-
 const assetLabels = {
     GOODS: '商品图片',
     MATERIAL: '材料图片',
     LANDING: '首页图片',
+    UPLOAD: '店铺上传图片',
     VIDEO: '商品视频',
     MODEL: '3D 模型',
 };
@@ -556,7 +622,10 @@ async function searchGoods(keyword) {
     try {
         const items = await request('/merchant/storefront/choices', 'get', {params: {keyword}});
         if (sequence === choiceSequence) {
-            choices.value = items;
+            const pinned = new Set([landing.value.heroGoodsId, ...(landing.value.featuredGoods || []),
+                ...(landing.value.featuredTemplates || []), ...landing.value.campaigns.map((item) => item.id)]);
+            choices.value = Array.from(new Map([...choices.value.filter((item) => pinned.has(item.id)), ...items]
+                .map((item) => [item.id, item])).values());
         }
     } catch (failure) {
         if (sequence === choiceSequence) {
@@ -606,8 +675,9 @@ async function load() {
             logoUrl: home.logoUrl || '',
             carousel: Array.isArray(home.carousel) ? home.carousel : [],
             campaigns: Array.isArray(home.campaigns) ? home.campaigns : [],
-            featuredGoods: (home.recommendations || []).map((item) => item.id),
-            featuredTemplates: (home.templateRecommendations || []).map((item) => item.id),
+            managedCarousels: home.managedCarousels || [],
+            featuredGoods: home.featuredGoods || (home.recommendations || []).map((item) => item.id),
+            featuredTemplates: home.featuredTemplates || (home.templateRecommendations || []).map((item) => item.id),
         };
         choices.value = (home.recommendations || []).concat(
             (home.templateRecommendations || []).map((item) => ({...item, customized: true}))
@@ -627,48 +697,6 @@ async function load() {
     } finally {
         loading.value = false;
     }
-}
-
-/** 内容可以先预览, 只有明确发布会改变小程序. */
-async function upload(event, slot) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || !isAuth('merchant:storefront:publish')) {
-        return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-        error.value = '照片不能超过 5 MB';
-        return;
-    }
-    saving.value = true;
-    error.value = '';
-    const data = new FormData();
-    data.append('file', file);
-    try {
-        const image = await request('/sys/oss/upload', 'post', {
-            data,
-            headers: {'Content-Type': 'multipart/form-data'},
-        });
-        if (typeof slot === 'object') {
-            slot.photo = image.url;
-        } else if (slot === 'carousel') {
-            if (!landing.value.carousel.includes(image.url) && landing.value.carousel.length < 5) {
-                landing.value.carousel.push(image.url);
-            }
-        } else {
-            landing.value[slot] = image.url;
-        }
-    } catch (failure) {
-        error.value = failure.response?.data?.msg || failure.message;
-    } finally {
-        saving.value = false;
-    }
-}
-
-/** 清除同一主图的链接, 已发布内容仍以服务端版本为准. */
-function removeHero() {
-    landing.value.heroUrl = '';
-    landing.value.heroGoodsId = undefined;
 }
 
 /** 发布时只提交对应业务合同的字段和版本. */
@@ -699,6 +727,7 @@ function landingForm(revision) {
         logoUrl,
         carousel,
         campaigns,
+        managedCarousels,
         featuredGoods,
         featuredTemplates,
     } = landing.value;
@@ -711,6 +740,7 @@ function landingForm(revision) {
         logoUrl,
         carousel,
         campaigns,
+        managedCarousels,
         featuredGoods,
         featuredTemplates,
     };
@@ -732,7 +762,7 @@ async function openLandingDraft() {
             return;
         }
         draftRevision.value = revision;
-        landing.value = {...landing.value, ...draft};
+        landing.value = {...landing.value, ...draft, managedCarousels: draft.managedCarousels || []};
         await searchGoods('');
         ElMessage.success('已读取首页草稿');
     } catch (failure) {
@@ -836,146 +866,74 @@ function historyText(content) {
     return content.days + ' 天 · ' + (bases[content.basis] || '起算待确认');
 }
 
+// 切换编辑分区时预览对应首页, 预览也可独立切换.
+watch(homeTab, (page) => { if (page !== 'BRAND') previewPage.value = page; });
 onMounted(load);
 </script>
 
 <style scoped>
-.campaign-editor {width: 100%;}
-.campaign-entry {display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 8px; padding: 10px; border: 1px solid var(--el-border-color-lighter);}
-.campaign-entry img {width: 110px; height: 60px; object-fit: cover;}
-.campaign-entry .el-input, .campaign-entry .el-select {width: 175px;}
-.landing-gallery {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-}
-.landing-gallery img {
-    width: 68px;
-    height: 68px;
-    object-fit: cover;
-    display: block;
-}
-.landing-preview .preview-logo {
-    height: 54px;
-    width: 54px;
-    object-fit: contain;
-}
-.asset-thumb {
-    display: block;
-    width: 60px;
-    height: 52px;
-    border-radius: 6px;
-}
-.landing-layout {
-    display: grid;
-    grid-template-columns: minmax(220px, 1fr) minmax(230px, 340px);
-    gap: 28px;
-    max-width: 920px;
-}
-.landing-preview {
-    background: #f6f4ef;
-    border: 1px solid var(--el-border-color-light);
-    padding: 18px;
-    align-self: start;
-}
-.preview-name {
-    font-size: 24px;
-    font-weight: 650;
-    color: #254932;
-}
-.landing-preview img {
-    display: block;
-    margin-top: 14px;
-    width: 100%;
-    aspect-ratio: 2 / 1;
-    object-fit: cover;
-}
-.preview-empty {
-    display: grid;
-    place-items: center;
-    margin-top: 14px;
-    min-height: 128px;
-    background: #eaece5;
-    color: #566a59;
-}
-.picture-control {
+.landing-toolbar, .editor-heading {
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-.picture-control label {
-    display: grid;
-}
-.delivery-form {
-    max-width: 760px;
-}
-.delivery-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-}
-.muted {
-    color: var(--el-text-color-secondary);
-}
-.with-gap {
-    margin-left: 8px;
-}
-@media (max-width: 760px) {
-    .landing-layout {
-        grid-template-columns: 1fr;
-    }
-}
-
-.preview-shelves, .preview-products {
-    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
 }
-.preview-shelves {
-    border-bottom: 1px solid #e7e0df;
-    font-size: 13px;
-    padding: 9px 0;
-}
-.preview-shelves strong {
-    color: #682d45;
-}
-.preview-feature {
-    align-items: stretch;
-    background: #f4e9ee;
+.landing-toolbar h2, .editor-heading h3 { margin: 0; }
+.landing-toolbar p { margin: 5px 0 0; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.landing-actions .el-button + .el-button { margin: 0; }
+.landing-layout {
     display: grid;
-    grid-template-columns: 42% 58%;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 348px);
+    align-items: start;
+    gap: clamp(16px, 3vw, 32px);
+    margin-top: 22px;
 }
-.preview-feature > div {
-    align-self: end;
+.landing-sections { margin-bottom: 20px; }
+.editor-heading { margin: 20px 0 10px; }
+.editor-heading:first-child { margin-top: 0; }
+.slide-card {
     display: grid;
-    gap: 6px;
-    padding: 12px;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
 }
-.preview-feature > img {
-    background: #f4efeb;
-    height: 170px;
-    object-fit: contain;
-    width: 100%;
+.slide-card .el-image { width: 92px; aspect-ratio: 1.65; border-radius: 4px; }
+.slide-copy { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.slide-actions { display: grid; justify-items: end; }
+.slide-actions .el-button + .el-button { margin-inline-start: 8px; }
+.campaign-text, .picker-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.picker-grid { grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); max-height: 52vh; overflow-y: auto; }
+.picker-grid button {
+    display: grid;
+    gap: 5px;
+    padding: 6px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 5px;
+    background: var(--el-bg-color);
+    color: inherit;
+    cursor: pointer;
 }
-.preview-shelf h3 {
-    margin: 12px 0 6px;
-    font-size: 14px;
+.picker-grid button:hover, .picker-grid button:focus-visible { border-color: var(--el-color-primary); }
+.picker-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--el-fill-color-light); }
+.legacy-gallery { display: grid; gap: 12px; justify-items: start; }
+.picker-upload { margin: 0 0 12px; }
+.asset-thumb { display: block; width: 60px; height: 52px; border-radius: 6px; }
+.delivery-form { max-width: 760px; }
+.delivery-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.muted { color: var(--el-text-color-secondary); }
+.with-gap { margin-left: 8px; }
+@media (max-width: 1040px) {
+    .landing-layout { grid-template-columns: 1fr; }
 }
-.preview-products > div {
-    flex: 1 1 0;
-    min-width: 0;
-}
-.preview-products img {
-    background: #f4efeb;
-    height: 82px;
-    object-fit: contain;
-    width: 100%;
-}
-.preview-products span {
-    color: #272123;
-    display: block;
-    font-size: 11px;
-    padding-top: 4px;
+@media (max-width: 510px) {
+    .slide-card { grid-template-columns: 72px minmax(0, 1fr); }
+    .slide-card .el-image { width: 72px; }
+    .slide-actions { grid-column: 1 / -1; justify-items: start; }
 }
 </style>

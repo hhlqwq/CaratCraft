@@ -13,11 +13,12 @@ function publicSlides(page, storefront = {}, origin = '') {
     const carousel = page === 'SHOP' || page === 'DIY';
     const section = configured.filter((slide) => slide.page === page);
     const primary = carousel ? configured.find((slide) => slide.page === page + '_PRIMARY') : null;
-    const slides = carousel
+    const managed = carousel && storefront.managedCarousels?.includes(page);
+    const slides = managed ? [primary, ...section.slice(0, 2)].filter(Boolean) : carousel
         ? [primary || defaultsForPage[0], ...(section.length ? section.slice(0, 2) : defaultsForPage.slice(1))]
         : section.length ? section.slice(0, 1) : defaultsForPage;
-    return slides.map((slide, index) => ({...slide, key: page + '-' + index,
-        label: index === 0 && carousel && !primary ? slide.label : slide.label || labels[slide.action]}));
+    return slides.filter(Boolean).map((slide, index) => ({...slide, key: page + '-' + index,
+        label: index === 0 && carousel && !managed && !primary ? slide.label : slide.label || labels[slide.action]}));
 }
 
 module.exports = {publicSlides};

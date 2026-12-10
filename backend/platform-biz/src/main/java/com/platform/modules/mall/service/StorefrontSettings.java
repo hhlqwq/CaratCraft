@@ -36,13 +36,14 @@ public class StorefrontSettings {
             List<String> carousel,
             List<Integer> featuredGoods,
             List<Integer> featuredTemplates,
-            List<Campaign> campaigns) {
+            List<Campaign> campaigns,
+            List<String> managedCarousels) {
         /** 保留使用既有首页字段的调用方. */
         public Landing(int revision, String name, String description, String heroUrl,
                 Integer heroGoodsId, String logoUrl, List<String> carousel,
                 List<Integer> featuredGoods, List<Integer> featuredTemplates) {
             this(revision, name, description, heroUrl, heroGoodsId, logoUrl, carousel,
-                    featuredGoods, featuredTemplates, null);
+                    featuredGoods, featuredTemplates, null, null);
         }
     }
 
@@ -62,7 +63,11 @@ public class StorefrontSettings {
 
     /** 公开展示当前发布内容, 未配置时保留既有店名与零运费. */
     public Map<String, Object> current() {
-        String shop = studio.defaultOrganization();
+        return publicStorefront(studio.defaultOrganization());
+    }
+
+    /** 读取指定工作室的发布内容, 同一范围内过滤公开链接及字段. */
+    private Map<String, Object> publicStorefront(String shop) {
         var result = new LinkedHashMap<>(read(shop, "LANDING"));
         if (result.get("heroGoodsId") instanceof Number goods
                 && !publicLink(shop, goods.intValue())) {
@@ -88,8 +93,9 @@ public class StorefrontSettings {
 
     /** 商家编辑页保留停用与暂时下架的轮播记录. */
     public Map<String, Object> campaignEditor() {
-        var result = current();
-        result.put("campaigns", read(requireShop(), "LANDING").getOrDefault("campaigns", List.of()));
+        String shop = requireShop();
+        var result = publicStorefront(shop);
+        result.putAll(read(shop, "LANDING"));
         return result;
     }
 
@@ -178,12 +184,19 @@ public class StorefrontSettings {
                     UNION ALL SELECT 'LANDING',_utf8mb4'首页主图' COLLATE utf8mb4_general_ci,
                         CONVERT(content_json->>'$.heroUrl' USING utf8mb4) COLLATE utf8mb4_bin
                     FROM CC_STOREFRONT_SETTING WHERE scope_org_no=? AND section='LANDING'
+                    UNION ALL SELECT 'UPLOAD',_utf8mb4'店铺上传图片' COLLATE utf8mb4_general_ci,
+                        CONVERT(URL USING utf8mb4) COLLATE utf8mb4_bin
+                    FROM SYS_OSS WHERE CREATE_USER_ORG_NO=? AND LOWER(URL) REGEXP '[.](jpe?g|png|webp|gif)$'
                 )
-                SELECT category,MAX(name) AS name,url,COUNT(*) AS referencesCount
+                SELECT category,MAX(name) AS name,url,COUNT(*) AS referencesCount,
+                    EXISTS(SELECT 1 FROM SYS_OSS WHERE CREATE_USER_ORG_NO=? AND BINARY URL=BINARY assets.url)
+                        AS selectable
                 FROM assets WHERE url IS NOT NULL AND url<>'' AND url<>'null'
                     AND (?='' OR category=?) AND (?='' OR INSTR(name,?)>0)
                 GROUP BY category,url ORDER BY category,MAX(name),url LIMIT 120
                 """,
+                shop,
+                shop,
                 shop,
                 shop,
                 shop,
@@ -265,7 +278,8 @@ public class StorefrontSettings {
                         .filter(image -> !image.isEmpty())
                         .distinct()
                         .toList();
-        if (form.heroGoodsId() != null && !available(shop, form.heroGoodsId())) {
+        if (form.heroGoodsId() != null && !java.util.Objects.equals(previous.get("heroGoodsId"), form.heroGoodsId())
+                && !available(shop, form.heroGoodsId())) {
             throw new IllegalArgumentException("请选择本店在售商品");
         }
         var body = new LinkedHashMap<String, Object>();
@@ -275,11 +289,19 @@ public class StorefrontSettings {
         body.put("heroGoodsId", url.isEmpty() ? null : form.heroGoodsId());
         body.put("logoUrl", logo);
         body.put("carousel", images);
-        body.put("featuredGoods", recommend(shop, form.featuredGoods(), false));
-        body.put("featuredTemplates", recommend(shop, form.featuredTemplates(), true));
+        body.put("featuredGoods", recommend(shop, form.featuredGoods(), previous.get("featuredGoods"), false));
+        body.put("featuredTemplates", recommend(shop, form.featuredTemplates(), previous.get("featuredTemplates"), true));
         body.put("campaigns", form.campaigns() == null
                 ? previous.getOrDefault("campaigns", List.of())
                 : campaignContent(shop, form.campaigns(), previous.get("campaigns")));
+        List<String> managed = form.managedCarousels();
+        if (managed != null && managed.stream().anyMatch(
+                page -> !"DIY".equals(page) && !"SHOP".equals(page))) {
+            throw new IllegalArgumentException("轮播分区无效");
+        }
+        body.put("managedCarousels", managed == null
+                ? previous.getOrDefault("managedCarousels", List.of())
+                : managed.stream().distinct().toList());
         return body;
     }
 
@@ -334,15 +356,20 @@ public class StorefrontSettings {
                 case "INSPIRATION" -> List.of("explore", "post", "diy");
                 default -> List.<String>of();
             };
+            boolean retainedTarget = previous instanceof List<?> old && old.stream().anyMatch(entry ->
+                    entry instanceof Map<?, ?> map && Boolean.TRUE.equals(map.get("enabled"))
+                            && java.util.Objects.equals(map.get("action"), slide.action())
+                            && java.util.Objects.equals(map.get("id"), slide.id()));
             if (slide.action() == null
                     || !actions.contains(slide.action())
-                    || (slide.enabled() && !linkedCampaign(shop, slide.action(), slide.id()))) {
+                    || (slide.enabled() && !retainedTarget && !linkedCampaign(shop, slide.action(), slide.id()))) {
                 throw new IllegalArgumentException("请选择当前首页可用的链接目标");
             }
             Object existing = previous instanceof List<?> old && old.stream().anyMatch(entry ->
                     entry instanceof Map<?, ?> map && java.util.Objects.equals(map.get("photo"), slide.photo()))
                     ? slide.photo() : null;
-            String image = picture(shop, slide.photo(), existing);
+            String image = builtInCampaignPhoto(slide.photo())
+                    ? slide.photo() : picture(shop, slide.photo(), existing);
             String title = text(slide.title(), 14);
             if (image.isEmpty() || title.isEmpty()) {
                 throw new IllegalArgumentException("轮播须填写标题并上传店铺图片");
@@ -351,6 +378,15 @@ public class StorefrontSettings {
                     text(slide.subtitle(), 30), slide.action(), slide.id(), slide.enabled()));
         }
         return result;
+    }
+
+    /** 允许明确列出的品牌内置图参加同一首页运营流程. */
+    private boolean builtInCampaignPhoto(String url) {
+        return url != null && List.of(
+                        "diy-campaign.jpg", "atelier-campaign.jpg", "shop-campaign.jpg",
+                        "editorial-pearl-bracelet.jpg", "inspiration-wear.jpg", "editorial-gourd-pendant.jpg")
+                .stream()
+                .anyMatch(name -> url.equals("/static/images/brand/" + name));
     }
 
     /** 新图必须登记在本店, 商家可保留该首页已发布的参考图. */
@@ -371,11 +407,12 @@ public class StorefrontSettings {
     }
 
     /** 推荐只使用实际有权发布的类型和在售项目. */
-    private List<Integer> recommend(String shop, List<Integer> requested, boolean custom) {
+    private List<Integer> recommend(String shop, List<Integer> requested, Object previous, boolean custom) {
         var ids = requested == null ? List.<Integer>of() : requested;
+        var retained = previous instanceof List<?> old ? old : List.of();
         if (ids.size() > 12
                 || ids.stream()
-                        .anyMatch(id -> id == null || linkedGoods(shop, id, custom).isEmpty())) {
+                        .anyMatch(id -> id == null || (!retained.contains(id) && linkedGoods(shop, id, custom).isEmpty()))) {
             throw new IllegalArgumentException("推荐列表只接受本店在售的相应商品或定制模板，最多12项");
         }
         return ids.stream().distinct().toList();
