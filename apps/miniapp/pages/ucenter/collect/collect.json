@@ -1,1 +1,5 @@
-{}
+{
+    "usingComponents": {
+        "product-photo": "/components/product-photo/index"
+    }
+}

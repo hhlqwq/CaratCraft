@@ -1,12 +1,14 @@
+@import "../../../styles/studio.wxss";
 @import "../../../styles/service-form.wxss";
 .sign-in {
-    padding-top: 72rpx;
+    padding-top: 25px;
+    max-width: 460px;
 }
 .sign-in-brand {
     display: flex;
     align-items: center;
     gap: 18rpx;
-    margin-bottom: 54rpx;
+    margin-bottom: 18px;
 }
 .sign-in-brand text {
     color: #5b3a2e;
@@ -23,7 +25,7 @@
 .guest-entry {
     background: transparent;
     min-height: 44px;
-    margin-top: 27rpx;
+    margin: 10px auto 0;
     padding: 17rpx;
     color: #5b3a2e;
     font-size: 26rpx;

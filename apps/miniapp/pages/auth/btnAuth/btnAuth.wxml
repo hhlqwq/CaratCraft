@@ -1,9 +1,9 @@
-<view class="service-form sign-in">
+<view class="service-form sign-in studio-page">
     <view class="sign-in-brand">
         <image class="sign-in-logo" src="/static/images/logo.png" mode="aspectFit" />
         <text>珍会玩</text>
     </view>
-    <view class="service-title">登录</view>
+    <view class="studio-title">欢迎来到珍会玩</view>
     <view class="service-description">登录后可保存自己的设计、查看订单和分享作品。</view>
     <view class="service-card sign-in-card">
         <legal-consent bindchange="consentChanged" />
