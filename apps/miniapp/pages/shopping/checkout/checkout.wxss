@@ -8,14 +8,12 @@
 .checkout-no-photo {display:flex; align-items:center; justify-content:center; font-size:11px; color:#685e58;}
 .checkout-description {flex:1; min-width:0;}
 .checkout-summary .studio-caption {margin:3px 0;}
-.checkout-section {margin:18px 0; padding:10px 0 2px; border-top:1px solid #e2dad2;}
+.checkout-section {margin:12px 0; padding:12px; border:1px solid #eaded2; border-radius:9px; background:#fffaf4;}
+.checkout-heading {margin-bottom:8px; font:650 19px/1.3 "Songti SC",STSong,serif;}
+.checkout-phone-choice {min-height:48px; flex-wrap:wrap;}
 .checkout-product {padding:6px 0;}
 .checkout-select {width:100%; background:transparent; margin:0; padding:7px 0; text-align:left; border-radius:0;}
 .checkout-label, .checkout-page label {font-size:14px; font-weight:580; color:#261d1b;}
-.checkout-input {
-    height:48px; padding:0 12px; margin:6px 0; background:#fffdf9; border:1px solid #d9cbc4;
-    border-radius:4px; font-size:16px; color:#261d1b;
-}
 .checkout-agree {min-height:44px; display:flex; align-items:center; gap:8px;}
 .checkout-agree text {font-size:14px; color:#261d1b; font-weight:400;}
 .checkout-agree checkbox {flex:none; margin:0;}

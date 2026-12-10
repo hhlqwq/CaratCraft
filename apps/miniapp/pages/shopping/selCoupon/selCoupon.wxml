@@ -1,36 +1,18 @@
-<view wx:if="{{readLoading}}" role="status">正在读取...</view>
-<view wx:if="{{readError}}" role="alert">{{readError}}<button size="mini" bindtap="retryRead" disabled="{{readLoading}}">重试</button></view>
-<view class="container">
-    <!-- <view class="coupon-form">
-        <view class="input-box">
-            <input class="coupon-sn" placeholder="请输入优惠码" />
-            <image class="clear-icon" src="/static/images/clear_input.png"></image>
+<view class="studio-page coupon-chooser">
+    <view class="studio-title">选择优惠券</view>
+    <consumer-state wx:if="{{readLoading}}" kind="loading" title="正在核对可用优惠券" />
+    <consumer-state wx:elif="{{readError}}" kind="error" title="优惠券暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
+    <block wx:else>
+        <consumer-state wx:if="{{!couponList.length}}" title="当前商品无可用优惠券" detail="仍可返回结算继续购买。" />
+        <view wx:else class="coupon-choices">
+            <button wx:for="{{couponList}}" wx:key="user_coupon_id" class="coupon-choice" disabled="{{item.enabled !== 1}}"
+                    data-item="{{item}}" bindtap="tapCoupon">
+                <view><view class="studio-caption">{{item.name}}</view>
+                    <view class="studio-note">满 ¥{{item.minGoodsAmount}} 可用 · 有效至 {{item.useEndDate}}</view>
+                    <view wx:if="{{item.enabled !== 1}}" class="studio-note">当前结算不可用</view></view>
+                <view class="studio-price">省 ¥{{item.typeMoney}}</view>
+            </button>
         </view>
-        <view class="add-btn disabled">兑换</view>
-    </view> -->
-                <view class='not-use' bindtap='noUseCoupon'>不使用优惠券</view>
-    <view class="help">使用说明</view>
-    <show-empty-data wx:if="{{couponList.length<=0}}" showType="NO_COUPON"></show-empty-data>
-    <view wx:else class="coupon-list">
-        <block wx:for="{{couponList}}" wx:for-index="index" wx:for-item="item" wx:key="id">
-            <view data-item="{{item}}" bindtap='tapCoupon' class="item" style="background: {{item.enabled==1?'linear-gradient(to right,#cfa568,#e3bf79)':'linear-gradient(to right,#999,#DDDDDD)'}}">
-                  <!-- <view class="tag">新人专享</view>  -->
-                <view class="content">
-                    <view class="left">
-                        <view class="name">{{item.name}}</view>
-                        <view class="time">有效期至{{item.useEndDate}}</view>
-                    </view>
-                    <view class="right">
-                        <image wx:if="{{item.enabled==1}}" class='mid-img' src='../../../static/images/coupon_ksy.png'></image>
-        <image wx:if="{{item.enabled==0}}" class='mid-img' src='../../../static/images/coupon_bky.png'></image>
-                    </view>
-                </view>
-                <view class="condition">
-                    <text class="txt">满￥{{item.minGoodsAmount}} 减￥{{item.typeMoney}}</text>
-                </view>
-            </view>
-        </block>
-
-        </view>
-
+        <view class="studio-dock"><button class="studio-secondary" bindtap="noUseCoupon">不使用优惠券</button></view>
+    </block>
 </view>

@@ -8,6 +8,7 @@ Page({
         loading: false,
         loadError: '',
         changing: false,
+        signedIn: false,
     },
     /** 读取本人收藏的商品列表. */
     async getCollectList() {
@@ -41,8 +42,14 @@ Page({
         this.active = true;
         this.token = wx.getStorageSync('token');
         this.generation = (this.generation || 0) + 1;
-        this.setData({collectList: [], changing: false});
+        this.setData({collectList: [], changing: false, loading: false, loadError: '', signedIn: Boolean(this.token)});
         this.getCollectList();
+    },
+
+    /** 从收藏进入登录后回到当前私有页面. */
+    openLogin() {
+        wx.setStorageSync('navUrl', '/pages/ucenter/collect/collect');
+        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
     },
 
     /** 离页时清除私人列表并废弃旧确认框及响应. */

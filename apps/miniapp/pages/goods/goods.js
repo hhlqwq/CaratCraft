@@ -43,9 +43,9 @@ Page({
         purchaseMode: '',
         customizationState: '',
         delivery: null,
-        noCollectImage: '/static/images/icon_collect.png',
-        hasCollectImage: '/static/images/icon_collect_checked.png',
-        collectBackImage: '/static/images/icon_collect.png',
+        noCollectImage: '/static/images/studio-icons/heart.svg',
+        hasCollectImage: '/static/images/studio-icons/heart-active.svg',
+        collectBackImage: '/static/images/studio-icons/heart.svg',
     },
     /** 捕获当前页面及账号, 异步完成时只允许原页面和原账号接收结果. */
     requestContext() {
@@ -374,12 +374,12 @@ Page({
         );
         this.setData({
             specificationList: specifications,
+            variableSpecs: specifications.some((group) => group.valueList.length > 1),
             selectedProduct: product,
             selectedStock: stock,
             selectedTotal: stock > 0 ? this.selectedAmount(product, number) : '',
             number,
-            checkedSpecText:
-                labels.join(' / ') || (specifications.length ? '请选择规格数量' : '默认规格'),
+            checkedSpecText: labels.filter((label) => !['标准款', '默认规格'].includes(label)).join(' / '),
         });
     },
     /** 使用当前收藏及面板状态更新图标. */
@@ -535,7 +535,9 @@ Page({
             if (jpeg) return origin + jpeg;
             return url.startsWith('/upload/') ? origin + url : url;
         };
-        const urls = this.data.gallery.map((photo) => photo.imgUrl).filter(Boolean).map(photoUrl);
+        const gallery = this.data.gallery.map((photo) => photo.imgUrl).filter(Boolean);
+        const fallback = this.data.goods.primaryPicUrl || this.data.goods.listPicUrl;
+        const urls = (gallery.length ? gallery : fallback ? [fallback] : []).map(photoUrl);
         const current = photoUrl(event.currentTarget.dataset.url || '');
         if (urls.includes(current)) wx.previewImage({urls, current});
     },

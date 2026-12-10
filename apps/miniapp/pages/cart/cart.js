@@ -9,6 +9,7 @@ function initialState() {
         isEditCart: false,
         checkedAllStatus: false,
         selectedCount: 0,
+        signedIn: false,
         loading: false,
         saving: false,
         error: '',
@@ -22,8 +23,9 @@ Page({
     onShow() {
         this.active = true;
         this.requestVersion = (this.requestVersion || 0) + 1;
-        this.setData(initialState());
-        return this.getCartList();
+        const signedIn = Boolean(wx.getStorageSync('token'));
+        this.setData({...initialState(), signedIn});
+        if (signedIn) return this.getCartList();
     },
 
     /** 离开时立即清除私人数据, 避免返回或切换账号时闪现旧购物车. */
@@ -42,6 +44,12 @@ Page({
     /** 列表请求使用表单参数, 与只接受JSON请求体的修改接口区分. */
     getCartList() {
         return this.requestCart(api.CartList, {}, false);
+    },
+
+    /** 游客明确选择登录后返回购物车, 公共浏览不自动跳走. */
+    openLogin() {
+        wx.setStorageSync('navUrl', '/pages/cart/cart');
+        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
     },
 
     /** 统一处理购物车响应, 写请求串行发送且仅在服务端成功后更新数量和金额. */

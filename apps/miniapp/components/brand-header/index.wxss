@@ -37,11 +37,11 @@
     position: absolute;
     right: 1px;
     top: 4px;
-    min-width: 14px;
+    min-width: 17px;
     border-radius: 16px;
     padding: 1px 3px;
-    font-size: 10px;
-    line-height: 13px;
+    font-size: 11px;
+    line-height: 15px;
     text-align: center;
     background: #5b3a2e;
     color: #fffaf3;

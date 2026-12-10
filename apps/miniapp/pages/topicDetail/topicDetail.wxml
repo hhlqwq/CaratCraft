@@ -1,5 +1,5 @@
-<view wx:if="{{readLoading}}" role="status">正在读取...</view>
-<view wx:if="{{readError}}" role="alert">{{readError}}<button size="mini" bindtap="retryRead" disabled="{{readLoading}}">重试</button></view>
+<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取专题详情" />
+<consumer-state wx:elif="{{readError}}" kind="error" title="专题详情暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
 <scroll-view class="container">
     <scroll-view class="content">
         <rich-text nodes="{{topicDetailHtml}}"></rich-text>

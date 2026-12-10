@@ -31,7 +31,7 @@
             </view>
             <view class="work-interactions">
                 <button class="studio-secondary" bindtap="favorite" disabled="{{busy}}">
-                    <image class="studio-heart" mode="aspectFit" src="{{favorite ? '/static/images/icon_collect_checked.png' : '/static/images/icon_collect.png'}}" />
+                    <image class="studio-heart" mode="aspectFit" src="{{favorite ? '/static/images/studio-icons/heart-active.svg' : '/static/images/studio-icons/heart.svg'}}" />
                     {{favorite ? '已收藏' : '收藏'}} {{post.favoriteCount || 0}}
                 </button>
                 <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy}}" aria-pressed="{{liked}}">

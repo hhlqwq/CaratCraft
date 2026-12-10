@@ -1,102 +1,35 @@
-/**app.wxss**/
-.container {
-    box-sizing: border-box;
-    background-color: #f4efeb;
-    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-}
-
-view,
-image,
-text,
-navigator {
-    box-sizing: border-box;
-    padding: 0;
-    margin: 0;
-}
-
-view,
-text {
-    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-    font-size: 28rpx;
-    color: #272123;
-}
-
-button::after {
-    display: none;
-}
-
-.display-none {
-    display: none !important;
-}
-
-::-webkit-scrollbar {
-    width: 5px;
-    background-color: #f5f5f5;
-}
-
-::-webkit-scrollbar-thumb {
-    background-color: #999;
-}
-
-/* 珍会玩移动端共享颜色和状态样式. */
+/* 全站原生页面和按钮基线, 页面按任务选择阅读或紧凑排版. */
 page {
-    background: #f4efeb;
-    color: #272123;
+    background:#f9f5ef;
+    color:#40291f;
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:28rpx;
+    line-height:1.5;
 }
-
+view,image,text,navigator,button,input,textarea,scroll-view {box-sizing:border-box;}
 button {
-    border-radius: 4rpx;
-    font-size: 28rpx;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:44px;
+    padding:0 12px;
+    border:0;
+    border-radius:8px;
+    font:inherit;
+    line-height:1.4;
+    text-align:center;
+    white-space:normal;
 }
-
-input,
-textarea {
-    color: #272123;
-    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-}
-
-.empty-view,
-.search-result-empty,
-.no-cart .c {
-    align-items: center;
-    background: #fffdfa;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    margin: 24rpx;
-    min-height: 460rpx;
-    padding: 56rpx 36rpx;
-}
-
-.empty-view .title,
-.search-result-empty .text,
-.no-cart .title-box {
-    color: #272123;
-    font-size: 34rpx;
-    font-weight: 600;
-}
-
-.empty-view .desc {
-    color: #655b60;
-    font-size: 24rpx;
-    line-height: 1.6;
-    margin-top: 14rpx;
-}
-
-.bottom-btn,
-.to-index-btn {
-    background: #5b3a2e;
-    border-radius: 8rpx;
-    color: #fff;
-}
-
-.catalog-contact {
-    display: flex;
-    justify-content: flex-end;
-    padding: 12rpx 24rpx;
-}
-.no-reviews {
-    padding: 24rpx;
-    color: #5c675f;
-    font-size: 25rpx;
-}
+button::after {border:0;}
+button[disabled] {color:#867467; background:#eee7df; opacity:1;}
+input,textarea {font-family:inherit; color:#40291f;}
+.consumer-field {display:block; box-sizing:border-box; padding:11px 13px; min-height:44px; border:1px solid #ded0c3; border-radius:8px; background:#fffaf4; line-height:1.45;}
+.consumer-shade {position:fixed; inset:0; z-index:19; background:rgba(51,33,26,.42);}
+.consumer-sheet {position:fixed; z-index:20; bottom:0; left:0; right:0; max-height:86vh; box-sizing:border-box; display:flex; flex-direction:column; background:#fffaf4; padding:14px 16px calc(12px + env(safe-area-inset-bottom)); border-radius:16px 16px 0 0;}
+.display-none {display:none!important;}
+.container {box-sizing:border-box; background:#f9f5ef;}
+.empty-view,.search-result-empty,.no-cart .c {display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:200px; padding:36px 16px; text-align:center;}
+.empty-view .title,.search-result-empty .text,.no-cart .title-box {font:650 21px/1.35 "Songti SC",STSong,serif; color:#40291f;}
+.empty-view .desc,.no-reviews {font-size:14px; color:#6f584a; line-height:1.55; margin-top:8px;}
+.bottom-btn,.to-index-btn {background:#5b3a2e; color:#fffaf4; border-radius:8px;}
+.catalog-contact {display:flex; justify-content:flex-end; padding:8px 16px;}

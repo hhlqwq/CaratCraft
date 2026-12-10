@@ -1,6 +1,6 @@
 <view wx:if="{{loading}}">正在加载...</view>
 <view wx:if="{{error}}">{{error}}<button bindtap="retryLoad">重新读取</button></view>
-<view wx:if="{{!loading && !error && !topicList.length}}">暂无内容</view>
+<consumer-state wx:if="{{!loading && !error && !topicList.length}}" title="暂没有专题" />
 <view class="container">
     <scroll-view class="topic-list" scroll-y="true" scroll-top="{{scrollTop}}">
         <navigator class="item" wx:for="{{topicList}}" wx:key="id" url="../topicDetail/topicDetail?id={{item.id}}">

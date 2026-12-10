@@ -21,6 +21,7 @@
             </view>
         </view>
         <view wx:else class="checkout-section">
+            <view class="checkout-label checkout-heading">所选首饰</view>
             <view wx:for="{{checkedGoodsList}}" wx:key="productId" class="studio-row studio-navline checkout-product">
                 <product-photo class="checkout-thumb" src="{{item.listPicUrl}}" mode="aspectFit" label="{{item.goodsName}}" />
                 <view class="checkout-description">
@@ -94,12 +95,13 @@
         </view>
 
         <view class="checkout-section checkout-breakdown">
+            <view class="checkout-label checkout-heading">费用明细</view>
             <view wx:if="{{!designQuote}}" class="studio-row"><text>商品合计</text><text>¥{{goodsTotalPrice}}</text></view>
             <view wx:if="{{designQuote}}" class="studio-row"><text>材料</text><text>¥{{designQuote.materialSubtotal}}</text></view>
             <view wx:if="{{designQuote}}" class="studio-row"><text>制作</text><text>¥{{designQuote.labor}}</text></view>
-            <view wx:if="{{designQuote.extra > 0}}" class="studio-row"><text>特别费用</text><text>¥{{designQuote.extra}}</text></view>
+            <view wx:if="{{designQuote && designQuote.extra > 0}}" class="studio-row"><text>特别费用</text><text>¥{{designQuote.extra}}</text></view>
             <view class="studio-row"><text>运费</text><text>¥{{designQuote ? designQuote.freight : freightPrice}}</text></view>
-            <view wx:if="{{designQuote.discount > 0 || couponPrice > 0}}" class="studio-row"><text>优惠</text><text>−¥{{designQuote ? designQuote.discount : couponPrice}}</text></view>
+            <view wx:if="{{(designQuote && designQuote.discount > 0) || couponPrice > 0}}" class="studio-row"><text>优惠</text><text>−¥{{designQuote ? designQuote.discount : couponPrice}}</text></view>
             <button wx:if="{{designQuote}}" class="studio-link" bindtap="toggleMaterials">{{showMaterials ? '收起材料清单' : '查看材料清单'}}</button>
             <view wx:if="{{showMaterials && designQuote}}" wx:for="{{designQuote.components}}" wx:key="optionId" class="studio-row">
                 <text>{{item.name}} × {{item.quantity}}{{item.unit}}</text><text>¥{{item.linePrice}}</text>

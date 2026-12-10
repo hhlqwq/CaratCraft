@@ -1,17 +1,18 @@
 <view class="studio-page favorites-page">
     <view class="studio-title">商品收藏</view>
-    <view wx:if="{{loading}}" class="studio-status" role="status">正在加载收藏…</view>
-    <button wx:elif="{{loadError}}" class="studio-link" bindtap="getCollectList">{{loadError}} · 重试</button>
+    <consumer-state wx:if="{{!signedIn}}" title="登录后查看收藏" action="微信登录" bindaction="openLogin" />
+    <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取收藏" />
+    <consumer-state wx:elif="{{loadError}}" kind="error" title="收藏暂不可读取" detail="{{loadError}}" action="重新加载" bindaction="getCollectList" />
     <view wx:elif="{{collectList.length}}" class="studio-grid favorites-grid">
         <button class="favorite-product" bindtap="openGoods" wx:for="{{collectList}}" wx:key="id" data-index="{{index}}"
                 bindtouchstart="touchStart" bindtouchend="touchEnd">
-            <product-photo class="studio-photo" src="{{item.listPicUrl || item.primaryPicUrl || ''}}" label="{{item.name}}" mode="aspectFit" />
+            <product-photo class="studio-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" mode="aspectFit" />
             <view class="studio-caption">{{item.name}}</view>
             <view class="studio-price">¥{{item.retailPrice}}</view>
         </button>
     </view>
     <view wx:else class="favorite-empty">
-        <image class="studio-heart" src="/static/images/icon_collect.png" aria-hidden="true" />
+        <image class="studio-heart" src="/static/images/studio-icons/heart.svg" aria-hidden="true" />
         <view class="studio-section-title">暂无收藏</view>
         <navigator class="studio-secondary" url="/pages/index/index" open-type="switchTab">逛逛商城</navigator>
     </view>

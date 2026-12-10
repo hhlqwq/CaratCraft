@@ -1,0 +1,6 @@
+.state {display:flex; flex-direction:column; align-items:center; padding:36px 20px; text-align:center; gap:9px;}
+.state-title {color:#40291f; font:650 21px/1.35 "Songti SC", STSong, serif;}
+.state-description {color:#6f584a; font-size:14px; line-height:1.55; overflow-wrap:anywhere;}
+.state-pearl {width:12px; height:12px; border-radius:50%; box-sizing:border-box; background:#dec5a9; border:1px solid #a67858;}
+.state-action {display:flex; justify-content:center; align-items:center; min-height:44px; margin:4px 0 0; padding:0 18px; border:1px solid #d9cbc4; border-radius:24px; background:#fffaf4; color:#5b3a2e; font:600 14px/1.35 sans-serif;}
+.state-action::after {border:0;}

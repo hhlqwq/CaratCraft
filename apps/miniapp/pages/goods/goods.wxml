@@ -1,196 +1,141 @@
-<view wx:if="{{goodsError}}" class="goods-error"><text>{{goodsError}}</text><button bindtap="getGoodsInfo">重试加载</button><navigator url="/pages/catalog/catalog">返回商城</navigator></view>
-<view wx:elif="{{loading}}" class="goods-error">正在加载商品...</view>
-<scroll-view wx:else class="container" scroll-y="true">
-    <view>
-        <swiper class="goodsimgs" indicator-dots="{{gallery.length > 1}}" autoplay="{{false}}">
-            <swiper-item wx:for="{{gallery}}" wx:key="id">
-                <product-photo class="gallery-photo" src="{{item.imgUrl}}" mode="aspectFit" bindtap="previewGallery" data-url="{{item.imgUrl}}" />
-            </swiper-item>
-        </swiper>
-        <view class="goods-info">
-            <view class="c">
-                <text class="name">{{goods.name}}</text>
-                <text class="desc">{{goods.goodsBrief}}</text>
-                <text class="price" wx:if="{{purchaseMode === 'STANDARD'}}">￥{{goods.retailPrice}}</text>
-                <text class="price" wx:elif="{{purchaseMode === 'CUSTOM'}}">设计后查看参考估价</text>
-                <view class="brand" wx:if="{{brand.name}}">
-                    <navigator url="../brandDetail/brandDetail?id={{brand.id}}">
-                        <text>{{brand.name}}</text>
-                    </navigator>
+<consumer-state wx:if="{{goodsError}}" title="商品暂不可查看" detail="{{goodsError}}" action="重新加载" bindaction="getGoodsInfo" />
+<consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取商品" />
+<view wx:else class="product-page">
+    <swiper wx:if="{{gallery.length > 1}}" class="product-gallery" indicator-dots indicator-active-color="#5b3a2e">
+        <swiper-item wx:for="{{gallery}}" wx:key="id">
+            <product-photo class="gallery-photo" src="{{item.imgUrl}}" label="{{goods.name}}" bindtap="previewGallery" data-url="{{item.imgUrl}}" />
+        </swiper-item>
+    </swiper>
+    <product-photo wx:else class="product-gallery gallery-photo" src="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl || ''}}"
+                   label="{{goods.name}}" bindtap="previewGallery" data-url="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl || ''}}" />
+    <view class="product-content">
+        <view class="product-intro">
+            <navigator wx:if="{{brand.name}}" class="studio-note" url="/pages/brandDetail/brandDetail?id={{brand.id}}">{{brand.name}}</navigator>
+            <view class="studio-title">{{goods.name}}</view>
+            <view wx:if="{{purchaseMode === 'STANDARD'}}" class="product-price">¥{{goods.retailPrice}}</view>
+            <view wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-note">设计后查看参考估价</view>
+            <view wx:if="{{goods.goodsBrief}}" class="product-description">{{goods.goodsBrief}}</view>
+        </view>
+        <button wx:if="{{purchaseMode === 'STANDARD'}}" class="product-spec studio-row" bindtap="switchAttrPop">
+            <view><view class="product-label">{{variableSpecs ? '选择规格与数量' : '选择数量'}}</view>
+                <view wx:if="{{checkedSpecText}}" class="studio-note">{{checkedSpecText}}</view></view>
+            <view class="studio-arrow"></view>
+        </button>
+        <view class="product-section product-support">
+            <view><view class="product-label">配送与售后</view>
+                <view wx:if="{{delivery && purchaseMode === 'STANDARD'}}" class="studio-note">{{delivery.dispatchDays > 0 ? '预计 ' + delivery.dispatchDays + ' 天内发货' : '发货安排详见店铺说明'}}{{delivery.description ? ' · ' + delivery.description : ''}}</view>
+                <view wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-note">制作安排与费用以商家正式报价为准。</view>
+            </view>
+            <merchant-contact inline="{{true}}" brand="{{true}}" />
+        </view>
+        <view wx:if="{{attribute.length || goodsDetailHtml || goods.videoUrl}}" class="product-section">
+            <view class="studio-section-title">首饰详情</view>
+            <view class="product-fact" wx:for="{{attribute}}" wx:key="name"><text>{{item.name}}</text><text>{{item.value}}</text></view>
+            <video wx:if="{{goods.videoUrl && !videoError}}" class="product-video" src="{{goods.videoUrl}}" poster="{{goods.primaryPicUrl || ''}}" controls binderror="handleVideoError" />
+            <view wx:if="{{videoError}}" class="studio-note">视频暂时无法播放，可以先查看商品图片。</view>
+            <rich-text wx:if="{{goodsDetailHtml}}" nodes="{{goodsDetailHtml}}" class="product-editorial" />
+        </view>
+        <view class="product-section">
+            <view class="studio-row"><view class="studio-section-title">评价 {{comment.count || 0}}</view>
+                <navigator wx:if="{{comment.count}}" class="studio-link" url="/pages/comment/comment?valueId={{goods.id}}&amp;typeId=0">查看全部</navigator>
+            </view>
+            <block wx:if="{{comment.count && comment.data}}">
+                <view class="product-review studio-row">
+                    <view class="studio-group"><image wx:if="{{comment.data.avatar}}" src="{{comment.data.avatar}}" mode="aspectFill" /><text>{{comment.data.nickname}}</text></view>
+                    <text class="studio-note">{{comment.data.addTime}}</text>
                 </view>
+                <view class="product-description">{{comment.data.content}}</view>
+                <view wx:if="{{comment.data.staffReply}}" class="studio-note">商家回复 · {{comment.data.staffReply}}</view>
+                <view wx:if="{{comment.data.picList && comment.data.picList.length}}" class="review-photos">
+                    <product-photo wx:for="{{comment.data.picList}}" wx:key="id" src="{{item.picUrl}}" label="评价图片" mode="aspectFill" />
+                </view>
+            </block>
+            <view wx:else class="studio-note product-copy">这件首饰还没有评价。</view>
+        </view>
+        <view class="product-section">
+            <view class="studio-row"><view class="studio-section-title">商品问答 {{questionsTotal || 0}}</view>
+                <button class="studio-link" bindtap="toggleQuestion">{{questionOpen ? '收起' : '我要提问'}}</button>
             </view>
-        </view>
-        <video wx:if="{{goods.videoUrl}}" class="product-video" src="{{goods.videoUrl}}" poster="{{goods.primaryPicUrl}}" controls="{{true}}" autoplay="{{false}}" binderror="handleVideoError" />
-        <view wx:if="{{videoError}}" class="video-error">视频暂时无法播放, 可先查看图片或联系客服</view>
-        <view wx:if="{{purchaseMode === 'STANDARD'}}" class="section-nav section-attr" bindtap="switchAttrPop">
-            <view class="t">请选择规格数量</view>
-            <image class="i" src="../../static/images/address_right.png" background-size="cover"></image>
-        </view>
-
-        <view class="product-service">
-            <view>
-                <text class="service-label">配送与售后</text>
-                <text wx:if="{{delivery && purchaseMode === 'STANDARD'}}" class="service-copy">
-                    {{delivery.dispatchDays > 0 ? '预计 ' + delivery.dispatchDays + ' 天内发货' : '发货安排详见店铺说明'}}{{delivery.description ? ' · ' + delivery.description : ''}}
-                </text>
-                <text wx:elif="{{purchaseMode === 'CUSTOM'}}" class="service-copy">制作安排与费用以商家正式报价为准。</text>
+            <view wx:if="{{questionOpen}}" class="product-question-form">
+                <textarea class="consumer-field" value="{{questionDraft}}" maxlength="500" bindinput="inputQuestion" placeholder="填写想了解的问题，审核通过后公开" disabled="{{questionSending}}" />
+                <button class="studio-secondary" bindtap="submitQuestion" loading="{{questionSending}}" disabled="{{questionSending}}">提交提问</button>
             </view>
-            <merchant-contact inline="{{true}}" />
+            <view wx:if="{{questionError}}" class="studio-note">{{questionError}} <button class="studio-link" bindtap="retryQuestions">重试</button></view>
+            <view wx:elif="{{questionsLoading && !questions.length}}" class="studio-note product-copy">正在读取商品问答…</view>
+            <view wx:elif="{{!questions.length}}" class="studio-note product-copy">还没有顾客提问。</view>
+            <view wx:for="{{questions}}" wx:key="id" class="product-answer"><view class="product-label">{{item.question}}</view><view class="studio-note">商家回复 · {{item.answer}}</view></view>
+            <button wx:if="{{questions.length < questionsTotal && !questionError}}" class="studio-link" loading="{{questionsLoading}}" bindtap="moreQuestions">查看更多</button>
         </view>
-        <view class="comments">
-            <view class="h">
-                <navigator url="../comment/comment?valueId={{goods.id}}&typeId=0">
-                    <text class="t">商品评价({{comment.count > 999 ? '999+' : (comment.count || 0)}})</text>
-                    <text class="i">查看全部</text>
+        <view wx:if="{{issueList.length}}" class="product-section">
+            <view class="studio-section-title">常见问题</view>
+            <view wx:for="{{issueList}}" wx:key="id" class="product-answer"><view class="product-label">{{item.question}}</view><view class="studio-note">{{item.answer}}</view></view>
+        </view>
+        <view wx:if="{{relatedError}}" class="studio-status">{{relatedError}} <button class="studio-link" bindtap="getGoodsRelated">重试推荐</button></view>
+        <view wx:if="{{relatedGoods.length}}" class="product-section">
+            <view class="studio-section-title">你可能也喜欢</view>
+            <view class="studio-grid product-related">
+                <navigator wx:for="{{relatedGoods}}" wx:key="id" url="/pages/goods/goods?id={{item.id}}">
+                    <product-photo class="product-related-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" />
+                    <view class="studio-caption">{{item.name}}</view><view class="studio-price">¥{{item.retailPrice}}</view>
                 </navigator>
             </view>
-            <view wx:if="{{comment.count}}" class="b">
-                <view class="item">
-                    <view class="info">
-                        <view class="user">
-                            <image src="{{comment.data.avatar}}"></image>
-                            <text>{{comment.data.nickname}}</text>
-                        </view>
-                        <view class="time">{{comment.data.addTime}}</view>
-                    </view>
-                    <view class="content">
-                        {{comment.data.content}}
-                    </view>
-                    <view wx:if="{{comment.data.staffReply}}" class="content">商家回复 · {{comment.data.staffReply}}</view>
-                    <view class="imgs" wx:if="{{comment.data.picList.length > 0}}">
-                        <image class="img" wx:for="{{comment.data.picList}}" wx:key="id" src="{{item.picUrl}}"></image>
-                    </view>
-                    <!-- <view class="spec">白色 2件</view> -->
-                </view>
-            </view>
-            <view wx:else class="no-reviews">暂无评价</view>
         </view>
-        <view wx:if="{{attribute.length}}" class="goods-attr">
-            <view class="t">商品参数</view>
-            <view class="l">
-                <view class="item" wx:for="{{attribute}}" wx:key="name">
-                    <text class="left">{{item.name}}</text>
-                    <text class="right">{{item.value}}</text>
-                </view>
-            </view>
-        </view>
-
-        <view class="detail">
-            <rich-text nodes="{{goodsDetailHtml}}"></rich-text>
-        </view>
-
-
-        <view class="goods-questions">
-            <view class="goods-questions-head"><text>商品问答（{{questionsTotal}}）</text><button size="mini" bindtap="toggleQuestion">{{questionOpen ? '收起' : '我要提问'}}</button></view>
-            <view wx:if="{{questionOpen}}" class="goods-question-form">
-                <textarea value="{{questionDraft}}" maxlength="500" bindinput="inputQuestion" placeholder="填写想了解的商品问题，审核通过后公开" disabled="{{questionSending}}" />
-                <button size="mini" bindtap="submitQuestion" loading="{{questionSending}}" disabled="{{questionSending}}">提交提问</button>
-            </view>
-            <view wx:if="{{questionError}}" class="goods-question-state">{{questionError}} <button size="mini" bindtap="retryQuestions">重试</button></view>
-            <view wx:elif="{{questionsLoading && !questions.length}}" class="goods-question-state">正在读取商品问答…</view>
-            <view wx:elif="{{!questions.length}}" class="goods-question-state">暂无商品问答</view>
-            <view wx:for="{{questions}}" wx:key="id" class="goods-question-row">
-                <text class="goods-question-title">{{item.question}}</text><text>商家回复 · {{item.answer}}</text>
-            </view>
-            <button wx:if="{{questions.length < questionsTotal && !questionError}}" size="mini" loading="{{questionsLoading}}" bindtap="moreQuestions">查看更多</button>
-        </view>
-
-        <view wx:if="{{issueList.length}}" class="common-problem">
-            <view class="h">
-                <view class="line"></view>
-                <text class="title">常见问题</text>
-            </view>
-            <view class="b">
-                <view class="item" wx:for="{{issueList}}" wx:key="id">
-                    <view class="question-box">
-                        <text class="spot"></text>
-                        <text class="question">{{item.question}}</text>
-                    </view>
-                    <view class="answer">
-                        {{item.answer}}
-                    </view>
-                </view>
-            </view>
-        </view>
-
-        <view wx:if="{{relatedError}}" class="goods-error"><text>{{relatedError}}</text><button bindtap="getGoodsRelated">重试推荐</button></view>
-        <view class="related-goods" wx:if="{{relatedGoods.length > 0}}">
-            <view class="h">
-                <view class="line"></view>
-                <text class="title">大家都在看</text>
-            </view>
-            <view class="b">
-                <view class="item" wx:for="{{relatedGoods}}" wx:key="id">
-                    <navigator url="/pages/goods/goods?id={{item.id}}">
-                        <image class="img" src="{{item.listPicUrl}}" background-size="cover" webp="{{true}}"
-                            binderror="handleImageError" data-image-type="related" data-index="{{index}}"></image>
-                        <text class="name">{{item.name}}</text>
-                        <text class="price">￥{{item.retailPrice}}</text>
-                    </navigator>
-                </view>
-            </view>
-        </view>
-
     </view>
-
-</scroll-view>
-
-<view wx:if="{{openAttr}}" class="sheet-shade" bindtap="closeAttrOrCollect"></view>
-<view wx:if="{{openAttr}}" class="attr-pop" aria-role="dialog" aria-label="选择商品规格">
-        <view class="sku-sheet-heading"><text>选择规格</text><button bindtap="closeAttrOrCollect" disabled="{{submitting}}">关闭</button></view>
-        <view class="img-info">
-            <product-photo class="img" src="{{goods.primaryPicUrl || goods.listPicUrl || ''}}" mode="aspectFit" label="{{goods.name}}" />
-            <view class="info">
-                <view class="c">
-                    <view class="sku-product-name">{{goods.name}}</view>
-                    <view class="p">¥{{selectedProduct ? selectedProduct.retailPrice : goods.retailPrice}}</view>
-                    <view class="a">{{checkedSpecText || '请选择规格'}}</view>
-                    <view class="stock-state">{{selectedProduct ? (selectedStock > 0 ? '可购买数量：' + selectedStock : '该规格暂时缺货') : '请选择可用规格'}}</view>
-                </view>
-            </view>
-        </view>
-        <scroll-view scroll-y class="spec-con">
-            <view class="spec-item" wx:for="{{specificationList}}" wx:key="specificationId">
-                <view class="name">{{item.name}}</view>
-                <view class="values">
-                    <view class="value {{vitem.checked ? 'selected' : ''}} {{vitem.disabled ? 'disable' : ''}}" aria-disabled="{{vitem.disabled && !vitem.checked}}" bindtap="clickSkuValue" wx:for="{{item.valueList}}" wx:for-item="vitem" wx:key="id" data-value-id="{{vitem.id}}" data-name-id="{{item.specificationId}}">{{vitem.value}}</view>
-                </view>
-            </view>
-
-            <view class="number-item">
-                <view class="name">数量</view>
-                <view class="studio-stepper">
-                    <button aria-label="减少数量" bindtap="cutNumber" disabled="{{number <= 1 || submitting}}">−</button>
-                    <text class="studio-stepper-value" aria-label="当前数量">{{number}}</text>
-                    <button aria-label="增加数量" bindtap="addNumber" disabled="{{!selectedProduct || number >= selectedStock || submitting}}">+</button>
-                </view>
-            </view>
-        </scroll-view>
-        <view class="sku-sheet-total" wx:if="{{selectedTotal}}"><text>合计</text><text>¥{{selectedTotal}}</text></view>
+    <view wx:if="{{cartAdded && !openAttr}}" class="cart-added studio-row">
+        <text>已加入购物车</text><button class="studio-link" bindtap="openCartPage">查看购物车</button>
     </view>
-
-<view wx:if="{{cartAdded && !openAttr && !goodsError}}" class="cart-added">
-    <text>已加入购物车</text><button bindtap="openCartPage">查看购物车</button>
+    <view wx:if="{{!openAttr}}" class="studio-dock product-dock">
+        <button class="studio-icon-tap" bindtap="closeAttrOrCollect" aria-label="{{userHasCollect ? '取消收藏' : '收藏商品'}}" aria-pressed="{{!!userHasCollect}}">
+            <image class="studio-heart" src="{{collectBackImage}}" mode="aspectFit" />
+        </button>
+        <button class="studio-icon-tap" bindtap="openCartPage" aria-label="购物车">
+            <image class="studio-icon" src="/static/images/studio-icons/shop.png" mode="aspectFit" />
+            <text wx:if="{{cartGoodsCount}}" class="product-cart-count">{{cartGoodsCount > 99 ? '99+' : cartGoodsCount}}</text>
+        </button>
+        <block wx:if="{{purchaseMode === 'STANDARD'}}">
+            <button class="studio-secondary product-buy" bindtap="addToCart">加入购物车</button>
+            <button class="studio-primary product-buy" bindtap="buyGoods">立即购买</button>
+        </block>
+        <button wx:elif="{{purchaseMode === 'CUSTOM' && customizationState === 'ready'}}" class="studio-primary product-buy" bindtap="openDesigner">定制这款</button>
+        <button wx:elif="{{purchaseMode === 'CUSTOM' && customizationState === 'unavailable'}}" class="studio-secondary product-buy" bindtap="loadCustomization">重试定制配置</button>
+        <button wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-secondary product-buy" disabled>正在读取定制</button>
+        <button wx:else class="studio-secondary product-buy" bindtap="getGoodsInfo">重试购买方式</button>
+    </view>
 </view>
-<view wx:if="{{!loading && !goodsError && goods.id}}" class="bottom-btn">
-    <view wx:if="{{!openAttr}}" class="l l-collect" aria-role="button" aria-label="{{userHasCollect ? '取消收藏' : '收藏商品'}}" bindtap="closeAttrOrCollect">
-        <image class="icon studio-heart" src="{{ collectBackImage }}" mode="aspectFit"></image>
+<view wx:if="{{openAttr}}" class="consumer-shade" bindtap="closeAttrOrCollect"></view>
+<view wx:if="{{openAttr}}" class="consumer-sheet sku-sheet" aria-role="dialog" aria-label="选择商品规格">
+    <view class="studio-row sku-heading"><view class="studio-section-title">{{variableSpecs ? '选择规格' : '选择数量'}}</view>
+        <button class="studio-link" bindtap="closeAttrOrCollect" disabled="{{submitting}}">关闭</button>
     </view>
-    <view wx:if="{{!openAttr}}" class="l l-cart" bindtap="openCartPage" aria-role="button" aria-label="购物车">
-        <view class="box">
-            <text class="cart-count">{{cartGoodsCount}}</text>
-            <image class="icon" src="/static/images/ic_menu_shoping_nor.png"></image>
-
+    <view class="studio-group sku-product">
+        <product-photo class="sku-photo" src="{{goods.primaryPicUrl || goods.listPicUrl || ''}}" label="{{goods.name}}" />
+        <view><view class="product-label">{{goods.name}}</view><view class="studio-price">¥{{selectedProduct ? selectedProduct.retailPrice : goods.retailPrice}}</view>
+            <view class="studio-note">{{selectedProduct ? (selectedStock ? '有货' : '该规格暂时缺货') : '请选择可用规格'}}</view>
         </view>
     </view>
-    <block wx:if="{{purchaseMode === 'STANDARD'}}">
-        <view class="c {{submitting ? 'is-busy' : ''}}" aria-disabled="{{submitting}}" bindtap="buyGoods">{{submitting ? '正在提交…' : '立即购买'}}</view>
-        <view class="r {{submitting ? 'is-busy' : ''}}" aria-disabled="{{submitting}}" bindtap="addToCart">加入购物车</view>
-    </block>
-    <block wx:elif="{{purchaseMode === 'CUSTOM'}}">
-        <view wx:if="{{customizationState === 'ready'}}" class="c custom" bindtap="openDesigner">定制这款</view>
-        <view wx:elif="{{customizationState === 'unavailable'}}" class="c" bindtap="loadCustomization">定制暂不可用 · 重试</view>
-        <view wx:else class="c" role="status">正在读取定制配置…</view>
-    </block>
-    <view wx:else class="c" bindtap="getGoodsInfo">购买方式暂不可用 · 重试</view>
+    <scroll-view scroll-y class="sku-scroll" enhanced>
+        <block wx:for="{{specificationList}}" wx:key="specificationId">
+            <view wx:if="{{item.valueList.length > 1}}" class="sku-options">
+                <view class="product-label">{{item.name}}</view>
+                <view class="sku-values">
+                    <button wx:for="{{item.valueList}}" wx:for-item="value" wx:key="id"
+                            class="studio-secondary {{value.checked ? 'sku-selected' : ''}}"
+                            aria-pressed="{{value.checked}}" disabled="{{value.disabled && !value.checked || submitting}}"
+                            bindtap="clickSkuValue" data-value-id="{{value.id}}" data-name-id="{{item.specificationId}}">{{value.value}}</button>
+                </view>
+            </view>
+        </block>
+        <view class="studio-row sku-quantity"><view class="product-label">数量</view>
+            <view class="studio-stepper">
+                <button aria-label="减少数量" bindtap="cutNumber" disabled="{{number <= 1 || submitting}}">−</button>
+                <text class="studio-stepper-value">{{number}}</text>
+                <button aria-label="增加数量" bindtap="addNumber" disabled="{{!selectedProduct || number >= selectedStock || submitting}}">+</button>
+            </view>
+        </view>
+    </scroll-view>
+    <view class="studio-row sku-total"><text>合计</text><text class="studio-price">{{selectedTotal ? '¥' + selectedTotal : '—'}}</text></view>
+    <view class="sku-actions">
+        <button class="studio-secondary" bindtap="addToCart" disabled="{{submitting || !selectedStock}}">加入购物车</button>
+        <button class="studio-primary" bindtap="buyGoods" loading="{{submitting}}" disabled="{{submitting || !selectedStock}}">立即购买</button>
+    </view>
 </view>

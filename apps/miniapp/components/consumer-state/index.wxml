@@ -1,0 +1,6 @@
+<view class="state" role="{{kind === 'error' ? 'alert' : 'status'}}">
+    <view wx:if="{{kind === 'loading'}}" class="state-pearl" aria-hidden="true"></view>
+    <view class="state-title">{{title}}</view>
+    <view wx:if="{{detail}}" class="state-description">{{detail}}</view>
+    <button wx:if="{{action}}" class="state-action" bindtap="activate">{{action}}</button>
+</view>

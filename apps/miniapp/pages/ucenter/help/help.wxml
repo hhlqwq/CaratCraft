@@ -1,5 +1,5 @@
-<view wx:if="{{readLoading}}" role="status">正在读取...</view>
-<view wx:if="{{readError}}" role="alert">{{readError}}<button size="mini" bindtap="retryRead" disabled="{{readLoading}}">重试</button></view>
+<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取帮助目录" />
+<consumer-state wx:elif="{{readError}}" kind="error" title="帮助目录暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
 <view class="container">
 <view class="help-head">常见问题</view>
     <view class="list-group" style="margin-top: 0;">

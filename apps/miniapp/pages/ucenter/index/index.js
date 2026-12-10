@@ -10,6 +10,7 @@ Page({
         hasMobile: '',
         avatarUrl: DEFAULT_AVATAR,
         waitingQuotes: 0,
+        commerceMode: '',
         nicknameText: '游客',
         profileVisible: false,
         profileForm: {
@@ -34,10 +35,8 @@ Page({
             ]},
             {title: '我的权益', icon: 'choice', links: [
                 {title: '优惠券', url: '/pages/ucenter/coupon/coupon'},
-                {title: '商品收藏', url: '/pages/ucenter/collect/collect'},
             ]},
             {title: '常用服务', icon: 'shoping', links: [
-                {title: '购物车', url: '/pages/cart/cart'},
                 {title: '浏览记录', url: '/pages/ucenter/footprint/footprint'},
                 {title: '收货地址', url: '/pages/ucenter/address/address'},
             ]},
@@ -65,6 +64,20 @@ Page({
         this.refreshUserInfo();
         this.loadDesignSummary();
         this.loadQuoteReminder();
+        this.readCommerceMode();
+    },
+
+    /** 按实际经营模式组织交易区, 未知时保留历史订单入口. */
+    async readCommerceMode() {
+        const version = this.profileVersion;
+        try {
+            const response = await util.request(api.Storefront, {}, 'GET', 'application/json', true);
+            if (version === this.profileVersion && response.code === 0) {
+                this.setData({commerceMode: response.data?.commerceMode || ''});
+            }
+        } catch {
+            // 公开设置暂不可读时不推断当前支付能力.
+        }
     },
 
     /** 从本人当前申请刷新待确认报价, 游客不访问私人接口. */

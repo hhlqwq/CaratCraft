@@ -1,5 +1,5 @@
-<view wx:if="{{readLoading}}" role="status">正在读取...</view>
-<view wx:if="{{readError}}" role="alert">{{readError}}<button size="mini" bindtap="retryRead" disabled="{{readLoading}}">重试</button></view>
+<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取优惠券" />
+<consumer-state wx:elif="{{readError}}" kind="error" title="优惠券暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
 <view class="container">
     <!-- <view class="coupon-form">
         <view class="input-box">
@@ -9,7 +9,7 @@
         <view class="add-btn disabled">兑换</view>
     </view> -->
     <view class="help">使用说明</view>
-    <show-empty-data wx:if="{{couponList.length<=0}}" showType="NO_COUPON"></show-empty-data>
+    <consumer-state wx:if="{{!readLoading && !readError && !couponList.length}}" title="暂没有优惠券" />
     <view wx:else class="coupon-list">
         <block wx:for="{{couponList}}" wx:for-index="index" wx:for-item="item" wx:key="id">
             <view class="item" style="background: {{item.couponStatus==1?'linear-gradient(to right,#cfa568,#e3bf79)':'linear-gradient(to right,#999,#DDDDDD)'}}">

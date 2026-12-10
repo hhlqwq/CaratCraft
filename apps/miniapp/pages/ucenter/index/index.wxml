@@ -10,6 +10,12 @@
         <view class="studio-arrow"></view>
     </button>
 
+    <view class="account-shortcuts">
+        <navigator url="/pages/cart/cart"><image src="/static/images/studio-icons/cart.png" mode="aspectFit" />购物车</navigator>
+        <navigator wx:if="{{signedIn}}" url="/pages/ucenter/design/design"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</navigator>
+        <button wx:else bindtap="openAccount"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</button>
+        <navigator url="/pages/ucenter/collect/collect"><image src="/static/images/studio-icons/heart.svg" mode="aspectFit" />我的收藏</navigator>
+    </view>
     <block wx:if="{{signedIn}}">
         <view class="account-design">
             <navigator wx:if="{{latestDesign}}" class="studio-row account-resume"
@@ -32,21 +38,21 @@
         </view>
 
         <view class="account-module">
-            <view class="studio-row"><view class="studio-section-title">进行中</view>
-                <navigator class="studio-link account-small-link" url="/pages/ucenter/design/design">全部设计 <view class="studio-arrow"></view></navigator>
-            </view>
+            <view class="studio-section-title">我的定制</view>
             <navigator class="studio-row studio-navline" url="/pages/ucenter/customRequests/index">
                 定制申请与报价
                 <view class="studio-group"><text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认</text><view class="studio-arrow"></view></view>
             </navigator>
-            <navigator class="studio-row studio-navline" url="/pages/ucenter/purchaseIntents/index">购买需求 <view class="studio-arrow"></view></navigator>
         </view>
         <view class="account-module account-orders">
             <view class="studio-row">
-                <view class="studio-section-title">我的订单</view>
-                <navigator class="studio-link account-small-link" url="/pages/ucenter/order/order">全部订单 <view class="studio-arrow"></view></navigator>
+                <view class="studio-section-title">我的交易</view>
             </view>
-            <view class="order-shortcuts">
+            <navigator class="studio-row studio-navline" url="/pages/ucenter/purchaseIntents/index">
+                <view>购买需求<view class="studio-note">待商家联系、已联系及已确认</view></view><view class="studio-arrow"></view>
+            </navigator>
+            <navigator class="studio-row studio-navline" url="/pages/ucenter/order/order">正式订单 <view class="studio-arrow"></view></navigator>
+            <view wx:if="{{commerceMode === 'ONLINE'}}" class="order-shortcuts">
                 <navigator wx:for="{{orderLinks}}" wx:key="stage"
                            url="/pages/ucenter/order/order?stage={{item.stage}}">
                     <image src="/static/images/studio-icons/order-{{item.stage}}.png" mode="aspectFit" />
@@ -68,19 +74,19 @@
     </view>
     <button class="account-logout studio-secondary" wx:if="{{signedIn}}" bindtap="exitLogin">退出登录</button>
 
-    <view class="profile-mask" wx:if="{{profileVisible}}" bindtap="closeProfileEditor"></view>
-    <view class="profile-editor" wx:if="{{profileVisible}}">
-        <view class="profile-editor-title">编辑个人资料</view>
+    <view class="consumer-shade" wx:if="{{profileVisible}}" bindtap="closeProfileEditor"></view>
+    <view class="consumer-sheet profile-editor" wx:if="{{profileVisible}}">
+        <view class="studio-section-title">编辑个人资料</view>
         <button class="avatar-picker" open-type="chooseAvatar" disabled="{{profileSaving}}" bindchooseavatar="chooseAvatar">
             <image src="{{profileForm.avatarUrl}}" mode="aspectFill"></image>
             <text>更换头像</text>
         </button>
         <view class="profile-hint">点头像可选择微信头像，昵称可自行填写。</view>
-        <input class="nickname-input" type="nickname" maxlength="32" value="{{profileForm.nickname}}"
+        <input class="consumer-field" type="nickname" maxlength="32" value="{{profileForm.nickname}}"
                       bindinput="inputNickname" placeholder="请输入昵称" />
         <view class="profile-actions">
-            <button bindtap="closeProfileEditor" disabled="{{profileSaving}}">取消</button>
-            <button class="primary" bindtap="saveProfile" loading="{{profileSaving}}">保存</button>
+            <button class="studio-secondary" bindtap="closeProfileEditor" disabled="{{profileSaving}}">取消</button>
+            <button class="studio-primary" bindtap="saveProfile" loading="{{profileSaving}}">保存</button>
         </view>
     </view>
 </view>

@@ -3,16 +3,16 @@
         <view class="studio-title">购物车</view>
         <button wx:if="{{cartGoods.length}}" class="studio-link" bindtap="editCart" disabled="{{loading || saving}}">{{isEditCart ? '完成' : '编辑'}}</button>
     </view>
-    <view wx:if="{{loading}}" class="studio-status">正在读取购物车…</view>
-    <view wx:if="{{error}}" class="studio-warning"><text>{{error}}</text><button class="studio-link" bindtap="getCartList">重试</button></view>
-    <view wx:if="{{!loading && !error && !cartGoods.length}}" class="bag-empty">
-        <view class="studio-section-title">购物车还没有首饰</view>
-        <button class="studio-secondary" bindtap="toIndexPage">逛逛商城</button>
-    </view>
+    <consumer-state wx:if="{{!signedIn}}" title="登录后查看购物车" detail="同一微信账号可保留已选的首饰。" action="微信登录" bindaction="openLogin" />
+    <consumer-state wx:elif="{{loading && !cartGoods.length}}" kind="loading" title="正在读取购物车" />
+    <consumer-state wx:elif="{{error && !cartGoods.length}}" kind="error" title="购物车暂不可读取" detail="{{error}}" action="重新加载" bindaction="getCartList" />
+    <consumer-state wx:elif="{{!cartGoods.length}}" title="购物车还没有首饰" action="逛逛商城" bindaction="toIndexPage" />
     <view class="bag-lines" wx:else>
+        <view wx:if="{{error}}" class="studio-warning" role="alert">{{error}}<button class="studio-link" bindtap="getCartList">刷新购物车</button></view>
         <view class="bag-item" wx:for="{{cartGoods}}" wx:key="id">
             <button class="bag-check {{(isEditCart ? item.editChecked : item.checked) ? 'bag-checked' : ''}}"
                 bindtap="checkedItem" data-item-index="{{index}}" disabled="{{saving}}"
+                aria-pressed="{{isEditCart ? item.editChecked : item.checked}}"
                 aria-label="{{(isEditCart ? item.editChecked : item.checked) ? '取消选择' : '选择商品'}}"><view /></button>
             <product-photo class="bag-photo" src="{{item.listPicUrl || ''}}" label="{{item.goodsName}}" mode="aspectFit" />
             <view class="bag-info">
@@ -30,8 +30,9 @@
         </view>
     </view>
     <view wx:if="{{cartGoods.length}}" class="studio-dock">
-        <button class="studio-link" bindtap="checkedAll" disabled="{{loading || saving}}">{{checkedAllStatus ? '取消全选' : '全选'}} {{selectedCount}}</button>
-        <text wx:if="{{!isEditCart}}" class="bag-total studio-price">¥{{cartTotal.checkedGoodsAmount}}</text>
+        <button class="studio-link" bindtap="checkedAll" disabled="{{loading || saving}}">{{checkedAllStatus ? '取消全选' : '全选'}}</button>
+        <view class="bag-total"><view class="studio-note">已选 {{selectedCount}} 件</view>
+            <text wx:if="{{!isEditCart}}" class="studio-price">合计 ¥{{cartTotal.checkedGoodsAmount}}</text></view>
         <button wx:if="{{isEditCart}}" class="studio-secondary bag-submit" bindtap="deleteCart" disabled="{{!selectedCount || saving}}">删除所选</button>
         <button wx:else class="studio-primary bag-submit" bindtap="checkoutOrder" disabled="{{!selectedCount || loading || saving}}">去结算</button>
     </view>

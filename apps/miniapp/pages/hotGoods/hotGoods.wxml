@@ -1,5 +1,5 @@
-<view wx:if="{{readLoading}}" role="status">正在读取...</view>
-<view wx:if="{{readError}}" role="alert">{{readError}}<button size="mini" bindtap="retryRead" disabled="{{readLoading}}">重试</button></view>
+<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取热门首饰" />
+<consumer-state wx:elif="{{readError}}" kind="error" title="热门首饰暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
 <view class="container">
     <view class="brand-info">
         <view class="name">
@@ -43,4 +43,4 @@
 
 <merchant-contact />
 
-<view wx:if="{{!readLoading && !readError && !goodsList.length}}">暂无商品</view>
+<consumer-state wx:if="{{!readLoading && !readError && !goodsList.length}}" title="没有找到首饰" detail="可以返回商城或换一个筛选条件。" />

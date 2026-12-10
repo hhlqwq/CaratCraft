@@ -48,7 +48,7 @@
     ],
     "window": {
         "backgroundTextStyle": "dark",
-        "navigationBarBackgroundColor": "#fff",
+        "navigationBarBackgroundColor": "#F9F5EF",
         "navigationBarTitleText": "珍会玩",
         "navigationBarTextStyle": "black",
         "enablePullDownRefresh": true
@@ -94,6 +94,7 @@
     "sitemapLocation": "sitemap.json",
     "usingComponents": {
         "merchant-contact": "/components/merchant-contact/index",
-        "product-photo": "/components/product-photo/index"
+        "product-photo": "/components/product-photo/index",
+        "consumer-state": "/components/consumer-state/index"
     }
 }

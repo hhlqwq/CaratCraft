@@ -12,7 +12,7 @@
                 <image class="brand-tool-icon" src="/static/images/studio-icons/search.png" mode="aspectFit" />
             </navigator>
             <navigator class="brand-tool" url="/pages/cart/cart" aria-label="购物车" hover-class="brand-tool-pressed">
-                <image class="brand-tool-icon" src="/static/images/studio-icons/shop.png" mode="aspectFit" />
+                <image class="brand-tool-icon" src="/static/images/studio-icons/cart.png" mode="aspectFit" />
                 <text wx:if="{{cartCount > 0}}" class="brand-cart-count">{{cartCount > 99 ? '99+' : cartCount}}</text>
             </navigator>
         </view>
