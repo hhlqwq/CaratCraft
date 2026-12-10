@@ -39,11 +39,9 @@
 .scene-toolbar {
     align-items: center;
     display: flex;
-    bottom: 8rpx;
     gap: 10rpx;
-    inset-inline: 18rpx;
-    position: absolute;
-    pointer-events: none;
+    padding: 0 18rpx;
+    background: #f9f5ef;
     justify-content: space-between;
 }
 
@@ -76,9 +74,8 @@
 }
 
 .scene-compact {height: clamp(136px, 33vh, 270px); border-radius: 0;}
-.scene-compact .scene-toolbar {bottom: 2rpx;}
-.scene-compact .caption {font-size: 19rpx; color: #504746;}
+.scene-toolbar-compact .caption {font-size: 19rpx; color: #504746;}
 .limitation-compact {font-size: 18rpx; padding: 3rpx 18rpx;}
 
-.scene-editor {height: clamp(260px, 42vh, 406px); background: #eadecf;}
+.scene-editor {height: clamp(136px, 31vh, 380px); background: #eadecf;}
 .scene-editor.scene-fullscreen {height: 100%;}

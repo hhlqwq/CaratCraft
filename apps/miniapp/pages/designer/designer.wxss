@@ -750,3 +750,17 @@
 .basis-title {font-family: "Songti SC", STSong, serif; color: #4b2e20;}
 .basis-footer .primary, .basis-footer .secondary {border-radius: 24px;}
 .confirm-materials {margin: 8px 0; background: #faf1e7; padding: 0 11px 7px; border-radius: 10px;}
+
+/* 工具、分类和提交各占固定位置, 只有材料及详情的内容区域滚动. */
+.editor-shell {height: 100vh;}
+.design-stage-fullscreen {position: relative; inset: auto; z-index: auto; flex: 1; min-height: 0;}
+.design-stage-fullscreen .design-live-preview {flex: 1; min-height: 0; height: 0;}
+.design-categories {flex: none; width: 100%; margin: 0; padding: 0 6px; box-sizing: border-box; background: #fffaf4;}
+.design-drawer {min-height: 0; padding-bottom: 10px; border-radius: 0;}
+.design-selection {min-height: 44px; margin: 4px 10px 0;}
+.design-drawer-handle {min-height: 34px;}
+.design-material-grid {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
+.design-material-grid .option {min-width: 0; min-height: 96px;}
+.design-material-grid .option-name {min-height: 2.5em; overflow: visible;}
+.basis-clasps button {white-space: normal; max-width: 100%; line-height: 1.4; padding: 6px 10px;}
+.basis-clasp-photo {display: block; width: 50px; height: 48px; margin: 0 auto 3px; border-radius: 6px;}

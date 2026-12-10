@@ -106,11 +106,9 @@ Page({
             (rank.get(Number(b.goodsId)) ?? rank.size + b.rank)).slice(0, 3)});
     },
 
-    /** 开始设计时先展示可以选择的模板. */
+    /** 进入已注册的选款页, 避免页面定位失败导致按钮没有反馈. */
     startDesign() {
-        const header = this.selectComponent('#diy-header');
-        const offset = header ? header.data.top + header.data.height + 8 : 94;
-        wx.pageScrollTo({selector: '#diy-templates', offsetTop: -offset, duration: 180});
+        this.showAllStyles();
     },
 
     /** 轮播只可进入公开模板或确定的页面. */
@@ -128,7 +126,9 @@ Page({
 
     /** 进入全部在售模板列表, 小程序返回时保留首页滚动位置. */
     showAllStyles() {
-        wx.navigateTo({url: '/pages/diy/templates'});
+        wx.navigateTo({url: '/pages/diy/templates', fail: () => {
+            wx.showToast({title: '暂时无法打开模板，请重试', icon: 'none'});
+        }});
     },
 
     /** 续编最近的本人草稿, 没有草稿时打开现有设计列表. */

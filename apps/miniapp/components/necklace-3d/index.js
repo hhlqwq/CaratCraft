@@ -5,7 +5,6 @@ const {coverPng} = require('./cover-png.js');
 
 const STARTUP_TIMEOUT = 5000;
 const FRAME_FALLBACK = 80;
-const LAYOUT_RETRY_DELAYS = [45, 120, 250, 500, 850];
 const MAX_MODELS = 12;
 const MAX_CONCURRENT_DOWNLOADS = 2;
 // 渲染器保存在模块私有空间, 避开微信组件实例属性.
@@ -173,38 +172,34 @@ Component({
             });
         },
 
-        /** 首帧直接绘制, 画布查询无响应时保留设计并提示重试. */
+        /** 节点挂载完成后再查询, 避免在微信视图层提交前读取新画布. */
         start() {
             this.release();
-            const attempt = {tries: 0};
+            const attempt = {};
             this.attempt = attempt;
-            this.setData({loading: true, renderError: '', canvasVisible: true});
             this.startup = setTimeout(() => {
                 if (this.attempt === attempt) {
                     this.unavailable(new Error('画布节点查询未响应'));
                 }
             }, STARTUP_TIMEOUT);
-            if (typeof wx.nextTick === 'function') wx.nextTick(() => this.findCanvas(attempt));
-            else this.findCanvas(attempt);
+            this.setData({loading: true, renderError: '', canvasVisible: true}, () => {
+                if (this.attempt === attempt) wx.nextTick(() => this.findCanvas(attempt));
+            });
         },
 
-        /** 微信切页首轮布局可能尚未提交, 有界重试节点及尺寸. */
+        /** 原生节点用 NodeRef.node 获取, 几何位置独立读取同一画布矩形. */
         findCanvas(attempt) {
             if (this.attempt !== attempt || this.hidden) return;
             try {
                 const query = this.createSelectorQuery();
-                query.select('#necklace-webgl').fields({node: true, size: true, rect: true});
+                query.select('#necklace-webgl').node();
+                query.select('#necklace-webgl').boundingClientRect();
                 query.exec((values) => {
                     if (this.attempt !== attempt) return;
                     const canvas = values?.[0]?.node;
-                    const rect = values?.[0];
-                    if (!canvas || !(rect?.width > 0 && rect?.height > 0)) {
-                        const delay = LAYOUT_RETRY_DELAYS[attempt.tries++];
-                        if (delay !== undefined) {
-                            this.layoutRetry = setTimeout(() => this.findCanvas(attempt), delay);
-                        } else {
-                            this.unavailable(new Error(canvas ? 'WebGL 画布布局尺寸为零' : '未取得 WebGL 画布节点'));
-                        }
+                    const rect = values?.[1];
+                    if (typeof canvas?.getContext !== 'function' || !(rect?.width > 0 && rect?.height > 0)) {
+                        this.unavailable(new Error(canvas ? 'WebGL 画布布局尺寸为零' : '未取得 WebGL 画布节点'));
                         return;
                     }
                     this.openCanvas(canvas, rect);
@@ -436,7 +431,6 @@ Component({
         /** 回收实例所有资源, 迟到的回调通过对象身份失效. */
         release() {
             this.attempt = null;
-            clearTimeout(this.layoutRetry);
             clearTimeout(this.startup);
             this.startup = null;
             this.stopFrame();

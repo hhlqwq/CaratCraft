@@ -48,6 +48,15 @@ function optionSize(type, params) {
     return type === 'chain' ? params.lengthMm : type === 'pearl' ? params.diameterMm : params.spanMm;
 }
 
+/** 消费者链材名称只保留颜色和款式, 规格继续从服务端核对. */
+function materialName(option, params) {
+    const name = option.name || '';
+    if (option.componentType !== 'chain') return name;
+    if (params.carrierKind === 'WIRE') return '串珠钢丝';
+    return name.replace(/(?:\s*[·/，,、（(]?\s*(?:[ØΦφ]\s*)?\d+(?:\.\d+)?\s*(?:cm|mm|厘米|毫米)\s*[）)]?)+$/i, '')
+        .replace(/\s*[oＯ]\s*字链/i, 'O字链').trim() || '链材';
+}
+
 /** 根据服务端剩余空间和配置时的库存计算可追加件数. */
 function additionalCapacity(option, type, rules, sizing, used) {
     const params = object(option.materialParams);
@@ -420,7 +429,7 @@ Page({
                     option.materialVariant = params.variety || params.chainStyle?.replace(/^o字链$/i, 'O字链') ||
                         ((option.componentType === 'clasp' || option.componentType === 'accessory') ? option.name : '');
                     if (option.referenceOnly && option.assetUrl) option.partIllustration = true;
-                    option.displayName = option.name || '';
+                    option.displayName = materialName(option, params);
                     if (option.componentType === 'clasp' && /^\/static\/images\/designer\/layers\/chain-/i.test(option.assetUrl || '')) {
                         option.assetUrl = '';
                     }
@@ -552,7 +561,8 @@ Page({
                 );
                 this._savedDesign = this.designFingerprint();
                 this.syncExitProtection();
-                if (!this.data.draftId) this.openBasis(false);
+                if (!this.data.draftId && !publicMaterials) this.openBasis(false);
+                else if (publicMaterials) this.setData({flowStage: 'edit', basisEditing: false});
             })
             .catch((error) => {
                 if (configSeq !== this._configSeq || requestedGoodsId !== this.data.goodsId) {
@@ -657,7 +667,7 @@ Page({
                 const description = physical.carrierKind === 'WIRE' ? '可裁剪，适合连续串珠'
                     : physical.chainStyle === '肖邦链' ? '链节紧密，适合吊坠搭配'
                       : /O\s*字链/i.test(physical.chainStyle || '') ? '圆环相扣，适合轻盈的混搭' : '';
-                return {...item, description, photoReference: /\/material-previews\/(co|cs|cg|w45)\.(jpe?g|webp)(?:$|\?)/i.test(item.assetUrl || '')};
+                return {...item, name: item.displayName, description, photoReference: /\/material-previews\/(co|cs|cg|w45)\.(jpe?g|webp)(?:$|\?)/i.test(item.assetUrl || '')};
             }) || [];
         const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
             .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
