@@ -14,6 +14,7 @@ Page({
         target: null,
         favoriteReady: false,
         likeReady: false,
+        show3d: false,
     },
     /** 读取公开帖子ID, 非法参数交给服务端统一拒绝. */
     onLoad(options) {
@@ -34,7 +35,9 @@ Page({
                 if (seq !== this._seq) {
                     return;
                 }
-                this.setData({post: community.present(post, true)});
+                const presented = community.present(post, true);
+                presented.images = Array.from(new Set(presented.images));
+                this.setData({post: presented});
                 this.loadTarget(seq);
                 if (wx.getStorageSync('token')) {
                     return community
@@ -97,7 +100,7 @@ Page({
                 'POST'
             );
             if (seq === this._seq) {
-                this.setData({favorite: Boolean(Number(result.favorite))});
+                this.setData({favorite: Boolean(Number(result.favorite)), 'post.favoriteCount': result.favoriteCount});
             }
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
@@ -153,6 +156,16 @@ Page({
     /** 图片点击使用平台预览, 不打开任意外部网页. */
     preview(event) {
         wx.previewImage({current: event.currentTarget.dataset.url, urls: this.data.post.images});
+    },
+    /** 原生画布单独显示, 避免盖住作品固定操作和滚动内容. */
+    toggle3d() {
+        this.setData({show3d: !this.data.show3d});
+    },
+    /** 本人管理操作收纳在更多入口, 二次确认仍由删除流程处理. */
+    manage() {
+        if (this.data.owned) {
+            wx.showActionSheet({itemList: ['删除分享'], success: () => this.remove()});
+        }
     },
     /** 发送目标点赞状态, 同一详情只允许一个在途操作. */
     like() {

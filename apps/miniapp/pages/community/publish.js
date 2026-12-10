@@ -11,6 +11,7 @@ Page({
         content: '',
         images: [],
         designs: [],
+        visibleDesigns: 6,
 
         selectedDesignId: '',
         coverScene: {},
@@ -59,6 +60,7 @@ Page({
                 });
                 this.setData({
                     designs: designs.map((row) => ({
+                        snapshotThumb: this.designThumbnail(row),
                         ...row,
                         key: String(row.id),
                         label: row.goodsName || '珍珠项链',
@@ -79,6 +81,20 @@ Page({
                 this.setData({loadingDesigns: false});
             });
     },
+    /** 仅使用本人设计中已经保存的缩略图. */
+    designThumbnail(row) {
+        try {
+            return JSON.parse(row.configurationJson || '{}').previewThumbnailPng || '';
+        } catch {
+            return '';
+        }
+    },
+
+    /** 逐步展开作品卡片, 保持本次选中的版本. */
+    showMoreDesigns() {
+        this.setData({visibleDesigns: this.data.visibleDesigns + 6});
+    },
+
     /** 改动内容后使用新发布键, 未修改的网络重试沿用原键. */
     changed() {
         this._requestKey = community.requestKey();
@@ -246,8 +262,16 @@ Page({
             ))
             .then(() => {
                 this._submitted = true;
-                wx.showToast({title: '已提交审核', icon: 'success'});
-                wx.navigateBack();
+                wx.showModal({
+                    title: '作品已提交',
+                    content: '作品正在等待商家审核。可在「我的分享」查看进度及审核结果。',
+                    showCancel: false,
+                    confirmText: '查看进度',
+                    success: () => {
+                        getApp().globalData.openOwnInspiration = true;
+                        wx.switchTab({url: '/pages/community/index'});
+                    },
+                });
             })
             .catch((error) => {
                 this.setData({error: error.message});

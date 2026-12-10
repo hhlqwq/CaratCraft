@@ -213,6 +213,9 @@ public class InspirationService {
                                 Boolean.class,
                                 id,
                                 customer)));
+        target.put("favoriteCount", jdbc.queryForObject(
+                "SELECT COUNT(*) FROM CC_INSPIRATION_MARK WHERE post_id=? AND action='FAVORITE'",
+                Long.class, id));
         return target;
     }
 
@@ -223,9 +226,12 @@ public class InspirationService {
                 SELECT p.id,p.title,p.kind,p.content,CAST(p.images_json AS CHAR CHARACTER SET utf8mb4) AS imagesJson,
                   CAST(p.design_json AS CHAR CHARACTER SET utf8mb4) AS designJson,
                   p.create_time AS createTime,COALESCE(f.official,0) AS official,
-                  (SELECT COUNT(*) FROM CC_COMMUNITY_LIKE l WHERE l.post_id=p.id) AS likes
+                  u.nickname AS authorNickname,u.head_img_url AS authorAvatar,
+                  (SELECT COUNT(*) FROM CC_COMMUNITY_LIKE l WHERE l.post_id=p.id) AS likes,
+                  (SELECT COUNT(*) FROM CC_INSPIRATION_MARK f0 WHERE f0.post_id=p.id AND f0.action='FAVORITE') AS favoriteCount
                 FROM CC_INSPIRATION_MARK m JOIN CC_COMMUNITY_POST p ON p.id=m.post_id
                 LEFT JOIN CC_INSPIRATION_FEATURE f ON f.post_id=p.id
+                LEFT JOIN WX_USER u ON u.id=p.user_id
                 WHERE m.customer_id=? AND m.action='FAVORITE' AND p.status='PUBLISHED' AND p.scope_org_no=?
                 ORDER BY m.last_at DESC,p.id DESC LIMIT 100
                 """,

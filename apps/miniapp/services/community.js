@@ -85,11 +85,19 @@ function present(item, includeScene = false) {
               };
           })
         : [];
+    const counted = new Map();
+    for (const part of parts) {
+        const identity = JSON.stringify([part.componentType, part.optionCode || part.name, part.sizeMm,
+            part.shape, part.color, part.chainStyle, part.metal, part.material]);
+        const row = counted.get(identity);
+        if (row) row.quantity += 1;
+        else counted.set(identity, {...part, key: identity, quantity: 1});
+    }
     return Object.assign({}, item, {
         kindText:
             {DESIGN: '设计分享', FINISHED: '成品分享', SUGGESTION: '公开交流'}[item.kind] || '分享',
         statusText:
-            {PENDING: '待审核', PUBLISHED: '已公开', HIDDEN: '未公开', DELETED: '已删除'}[
+            {PENDING: '待审核', PUBLISHED: '审核通过', REJECTED: '已驳回', HIDDEN: '已隐藏', DELETED: '已删除'}[
                 item.status
             ] || '',
         images: (Array.isArray(images) ? images : [])
@@ -104,6 +112,10 @@ function present(item, includeScene = false) {
                 return /^\/upload\//.test(url) ? api.ApiOrigin + url : url;
             }),
         arrangement: parts,
+        materials: Array.from(counted.values()),
+        author: item.official ? '珍会玩' : item.authorNickname || '珍会玩用户',
+        avatar: item.authorAvatar || '/static/images/logo.png',
+        publishedDate: typeof item.createTime === 'string' ? item.createTime.slice(0, 10) : '',
         spacingMm: Number(design.spacingMm) || 0,
         offsetMm: Number(design.offsetMm) || 0,
         targetLengthMm: Number(design.targetLengthMm) || null,

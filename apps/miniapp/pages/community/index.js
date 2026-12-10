@@ -26,6 +26,11 @@ Page({
 
     /** 从详情返回后刷新审核状态和点赞数. */
     onShow() {
+        const app = getApp();
+        if (app.globalData.openOwnInspiration) {
+            app.globalData.openOwnInspiration = false;
+            if (wx.getStorageSync('token')) this.setData({mine: true, favorites: false, kind: ''});
+        }
         if (!wx.getStorageSync('token') && (this.data.favorites || this.data.mine)) {
             this.setData({favorites: false, mine: false});
         }
@@ -224,6 +229,13 @@ Page({
                 }
             });
     },
+    /** 管理入口只在本人分享中出现. */
+    manageShare(event) {
+        const id = event.currentTarget.dataset.id;
+        if (!this.data.mine) return;
+        wx.showActionSheet({itemList: ['删除分享'], success: () => this.remove({currentTarget: {dataset: {id}}})});
+    },
+
     /** 删除前确认, 失败时保留当前内容和操作入口. */
     remove(event) {
         wx.showModal({

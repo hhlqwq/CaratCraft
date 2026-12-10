@@ -34,6 +34,7 @@
                         <view wx:else class="brand-photo inspiration-photo brand-empty">作品图片待补充</view>
                         <view class="inspiration-copy">
                             <view class="brand-caption">{{item.title}}</view>
+                            <view class="inspiration-byline"><image src="{{item.avatar}}" mode="aspectFill" /><text>{{item.author}}</text><text>{{item.publishedDate}}</text></view>
                             <view wx:if="{{index === 0 && item.content}}" class="inspiration-note brand-muted">{{item.content}}</view>
                             <text wx:if="{{mine}}" class="brand-muted">{{item.statusText}}</text>
                             <text wx:elif="{{item.canRecreate}}" class="inspiration-action">查看同款搭配 ›</text>
@@ -42,8 +43,8 @@
                     </view>
                     <view wx:if="{{mine && item.moderationReason}}" class="brand-muted">{{item.moderationReason}}</view>
                     <button wx:if="{{!mine || item.status === 'PUBLISHED'}}" class="brand-link inspiration-interaction"
-                            data-id="{{item.id}}" bindtap="like" disabled="{{item.busy}}">{{item.liked ? '已赞' : '点赞'}}{{item.likes ? ' ' + item.likes : ''}}</button>
-                    <button wx:if="{{mine || item.owned}}" class="brand-link inspiration-remove" data-id="{{item.id}}" bindtap="remove">删除分享</button>
+                            data-id="{{item.id}}" bindtap="like" disabled="{{item.busy}}">{{item.liked ? '已赞' : '点赞'}} {{item.likes || 0}}</button>
+                    <button wx:if="{{mine}}" class="brand-link inspiration-remove" data-id="{{item.id}}" bindtap="manageShare">管理</button>
                 </view>
             </view>
             <view wx:if="{{loading}}" class="brand-muted" role="status">正在加载搭配…</view>

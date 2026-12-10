@@ -1,4 +1,9 @@
-<view class="work-page">
+<view wx:if="{{show3d}}" class="studio-page public-preview-only">
+    <view class="studio-row"><view class="studio-section-title">三维作品</view><button class="studio-link" bindtap="toggle3d">返回详情</button></view>
+    <necklace-3d read-only="{{true}}" option-ids="{{post.publicOptionIds}}" groups="{{post.publicGroups}}"
+                 spacing-mm="{{post.spacingMm || 0}}" offset-mm="{{post.offsetMm || 0}}" />
+</view>
+<view wx:else class="studio-page work-page">
     <view wx:if="{{loading}}" class="state">正在读取作品…</view>
     <view wx:elif="{{error}}" class="state">{{error}}<button size="mini" bindtap="load">重试</button></view>
     <block wx:if="{{post}}">
@@ -8,7 +13,12 @@
             </swiper-item>
         </swiper>
         <view class="work-copy">
-            <view class="work-origin">{{target.official ? '店铺灵感' : post.kindText}}</view>
+            <view class="work-byline studio-row">
+                <view class="studio-group"><image class="work-avatar" src="{{post.avatar}}" mode="aspectFill" />
+                    <view><view class="studio-caption">{{target.official ? '珍会玩' : post.author}}</view><view class="studio-note">{{post.publishedDate}}</view></view>
+                </view>
+                <button wx:if="{{owned}}" class="studio-link" bindtap="manage">管理</button>
+            </view>
             <view class="work-title">{{post.title}}</view>
             <view class="work-description" wx:if="{{post.content}}">{{post.content}}</view>
             <view class="work-detail">
@@ -20,18 +30,27 @@
                 <text>搭配提示</text><text>可从相似模板开始，材料和用量以新设计为准。</text>
             </view>
             <view class="work-interactions">
-                <button bindtap="favorite" disabled="{{busy}}">{{favorite ? '已收藏' : '收藏'}}</button>
-                <button bindtap="like" disabled="{{busy}}">{{liked ? '已赞' : '赞'}}{{post.likes > 0 ? ' ' + post.likes : ''}}</button>
-                <button wx:if="{{owned}}" bindtap="remove" class="remove-work">删除分享</button>
+                <button class="studio-secondary" bindtap="favorite" disabled="{{busy}}">
+                    <image class="studio-heart" mode="aspectFit" src="{{favorite ? '/static/images/icon_collect_checked.png' : '/static/images/icon_collect.png'}}" />
+                    {{favorite ? '已收藏' : '收藏'}} {{post.favoriteCount || 0}}
+                </button>
+                <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy}}">
+                    {{liked ? '已赞' : '点赞'}} {{post.likes || 0}}
+                </button>
             </view>
         </view>
-        <view wx:if="{{post.arrangement.length}}" class="public-design">
-            <view class="work-title">公开设计</view>
-            <necklace-3d read-only="{{true}}" option-ids="{{post.publicOptionIds}}" groups="{{post.publicGroups}}"
-                spacing-mm="{{post.spacingMm}}" offset-mm="{{post.offsetMm}}" />
-            <view wx:for="{{post.arrangement}}" wx:key="position" class="design-line">{{item.name}} · {{item.sizeMm ? item.sizeMm + ' mm' : '尺寸待确认'}}<text wx:if="{{item.shape}}"> · {{item.shape}}</text></view>
+        <view wx:if="{{post.materials.length}}" class="public-design">
+            <view class="studio-row"><view class="studio-section-title">材料清单</view>
+                <button class="studio-link" bindtap="toggle3d">查看三维作品</button>
+            </view>
+            <view wx:for="{{post.materials}}" wx:key="key" class="design-line studio-row">
+                <view><view class="studio-caption">{{item.name}}</view>
+                    <view class="studio-note">{{item.sizeMm ? item.sizeMm + ' mm' : ''}} {{item.shape || ''}}</view>
+                </view>
+                <text>×{{item.quantity}}</text>
+            </view>
         </view>
-        <view class="work-action" wx:if="{{target.goodsId}}">
+        <view class="work-action studio-dock" wx:if="{{target.goodsId}}">
             <button bindtap="recreate" disabled="{{busy}}">{{post.canRecreate ? '设计同款' : target.customTemplate ? '尝试相似搭配' : '查看关联成品'}}</button>
         </view>
     </block>

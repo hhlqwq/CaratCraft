@@ -1,4 +1,4 @@
-<view class="community-page"><view class="page-title">记录一份灵感</view><view class="community-note">只发布本人有权公开的图片与内容, 请勿填写地址、电话等隐私信息。审核通过后公开。</view>
+<view class="community-page"><view class="page-title">记录一份灵感</view><view class="community-note">只发布本人有权公开的图片与内容, 请勿填写地址、电话等隐私信息。审核通过后将公开内容及你的头像与昵称。</view>
     <view class="publish-form"><picker range="{{kinds}}" value="{{kindIndex}}" bindchange="kind" disabled="{{saving}}"><view class="form-field">分享类型: {{kinds[kindIndex]}} ›</view></picker>
     <input class="title-input" maxlength="60" placeholder="给分享起个标题 (最多60字)" value="{{title}}" data-field="title" bindinput="input" disabled="{{saving}}" />
     <textarea class="content-input" maxlength="2000" placeholder="聊聊设计思路、成品感受或改进建议…" value="{{content}}" data-field="content" bindinput="input" disabled="{{saving}}" />
@@ -8,13 +8,16 @@
         <view wx:if="{{designError}}" class="community-note">{{designError}}<button size="mini" bindtap="loadDesigns">重试</button></view>
         <view wx:if="{{!loadingDesigns && !designError && !designs.length}}" class="community-note">请先到DIY保存一份材料排列, 再回来分享。</view>
         <view wx:if="{{designs.length}}" class="design-choices">
-            <button wx:for="{{designs}}" wx:key="id" class="design-choice {{selectedDesignId === item.key ? 'selected' : ''}}"
+            <button wx:for="{{designs}}" wx:key="id" class="design-choice {{selectedDesignId === item.key ? 'selected' : ''}}" wx:if="{{index < visibleDesigns}}"
                     data-id="{{item.key}}" bindtap="selectDesign" disabled="{{saving || loadingDesigns}}">
-                <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" />
-                <view><text>{{item.label}}</text><text class="community-note">{{item.updateTime}}</text></view>
-                <text class="design-state">{{selectedDesignId === item.key ? '已选择' : '选择'}}</text>
+                <product-photo class="design-thumb" wx:if="{{item.snapshotThumb || item.cover}}"
+                    snapshot="{{item.snapshotThumb}}" src="{{item.cover}}" label="{{item.label}}" mode="aspectFit" />
+                <view wx:else class="design-thumb design-thumb-empty">这份设计尚无封面</view>
+                <view class="design-entry-text"><text>{{item.label}}</text><text class="community-note">{{item.updateTime}}</text></view>
+                <text class="design-state" wx:if="{{selectedDesignId === item.key}}">已选</text>
             </button>
         </view>
+        <button wx:if="{{designs.length > visibleDesigns}}" class="studio-link" bindtap="showMoreDesigns">显示更多设计</button>
         <view wx:if="{{coverScene.publicGroups.length}}" class="design-cover">
             <view class="design-cover-label">公开封面预览</view>
             <necklace-3d id="publish-cover" read-only="{{true}}" capture-enabled="{{true}}"

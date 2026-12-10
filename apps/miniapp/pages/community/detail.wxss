@@ -1,3 +1,5 @@
+@import "../../styles/studio.wxss";
+
 page {
     background: #fffdfa;
 }
@@ -105,3 +107,12 @@ page {
     font-weight: 650;
     line-height: 44px;
 }
+
+.work-avatar {width:34px; height:34px; border-radius:50%; background:#eee3d7;}
+.work-byline {margin-bottom:12px;}
+.work-interactions {gap:8px; flex-wrap:wrap; margin:8px 0;}
+.work-interactions .studio-secondary {min-width:92px; border:1px solid #e7dbcf;}
+.work-interactions .work-reacted {background:#f2e2d0; color:#905722;}
+.work-action button {width:100%; border-radius:24px; line-height:1.35; min-height:44px;}
+.public-preview-only {padding-top:10px;}
+.design-line > view {min-width:0; overflow-wrap:anywhere;}

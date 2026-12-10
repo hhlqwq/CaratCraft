@@ -42,6 +42,12 @@
                     </details>
                 </template></el-table-column
             >
+            <el-table-column label="提交人" min-width="145">
+                <template #default="{row}">
+                    <div class="post-author"><el-avatar :size="28" :src="row.authorAvatar || undefined" />
+                        <span>{{ row.authorNickname || '未设置昵称' }}</span></div>
+                </template>
+            </el-table-column>
             <el-table-column label="类型" width="110"
                 ><template #default="scope">{{ kinds[scope.row.kind] }}</template></el-table-column
             >
@@ -53,14 +59,14 @@
                         v-if="isAuth('community:post:moderate') && scope.row.status !== 'DELETED'"
                     >
                         <el-button
-                            v-if="scope.row.status !== 'PUBLISHED'"
+                            v-if="scope.row.status === 'PENDING'"
                             type="text"
                             :disabled="busy || loading"
                             @click="moderate(scope.row, 'PUBLISHED')"
                             >通过</el-button
                         >
                         <el-button
-                            v-if="scope.row.status !== 'HIDDEN'"
+                            v-if="scope.row.status === 'PUBLISHED'"
                             type="text"
                             :disabled="busy || loading"
                             @click="moderate(scope.row, 'HIDDEN')"
@@ -69,6 +75,10 @@
                         <el-button
                             type="text"
                             :disabled="busy || loading"
+                            v-if="scope.row.status === 'PENDING'"
+                            @click="moderate(scope.row, 'REJECTED')">驳回</el-button>
+                        <el-button
+                            type="danger" link :disabled="busy || loading"
                             @click="moderate(scope.row, 'DELETED')"
                             >删除</el-button
                         >
@@ -76,7 +86,7 @@
                     <el-button
                         v-if="
                             isAuth('community:post:moderate') &&
-                            (scope.row.status === 'HIDDEN' || scope.row.restorable)
+                            (['HIDDEN', 'REJECTED'].includes(scope.row.status) || scope.row.restorable)
                         "
                         link
                         :disabled="busy || loading"
@@ -91,7 +101,7 @@
             <p v-if="!records.length">当前状态没有分享</p>
             <article v-for="row in records" :key="row.id" class="compact-post">
                 <div class="compact-meta">
-                    #{{ row.id }} · {{ kinds[row.kind] }} · {{ row.createTime }}
+                    #{{ row.id }} · {{ row.authorNickname || '未设置昵称' }} · {{ kinds[row.kind] }} · {{ row.createTime }}
                 </div>
                 <div class="post-title">{{ row.title }}</div>
                 <div class="post-content">{{ row.content }}</div>
@@ -116,13 +126,13 @@
                 <div class="compact-actions">
                     <template v-if="isAuth('community:post:moderate') && row.status !== 'DELETED'"
                         ><el-button
-                            v-if="row.status !== 'PUBLISHED'"
+                            v-if="row.status === 'PENDING'"
                             size="small"
                             :disabled="busy || loading"
                             @click="moderate(row, 'PUBLISHED')"
                             >通过</el-button
                         ><el-button
-                            v-if="row.status !== 'HIDDEN'"
+                            v-if="row.status === 'PUBLISHED'"
                             size="small"
                             :disabled="busy || loading"
                             @click="moderate(row, 'HIDDEN')"
@@ -130,13 +140,16 @@
                         ><el-button
                             size="small"
                             :disabled="busy || loading"
+                            v-if="row.status === 'PENDING'" @click="moderate(row, 'REJECTED')"
+                            >驳回</el-button><el-button
+                            size="small" type="danger" plain :disabled="busy || loading"
                             @click="moderate(row, 'DELETED')"
                             >删除</el-button
                         ></template
                     ><el-button
                         v-if="
                             isAuth('community:post:moderate') &&
-                            (row.status === 'HIDDEN' || row.restorable)
+                            (['HIDDEN', 'REJECTED'].includes(row.status) || row.restorable)
                         "
                         size="small"
                         :disabled="busy || loading"
@@ -184,7 +197,7 @@ export default {
             error: '',
             logs: [],
             logsVisible: false,
-            statuses: {PENDING: '待审核', PUBLISHED: '已公开', HIDDEN: '已隐藏', DELETED: '已删除'},
+            statuses: {PENDING: '待审核', PUBLISHED: '已公开', REJECTED: '已驳回', HIDDEN: '已隐藏', DELETED: '已删除'},
             kinds: {DESIGN: '设计分享', FINISHED: '成品分享', SUGGESTION: '改进建议'},
         };
     },
@@ -224,7 +237,7 @@ export default {
                         status: this.status,
                         page: this.page,
                         limit: 20,
-                        todo: this.$route?.query?.todo,
+                        todo: this.status === 'PENDING' ? this.$route?.query?.todo : undefined,
                     },
                 });
                 if (!data || data.code !== 0) {
@@ -300,6 +313,7 @@ export default {
 </script>
 
 <style scoped>
+.post-author {display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere;}
 .filters {
     margin-top: 24px;
 }

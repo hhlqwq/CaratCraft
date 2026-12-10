@@ -1,3 +1,5 @@
+@import "../../styles/studio.wxss";
+
 @import 'index.wxss';
 .publish-form {
     margin-top: 28rpx;
@@ -98,3 +100,10 @@
 .design-cover {
     margin-bottom: 20rpx;
 }
+
+.design-choices {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:9px;}
+.design-choices .design-choice {position:relative; display:block; width:100%; min-width:0; margin:0; padding:6px; text-align:left; background:#fffaf4; line-height:1.4;}
+.design-choices .design-choice .design-thumb {display:block; width:100%; height:29vw; max-height:148px; border-radius:6px; overflow:hidden; background:#f1e7dd;}
+.design-choices .design-choice .design-thumb-empty {display:grid; place-items:center; color:#6f584a; font-size:12px;}
+.design-entry-text {display:grid; gap:3px; padding:6px 2px;}
+.design-choices .design-state {position:absolute; right:8px; top:8px; padding:2px 7px; border-radius:9px; background:#5b3a2e; color:#fffaf4;}

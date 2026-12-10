@@ -24,3 +24,7 @@
 .inspiration-lead .brand-caption {font-family: "Songti SC",STSong,serif; font-size: 21px;}
 .inspiration-remove {color: #873c2b;}
 .inspiration-footer {padding: 18px 0; display: flex; justify-content: center;}
+
+.inspiration-byline {display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:5px;}
+.inspiration-byline image {width:19px; height:19px; border-radius:50%; background:#f0e7de;}
+.inspiration-byline text {font-size:11px; color:#6f584a;}

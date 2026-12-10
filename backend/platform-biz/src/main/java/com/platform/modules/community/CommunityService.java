@@ -22,12 +22,17 @@ import java.util.Set;
 @Service
 public class CommunityService {
     private static final Set<String> KINDS = Set.of("DESIGN", "FINISHED", "SUGGESTION");
-    private static final Set<String> STATUSES = Set.of("PENDING", "PUBLISHED", "HIDDEN", "DELETED");
+    private static final Set<String> STATUSES =
+            Set.of("PENDING", "PUBLISHED", "REJECTED", "HIDDEN", "DELETED");
+    private static final String AUTHOR_COLUMNS =
+            ",u.nickname AS authorNickname,u.head_img_url AS authorAvatar";
+    private static final String AUTHOR_JOIN = " LEFT JOIN WX_USER u ON u.id=p.user_id";
     private static final String PUBLIC_COLUMNS =
             "p.id,p.kind,p.title,p.content,CAST(p.images_json AS CHAR CHARACTER SET utf8mb4) AS"
                 + " imagesJson,CAST(p.design_json AS CHAR CHARACTER SET utf8mb4) AS"
                 + " designJson,p.create_time AS createTime,(SELECT COUNT(*) FROM CC_COMMUNITY_LIKE"
-                + " l WHERE l.post_id=p.id) AS likes";
+                + " l WHERE l.post_id=p.id) AS likes,(SELECT COUNT(*) FROM CC_INSPIRATION_MARK m"
+                + " WHERE m.post_id=p.id AND m.action='FAVORITE') AS favoriteCount";
     private final JdbcTemplate jdbc;
     private final CustomDesignService designs;
 
@@ -238,6 +243,7 @@ public class CommunityService {
         }
         String filter =
                 " FROM CC_COMMUNITY_POST p LEFT JOIN CC_INSPIRATION_FEATURE f ON f.post_id=p.id"
+                        + AUTHOR_JOIN
                         + " WHERE p.status='PUBLISHED' AND p.scope_org_no=?";
         List<Object> args = new ArrayList<>();
         args.add(businessOrganization.defaultOrganization());
@@ -253,6 +259,7 @@ public class CommunityService {
                 jdbc.queryForList(
                         "SELECT "
                                 + PUBLIC_COLUMNS
+                                + AUTHOR_COLUMNS
                                 + ",COALESCE(f.official,0) AS official,COALESCE(f.recommend_rank,0)"
                                 + " AS recommendRank"
                                 + filter
@@ -276,8 +283,10 @@ public class CommunityService {
                 jdbc.queryForList(
                         "SELECT "
                                 + PUBLIC_COLUMNS
+                                + AUTHOR_COLUMNS
                                 + ",p.status,p.version,p.moderation_reason AS moderationReason FROM"
-                                + " CC_COMMUNITY_POST p WHERE p.user_id=? AND p.status<>'DELETED'"
+                                + " CC_COMMUNITY_POST p" + AUTHOR_JOIN
+                                + " WHERE p.user_id=? AND p.status<>'DELETED'"
                                 + " ORDER BY p.id DESC LIMIT ? OFFSET ?",
                         userId,
                         limit,
@@ -292,7 +301,9 @@ public class CommunityService {
                 jdbc.queryForList(
                         "SELECT "
                                 + PUBLIC_COLUMNS
-                                + " FROM CC_COMMUNITY_POST p WHERE p.id=? AND p.status='PUBLISHED'"
+                                + AUTHOR_COLUMNS
+                                + " FROM CC_COMMUNITY_POST p" + AUTHOR_JOIN
+                                + " WHERE p.id=? AND p.status='PUBLISHED'"
                                 + " AND p.scope_org_no=?",
                         id,
                         businessOrganization.defaultOrganization());
@@ -377,7 +388,7 @@ public class CommunityService {
         List<Object> parameters = new java.util.ArrayList<>();
         parameters.add(status);
         String filter =
-                " FROM CC_COMMUNITY_POST p WHERE p.status=?"
+                " FROM CC_COMMUNITY_POST p" + AUTHOR_JOIN + " WHERE p.status=?"
                         + scope.andWhere("p.scope_org_no", parameters);
         Long total =
                 jdbc.queryForObject("SELECT COUNT(*)" + filter, Long.class, parameters.toArray());
@@ -388,6 +399,7 @@ public class CommunityService {
                 jdbc.queryForList(
                         "SELECT "
                                 + PUBLIC_COLUMNS
+                                + AUTHOR_COLUMNS
                                 + ",p.status,p.version,p.staff_deleted=1 AS restorable,"
                                 + "p.moderation_reason AS moderationReason"
                                 + filter
@@ -400,20 +412,26 @@ public class CommunityService {
     /** 审核必须匹配版本, 恢复仅适用于隐藏或运营软删除的内容. */
     @Transactional(rollbackFor = Exception.class)
     public void moderate(Long id, Long version, String status, String reason, String operator) {
-        if (!Set.of("PUBLISHED", "HIDDEN", "DELETED", "RESTORE")
+        if (!Set.of("PUBLISHED", "REJECTED", "HIDDEN", "DELETED", "RESTORE")
                 .contains(status == null ? "" : status)) {
             throw new IllegalArgumentException("审核动作无效");
         }
         String explanation = text(reason, 1, 300, "操作原因");
         var post = locked(id);
-        boolean deleted = "DELETED".equals(post.get("status"));
+        String before = String.valueOf(post.get("status"));
+        boolean deleted = "DELETED".equals(before);
         boolean staffDeleted =
                 post.get("staff_deleted") instanceof Number marker && marker.intValue() == 1;
         boolean restore = "RESTORE".equals(status);
+        boolean permitted = switch (status) {
+            case "PUBLISHED", "REJECTED" -> "PENDING".equals(before);
+            case "HIDDEN" -> "PUBLISHED".equals(before);
+            case "RESTORE" -> Set.of("HIDDEN", "REJECTED").contains(before) || (deleted && staffDeleted);
+            default -> !deleted;
+        };
         if (version == null
                 || ((Number) post.get("version")).longValue() != version
-                || (restore && !("HIDDEN".equals(post.get("status")) || (deleted && staffDeleted)))
-                || (!restore && deleted)) {
+                || !permitted) {
             throw new IllegalArgumentException("内容已变化或不允许恢复, 请刷新");
         }
         String target = restore ? "PENDING" : status;
