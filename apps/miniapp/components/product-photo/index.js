@@ -10,6 +10,9 @@ function candidates(value) {
     if (jpeg) {
         return [jpeg, api.ApiOrigin + jpeg, jpeg.replace(/\.jpg$/, '.webp')];
     }
+    if (/^\/static\/images\/(?:material-reference\/parts|material-previews|reference-jewelry|brand)\/[a-z\d-]+\.(?:jpe?g|webp|png)$/i.test(path)) {
+        return [path, api.ApiOrigin + path];
+    }
     return [path];
 }
 
