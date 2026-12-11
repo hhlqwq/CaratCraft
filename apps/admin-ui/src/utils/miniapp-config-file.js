@@ -1,9 +1,19 @@
 const generatedFile = 'environment.local.js';
 const apiPath = '/platform-framework-api/app/';
+const addressKeys = ['developBaseUrl', 'trialBaseUrl', 'releaseBaseUrl'];
+const loopbackName = /^(?:localhost\.?$|127\.|\[::1\]$)/i;
+const privateIpv4 = /^(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2}$/;
+
+/** 从后台当前可访问的入口确定临时调试来源. */
+export function currentDevelopmentOrigin({hostname, origin}) {
+    if (loopbackName.test(hostname)) return {mode: 'local', origin};
+    return privateIpv4.test(hostname) ? {mode: 'lan', origin} : null;
+}
 
 /** 生成与部署工具相同的三个小程序编译字段, 仅接受独立站点源. */
-export function compileMiniappAddresses(origins, mode) {
-    const develop = mode === 'off' ? '' : site(origins[mode], mode);
+export function compileMiniappAddresses(origins, mode, current) {
+    const develop = mode === 'off' ? ''
+        : mode === 'current' ? site(current?.origin, current?.mode) : site(origins[mode], mode);
     if (mode !== 'off' && !develop) throw new Error('请先设置并生效所选的开发地址');
     const addresses = {
         developBaseUrl: develop,
@@ -18,7 +28,7 @@ export function compileMiniappAddresses(origins, mode) {
 function site(value, mode) {
     if (!value) return '';
     const url = new URL(value);
-    const loopback = /^(?:localhost\.?|127\.|\[::1\])/i.test(url.hostname);
+    const loopback = loopbackName.test(url.hostname);
     const valid = ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
         url.pathname === '/' && !url.search && !url.hash && !['0.0.0.0', '[::]'].includes(url.hostname);
     if (!valid || (mode === 'lan' && loopback) ||
@@ -35,6 +45,19 @@ export function miniappFileContent(addresses, revision) {
         JSON.stringify(addresses, null, 4) + ';\n';
 }
 
+/** 仅识别平台或标准脚本生成的三个字段, 不执行文件内容. */
+function generatedAddresses(content) {
+    const match = /^\/\* 本机生成文件, 来源为 (?:deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(content);
+    if (!match) return null;
+    try {
+        const values = JSON.parse(match[1]);
+        return Object.keys(values).length === addressKeys.length &&
+            addressKeys.every((key) => typeof values[key] === 'string') ? values : null;
+    } catch {
+        return null;
+    }
+}
+
 /** 验证用户授予的项目目录, 只写本机忽略的生成文件. */
 export async function writeMiniappConfig(directory, content) {
     if (directory.name !== 'config') throw new Error('请选择 CaratCraft 中 apps/miniapp/config 目录');
@@ -43,12 +66,14 @@ export async function writeMiniappConfig(directory, content) {
     if (!environment.includes("require('./environment.local.js')") || !api.includes("require('./environment.js')")) {
         throw new Error('所选目录与 CaratCraft 小程序配置不匹配');
     }
+    const next = generatedAddresses(content);
+    if (!next) throw new Error('生成的编译配置格式不正确');
     try {
-        const old = await getProjectFile(directory, generatedFile, 4096);
-        if (old === content) return false;
-        if (!/^\/\* 本机生成文件,[^\n]* \*\/\r?\nmodule\.exports = \{[\s\S]+\};\s*$/.test(old)) {
-            throw new Error('现有配置由手工维护，请先备份并确认替换，或下载生成文件');
+        const old = generatedAddresses(await getProjectFile(directory, generatedFile, 4096));
+        if (!old) {
+            throw new Error('无法识别现有配置的生成来源。请备份后再按需要替换，或下载配置另行核对');
         }
+        if (addressKeys.every((key) => old[key] === next[key])) return false;
     } catch (failure) {
         if (failure.name !== 'NotFoundError') throw failure;
     }
@@ -60,6 +85,9 @@ export async function writeMiniappConfig(directory, content) {
     } catch (failure) {
         await writer.abort().catch(() => {});
         throw failure;
+    }
+    if (await getProjectFile(directory, generatedFile, 4096) !== content) {
+        throw new Error('写入后的配置与预期不一致，请检查是否同时运行了配置生成脚本');
     }
     return true;
 }

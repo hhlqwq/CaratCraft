@@ -404,13 +404,38 @@ function resolveMiniapp(config, profile = null, developer = null) {
 
 /** 保存本机生成物, 公共源码和应用镜像不包含此文件. */
 function generate(config, destination, profile = null, developer = null) {
-    const addresses = resolveMiniapp(config, profile, developer);
-    const source = profile === null ? 'deploy/.env' : `超管发布地址版本 ${profile.revision}`;
-    const content = `/* 本机生成文件, 来源为 ${source}. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`;
-    if (fs.existsSync(destination)) {
-        if (fs.readFileSync(destination, 'utf8') === content) return addresses;
-        console.warn('本次将更新小程序本机生成文件。请在发布地址配置中管理变更。');
+    const old = fs.existsSync(destination) ? fs.readFileSync(destination, 'utf8') : null;
+    let existing;
+    if (old !== null) {
+        const match = /^\/\* 本机生成文件, 来源为 (deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(old);
+        try {
+            const addresses = JSON.parse(match?.[2] || 'null');
+            if (addresses && Object.keys(addresses).length === 3 &&
+                ['developBaseUrl', 'trialBaseUrl', 'releaseBaseUrl'].every((key) => typeof addresses[key] === 'string')) {
+                existing = {source: match[1], addresses};
+            }
+        } catch {
+            // 识别失败时交由下方统一提示, 不能覆盖手工文件.
+        }
+        if (!existing) throw new Error('现有小程序编译配置不是可识别的生成文件，请先备份并移走后再生成');
     }
+    const addresses = resolveMiniapp(config, profile, developer);
+    let source = profile === null ? 'deploy/.env' : `超管发布地址版本 ${profile.revision}`;
+    if (developer && existing) {
+        // 切换本机和局域网时保留生成文件中已采用的两个发布环境.
+        for (const key of ['trialBaseUrl', 'releaseBaseUrl']) {
+            const previous = existing.addresses[key];
+            if (previous && (!previous.endsWith(apiPath) ||
+                origin(previous.slice(0, -apiPath.length), key, 'production') !== previous)) {
+                throw new Error('现有体验版或正式版地址无效，请先生成完整的编译配置');
+            }
+            addresses[key] = previous;
+        }
+        source = existing.source;
+    }
+    const content = `/* 本机生成文件, 来源为 ${source}. */\nmodule.exports = ${JSON.stringify(addresses, null, 4)};\n`;
+    if (old === content) return addresses;
+    if (old !== null) console.warn('本次将更新小程序本机生成文件。请在发布地址配置中管理变更。');
     fs.writeFileSync(destination, content, {mode: 0o600});
     return addresses;
 }
