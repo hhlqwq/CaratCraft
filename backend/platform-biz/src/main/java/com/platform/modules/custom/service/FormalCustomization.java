@@ -36,11 +36,14 @@ public class FormalCustomization {
     private static final String REQUEST_SUMMARIES = """
             SELECT r.*,g.name AS goods_name,w.NICKNAME AS customer_name,d.created_at AS submitted_at,
                 JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.referenceEstimate')) AS reference_estimate,
-                JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.previewThumbnailPng')) AS thumbnail
+                JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.previewThumbnailPng')) AS thumbnail,
+                q.amount AS quote_amount
             FROM CC_CUSTOM_REQUEST r
             JOIN CC_CUSTOM_REQUEST_DESIGN d ON d.request_id=r.id AND d.revision=r.design_revision
             LEFT JOIN mall_goods g ON g.id=r.goods_id AND g.scope_org_no=r.scope_org_no
             LEFT JOIN WX_USER w ON w.ID=r.user_id
+            LEFT JOIN CC_CUSTOM_FORMAL_QUOTE q ON q.request_id=r.id AND q.version=r.quote_version
+                AND q.design_revision=r.design_revision
             """;
 
     /** 列表提供当前版本的时间及估价, 复用原申请字段契约. */
@@ -50,6 +53,7 @@ public class FormalCustomization {
             String customerName,
             java.sql.Timestamp submittedAt,
             BigDecimal referenceEstimate,
+            BigDecimal quoteAmount,
             String previewThumbnailPng) {}
 
     /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
@@ -287,6 +291,8 @@ public class FormalCustomization {
         var result = new java.util.LinkedHashMap<>(detail(row));
         var configuration = configuration(row);
         result.put("estimate", estimates.quoteDraft(configuration));
+        result.put("customerName", jdbc.queryForList("SELECT NICKNAME FROM WX_USER WHERE ID=?",
+                row.userId()).stream().findFirst().map(record -> record.get("NICKNAME")).orElse(""));
         String number = jdbc.queryForList("""
                 SELECT phone FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
                 """, String.class, row.id(), row.designRevision()).stream().findFirst().orElse(null);
@@ -349,6 +355,7 @@ public class FormalCustomization {
             }
         }
         BigDecimal subtotal = BigDecimal.ZERO;
+        boolean materialsAdjusted = false;
         for (JsonNode item : components) {
             var line = (ObjectNode) item;
             BigDecimal rate = rates.get(item.path("optionId").asLong());
@@ -358,17 +365,22 @@ public class FormalCustomization {
             if (!"mm".equals(item.path("unit").asText())) amount(rate);
             BigDecimal price = rate.multiply(BigDecimal.valueOf(item.path("quantity").asInt()))
                     .setScale(2, java.math.RoundingMode.HALF_UP);
+            materialsAdjusted |= price.compareTo(item.path("linePrice").decimalValue()) != 0;
             line.put("unitPrice", rate);
             line.put("linePrice", price);
             subtotal = subtotal.add(price);
         }
         BigDecimal labor = amount(form.labor());
+        if ((materialsAdjusted || labor.compareTo(body.path("basePrice").decimalValue()) != 0)
+                && form.instructions().isBlank()) {
+            throw new IllegalArgumentException("调整参考加工费或材料费用时，请说明调整原因");
+        }
         BigDecimal extra = amount(form.extra());
         BigDecimal discount = amount(form.discount());
         BigDecimal freight = amount(form.freight());
         BigDecimal total = subtotal.add(labor).add(extra).add(freight).subtract(discount);
         if (amount(total).compareTo(new BigDecimal("0.01")) < 0) {
-            throw new IllegalArgumentException("正式报价实付金额至少为 0.01 元");
+            throw new IllegalArgumentException("正式报价总额至少为 0.01 元");
         }
         body.put("formalQuoteVersion", row.quoteVersion() + 1);
         body.put("totalPrice", total);
@@ -558,6 +570,7 @@ public class FormalCustomization {
         return new Summary(request(row), row.getString("goods_name"),
                 staff ? row.getString("customer_name") : null, row.getTimestamp("submitted_at"),
                 estimate == null || "null".equals(estimate) ? null : new BigDecimal(estimate),
+                row.getBigDecimal("quote_amount"),
                 staff || "null".equals(thumbnail) ? null : thumbnail);
     }
 

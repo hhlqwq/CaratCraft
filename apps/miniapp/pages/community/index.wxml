@@ -5,6 +5,10 @@
                 data-kind="{{item.key}}" bindtap="filter">{{item.name === '全部' ? '灵感推荐' : item.name}}</button>
         <button class="{{favorites ? 'active' : ''}}" bindtap="toggleFavorites">收藏夹</button>
     </view>
+    <view wx:if="{{!mine && !favorites && kind === 'FINISHED'}}" class="inspiration-wear-intro">
+        <image src="/static/images/reference-jewelry/pearl-wear-editorial.jpg" mode="aspectFill" aria-hidden="true" />
+        <view><view class="brand-section-title">成品佩戴</view><text>看珍珠在不同领口和场合的搭配。</text></view>
+    </view>
     <view wx:if="{{!mine && !favorites && !kind}}" class="inspiration-mast">
         <image class="inspiration-mast-photo" src="{{hero.photo}}" mode="aspectFill" aria-hidden="true" />
         <view class="inspiration-mast-copy">

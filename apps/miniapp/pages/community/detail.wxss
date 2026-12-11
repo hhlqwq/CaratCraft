@@ -116,3 +116,5 @@ page {
 .work-action button {width:100%; border-radius:24px; line-height:1.35; min-height:44px;}
 .public-preview-only {padding-top:10px;}
 .design-line > view {min-width:0; overflow-wrap:anywhere;}
+.work-preview-entry {margin:10px 0 0;}
+.work-part-photo {width:45px; height:45px; border-radius:7px; overflow:hidden; background:#f4e9dc; flex:none;}

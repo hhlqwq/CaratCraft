@@ -1,5 +1,6 @@
 <template>
-    <section>
+    <section class="requests-page">
+        <div v-if="!selected">
         <el-alert v-if="purchaseNoticeMissing" class="purchase-notice-alert" type="warning" :closable="false"
                   title="定制购买须知尚未发布，顾客确认报价后仍无法提交购买需求。">
             <router-link :to="{name: 'merchant-legal', query: {kind: 'CUSTOM_PURCHASE'}}">前往定制购买须知</router-link>
@@ -20,7 +21,10 @@
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
         <el-table :data="rows" v-loading="loading" empty-text="暂无符合条件的定制申请">
             <el-table-column label="定制申请" min-width="150">
-                <template #default="{row}">{{ row.goodsName || '定制项链' }} · #{{ row.id }}</template>
+                <template #default="{row}">
+                    {{ row.goodsName || '定制项链' }} · #{{ row.id }}
+                    <el-tag v-if="['SUBMITTED','DECLINED'].includes(row.status)" size="small" type="warning">待处理</el-tag>
+                </template>
             </el-table-column>
             <el-table-column prop="customerName" label="顾客昵称" min-width="110" />
             <el-table-column prop="submittedAt" label="提交时间" min-width="158" />
@@ -47,7 +51,7 @@
             </el-table-column>
             <el-table-column label="操作" width="118">
                 <template #default="{row}">
-                    <el-button link type="primary" @click="open(row.id)">处理申请</el-button>
+                    <el-button link type="primary" @click="viewRequest(row.id)">处理申请</el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -59,61 +63,51 @@
             @current-change="load"
         />
 
-        <el-dialog
-            v-model="visible"
-            :title="'定制申请 #' + selected"
-            width="min(850px, 94vw)"
-            class="studio-scroll-dialog"
-            align-center
-            :close-on-click-modal="false"
-            :show-close="!saving"
-        >
-            <div v-loading="detailLoading" class="request-detail">
-                <el-alert v-if="error" :title="error" type="error" :closable="false" />
-                <template v-if="detail">
-                    <header class="request-heading">
-                        <div>
-                            <el-tag :type="tones[detail.request.status] || 'info'">
-                                {{ states[detail.request.status] }}
-                            </el-tag>
-                            <h3>提交设计 · 第 {{ detail.request.designRevision }} 版</h3>
+        </div>
+        <div v-else v-loading="detailLoading" class="request-detail">
+            <header class="detail-route-heading">
+                <el-button text :disabled="saving" @click="backToList">返回定制申请</el-button>
+                <strong>定制申请 #{{ selected }}</strong>
+                <el-tag v-if="detail" :type="tones[detail.request.status] || 'info'">{{ states[detail.request.status] }}</el-tag>
+            </header>
+            <el-alert v-if="error" :title="error" type="error" :closable="false" />
+            <div v-if="detail" class="detail-layout">
+                <aside class="detail-artwork">
+                    <h2>{{ detail.goodsName || '定制项链' }}</h2>
+                    <p>提交设计 · 第 {{ detail.request.designRevision }} 版</p>
+                    <request-jewel-preview :key="selected + ':' + detail.request.designRevision" :detail="detail" />
+                    <div class="detail-length">
+                        <div v-if="detail.estimate.sizing?.estimatedFinishedLengthMm">预计成品 <b>{{ detail.estimate.sizing.estimatedFinishedLengthMm / 10 }} cm</b></div>
+                        <div v-if="detail.design.targetLengthMm">设定目标 <b>{{ detail.design.targetLengthMm / 10 }} cm</b></div>
+                    </div>
+                </aside>
+                <div class="detail-business">
+                    <header class="contact-summary">
+                        <div><span>顾客</span> <strong>{{ detail.customerName || '未设置昵称' }}</strong></div>
+                        <div><span>联系号码</span> <strong>{{ fullPhone || detail.contactMasked || '无授权记录' }}</strong>
+                            <el-button v-if="detail.contactMasked && !fullPhone && isAuth('custom:request:review')" text @click="showPhone">查看号码</el-button>
                         </div>
-                        <div>
-                            <span v-if="detail.estimate.estimatedLengthMm">
-                                预计成品 {{ detail.estimate.estimatedLengthMm }} mm
-                            </span>
-                            <p v-if="detail.design.targetLengthMm">
-                                目标 {{ detail.design.targetLengthMm }} mm
-                            </p>
-                        </div>
+                        <router-link v-if="isAuth('mall:customer:list')" :to="{name:'mall-customers', query:{customerId: detail.request.userId, org: detail.request.organization}}">客户档案</router-link>
+                        <div v-if="detail.design.notes" class="customer-notes"><span>顾客备注</span> {{ detail.design.notes }}</div>
                     </header>
                     <el-alert v-if="detail.design.assessment" title="顾客申请工艺评估" type="warning" :closable="false" />
-                    <p v-if="detail.design.notes">顾客备注：{{ detail.design.notes }}</p>
-                    <el-image v-if="detail.design.previewPng" class="submitted-preview" fit="contain"
-                         :src="'data:image/png;base64,' + detail.design.previewPng"
-                         :preview-src-list="['data:image/png;base64,' + detail.design.previewPng]"
-                         preview-teleported alt="当前提交版本的三维预览，点击放大" />
-                    <p v-else class="request-copy">该提交版本没有保存三维预览。</p>
-                    <p v-if="detail.design.referenceEstimate != null" class="request-copy">
-                        提交时参考估价 ¥{{ detail.design.referenceEstimate }}。正式报价可按实际工艺调整。
-                    </p>
-                    <p v-if="detail.estimate.basePrice != null" class="request-copy">
-                        当前参考估价含模板基础加工参考费 ¥{{ detail.estimate.basePrice }}。
-                    </p>
-                    <el-alert
-                        v-if="!detail.estimate.checkoutReady"
-                        :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'"
-                        type="warning"
-                        :closable="false"
-                    />
+                    <el-alert v-if="!detail.estimate.checkoutReady" :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'" type="warning" :closable="false" />
                     <el-tabs v-model="tab">
                         <el-tab-pane label="材料与工艺" name="materials">
                             <el-table :data="detail.estimate.components || []">
-                                <el-table-column prop="name" label="材料" min-width="165" />
+                                <el-table-column label="材料" min-width="180">
+                                    <template #default="{row}"><div class="material-cell">
+                                        <el-image v-if="row.assetUrl" :src="row.assetUrl" fit="contain" />
+                                        <div>{{ row.name }}<small v-if="materialSize(row)">{{ materialSize(row) }}</small></div>
+                                    </div></template>
+                                </el-table-column>
                                 <el-table-column label="制作总用量" min-width="105">
                                     <template #default="{row}"
                                         >{{ row.unit === 'mm' ? row.quantity / 1000 + ' 米' : row.quantity + ' ' + row.unit }}</template
                                     >
+                                </el-table-column>
+                                <el-table-column label="参考单价" min-width="110">
+                                    <template #default="{row}">¥{{ row.unit === 'mm' ? (Number(row.unitPrice) * 1000).toFixed(2) + ' / 米' : row.unitPrice + ' / ' + row.unit }}</template>
                                 </el-table-column>
                                 <el-table-column
                                     prop="linePrice"
@@ -204,7 +198,7 @@
                                         />
                                     </el-form-item>
                                 </div>
-                                <el-form-item label="制作要求或报价说明">
+                                <el-form-item label="制作要求或调价说明" :required="needsExplanation">
                                     <el-input
                                         v-model="form.instructions"
                                         type="textarea"
@@ -214,7 +208,7 @@
                                     />
                                 </el-form-item>
                                 <div class="quote-footer">
-                                    <strong>顾客实付 ¥{{ centsToMoney(quoteCents) }}</strong>
+                                    <strong>正式报价总额 ¥{{ centsToMoney(quoteCents) }}</strong>
                                     <el-button
                                         type="primary"
                                         :loading="saving"
@@ -260,16 +254,18 @@
                             </el-timeline>
                         </el-tab-pane>
                     </el-tabs>
-                </template>
+                </div>
             </div>
-        </el-dialog>
+        </div>
     </section>
 </template>
 
 <script setup>
 import {computed, onMounted, ref, watch} from 'vue';
 import {ElMessage, ElMessageBox} from 'element-plus';
-import {useRoute} from 'vue-router';
+import {useRoute, useRouter} from 'vue-router';
+import RequestJewelPreview from './request-jewel-preview.vue';
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
 
@@ -298,12 +294,13 @@ const rows = ref([]);
 const page = ref(1);
 const total = ref(0);
 const route = useRoute();
+const router = useRouter();
 const status = ref('');
 const loading = ref(false);
 const listError = ref('');
 const purchaseNoticeMissing = ref(false);
 const detailLoading = ref(false);
-const visible = ref(false);
+const fullPhone = ref('');
 const selected = ref(0);
 const detail = ref(null);
 const tab = ref('materials');
@@ -350,8 +347,11 @@ const canPublish = computed(
         form.value.items.every(({unitPrice}) => typeof unitPrice === 'number' && unitPrice >= 0) &&
         Object.keys(fees).every(
             (key) => typeof form.value[key] === 'number' && form.value[key] >= 0
-        )
+        ) && (!needsExplanation.value || Boolean(form.value.instructions.trim()))
 );
+const needsExplanation = computed(() => form.value && detail.value &&
+    (cents(form.value.labor) !== cents(detail.value.estimate.basePrice)
+        || form.value.items.some((line) => Math.round(cents(line.unitPrice) * line.quantity / (line.unit === 'mm' ? 1000 : 1)) !== cents(line.linePrice))));
 
 /** 将表单金额转换为分, 供本地合计预览. */
 function cents(amount) {
@@ -411,13 +411,13 @@ async function load() {
 }
 
 /** 打开单个申请并用当前制作明细填入报价编辑表单. */
-async function open(id) {
+async function open(id, section = 'materials') {
     const sequence = ++detailSequence;
     selected.value = id;
-    visible.value = true;
+    fullPhone.value = '';
     detailLoading.value = true;
     detail.value = null;
-    tab.value = 'materials';
+    tab.value = section;
     error.value = '';
     advice.value = '';
     try {
@@ -437,7 +437,7 @@ async function open(id) {
                         (line.unit === 'mm' ? line.unitPrice : Number(line.linePrice) / (line.quantity || 1)))
                         * (line.unit === 'mm' ? 1000 : 1) * 100) / 100,
             })),
-            labor: previous?.labor ?? 0,
+            labor: Number(previous?.labor ?? result.estimate.basePrice ?? 0),
             extra: previous?.extra ?? 0,
             discount: previous?.discount ?? 0,
             freight: previous?.freight ?? 0,
@@ -469,7 +469,8 @@ async function update(action, payload, message) {
             data: {...payload, revision: detail.value.request.revision},
         });
         ElMessage.success(message);
-        await Promise.all([open(selected.value), load()]);
+        notifyDashboardChange();
+        await Promise.all([open(selected.value, 'history'), load()]);
     } catch (failure) {
         error.value = failure.response?.data?.msg || failure.message;
     } finally {
@@ -493,7 +494,7 @@ async function publish() {
     const fields = form.value;
     try {
         await ElMessageBox.confirm(
-            '送达顾客的实付金额为 ¥' + amount + '，确认发布？',
+            '向顾客发送的正式报价总额为 ¥' + amount + '，确认发布？',
             '发布定制报价',
             {type: 'warning'}
         );
@@ -540,6 +541,53 @@ onMounted(() => {
     loadPurchaseNotice();
 });
 watch(() => route.query.todo, loadRoute);
+watch(() => route.query.id, loadDetailRoute, {immediate: true});
+
+/** 进入独立可返回和刷新的详情链接. */
+function viewRequest(id) {
+    router.push({name: route.name, query: {...route.query, id}});
+}
+
+/** 回到原筛选, 清除私人联系号码. */
+function backToList() {
+    const {id, ...query} = route.query;
+    router.push({name: route.name, query});
+}
+
+/** 从路由读取详情, 晚到回包不得打开其他客户的记录. */
+function loadDetailRoute(id) {
+    if (/^[1-9]\d*$/.test(String(id ?? ''))) {
+        open(id);
+        return;
+    }
+    ++detailSequence;
+    selected.value = 0;
+    fullPhone.value = '';
+    detail.value = null;
+}
+
+/** 处理岗位主动查看授权号码, 服务器负责工作室权限和审计. */
+async function showPhone() {
+    const id = selected.value;
+    const revision = detail.value.request.revision;
+    try {
+        const result = await request('/' + id + '/contact');
+        if (id === selected.value && revision === detail.value?.request.revision) fullPhone.value = result.phone || '';
+    } catch (failure) {
+        ElMessage.error(failure.response?.data?.msg || failure.message);
+    }
+}
+
+/** 优先展示材料实测参数, 旧快照缺失时沿用名称. */
+function materialSize(row) {
+    try {
+        const specs = JSON.parse(row.materialParams || '{}');
+        const mm = specs.diameterMm || specs.spanMm;
+        return mm && !row.name.replace(/\s/g, '').includes(mm + 'mm') ? mm + ' mm' : '';
+    } catch {
+        return '';
+    }
+}
 </script>
 
 <style scoped>
@@ -608,4 +656,19 @@ watch(() => route.query.todo, loadRoute);
     white-space: pre-wrap;
     color: var(--el-text-color-secondary);
 }
+.detail-route-heading {display:flex; align-items:center; gap:12px; padding:0 0 12px;}
+.detail-layout {display:grid; grid-template-columns:minmax(260px, 42%) minmax(0,1fr); gap:22px; align-items:start;}
+.detail-artwork {position:sticky; top:10px; min-width:0;}
+.detail-artwork h2,.detail-artwork p {margin:0 0 8px;}
+.detail-length {display:flex; gap:16px; margin-top:10px; color:var(--el-text-color-secondary);}
+.detail-business {min-width:0;}
+.contact-summary {display:flex; align-items:center; flex-wrap:wrap; gap:9px 18px; padding:12px; background:var(--el-fill-color-light); border-radius:6px; margin-bottom:10px;}
+.contact-summary span,.material-cell small {color:var(--el-text-color-secondary); margin-right:6px;}
+.customer-notes {width:100%; white-space:pre-wrap; overflow-wrap:anywhere;}
+.material-cell {display:flex; align-items:center; gap:8px;}
+.material-cell .el-image {width:35px; height:35px; flex:none; border-radius:4px; background:#f2eee8;}
+.material-cell small {display:block;}
+.detail-business :deep(.el-tabs__header) {position:sticky; top:0; z-index:3; background:white;}
+.quote-footer {position:sticky; bottom:0; z-index:2; background:white; padding:10px 0;}
+@media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;}}
 </style>

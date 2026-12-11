@@ -6,7 +6,7 @@
                 <header class="landing-toolbar">
                     <div>
                         <h2>小程序首页</h2>
-                        <p class="muted">{{ landing.revision ? '已发布版本 ' + landing.revision : '使用内置首页' }} · 右侧预览当前编辑内容</p>
+                        <p class="muted">{{ landing.revision ? '已发布版本 ' + landing.revision : '使用内置首页' }} · {{ campaignVisible ? '编辑中的内容尚未应用' : draftNotice }}</p>
                     </div>
                     <div v-if="canEdit" class="landing-actions">
                         <el-button :disabled="editingBusy" @click="openLandingDraft">读取草稿</el-button>
@@ -66,9 +66,18 @@
                                     <el-form-item :label="homeTab === 'DIY' ? '推荐定制模板' : '精选商品'">
                                         <el-select v-model="landing[recommendationKey]" multiple filterable remote clearable :multiple-limit="12"
                                                    :remote-method="searchGoods" @visible-change="$event && searchGoods('')" placeholder="搜索同店在售内容">
-                                            <el-option v-for="item in recommendationChoices" :key="item.id" :value="item.id" :label="item.name" />
+                                            <el-option v-for="item in recommendationChoices" :key="item.id" :value="item.id" :label="item.name">
+                                                <div class="recommendation-option"><img v-if="item.photo" :src="item.photo" alt="" /><span>{{ item.name }}</span><strong v-if="item.price != null">¥{{ item.price }}</strong></div>
+                                            </el-option>
                                         </el-select>
                                     </el-form-item>
+                                    <ol class="recommendation-order" v-if="landing[recommendationKey]?.length">
+                                        <li v-for="(id, index) in landing[recommendationKey]" :key="id">
+                                            <span>{{ choices.find((row) => row.id === id)?.name || '已选项目' }}</span>
+                                            <el-button link :disabled="index === 0" @click="moveRecommendation(index,-1)">上移</el-button>
+                                            <el-button link :disabled="index === landing[recommendationKey].length - 1" @click="moveRecommendation(index,1)">下移</el-button>
+                                        </li>
+                                    </ol>
                                 </template>
                                 <template v-if="homeTab === 'SHOP'">
                                     <el-collapse>
@@ -95,12 +104,10 @@
                                 </template>
                             </template>
                         </el-form>
-                    </div>
-                    <storefront-preview v-model:page="previewPage" :landing="landing" :defaults="previewDefaults" />
-                </div>
-                <el-dialog v-model="campaignVisible" :title="campaignIndex < 0 && campaignMode === 'carousel' ? '新增轮播' : '编辑运营内容'"
-                           width="min(530px, 92vw)" :close-on-click-modal="false">
+                        <section v-if="campaignVisible" ref="campaignEditor" class="campaign-inline" aria-label="编辑运营内容">
+                            <div class="editor-heading"><h3>{{ campaignIndex < 0 && campaignMode === 'carousel' ? '新增轮播' : '编辑运营内容' }}</h3><el-tag type="warning">尚未应用</el-tag></div>
                     <el-form v-if="campaignDraft" label-position="top" :disabled="editingBusy">
+                        <p class="muted">主图建议宽 864 像素以上。满幅图请在左侧留出约四成无主体区域，横幅建议 3:1。标题每行最多 14 字，副标题最多 30 字。</p>
                         <el-form-item label="图片" required>
                             <reference-image-input v-model="campaignDraft.photo" v-bind="imageOptions"
                                 @choose="openPicker('campaign')" @busy="uploading = $event" />
@@ -110,6 +117,10 @@
                             <el-form-item label="第二行标题"><el-input v-model.trim="campaignDraft.secondLine" maxlength="14" /></el-form-item>
                         </div>
                         <el-form-item label="副标题"><el-input v-model.trim="campaignDraft.subtitle" maxlength="30" /></el-form-item>
+                        <div class="campaign-text" v-if="!campaignDraft.page.endsWith('_BANNER') && campaignDraft.page !== 'INSPIRATION'">
+                            <el-form-item label="图文构图"><el-radio-group v-model="campaignDraft.side"><el-radio-button :value="false">满幅</el-radio-button><el-radio-button :value="true">图文分栏</el-radio-button></el-radio-group></el-form-item>
+                            <el-form-item label="文案对齐"><el-radio-group v-model="campaignDraft.alignment"><el-radio-button value="LEFT">靠左</el-radio-button><el-radio-button value="CENTER">居中</el-radio-button></el-radio-group></el-form-item>
+                        </div>
                         <el-form-item label="跳转目标" required>
                             <el-select v-model="campaignDraft.action" @change="campaignDraft.id = null">
                                 <el-option v-for="item in campaignTargets[campaignDraft.page]" :key="item.value" :value="item.value" :label="item.label" />
@@ -128,11 +139,15 @@
                         </el-form-item>
                         <el-form-item v-if="campaignMode === 'carousel'" label="是否启用"><el-switch v-model="campaignDraft.enabled" /></el-form-item>
                     </el-form>
-                    <template #footer>
+                    <div class="editor-heading">
                         <el-button :disabled="editingBusy" @click="campaignVisible = false">取消</el-button>
                         <el-button type="primary" :disabled="!canApplyCampaign || editingBusy" @click="applyCampaign">应用到首页草稿</el-button>
-                    </template>
-                </el-dialog>
+                    </div>
+                        </section>
+                    </div>
+                    <storefront-preview v-model:page="previewPage" :landing="livePreview" :defaults="previewDefaults"
+                                        :focus="campaignVisible ? campaignMode : ''" :frame-index="campaignIndex" />
+                </div>
                 <el-dialog v-model="pickerVisible" title="选择本店图片" width="min(650px, 94vw)">
                     <el-form inline @submit.prevent="loadAssets">
                         <el-form-item><el-input v-model.trim="assetKeyword" clearable placeholder="搜索素材名称" /></el-form-item>
@@ -355,7 +370,7 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref, watch} from 'vue';
+import {computed, nextTick, onMounted, ref, watch} from 'vue';
 import {ElMessage} from 'element-plus';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
@@ -396,6 +411,7 @@ const imageOptions = computed(() => ({
     disabled: !canEdit.value || saving.value,
 }));
 const campaignVisible = ref(false);
+const campaignEditor = ref(null);
 const campaignDraft = ref(null);
 const campaignIndex = ref(-1);
 const campaignMode = ref('carousel');
@@ -488,10 +504,12 @@ function editCampaign(mode, index = -1) {
     const page = mode === 'banner' ? homeTab.value + '_BANNER' : homeTab.value;
     const current = mode === 'banner' ? banner.value : campaignRows.value[index];
     campaignDraft.value = {
-        title: '', secondLine: '', subtitle: '', photo: '', id: null, enabled: true,
+        title: '', secondLine: '', subtitle: '', photo: '', id: null, enabled: true, side: false, alignment: 'LEFT',
         ...current, page, action: current?.action || campaignTargets[page][0].value,
     };
+    previewPage.value = homeTab.value;
     campaignVisible.value = true;
+    nextTick(() => campaignEditor.value?.scrollIntoView({block:'nearest', behavior:'smooth'}));
 }
 
 /** 固定区域单独保留一个配置. */
@@ -578,6 +596,33 @@ async function searchPosts(keyword) {
 onMounted(loadPreviewDefaults);
 
 const draftRevision = ref(0);
+const savedLanding = ref('');
+const draftNotice = computed(() => savedLanding.value !== JSON.stringify(landingForm(0)) ? '有未保存修改' : draftRevision.value ? '草稿已保存' : '当前展示已发布内容');
+
+const livePreview = computed(() => {
+    const current = landing.value;
+    if (!campaignVisible.value || !campaignDraft.value?.photo) return current;
+    const row = {...campaignDraft.value, enabled:true};
+    if (campaignMode.value !== 'carousel') return {
+        ...current, campaigns:[...(current.campaigns || []).filter((item) => item.page !== row.page), row],
+    };
+    const rows = campaignRows.value.slice();
+    const at = campaignIndex.value < 0 ? rows.length : campaignIndex.value;
+    rows[at] = row;
+    const kept = (current.campaigns || []).filter((item) => ![row.page, row.page + '_PRIMARY'].includes(item.page));
+    return {...current, managedCarousels:[...new Set([...(current.managedCarousels || []), row.page])],
+        campaigns:kept.concat(rows.map((item, index) => ({...item, page:index === 0 ? row.page + '_PRIMARY' : row.page})))};
+});
+
+/** 选择顺序与发布数据一致, 移动后立即反馈到预览. */
+function moveRecommendation(index, delta) {
+    const key = recommendationKey.value;
+    const items = [...landing.value[key]];
+    const target = index + delta;
+    if (target < 0 || target >= items.length) return;
+    [items[index], items[target]] = [items[target], items[index]];
+    landing.value[key] = items;
+}
 const delivery = ref({});
 const payment = ref(null);
 const paymentLoading = ref(false);
@@ -679,6 +724,7 @@ async function load() {
             featuredGoods: home.featuredGoods || (home.recommendations || []).map((item) => item.id),
             featuredTemplates: home.featuredTemplates || (home.templateRecommendations || []).map((item) => item.id),
         };
+        savedLanding.value = JSON.stringify(landingForm(0));
         choices.value = (home.recommendations || []).concat(
             (home.templateRecommendations || []).map((item) => ({...item, customized: true}))
         );
@@ -763,6 +809,7 @@ async function openLandingDraft() {
         }
         draftRevision.value = revision;
         landing.value = {...landing.value, ...draft, managedCarousels: draft.managedCarousels || []};
+        savedLanding.value = JSON.stringify(landingForm(0));
         await searchGoods('');
         ElMessage.success('已读取首页草稿');
     } catch (failure) {
@@ -781,6 +828,7 @@ async function saveLandingDraft() {
             data: landingForm(draftRevision.value),
         });
         draftRevision.value = draft.revision;
+        savedLanding.value = JSON.stringify(landingForm(0));
         ElMessage.success('店铺首页草稿已保存');
     } catch (failure) {
         error.value = failure.response?.data?.msg || failure.message;
@@ -867,7 +915,10 @@ function historyText(content) {
 }
 
 // 切换编辑分区时预览对应首页, 预览也可独立切换.
-watch(homeTab, (page) => { if (page !== 'BRAND') previewPage.value = page; });
+watch(homeTab, (page) => {
+    campaignVisible.value = false;
+    if (page !== 'BRAND') previewPage.value = page;
+});
 onMounted(load);
 </script>
 
@@ -936,4 +987,12 @@ onMounted(load);
     .slide-card .el-image { width: 72px; }
     .slide-actions { grid-column: 1 / -1; justify-items: start; }
 }
+.landing-toolbar {position:sticky; top:0; z-index:5; padding:10px 0; background:#fff; border-bottom:1px solid var(--el-border-color-lighter);}
+.campaign-inline {padding:14px; border:1px solid var(--el-border-color); border-radius:8px; margin-top:16px;}
+.recommendation-option,.recommendation-order li {display:flex; gap:8px; align-items:center;}
+.recommendation-option img {width:27px; height:27px; object-fit:contain;}
+.recommendation-option span,.recommendation-order li span {flex:1; overflow:hidden; text-overflow:ellipsis;}
+.recommendation-option strong {font-size:12px;}
+.recommendation-order {margin:0 0 14px; padding:0; list-style:none;}
+.recommendation-order li {padding:3px 0; border-bottom:1px solid var(--el-border-color-lighter);}
 </style>

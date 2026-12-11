@@ -161,11 +161,13 @@
 </template>
 
 <script setup>
-import {computed, getCurrentInstance, onMounted, onUnmounted, ref} from 'vue';
+import {computed, getCurrentInstance, onMounted, onUnmounted, ref, watch} from 'vue';
+import {useRoute} from 'vue-router';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
 
 const isAuth = getCurrentInstance().proxy.isAuth;
+const route = useRoute();
 const businessStates = {
     SUBMITTED: '待审核',
     CHANGES: '顾客修改中',
@@ -401,6 +403,10 @@ async function issueCoupon() {
 }
 
 onMounted(() => load(1));
+/** 详情链接仍由资料接口验证工作室与顾客关系. */
+watch(() => [route.query.customerId, route.query.org], ([id, organization]) => {
+    if (typeof id === 'string' && /^[1-9]\d*$/.test(id) && typeof organization === 'string') open({id, organization});
+}, {immediate:true});
 onUnmounted(() => {
     listVersion++;
     detailVersion++;

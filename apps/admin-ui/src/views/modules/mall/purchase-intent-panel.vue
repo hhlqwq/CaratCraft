@@ -64,11 +64,12 @@
 </template>
 
 <script setup>
-import {ref, onMounted} from 'vue';
+import {ref, onMounted, watch} from 'vue';
 import {ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
-const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean});
+const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean, selectedId: String});
 const statusNames = {PENDING: '待联系', CONTACTED: '已联系', CONFIRMED: '已确认', CANCELLED: '已取消'};
 const status = ref(props.pendingOnly ? 'PENDING' : '');
 const page = ref(1);
@@ -151,6 +152,7 @@ async function change(next) {
         }
         if (sequence !== detailSequence || !visible.value) return;
         await query('/' + id, {method: 'post', data: http.adornData({revision, status: next, note: currentNote})});
+        notifyDashboardChange();
         await load(page.value);
         if (visible.value && sequence === detailSequence) await open(id);
     } catch (failure) {
@@ -161,6 +163,10 @@ async function change(next) {
 }
 
 onMounted(() => load(1));
+/** 从待办打开单条记录, 读取动作仍受后台权限限制. */
+watch(() => props.selectedId, (id) => {
+    if (props.canRead && /^[1-9]\d*$/.test(id || '')) open(id);
+}, {immediate:true});
 </script>
 
 <style scoped>

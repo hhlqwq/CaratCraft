@@ -14,11 +14,15 @@
                         :value="key"
                         :label="label" /></el-select
             ></el-form-item>
-            <el-form-item><el-button @click="load">刷新</el-button></el-form-item>
+            <el-form-item><el-button @click="load">刷新</el-button>
+                <el-button v-if="$route.query.id" @click="$router.replace({name:$route.name})">查看全部作品</el-button>
+            </el-form-item>
         </el-form>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <el-table v-loading="loading" :data="records" border class="desktop-list">
-            <el-table-column prop="id" label="编号" width="85" />
+            <el-table-column label="作品" width="102"><template #default="{row}">#{{ row.id }}
+                <el-tag v-if="row.status === 'PENDING'" type="warning" size="small">待处理</el-tag></template>
+            </el-table-column>
             <el-table-column label="分享内容" min-width="300"
                 ><template #default="scope">
                     <div class="post-title">{{ scope.row.title }}</div>
@@ -205,6 +209,12 @@ export default {
     activated() {
         this.load();
     },
+    watch: {
+        /** 待办链接和返回列表复用同一业务入口. */
+        '$route.query.id'() {
+            if (this.$route.name === 'community-posts') this.filter();
+        },
+    },
     methods: {
         /** 切换审核状态时重置页码. */
         filter() {
@@ -237,6 +247,7 @@ export default {
                         status: this.status,
                         page: this.page,
                         limit: 20,
+                        postId: /^[1-9]\d*$/.test(String(this.$route.query.id || '')) ? this.$route.query.id : undefined,
                         todo: this.status === 'PENDING' ? this.$route?.query?.todo : undefined,
                     },
                 });
@@ -266,7 +277,11 @@ export default {
         /** 所有审核动作必须填写原因, 服务端再次校验当前版本. */
         async moderate(row, status) {
             try {
-                const {value} = await this.$prompt(
+                let value = '';
+                if (status === 'PUBLISHED') {
+                    await this.$confirm('通过后，作品及作者公开资料将在灵感页显示。', '通过审核', {type: 'warning'});
+                } else {
+                    ({value} = await this.$prompt(
                     `确认将此分享设为“${this.statuses[status === 'RESTORE' ? 'PENDING' : status]}”, 请填写审核原因`,
                     '灵感审核',
                     {
@@ -276,7 +291,8 @@ export default {
                                 ? true
                                 : '请填写1到300字原因',
                     }
-                );
+                    ));
+                }
                 this.busy = true;
                 const {data} = await this.$http({
                     url: '/community/posts/moderate',
@@ -287,6 +303,7 @@ export default {
                     throw new Error((data && data.msg) || '审核失败');
                 }
                 this.$message.success('审核操作已保存');
+                window.dispatchEvent(new Event('caratcraft-dashboard-change'));
                 await this.load();
             } catch (error) {
                 if (error !== 'cancel' && error !== 'close') {

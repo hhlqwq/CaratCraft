@@ -55,6 +55,11 @@
             <p v-else class="workbench-panel" role="status">
                 当前账号没有可查看的工作台待办。可从左侧进入已授权的功能。
             </p>
+            <div v-if="summary.contactInProgress != null" class="contact-metrics" aria-label="联系确认进度">
+                <span>联系中 <strong>{{ summary.contactInProgress }}</strong></span>
+                <span>已确认需求 <strong>{{ summary.contactConfirmed }}</strong></span>
+            </div>
+            <workspace-reminders />
         </template>
     </div>
 </template>
@@ -63,9 +68,10 @@
 import ServerMonitor from '../modules/sys/server-monitor';
 import MerchantInsights from '../modules/mall/merchant-insights';
 import {loadDashboardSummary} from '@/utils/dashboard-summary';
+import WorkspaceReminders from './workspace-reminders.vue';
 
 export default {
-    components: {ServerMonitor, MerchantInsights},
+    components: {ServerMonitor, MerchantInsights, WorkspaceReminders},
     /** 初始化只读业务统计, 不填充虚构经营数据. */
     data() {
         return {
@@ -218,6 +224,10 @@ export default {
     activated() {
         this.load();
     },
+    /** 接收其他业务页面完成处理后的即时刷新. */
+    mounted() { window.addEventListener('caratcraft-dashboard-change', this.load); },
+    /** 页面销毁后停止接收待办事件. */
+    beforeUnmount() { window.removeEventListener('caratcraft-dashboard-change', this.load); },
     methods: {
         /** 加载业务数据并清除过期显示. */
         async load() {

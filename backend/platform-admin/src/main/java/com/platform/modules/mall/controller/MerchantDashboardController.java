@@ -2,6 +2,7 @@ package com.platform.modules.mall.controller;
 
 import com.platform.common.utils.RestResponse;
 import com.platform.datascope.StaffAuthority;
+import com.platform.common.utils.ShiroUtils;
 
 import org.apache.shiro.SecurityUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,8 +46,19 @@ public class MerchantDashboardController {
             if (scope.emergency() || !scope.organizations().isEmpty()) {
                 var args = new ArrayList<Object>();
                 String filter = scope.andWhere("scope_org_no", args);
+                String staff = ShiroUtils.getUserEntity().getUserId();
+                var reminderArgs = new ArrayList<>(args);
+                reminderArgs.add(staff);
                 data.put("contactPending", jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT WHERE status='PENDING'" + filter,
+                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT i WHERE status='PENDING'" + filter
+                        + " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
+                        + " AND m.kind='CONTACT' AND m.target_id=i.id AND m.business_revision=i.revision)",
+                        Long.class, reminderArgs.toArray()));
+                data.put("contactInProgress", jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT WHERE status='CONTACTED'" + filter,
+                        Long.class, args.toArray()));
+                data.put("contactConfirmed", jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT WHERE status='CONFIRMED'" + filter,
                         Long.class, args.toArray()));
             }
         }
@@ -239,6 +251,15 @@ public class MerchantDashboardController {
         }
         var arguments = new ArrayList<Object>();
         String filter = scope.andWhere(organization, arguments);
+        String criteria = switch (key) {
+            case "customReview", "customQuote", "customOverlap" -> "m.kind='CUSTOM' AND m.target_id=r.id AND m.business_revision=r.revision";
+            case "communityReview" -> "m.kind='COMMUNITY' AND m.target_id=p.id AND m.business_revision=p.version";
+            default -> "";
+        };
+        if (!criteria.isEmpty()) {
+            filter += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=? AND " + criteria + ")";
+            arguments.add(ShiroUtils.getUserEntity().getUserId());
+        }
         Long count =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM " + query + filter, Long.class, arguments.toArray());

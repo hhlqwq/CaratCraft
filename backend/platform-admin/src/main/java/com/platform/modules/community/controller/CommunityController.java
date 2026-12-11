@@ -30,13 +30,14 @@ public class CommunityController extends AbstractController {
             @RequestParam(defaultValue = "PENDING") String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String todo) {
+            @RequestParam(required = false) String todo,
+            @RequestParam(required = false) Long postId) {
         var scope = authority.scope("community:post:list");
         if ("communityReview".equals(todo)) {
             scope = scope.intersect(authority.scope("community:post:moderate"));
             status = "PENDING";
         }
-        return RestResponse.ok(community.adminPage(status, page, limit, scope));
+        return RestResponse.ok(community.adminPage(status, page, limit, scope, postId));
     }
 
     /** 审核、隐藏及删除统一执行版本检查. */
@@ -46,7 +47,7 @@ public class CommunityController extends AbstractController {
             @RequestParam Long id,
             @RequestParam Long version,
             @RequestParam String status,
-            @RequestParam String reason) {
+            @RequestParam(required = false) String reason) {
         authority.require("community:post:moderate", Resource.COMMUNITY, id);
         community.moderate(
                 id, version, status, reason, getUserId() + ":" + getUser().getRealName());

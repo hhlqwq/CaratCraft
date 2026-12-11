@@ -49,7 +49,13 @@ public class StorefrontSettings {
 
     /** 首页追加轮播槽位, 顺序由发布数组决定. */
     public record Campaign(String page, String photo, String title, String secondLine,
-            String subtitle, String action, Integer id, boolean enabled) {}
+            String subtitle, String action, Integer id, boolean enabled, boolean side, String alignment) {
+        /** 历史首页延用默认居左和原图构图. */
+        public Campaign(String page, String photo, String title, String secondLine,
+                String subtitle, String action, Integer id, boolean enabled) {
+            this(page, photo, title, secondLine, subtitle, action, id, enabled, false, "LEFT");
+        }
+    }
 
     /** 现有订单的运费列使用整数元, 满额包邮门槛支持分. */
     public record Delivery(
@@ -154,7 +160,7 @@ public class StorefrontSettings {
         String search = text(keyword, 64);
         return jdbc.queryForList(
                 """
-                SELECT g.id,g.name,g.primary_pic_url AS photo,
+                SELECT g.id,g.name,g.primary_pic_url AS photo,g.retail_price AS price,
                        COALESCE(p.enabled,0)=1 AS customized
                 FROM mall_goods g LEFT JOIN CC_CUSTOM_PRODUCT p ON p.goods_id=g.id
                 WHERE g.scope_org_no=? AND g.is_delete=0 AND g.is_on_sale=1
@@ -383,7 +389,8 @@ public class StorefrontSettings {
                 throw new IllegalArgumentException("轮播须填写标题并上传店铺图片");
             }
             result.add(new Campaign(slide.page(), image, title, text(slide.secondLine(), 14),
-                    text(slide.subtitle(), 30), slide.action(), slide.id(), slide.enabled()));
+                    text(slide.subtitle(), 30), slide.action(), slide.id(), slide.enabled(), slide.side(),
+                    "CENTER".equals(slide.alignment()) ? "CENTER" : "LEFT"));
         }
         return result;
     }
@@ -392,9 +399,11 @@ public class StorefrontSettings {
     private boolean builtInCampaignPhoto(String url) {
         return url != null && List.of(
                         "diy-campaign.jpg", "atelier-campaign.jpg", "shop-campaign.jpg",
-                        "editorial-pearl-bracelet.jpg", "inspiration-wear.jpg", "editorial-gourd-pendant.jpg")
+                        "editorial-pearl-bracelet.jpg", "inspiration-wear.jpg", "editorial-gourd-pendant.jpg",
+                        "design-parts-banner.jpg", "gold-pearl-study.jpg")
                 .stream()
-                .anyMatch(name -> url.equals("/static/images/brand/" + name));
+                .anyMatch(name -> url.equals("/static/images/brand/" + name))
+                || "/static/images/reference-jewelry/pearl-bracelet.jpg".equals(url);
     }
 
     /** 新图必须登记在本店, 商家可保留该首页已发布的参考图. */

@@ -170,6 +170,17 @@ public class CommunityService {
             if (source == null || source.isEmpty()) {
                 throw new IllegalArgumentException("请先在排列编辑器中保存设计");
             }
+            var photos = new java.util.HashMap<String, String>();
+            var components = quote.getJSONArray("components");
+            if (components != null) {
+                for (int index = 0; index < components.size(); index++) {
+                    var component = components.getJSONObject(index);
+                    String photo = component.getString("assetUrl");
+                    if (photo != null && photo.matches("/static/images/(material-previews|material-reference/parts)/[a-z0-9-]+\\.(webp|jpg)")) {
+                        photos.put(component.getString("optionCode"), photo);
+                    }
+                }
+            }
             for (int i = 0; i < source.size(); i++) {
                 JSONObject line = source.getJSONObject(i);
                 Map<String, Object> copy = new LinkedHashMap<>();
@@ -198,6 +209,7 @@ public class CommunityService {
                                 "blemish")) {
                     copy.put(key, line.get(key));
                 }
+                if (photos.containsKey(line.getString("optionCode"))) copy.put("photo", photos.get(line.getString("optionCode")));
                 publicItems.add(copy);
             }
             if (publicItems.stream().noneMatch(item -> "pearl".equals(item.get("componentType")))) {
@@ -381,6 +393,12 @@ public class CommunityService {
             int page,
             int limit,
             com.platform.modules.sys.service.OrgActionScope scope) {
+        return adminPage(status, page, limit, scope, null);
+    }
+
+    /** 指定待办作品时按编号读取, 工作室过滤与列表保持相同. */
+    public Map<String, Object> adminPage(String status, int page, int limit,
+            com.platform.modules.sys.service.OrgActionScope scope, Long postId) {
         validatePage(page, limit);
         if (status == null || !STATUSES.contains(status)) {
             throw new IllegalArgumentException("审核状态无效");
@@ -390,6 +408,10 @@ public class CommunityService {
         String filter =
                 " FROM CC_COMMUNITY_POST p" + AUTHOR_JOIN + " WHERE p.status=?"
                         + scope.andWhere("p.scope_org_no", parameters);
+        if (postId != null) {
+            filter += " AND p.id=?";
+            parameters.add(postId);
+        }
         Long total =
                 jdbc.queryForObject("SELECT COUNT(*)" + filter, Long.class, parameters.toArray());
         parameters.add(limit);
@@ -416,7 +438,8 @@ public class CommunityService {
                 .contains(status == null ? "" : status)) {
             throw new IllegalArgumentException("审核动作无效");
         }
-        String explanation = text(reason, 1, 300, "操作原因");
+        String explanation = "PUBLISHED".equals(status) && (reason == null || reason.isBlank())
+                ? "" : text(reason, 1, 300, "操作原因");
         var post = locked(id);
         String before = String.valueOf(post.get("status"));
         boolean deleted = "DELETED".equals(before);

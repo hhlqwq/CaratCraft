@@ -6,6 +6,7 @@ Component({
         subtitle: String,
         tall: Boolean,
         side: Boolean,
+        alignment: {type:String, value:'LEFT'},
     },
     data: {photoFailed: false},
     observers: {

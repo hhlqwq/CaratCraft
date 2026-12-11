@@ -18,7 +18,7 @@
             </button>
         </view>
         <button wx:if="{{designs.length > visibleDesigns}}" class="studio-link" bindtap="showMoreDesigns">显示更多设计</button>
-        <view wx:if="{{coverScene.publicGroups.length}}" class="design-cover">
+        <view wx:if="{{coverScene && coverScene.publicGroups.length}}" class="design-cover">
             <view class="design-cover-label">公开封面预览</view>
             <necklace-3d id="publish-cover" read-only="{{true}}" capture-enabled="{{true}}"
                          option-ids="{{coverScene.publicOptionIds}}" groups="{{coverScene.publicGroups}}"

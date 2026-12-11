@@ -1,0 +1,108 @@
+<template>
+    <section v-if="available.length" class="reminders">
+        <header><h2>待办提醒</h2><el-radio-group v-model="ignored" size="small">
+            <el-radio-button :value="false">待处理</el-radio-button>
+            <el-radio-button :value="true">已忽略</el-radio-button>
+        </el-radio-group></header>
+        <div class="reminder-filters">
+            <el-select v-model="kind" size="small" aria-label="待办业务">
+                <el-option v-for="item in available" :key="item.id" :value="item.id" :label="item.label" />
+            </el-select>
+            <el-button :disabled="!selected.length || busy" @click="change(selected)">
+                {{ ignored ? '恢复所选提醒' : '忽略所选提醒' }}
+            </el-button>
+        </div>
+        <el-alert v-if="error" :title="error" type="error" :closable="false" />
+        <el-table v-loading="busy" :data="rows" row-key="id" :empty-text="ignored ? '暂无已忽略提醒' : '当前没有待处理提醒'"
+                  @selection-change="selected = $event">
+            <el-table-column type="selection" width="42" />
+            <el-table-column label="待办记录" min-width="125">
+                <template #default="{row}"><router-link :to="recordTarget(row)">{{ current.label }} #{{ row.id }}</router-link></template>
+            </el-table-column>
+            <el-table-column label="操作" width="100">
+                <template #default="{row}"><el-button link :disabled="busy" @click="change([row])">{{ ignored ? '恢复' : '忽略' }}</el-button></template>
+            </el-table-column>
+        </el-table>
+        <footer><small>忽略只影响本人提醒，业务有新进展时会再次提醒。</small>
+            <div><el-button size="small" :disabled="page <= 1 || busy" @click="page--">上一页</el-button>
+                 <el-button size="small" :disabled="rows.length < 30 || busy" @click="page++">下一页</el-button></div>
+        </footer>
+    </section>
+</template>
+<script setup>
+import {computed, ref, watch} from 'vue';
+import {useRouter} from 'vue-router';
+import {isAuth} from '@/utils';
+import http from '@/utils/httpRequest';
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
+const router = useRouter();
+const definitions = [
+    {id:'CUSTOM', label:'定制申请', route:'custom-requests', perms:['custom:request:list','custom:request:quote']},
+    {id:'COMMUNITY', label:'作品审核', route:'community-posts', perms:['community:post:list','community:post:moderate']},
+    {id:'CONTACT', label:'购买需求', route:'mall-order', perms:['mall:order:list','mall:order:info','mall:order:save']},
+];
+const available = definitions.filter((item) => router.hasRoute(item.route) && item.perms.every(isAuth));
+const kind = ref(available[0]?.id);
+const current = computed(() => available.find((item) => item.id === kind.value));
+const ignored = ref(false);
+const page = ref(1);
+const rows = ref([]);
+const selected = ref([]);
+const busy = ref(false);
+const error = ref('');
+let generation = 0;
+
+/** 根据业务类型进入已有详情或待办列表. */
+function recordTarget(row) {
+    return {name:current.value.route, query: kind.value === 'CUSTOM' || kind.value === 'COMMUNITY'
+        ? {id:row.id, todo:'PENDING'} : {todo:'contactPending', intentId:row.id}};
+}
+
+/** 查询当前员工的提醒, 丢弃切换条件前的响应. */
+async function load() {
+    if (!kind.value) return;
+    const seq = ++generation;
+    rows.value = [];
+    selected.value = [];
+    busy.value = true;
+    error.value = '';
+    try {
+        const {data} = await http({url:'/mall/dashboard/reminders', method:'get', loading:false,
+            params:{kind:kind.value, ignored:ignored.value, page:page.value}});
+        if (seq !== generation) return;
+        if (data.code !== 0) throw new Error(data.msg);
+        rows.value = data.data;
+    } catch (failure) {
+        if (seq === generation) error.value = failure.response?.data?.msg || failure.message;
+    } finally {
+        if (seq === generation) busy.value = false;
+    }
+}
+
+/** 仅提交明确选中的记录, 处理成功后同步原有角标. */
+async function change(items) {
+    const seq = generation;
+    busy.value = true;
+    try {
+        const {data} = await http({url:'/mall/dashboard/reminders', method:'post', params:{kind:kind.value},
+            data:{targets:items.map(({id, revision}) => ({id, revision})), ignore:!ignored.value}, loading:false});
+        if (data.code !== 0) throw new Error(data.msg);
+        notifyDashboardChange();
+        if (seq === generation) await load();
+    } catch (failure) {
+        if (seq === generation) {
+            error.value = failure.response?.data?.msg || failure.message;
+            busy.value = false;
+        }
+    }
+}
+watch([kind, ignored], () => { if (page.value === 1) load(); else page.value = 1; }, {immediate:true});
+watch(page, load);
+</script>
+<style scoped>
+.reminders {border-top:1px solid var(--el-border-color-lighter); margin-top:16px; padding-top:12px;}
+.reminders header,.reminders footer,.reminder-filters {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:7px; margin:8px 0;}
+.reminders h2 {margin:0;}
+.reminder-filters .el-select {width:145px;}
+.reminders small {color:var(--el-text-color-secondary);}
+</style>

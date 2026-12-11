@@ -19,6 +19,11 @@ admin-ui apps/admin-ui/index.html
 admin-ui apps/admin-ui/src
 admin-ui apps/admin-ui/static
 admin-ui apps/miniapp/static/images
+admin-ui apps/miniapp/components/necklace-3d/renderer.js
+admin-ui apps/miniapp/components/necklace-3d/geometry.js
+admin-ui apps/miniapp/components/necklace-3d/materials.js
+admin-ui apps/miniapp/components/necklace-3d/scene.js
+admin-ui apps/miniapp/components/necklace-3d/glb.js
 admin-ui deploy/Dockerfile.admin-ui
 admin-ui deploy/nginx/default.conf
 admin-ui .dockerignore

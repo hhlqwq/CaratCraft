@@ -10,6 +10,7 @@ RUN --mount=type=cache,target=/pnpm/store,sharing=locked CARATCRAFT_BUILD_CACHE=
 COPY apps/admin-ui/index.html apps/admin-ui/vite.config.mjs ./
 COPY apps/admin-ui/src/ ./src/
 COPY apps/admin-ui/static/ ./static/
+COPY apps/miniapp/components/necklace-3d/renderer.js apps/miniapp/components/necklace-3d/geometry.js apps/miniapp/components/necklace-3d/materials.js apps/miniapp/components/necklace-3d/scene.js apps/miniapp/components/necklace-3d/glb.js /miniapp/components/necklace-3d/
 COPY legal/ /legal/
 RUN pnpm run build
 

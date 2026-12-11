@@ -5,6 +5,7 @@
             <el-radio-button value="intents">购买需求</el-radio-button>
         </el-radio-group>
         <purchase-intent-panel v-if="view === 'intents'" :pending-only="$route.query.todo === 'contactPending'"
+            :selected-id="String($route.query.intentId || '')"
             :can-read="isAuth('mall:order:info')" :can-write="isAuth('mall:order:info') && isAuth('mall:order:save')" />
         <section v-show="view === 'orders'">
         <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">

@@ -6,6 +6,28 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const output = process.env.CARATCRAFT_UI_OUTPUT || path.join(root, 'dist');
+const graphicsRoot = path.resolve(root, '../miniapp/components/necklace-3d');
+
+/** 在管理端复用小程序的纯渲染模块, 不装载微信组件或运行时适配层. */
+function jewelryGraphics() {
+    const names = new Set(['renderer', 'geometry', 'materials', 'scene', 'glb']);
+    return {
+        name: 'caratcraft-jewelry-graphics',
+        resolveId(id, importer) {
+            const relative = importer?.startsWith('\0jewelry:') ? /^\.\/([a-z]+)\.js$/.exec(id) : null;
+            const name = id.startsWith('jewelry:') ? id.slice(8) : relative?.[1];
+            return names.has(name) ? '\0jewelry:' + name : null;
+        },
+        load(id) {
+            if (!id.startsWith('\0jewelry:')) return null;
+            const filename = path.join(graphicsRoot, id.slice(9) + '.js');
+            this.addWatchFile(filename);
+            return fs.readFileSync(filename, 'utf8')
+                .replace(/^const (\w+) = require\(('\.\/[a-z]+\.js')\);$/gm, 'import $1 from $2;')
+                .replace(/^module\.exports = /m, 'export default ');
+        },
+    };
+}
 
 /** 复制静态资源和实际入包模块清单, 供部署及许可证核验使用. */
 function distribution() {
@@ -39,7 +61,7 @@ function distribution() {
 export default defineConfig({
     base: './',
     publicDir: false,
-    plugins: [vue(), distribution()],
+    plugins: [vue(), jewelryGraphics(), distribution()],
     resolve: {
         alias: [{find: '@', replacement: path.join(root, 'src')}],
         extensions: ['.mjs', '.js', '.json', '.vue'],

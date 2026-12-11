@@ -1,11 +1,13 @@
 <view class="requests">
-    <view wx:if="{{loading}}" class="page-note">正在读取定制申请</view>
-    <view wx:elif="{{error}}" class="page-note">{{error}}<button size="mini" bindtap="load">重试</button></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取定制申请" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="定制申请暂不可读取" detail="{{error}}" action="重新加载" bindaction="load" />
     <block wx:elif="{{!id}}">
         <view wx:if="{{!rows.length}}" class="page-note">暂无申请，可在 DIY 完成设计后提交。</view>
         <view wx:for="{{rows}}" wx:key="id" class="request-row" data-id="{{item.id}}" bindtap="open">
             <product-photo wx:if="{{item.previewThumbnailPng}}" class="thumb" snapshot="{{item.previewThumbnailPng}}" />
-            <view class="request-title"><text>{{item.goodsName || '定制项链'}}</text><view class="muted">申请 #{{item.id}} · {{item.submittedAt}}</view></view>
+            <view class="request-title"><text>{{item.goodsName || '定制项链'}}</text><view class="muted">申请 #{{item.id}} · {{item.submittedAt}}</view>
+                <view wx:if="{{item.quoteAmount != null}}" class="amount">正式报价 ¥{{item.quoteAmount}}</view>
+            </view>
             <text class="state">{{item.statusText}}</text>
         </view>
     </block>
@@ -24,6 +26,7 @@
             <navigator url="/pages/diy/index" open-type="switchTab">返回首页</navigator>
         </view>
         <view wx:if="{{detail.quote}}" class="quote">
+            <view wx:if="{{detail.design.referenceEstimate != null}}" class="muted">提交时参考估价 ¥{{detail.design.referenceEstimate}}</view>
             <view class="quote-header"><text>正式报价 · 第 {{detail.quote.version}} 版</text><text class="amount">¥{{detail.quote.details.totalPrice}}</text></view>
             <view class="muted">{{detail.quote.expired ? '报价已过期，请等待商家更新' : '有效至 ' + detail.quote.expiresAt}}</view>
             <view wx:for="{{detail.quote.details.components}}" wx:key="optionId" class="quote-line">

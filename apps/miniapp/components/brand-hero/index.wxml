@@ -1,7 +1,7 @@
 <view class="brand-hero {{tall ? 'brand-hero-tall' : ''}} {{side ? 'brand-hero-side' : ''}}">
     <image wx:if="{{photo && !photoFailed}}" class="brand-hero-photo" src="{{photo}}"
            aria-hidden="true" mode="{{side ? 'aspectFit' : 'aspectFill'}}" binderror="photoError" />
-    <view class="brand-hero-copy">
+    <view class="brand-hero-copy {{alignment === 'CENTER' ? 'brand-hero-copy-centered' : ''}}">
         <view class="brand-hero-title">
             <view class="brand-hero-line">{{title}}</view>
             <view wx:if="{{secondLine}}" class="brand-hero-line">{{secondLine}}</view>

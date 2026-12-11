@@ -2,7 +2,7 @@
     <aside class="preview-pane" aria-label="小程序首页实时预览">
         <div class="preview-heading">
             <strong>实时预览</strong>
-            <el-select :model-value="page" aria-label="选择预览首页" @change="emit('update:page', $event)">
+            <el-select :model-value="page" :disabled="!!focus" aria-label="选择预览首页" @change="emit('update:page', $event)">
                 <el-option v-for="(label, key) in pages" :key="key" :value="key" :label="label" />
             </el-select>
         </div>
@@ -11,7 +11,7 @@
             当前工作室未设为小程序的默认工作室。预览展示本店运营配置及当前已发布的推荐内容。
         </p>
         <div class="phone">
-            <div class="screen">
+            <div ref="screen" class="screen">
                 <header class="brand-header">
                     <img v-if="landing.logoUrl" :src="landing.logoUrl" alt="" />
                     <i v-else class="pearl-mark" aria-hidden="true" />
@@ -23,7 +23,7 @@
                 <div v-if="page === 'INSPIRATION'" class="category-rail text-rail">
                     <span>灵感推荐</span><span>定制搭配</span><span>成品佩戴</span><span>收藏夹</span>
                 </div>
-                <div v-if="current" class="hero" :class="{tall: page === 'DIY', 'inspiration-hero': page === 'INSPIRATION'}">
+                <div v-if="current" class="hero" :class="{tall: page === 'DIY', 'inspiration-hero': page === 'INSPIRATION', 'hero-side': current.side && page !== 'INSPIRATION', 'hero-centered': current.alignment === 'CENTER'}">
                     <img :src="current.photo" alt="" />
                     <div class="hero-copy">
                         <div>{{ current.title }}</div><div v-if="current.secondLine">{{ current.secondLine }}</div>
@@ -100,9 +100,9 @@
 </template>
 
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 
-const props = defineProps({page: String, landing: Object, defaults: Object});
+const props = defineProps({page: String, landing: Object, defaults: Object, focus: String, frameIndex: Number});
 const emit = defineEmits(['update:page']);
 const pages = {DIY: 'DIY 首页', SHOP: '商城首页', INSPIRATION: '灵感首页'};
 const subtitles = {DIY: '珠宝设计工作室', SHOP: '珍珠首饰', INSPIRATION: '珍珠佩戴与搭配'};
@@ -116,6 +116,7 @@ const templates = ref([]);
 const posts = ref([]);
 const promotions = ref([]);
 const failed = ref(false);
+const screen = ref(null);
 let publicRead = 0;
 let rotateTimer;
 let manualUntil = 0;
@@ -185,6 +186,17 @@ const current = computed(() => slides.value[frame.value] || slides.value[0]);
 watch(() => props.page, () => { frame.value = 0; });
 watch(() => slides.value.length, () => {
     if (frame.value >= slides.value.length) frame.value = 0;
+});
+/** 编辑具体运营槽时保持手机预览在同一位置. */
+watch(() => [props.focus, props.frameIndex, slides.value.length], ([focus, index, length]) => {
+    if (!focus) return;
+    if (focus === 'carousel' && length) frame.value = Math.min(index < 0 ? length - 1 : index, length - 1);
+    nextTick(() => {
+        const viewport = screen.value;
+        if (!viewport) return;
+        const target = viewport.querySelector(focus === 'banner' ? '.banner' : '.hero');
+        if (target) viewport.scrollTo({top:target.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop, behavior:'smooth'});
+    });
 });
 
 /** 切换预览图后留下核对素材与文案的时间. */
@@ -271,7 +283,7 @@ watch(() => shopPromotions.value.length, () => {
 watch(() => props.landing.matchesMiniappWorkspace, loadPublicContent, {immediate: true});
 onMounted(() => {
     rotateTimer = window.setInterval(() => {
-        if (Date.now() >= manualUntil && slides.value.length > 1) {
+        if (!props.focus && Date.now() >= manualUntil && slides.value.length > 1) {
             frame.value = (frame.value + 1) % slides.value.length;
         }
     }, 5000);
@@ -302,6 +314,11 @@ onBeforeUnmount(() => {
 .hero.tall { height: clamp(208px, 60cqw, 350px); }
 .hero.inspiration-hero { height: clamp(190px, 57cqw, 315px); }
 .hero > img, .banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-side {display:flex; align-items:center; background:#f2e5d9;}
+.hero-side > img {inset:0 0 0 auto; width:57%; object-fit:contain;}
+.hero-side .hero-copy {width:43%; padding:0 8px 12px 13px;}
+.hero-side .hero-copy > div {font-size:clamp(16px,5cqw,23px);}
+.hero-centered .hero-copy {text-align:center;}
 .inspiration-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #fbf1e6ee, #fbf1e684 36%, transparent 71%); }
 .hero-copy, .banner-copy { position: relative; z-index: 1; padding: 16px 18px; }
 .hero-copy > div { font-size: clamp(20px, 5.7cqw, 33px); line-height: 1.15; }

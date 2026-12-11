@@ -12,6 +12,7 @@
                 <product-photo src="{{item}}" mode="aspectFit" data-url="{{item}}" bindtap="preview" />
             </swiper-item>
         </swiper>
+        <button wx:if="{{post.publicGroups.length}}" class="studio-secondary work-preview-entry" bindtap="toggle3d">查看三维作品</button>
         <view class="work-copy">
             <view class="work-byline studio-row">
                 <view class="studio-group"><image class="work-avatar" src="{{post.avatar}}" mode="aspectFill" />
@@ -41,12 +42,12 @@
             </view>
         </view>
         <view wx:if="{{post.materials.length}}" class="public-design">
-            <view class="studio-row"><view class="studio-section-title">材料清单</view>
-                <button class="studio-link" bindtap="toggle3d">查看三维作品</button>
-            </view>
+            <view class="studio-section-title">材料清单</view>
             <view wx:for="{{post.materials}}" wx:key="key" class="design-line studio-row">
-                <view><view class="studio-caption">{{item.name}}</view>
+                <view class="studio-group"><product-photo wx:if="{{item.photo}}" class="work-part-photo" src="{{item.photo}}" label="{{item.name}}" />
+                    <view><view class="studio-caption">{{item.name}}</view>
                     <view class="studio-note">{{item.sizeMm ? item.sizeMm + ' mm' : ''}} {{item.shape || ''}}</view>
+                    </view>
                 </view>
                 <text>×{{item.quantity}}</text>
             </view>

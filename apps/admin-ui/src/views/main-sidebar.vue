@@ -91,12 +91,14 @@ export default {
             this.refreshTodos();
             this.timer = window.setInterval(this.refreshTodos, 30000);
             window.addEventListener('focus', this.refreshTodos);
+            window.addEventListener('caratcraft-dashboard-change', this.refreshTodos);
         }
     },
     /** 退出管理布局后停止查询. */
     beforeUnmount() {
         window.clearInterval(this.timer);
         window.removeEventListener('focus', this.refreshTodos);
+        window.removeEventListener('caratcraft-dashboard-change', this.refreshTodos);
     },
     methods: {
         /** 从当前 Nginx 的发行记录读取实际软件版本. */
@@ -164,6 +166,7 @@ export default {
 }
 .todo-badge {
     margin-inline-start: auto;
+    margin-inline-end: 14px;
     padding: 0 5px;
     min-width: 18px;
     border-radius: 9px;
@@ -174,7 +177,6 @@ export default {
     font-variant-numeric: tabular-nums;
     line-height: 18px;
 }
-.todo-badge--group { margin-inline-end: 14px; }
 .el-menu--collapse .todo-badge--group {
     position: absolute;
     inset: 2px 2px auto auto;
