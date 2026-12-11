@@ -25,6 +25,7 @@ import com.platform.datascope.StaffAuthority;
 import com.platform.datascope.StaffAuthority.Resource;
 import com.platform.modules.mall.entity.MallFeedbackEntity;
 import com.platform.modules.mall.service.MallFeedbackService;
+import com.platform.modules.mall.service.MerchantTodo;
 import com.platform.modules.sys.controller.AbstractController;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -189,7 +190,11 @@ public class MallFeedbackController extends AbstractController {
         params.remove("reminderStaff");
         var scope = authority.scope("mall:feedback:list");
         if ("feedbackPending".equals(params.get("todo"))) {
-            scope = scope.intersect(authority.scope("mall:feedback:update"));
+            for (var permission : MerchantTodo.FEEDBACK.permissions()) {
+                if (!MerchantTodo.FEEDBACK.listPermission().equals(permission)) {
+                    scope = scope.intersect(authority.scope(permission));
+                }
+            }
             params.put("status", "0");
             params.put("reminderStaff", getUserId());
         }

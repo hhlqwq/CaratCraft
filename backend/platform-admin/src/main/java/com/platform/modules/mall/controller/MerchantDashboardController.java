@@ -137,8 +137,11 @@ public class MerchantDashboardController {
         var subject = SecurityUtils.getSubject();
         String staff = ShiroUtils.getUserEntity().getUserId();
         for (var task : tasks) {
-            if (!subject.isPermittedAll(task.listPermission(), task.actionPermission())) return;
-            scope = scope.intersect(authority.scope(task.listPermission())).intersect(authority.scope(task.actionPermission()));
+            var permissions = task.permissions();
+            if (!subject.isPermittedAll(permissions)) return;
+            for (var permission : permissions) {
+                scope = scope.intersect(authority.scope(permission));
+            }
             query.append(" AND (").append(task.condition()).append(") AND NOT ").append(task.ignoredBy("?"));
             args.add(staff);
         }

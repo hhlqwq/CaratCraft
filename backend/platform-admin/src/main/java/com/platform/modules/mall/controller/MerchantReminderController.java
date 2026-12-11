@@ -56,7 +56,7 @@ public class MerchantReminderController {
         try {
             MerchantTodo task = MerchantTodo.valueOf(kind);
             return new Task(task.from(), task.id(), task.organization(), task.revision(), task.label(),
-                    task.condition(), task.listPermission(), task.actionPermission());
+                    task.condition(), task.permissions());
         } catch (IllegalArgumentException failure) {
             throw new IllegalArgumentException("请选择有效的待办类型");
         }

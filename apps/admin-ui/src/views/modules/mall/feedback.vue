@@ -1,7 +1,7 @@
 <template>
     <div class="mod-feedback">
-        <div v-if="$route.query.feedbackId" class="studio-filter-chip">
-            <el-tag>从待办打开反馈</el-tag>
+        <div v-if="$route.query.feedbackId || $route.query.todo" class="studio-filter-chip">
+            <el-tag>{{ $route.query.feedbackId ? '从待办打开反馈' : '待处理反馈' }}</el-tag>
             <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
         </div>
         <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
@@ -11,15 +11,15 @@
             <el-form-item>
                 <el-input v-model="searchForm.mobile" placeholder="手机号" clearable></el-input>
             </el-form-item>
-            <el-form-item>
+            <el-form-item v-if="!$route.query.todo && !$route.query.feedbackId">
                 <el-select
                     v-model="searchForm.status"
                     clearable
                     placeholder="状态"
                     @change="getDataList(1)"
                 >
-                    <el-option key="0" label="未读" value="0"> </el-option>
-                    <el-option key="1" label="已读" value="1"> </el-option>
+                    <el-option key="0" label="待处理" value="0" />
+                    <el-option key="1" label="已处理" value="1" />
                 </el-select>
             </el-form-item>
             <el-form-item>
@@ -69,9 +69,9 @@
             </el-table-column>
             <el-table-column prop="status" header-align="center" align="center" label="状态">
                 <template #default="scope">
-                    <el-tag v-if="scope.row.status === 0" size="small" type="danger">未读</el-tag>
+                    <el-tag v-if="scope.row.status === 0" size="small" type="danger">待处理</el-tag>
                     <el-tag v-else-if="scope.row.status === 1" size="small" type="success"
-                        >已读</el-tag
+                        >已处理</el-tag
                     >
                 </template>
             </el-table-column>
@@ -125,6 +125,7 @@
 
 <script>
 import AddOrUpdate from './feedback-add-or-update';
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
 export default {
     /** 初始化当前组件的响应式界面和表单状态. */
@@ -173,7 +174,7 @@ export default {
                     limit: this.pageSize,
                     nickname: this.searchForm.nickname,
                     mobile: this.searchForm.mobile,
-                    status: this.searchForm.status,
+                    status: this.$route.query.feedbackId ? undefined : this.searchForm.status,
                     todo: this.$route.query.todo,
                     id: this.$route.query.feedbackId,
                     feedType: this.searchForm.feedType,
@@ -207,13 +208,6 @@ export default {
         showDetails(id) {
             this.addOrUpdateVisible = true;
             this.$nextTick(() => {
-                this.$refs.addOrUpdate.init(id, true);
-            });
-        },
-        // 新增 / 修改
-        addOrUpdateHandle(id) {
-            this.addOrUpdateVisible = true;
-            this.$nextTick(() => {
                 this.$refs.addOrUpdate.init(id);
             });
         },
@@ -236,6 +230,7 @@ export default {
                         data: ids,
                     }).then(({data}) => {
                         if (data && data.code === 0) {
+                            notifyDashboardChange();
                             this.$message({
                                 message: '操作成功',
                                 type: 'success',

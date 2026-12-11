@@ -100,6 +100,12 @@ public enum MerchantTodo {
     public String listPermission() { return listPermission; }
     /** 返回当前阶段处理权限. */
     public String actionPermission() { return actionPermission; }
+    /** 反馈的处理入口先读取反馈详情, 与提醒一起校验. */
+    public String[] permissions() {
+        return this == FEEDBACK
+                ? new String[] {listPermission, actionPermission, "mall:feedback:info"}
+                : new String[] {listPermission, actionPermission};
+    }
     /** 返回固定查询表和关联. */
     public String from() { return area.from; }
     /** 返回用于定位业务记录的列. */

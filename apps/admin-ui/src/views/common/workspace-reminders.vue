@@ -53,7 +53,7 @@ const definitions = [
     {id:'REFUND_RETRY', label:'待重试退款', route:'mall-refund', target:'orderId', perms:['mall:refund:list','mall:refund:retry']},
     {id:'REFUND_ATTENTION', label:'待核对退款', route:'mall-refund', target:'orderId', perms:['mall:refund:list','mall:refund:reconcile']},
     {id:'REFUND_SUPPORT', label:'待处理售后', route:'mall-aftersale', target:'orderId', perms:['mall:aftersale:list','mall:aftersale:handle']},
-    {id:'FEEDBACK', label:'待回复反馈', route:'mall-feedback', target:'feedbackId', perms:['mall:feedback:list','mall:feedback:update']},
+    {id:'FEEDBACK', label:'待处理反馈', route:'mall-feedback', target:'feedbackId', perms:['mall:feedback:list','mall:feedback:update','mall:feedback:info']},
 ];
 const available = definitions.filter((item) => router.hasRoute(item.route) && item.perms.every(isAuth));
 const kind = ref(available[0]?.id);
