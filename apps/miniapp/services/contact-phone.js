@@ -7,18 +7,18 @@ function callbackIssue(detail, entry) {
     const message = String(detail?.errMsg || '');
     if (/cancel|deny|denied/i.test(message)) {
         observe('DENIED', entry);
-        return '你取消了手机号授权，可以稍后重新授权。（DENIED）';
+        return '已取消微信授权，可填写联系手机号。';
     }
     if (/no permission|not authorized|quota|未开通|权限不足/i.test(message)) {
         observe('PERMISSION_HINT', entry);
-        return '微信提示手机号授权权限不可用，请联系商家核对。（PERMISSION_HINT）';
+        return '微信暂时无法提供号码，可填写联系手机号。';
     }
     if (/mock|devtools|not support|not available|不支持|模拟/i.test(message) || wx.getDeviceInfo?.()?.platform === 'devtools') {
         observe('UNSUPPORTED', entry);
-        return '请在微信真机打开此小程序，再试一次手机号授权。（UNSUPPORTED）';
+        return '当前设备暂不支持微信手机号授权，可填写联系手机号。';
     }
     observe('EMPTY_CALLBACK', entry);
-    return '微信未提供授权凭据。请重试，或向商家提供错误码。（EMPTY_CALLBACK）';
+    return '没有获取到微信手机号，可重试或填写号码。';
 }
 
 /** 独立提交脱敏的失败观察, 本地提示不等待网络也不需要微信凭据. */
@@ -34,9 +34,20 @@ function observe(outcome, entry) {
         wx.request({url: api.PurchaseIntents + '/contact-phone-observation', method: 'POST',
             header: {'content-type': 'application/json', token},
             data: {outcome, entry, environment: ['ios', 'android', 'devtools'].includes(platform) ? platform : 'unknown'},
-            timeout: 4000});
+            timeout: 4000,
+            success(result) {
+                if (result.statusCode === 200 && result.data?.code === 0) return;
+                lastReported.delete(slot);
+                const header = Object.keys(result.header || {}).find((key) => key.toLowerCase() === 'x-trace-id');
+                const trace = result.header?.[header] || '';
+                console.warn('[手机号诊断]', entry, 'response', result.statusCode, /^[a-f0-9]{32}$/.test(trace) ? trace : '');
+            },
+            fail() {
+                lastReported.delete(slot);
+                console.warn('[手机号诊断]', entry, 'network');
+            }});
     } catch {
-        // 诊断不会改变本地授权提示或联系流程.
+        console.warn('[手机号诊断]', 'unavailable');
     }
 }
 
@@ -46,4 +57,19 @@ function exchange(requestKey, code) {
     return util.request(api.PurchaseIntents + '/contact-phone', {requestKey, code, appId}, 'POST', 'application/json');
 }
 
-module.exports = {callbackIssue, exchange};
+/** 只将号码通过页面间事件交还当次交易, 不写 URL 或本地存储. */
+function openForm(entry, onContact) {
+    const token = wx.getStorageSync('token') || '';
+    return wx.navigateTo({url: '/pages/contact-details/index?from=' + entry,
+        events: {contact: (value) => {
+            if (token && token === wx.getStorageSync('token')) onContact(value);
+        }},
+        fail: () => wx.showToast({title: '暂时无法打开，请重试', icon: 'none'})});
+}
+
+/** 联系信息在来源页面只显示脱敏号码. */
+function mask(phone) {
+    return phone.slice(0, 3) + '****' + phone.slice(-4);
+}
+
+module.exports = {callbackIssue, exchange, openForm, mask};

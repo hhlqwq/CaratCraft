@@ -143,6 +143,7 @@ function initialDesignerState() {
         designPhone: '',
         designPhoneGrant: '',
         designContactConsent: false,
+        manualDesignPhone: '',
         designPhoneError: '',
         authorizingDesign: false,
         showTools: false,
@@ -1678,17 +1679,19 @@ Page({
                         {snapshotId: res.data.snapshotId, snapshotVersion: res.data.version,
                             assessment: savedQuote.evaluationAllowed === true, sourcePostId: this._sourcePost || null,
                             requestKey: this.designContactKey, phoneGrant: this.data.designPhoneGrant,
+                            manualPhone: this.data.manualDesignPhone || null,
                             contactConsent: this.data.designContactConsent},
                         'POST',
                         'application/json'
                     )
-                    .then(function (application) {
+                    .then((application) => {
                         if (!current()) {
                             return;
                         }
                         if (application.code !== 0) {
                             throw new Error(application.msg || '提交申请失败');
                         }
+                        this.setData({manualDesignPhone: '', designPhone: '', designPhoneGrant: '', designContactConsent: false});
                         wx.navigateTo({
                             url: '/pages/ucenter/customRequests/index?id=' + application.data.id + '&submitted=1',
                         });
@@ -1753,8 +1756,18 @@ Page({
 
     /** 已核对本次作品才触发保存及提交. */
     confirmDesign() {
-        if (!this.data.designPhoneGrant || !this.data.designContactConsent) {
-            this.setData({designPhoneError: '请授权微信手机号，并确认仅用于本次定制。'});
+        if (this.data.saving || this.data.authorizingDesign) return;
+        if (!wx.getStorageSync('token')) {
+            this.openLogin();
+            return;
+        }
+        if (!(this.data.designPhoneGrant || this.data.manualDesignPhone) || !this.data.designContactConsent) {
+            contact.openForm('design', (phone) => {
+                this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+                this.setData({manualDesignPhone: phone, designPhone: contact.mask(phone), designPhoneGrant: '',
+                    designContactConsent: true, designPhoneError: ''});
+                this.submitAfterContact = true;
+            });
             return;
         }
         this.persistDesign(true).catch(() => {});
@@ -1775,7 +1788,8 @@ Page({
         }
         this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
         const key = this.designContactKey;
-        this.setData({authorizingDesign: true, designPhoneError: '', designPhoneGrant: '', designPhone: '', designContactConsent: false});
+        this.setData({authorizingDesign: true, designPhoneError: '', designPhoneGrant: '', designPhone: '',
+            manualDesignPhone: '', designContactConsent: false});
         try {
             const result = await contact.exchange(key, detail.code);
             if (this._unloaded || token !== wx.getStorageSync('token')) return;
@@ -1841,13 +1855,18 @@ Page({
         const previous = this._sessionToken;
         if (token === previous) {
             this._pendingLogin = false;
+            if (this.submitAfterContact) {
+                this.submitAfterContact = false;
+                this.confirmDesign();
+            }
             return;
         }
         const preserve = this._pendingLogin && !previous && token && !this._entry.snapshotId;
         this._pendingLogin = false;
         this._sessionToken = token;
         this.designContactKey = '';
-        this.setData({designPhone: '', designPhoneGrant: '', designContactConsent: false, designPhoneError: ''});
+        this.submitAfterContact = false;
+        this.setData({designPhone: '', designPhoneGrant: '', manualDesignPhone: '', designContactConsent: false, designPhoneError: ''});
         if (previous && this._entry.snapshotId) this._entry = {goodsId: 0, snapshotId: 0, postId: 0};
         this.resolveEditConflict();
         if (preserve) {

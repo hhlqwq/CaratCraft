@@ -1,5 +1,7 @@
 package com.platform.modules.app.service;
 
+import com.platform.modules.mall.service.ContactPhone;
+
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import com.platform.modules.mall.service.LegalDocumentService;
 import com.platform.modules.sys.service.ServiceSettings;
@@ -74,7 +76,16 @@ public class PurchaseContactPhoneService {
     /** 消费者可转述固定原因码, 微信错误码仅供受权管理员查看. */
     private IllegalArgumentException failure(Outcome outcome, Integer code, long revision, String message) {
         diagnostics.record(outcome, code, revision);
-        return new IllegalArgumentException(message + "（" + outcome.name() + "）");
+        return new IllegalArgumentException(message);
+    }
+
+    /** 微信凭据和手填号码分别处理, 来源由服务端确认. */
+    public ContactPhone resolve(long userId, String requestKey, String grant, String manualPhone) {
+        if (manualPhone != null && !manualPhone.isBlank()) {
+            if (grant != null && !grant.isBlank()) throw new IllegalArgumentException("请选择一种联系方式");
+            return new ContactPhone(manualPhone.strip(), ContactPhone.Source.MANUAL);
+        }
+        return new ContactPhone(contactPhone(userId, requestKey, grant), ContactPhone.Source.WECHAT);
     }
 
     /** 凭据只可供同一账号和结算复核, 保留网络重试所需的有效期. */

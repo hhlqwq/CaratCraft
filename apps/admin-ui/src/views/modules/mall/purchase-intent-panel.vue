@@ -8,7 +8,7 @@
             </el-select>
             <el-button @click="load(page)">刷新</el-button>
         </div>
-        <el-table v-loading="loading" :data="rows" empty-text="暂无购买需求">
+        <el-table v-loading="loading" :data="rows" :empty-text="loading ? '正在读取购买需求' : error ? '购买需求读取失败' : '暂无购买需求'">
             <el-table-column prop="id" label="需求编号" width="115" />
             <el-table-column prop="goodsName" label="商品或作品" min-width="195" />
             <el-table-column prop="amount" label="核对金额" width="120" />
@@ -20,7 +20,7 @@
                 <template #default="{row}"><el-button link type="primary" @click="open(row.id)">查看</el-button></template>
             </el-table-column>
         </el-table>
-        <div class="intent-filter">
+        <div v-if="!error && (page > 1 || rows.length === 20)" class="intent-filter">
             <el-button :disabled="page <= 1 || loading" @click="load(page - 1)">上一页</el-button>
             <el-button :disabled="rows.length < 20 || loading" @click="load(page + 1)">下一页</el-button>
         </div>
@@ -87,7 +87,7 @@ let detailSequence = 0;
 
 /** 复用订单后台的真实请求入口及鉴权. */
 async function query(suffix = '', options = {}) {
-    const {data} = await http({url: http.adornUrl('/mall/purchase-intent' + suffix), method: 'get', ...options});
+    const {data} = await http({url: '/mall/purchase-intent' + suffix, method: 'get', loading: false, showError: false, ...options});
     if (data.code !== 0) throw new Error(data.msg || '购买需求暂不可用');
     return data.data;
 }
@@ -98,13 +98,16 @@ async function load(next) {
     loading.value = true;
     error.value = '';
     try {
-        const result = await query('', {params: http.adornParams({page: next, status: status.value})});
+        const result = await query('', {params: {page: next, status: status.value}});
         if (sequence === listSequence) {
             rows.value = result;
             page.value = next;
         }
     } catch (failure) {
-        if (sequence === listSequence) error.value = failure.message;
+        if (sequence === listSequence) {
+            rows.value = [];
+            error.value = failure.response?.data?.msg || failure.message || '暂时无法读取购买需求';
+        }
     } finally {
         if (sequence === listSequence) loading.value = false;
     }
@@ -151,7 +154,7 @@ async function change(next) {
             if (!await ElMessageBox.confirm(message, '核对处理结果').then(() => true, () => false)) return;
         }
         if (sequence !== detailSequence || !visible.value) return;
-        await query('/' + id, {method: 'post', data: http.adornData({revision, status: next, note: currentNote})});
+        await query('/' + id, {method: 'post', data: {revision, status: next, note: currentNote}});
         notifyDashboardChange();
         await load(page.value);
         if (visible.value && sequence === detailSequence) await open(id);

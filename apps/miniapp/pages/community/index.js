@@ -187,11 +187,16 @@ Page({
     },
     /** 详情仅打开公开内容, 私人审核反馈直接显示在本人列表. */
     open(event) {
+        const id = String(event.currentTarget.dataset.id || '');
+        if (!/^[1-9][0-9]*$/.test(id) || this.opening) return;
         const item = this.data.records.find(function (row) {
-            return row.id === Number(event.currentTarget.dataset.id);
+            return String(row.id) === id;
         });
         if (item && (!this.data.mine || item.status === 'PUBLISHED')) {
-            wx.navigateTo({url: '/pages/community/detail?id=' + item.id});
+            this.opening = true;
+            wx.navigateTo({url: '/pages/community/detail?id=' + id,
+                fail: () => wx.showToast({title: '暂时无法打开作品，请重试', icon: 'none'}),
+                complete: () => {this.opening = false;}});
         }
     },
     /** 目标点赞状态支持网络重试, 按帖子阻止在途重复点击. */

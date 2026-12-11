@@ -169,7 +169,7 @@ Page({
                     this.setData({memberLevel: result.data || ''});
                 }
             }).catch(() => {});
-            util.request(api.UserProfile)
+            util.request(api.UserProfile, {}, 'POST', undefined, true)
                 .then((res) => {
                     if (
                         this.isCurrentProfileRequest(token, version) &&

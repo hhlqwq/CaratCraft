@@ -1,5 +1,7 @@
 package com.platform.modules.custom.service;
 
+import com.platform.modules.mall.service.ContactPhone;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -97,7 +99,7 @@ public class FormalCustomization {
     /** 为本次设计修订保存已授权联系号码, 与申请一起提交事务. */
     @Transactional
     public Request submit(long snapshotId, long userId, Long sourcePostId, Long snapshotVersion,
-            boolean assessment, String contactPhone) {
+            boolean assessment, ContactPhone contactPhone) {
         lockSnapshot(snapshotId, userId);
         var snapshot = ownSnapshot(snapshotId, userId);
         if (!"DRAFT".equals(snapshot.getStatus())) {
@@ -189,23 +191,27 @@ public class FormalCustomization {
     }
 
     /** 保存一次设计版本的独立授权, 不覆写重试前的号码或历史资料. */
-    private void recordContact(Request request, String phone) {
+    private void recordContact(Request request, ContactPhone phone) {
         if (phone == null) return;
-        if (!phone.matches("1[3-9][0-9]{9}")) throw new IllegalArgumentException("无效的授权联系号码");
         jdbc.update("""
-                INSERT INTO CC_CUSTOM_REQUEST_CONTACT(request_id, design_revision, phone) VALUES (?,?,?)
+                INSERT INTO CC_CUSTOM_REQUEST_CONTACT(request_id, design_revision, phone, contact_source)
+                VALUES (?,?,?,?)
                 ON DUPLICATE KEY UPDATE authorized_at=authorized_at
-                """, request.id(), request.designRevision(), phone);
+                """, request.id(), request.designRevision(), phone.number(), phone.source().name());
     }
 
     /** 仅复用本人在同一工作室且对应当前已确认报价的设计号码. */
-    public String purchaseContact(long snapshotId, long userId, int quoteVersion) {
-        return jdbc.queryForList("""
-                SELECT c.phone FROM CC_CUSTOM_REQUEST r JOIN CC_CUSTOM_REQUEST_CONTACT c
+    public ContactPhone purchaseContact(long snapshotId, long userId, int quoteVersion) {
+        return jdbc.query("""
+                SELECT c.phone,c.contact_source FROM CC_CUSTOM_REQUEST r JOIN CC_CUSTOM_REQUEST_CONTACT c
                     ON c.request_id=r.id AND c.design_revision=r.design_revision
                 WHERE r.snapshot_id=? AND r.user_id=? AND r.scope_org_no=?
                     AND r.quote_version=? AND r.status='ACCEPTED'
-                """, String.class, snapshotId, userId, organizations.defaultOrganization(), quoteVersion)
+                """, (row, index) -> {
+                    String source = row.getString("contact_source");
+                    return new ContactPhone(row.getString("phone"),
+                            source == null ? null : ContactPhone.Source.valueOf(source));
+                }, snapshotId, userId, organizations.defaultOrganization(), quoteVersion)
                 .stream().findFirst().orElse(null);
     }
 
@@ -293,11 +299,13 @@ public class FormalCustomization {
         result.put("estimate", estimates.quoteDraft(configuration));
         result.put("customerName", jdbc.queryForList("SELECT NICKNAME FROM WX_USER WHERE ID=?",
                 row.userId()).stream().findFirst().map(record -> record.get("NICKNAME")).orElse(""));
-        String number = jdbc.queryForList("""
-                SELECT phone FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
-                """, String.class, row.id(), row.designRevision()).stream().findFirst().orElse(null);
-        if (number != null) {
+        var contact = jdbc.queryForList("""
+                SELECT phone,contact_source FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
+                """, row.id(), row.designRevision()).stream().findFirst().orElse(null);
+        if (contact != null) {
+            String number = (String) contact.get("phone");
             result.put("contactMasked", number.substring(0, 3) + "****" + number.substring(7));
+            result.put("contactSource", contact.get("contact_source"));
         }
         return result;
     }

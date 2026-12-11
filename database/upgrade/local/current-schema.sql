@@ -449,7 +449,7 @@ SET @cc_complete = @cc_intent_present
         'active_design_id:bigint unsigned:YES','status:varchar(16):NO','revision:int unsigned:NO',
         'contact_phone:varchar(20):NO','goods_name:varchar(255):NO','amount:decimal(12,2):NO',
         'snapshot_json:mediumtext:NO','contact_note:varchar(300):NO','created_at:datetime:NO',
-        'updated_at:datetime:NO')) = 16
+        'updated_at:datetime:NO','contact_source:varchar(8):YES')) = 17
     AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
         AND TABLE_NAME='CC_PURCHASE_INTENT' AND COLUMN_NAME='id' AND EXTRA='auto_increment')
     AND (SELECT COUNT(*) FROM (
@@ -481,7 +481,7 @@ SELECT 'CC_CUSTOM_REQUEST_CONTACT', COALESCE(
         AND TABLE_NAME='CC_CUSTOM_REQUEST_CONTACT'
         AND CONCAT(COLUMN_NAME,':',COLUMN_TYPE,':',IS_NULLABLE) IN (
         'request_id:bigint:NO','design_revision:int unsigned:NO',
-        'phone:varchar(11):NO','authorized_at:timestamp:NO'))=4
+        'phone:varchar(11):NO','authorized_at:timestamp:NO','contact_source:varchar(8):YES'))=5
     AND (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)
         FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
         AND TABLE_NAME='CC_CUSTOM_REQUEST_CONTACT' AND INDEX_NAME='PRIMARY')='request_id,design_revision'

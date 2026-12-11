@@ -38,9 +38,12 @@
                 <block wx:for="{{visibleGoods}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>
             </view>
             <button wx:if="{{(type || source) && goods.length && !loading && (error || hasMore)}}" class="brand-link" bindtap="loadMore">{{error ? '重新加载更多' : '加载更多'}}</button>
-            <consumer-state wx:if="{{loading && !goods.length}}" kind="loading" title="正在读取在售商品" />
-            <consumer-state wx:elif="{{error && !goods.length}}" kind="error" title="商品暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
-            <consumer-state wx:elif="{{!goods.length}}" title="此品类暂无在售首饰" />
+            <view wx:if="{{!goods.length}}" class="shop-status">
+                <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取在售商品" />
+                <consumer-state wx:elif="{{error}}" kind="error" title="商品暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
+                <consumer-state wx:else title="此品类暂无在售首饰" />
+                <navigator class="brand-link" url="/pages/search/search">搜索全店 <view class="brand-arrow"></view></navigator>
+            </view>
         </view>
 
         <view wx:if="{{!type && !source && shopBanner}}" class="shop-diy-banner brand-section"

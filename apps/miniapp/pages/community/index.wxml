@@ -27,8 +27,9 @@
             <consumer-state wx:if="{{error}}" kind="error" title="灵感暂时无法显示" detail="{{error}}" action="重试" bind:action="retry" />
             <consumer-state wx:elif="{{!loading && !records.length}}" title="{{mine ? '还没有分享' : favorites ? '还没有收藏作品' : '这一类作品暂未发布'}}" />
             <view class="inspiration-grid">
-                <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.images.length ? 'inspiration-lead' : ''}}">
-                    <view class="inspiration-card" data-id="{{item.id}}" bindtap="open">
+                <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.images.length ? 'inspiration-lead' : ''}}"
+                      data-id="{{item.id}}" bindtap="open">
+                    <view class="inspiration-card">
                         <product-photo wx:if="{{item.cover}}" class="brand-photo inspiration-photo" src="{{item.cover}}"
                                        label="{{item.title}}" mode="{{index === 0 ? 'aspectFit' : 'aspectFill'}}" />
                         <view wx:else class="brand-photo inspiration-photo brand-empty">作品图片待补充</view>
@@ -43,11 +44,11 @@
                     </view>
                     <view wx:if="{{mine && item.moderationReason}}" class="brand-muted">{{item.moderationReason}}</view>
                     <button wx:if="{{!mine || item.status === 'PUBLISHED'}}" class="brand-link inspiration-interaction"
-                            data-id="{{item.id}}" bindtap="like" disabled="{{item.busy}}" aria-pressed="{{item.liked}}">
+                            data-id="{{item.id}}" catchtap="like" disabled="{{item.busy}}" aria-pressed="{{item.liked}}">
                         <image class="inspiration-like-icon" src="/static/images/studio-icons/like.svg" mode="aspectFit" />
                         {{item.liked ? '已赞' : '点赞'}} {{item.likes || 0}}
                     </button>
-                    <button wx:if="{{mine}}" class="brand-link inspiration-remove" data-id="{{item.id}}" bindtap="manageShare">管理</button>
+                    <button wx:if="{{mine}}" class="brand-link inspiration-remove" data-id="{{item.id}}" catchtap="manageShare">管理</button>
                 </view>
             </view>
             <view wx:if="{{loading}}" class="brand-muted" role="status">正在加载搭配…</view>

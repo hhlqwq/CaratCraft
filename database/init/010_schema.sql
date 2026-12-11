@@ -1310,6 +1310,7 @@ CREATE TABLE IF NOT EXISTS CC_CUSTOM_REQUEST_CONTACT (
     request_id BIGINT NOT NULL,
     design_revision INT UNSIGNED NOT NULL,
     phone VARCHAR(11) NOT NULL,
+    contact_source VARCHAR(8) NULL,
     authorized_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (request_id, design_revision),
     CONSTRAINT fk_cc_request_contact_design FOREIGN KEY (request_id, design_revision)
@@ -1467,6 +1468,7 @@ CREATE TABLE IF NOT EXISTS CC_PURCHASE_INTENT (
     status VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'PENDING',
     revision INT UNSIGNED NOT NULL DEFAULT 1,
     contact_phone VARCHAR(20) NOT NULL,
+    contact_source VARCHAR(8) NULL,
     goods_name VARCHAR(255) NOT NULL,
     amount DECIMAL(12,2) NOT NULL,
     snapshot_json MEDIUMTEXT NOT NULL,

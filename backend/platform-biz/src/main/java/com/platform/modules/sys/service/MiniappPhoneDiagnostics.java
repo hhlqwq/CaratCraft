@@ -41,7 +41,7 @@ public class MiniappPhoneDiagnostics {
     }
 
     /** 按固定入口限频, 不保存手机号、AppID、微信原文或用户标识. */
-    public void recordClient(ClientOutcome reason, String environment, String entry, long revision) {
+    public boolean recordClient(ClientOutcome reason, String environment, String entry, long revision) {
         if (reason == null || environment == null || entry == null
                 || !java.util.Set.of("ios", "android", "devtools", "unknown").contains(environment)
                 || !java.util.Set.of("design", "checkout").contains(entry)) {
@@ -49,12 +49,15 @@ public class MiniappPhoneDiagnostics {
         }
         try {
             var values = redis.opsForValue();
-            if (Boolean.TRUE.equals(values.setIfAbsent(CLIENT + ":guard:" + entry, "1", Duration.ofSeconds(30)))) {
+            if (Boolean.TRUE.equals(values.setIfAbsent(CLIENT + ":guard:" + entry + ":" + reason, "1", Duration.ofSeconds(30)))) {
                 values.set(CLIENT, reason.name() + "|" + environment + "|" + entry + "|" + revision
                         + "|" + Instant.now(), Duration.ofDays(7));
             }
+            return true;
         } catch (org.springframework.dao.DataAccessException ignored) {
-            // 信息仅供管理员排查, 不阻断联系与报价.
+            org.slf4j.LoggerFactory.getLogger(MiniappPhoneDiagnostics.class)
+                    .warn("手机号客户端诊断写入失败, 入口: {}, 配置版本: {}", entry, revision);
+            return false;
         }
     }
 

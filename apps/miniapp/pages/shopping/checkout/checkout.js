@@ -15,8 +15,8 @@ function checkoutIssue(data) {
         return {target: 'merchant-payment', message: '店铺选择了在线支付，但微信支付尚未就绪。请联系商家。'};
     }
     if (data.commerceMode === 'CONTACT') {
-        if (!data.phoneGrant && !(data.reuseDesignContact && data.savedDesignPhone)) {
-            return {target: 'contact-phone', message: '请先授权微信手机号，供商家联系本次需求。'};
+        if (!data.phoneGrant && !data.manualContactPhone && !(data.reuseDesignContact && data.savedDesignPhone)) {
+            return {target: 'contact-phone', message: '请补充手机号，供商家联系本次需求。'};
         }
         if (!data.contactConsent) return {target: 'contact-consent', message: '请先同意商家就本次需求联系你。'};
     } else if (!data.checkedAddress.id) {
@@ -54,6 +54,7 @@ Page(
             commerceMode: '',
             contactPhone: '',
             phoneGrant: '',
+            manualContactPhone: '',
             phoneError: '',
             savedDesignPhone: '',
             savedContactQuoteVersion: null,
@@ -84,7 +85,7 @@ Page(
             app.globalData.selectedCoupon = {};
         },
         /** 返回结算页重读选择, 已创建订单则保留继续付款入口. */
-        onShow() {
+        async onShow() {
             if (this.data.createdOrderId) {
                 return;
             }
@@ -93,7 +94,13 @@ Page(
             this.setData({
                 addressId: Number.isSafeInteger(selected) && selected > 0 ? selected : 0,
             });
-            return this.getCheckoutInfo();
+            const pending = this.submitAfterContact;
+            this.submitAfterContact = null;
+            await this.getCheckoutInfo();
+            if (pending?.requestKey === this.data.requestKey && pending.amount === String(this.data.actualPrice) &&
+                pending.quoteVersion === (this.data.designQuote?.formalQuoteVersion ?? null) && this.data.manualContactPhone) {
+                this.submitContact();
+            }
         },
         /** 只接受本次服务端结算结果, 加载与失败时立即废弃旧价格. */
         getCheckoutInfo() {
@@ -209,7 +216,7 @@ Page(
         /** 顾客可明确选择定制时的号码用于本次购买. */
         reuseContact() {
             if (!this.data.savedDesignPhone || this.data.actionBusy) return;
-            this.setData({reuseDesignContact: true, phoneGrant: '', contactPhone: this.data.savedDesignPhone,
+            this.setData({reuseDesignContact: true, phoneGrant: '', manualContactPhone: '', contactPhone: this.data.savedDesignPhone,
                 contactConsent: false, phoneError: ''});
             this.refreshCheckoutIssue();
         },
@@ -329,7 +336,7 @@ Page(
                 onError: (phoneError) => this.setData({phoneError}),
                 onSuccess: ({data}) => {
                     if (!data?.grant || !data.masked) throw new Error('微信没有返回有效号码，请重试');
-                    this.setData({phoneGrant: data.grant, contactPhone: data.masked, contactConsent: false, reuseDesignContact: false});
+                    this.setData({phoneGrant: data.grant, manualContactPhone: '', contactPhone: data.masked, contactConsent: false, reuseDesignContact: false});
                     this.refreshCheckoutIssue();
                 },
             });
@@ -343,6 +350,18 @@ Page(
 
         /** 复用当前核价及提交保护, 成功后打开需求详情. */
         submitContact() {
+            if (this.data.actionBusy || !this.data.checkoutReady || this.data.submittedIntentId) return false;
+            const issue = checkoutIssue(this.data);
+            if (issue?.target === 'contact-phone' || issue?.target === 'contact-consent') {
+                const pending = {requestKey: this.data.requestKey, amount: String(this.data.actualPrice),
+                    quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null};
+                contact.openForm('checkout', (phone) => {
+                    this.setData({manualContactPhone: phone, contactPhone: contact.mask(phone), phoneGrant: '',
+                        reuseDesignContact: false, contactConsent: true, phoneError: ''});
+                    this.submitAfterContact = pending;
+                });
+                return false;
+            }
             const valid = () => this.data.commerceMode === 'CONTACT' && this.data.checkoutReady
                 && !this.data.submittedIntentId && !checkoutIssue(this.data);
             if (!valid()) {
@@ -362,6 +381,7 @@ Page(
                 },
                 request: () => util.request(api.PurchaseIntents, {
                     phoneGrant: this.data.phoneGrant,
+                    manualPhone: this.data.manualContactPhone || null,
                     reuseDesignContact: this.data.reuseDesignContact,
                     checkout: {
                         type: this.data.buyType,
@@ -378,7 +398,7 @@ Page(
                 onSuccess: ({data}) => {
                     const id = Number(data?.id);
                     if (!Number.isSafeInteger(id) || id < 1) throw new Error('请到购买需求列表核对提交状态');
-                    this.setData({submittedIntentId: id, contactPhone: '', phoneGrant: '', contactConsent: false});
+                    this.setData({submittedIntentId: id, contactPhone: '', manualContactPhone: '', phoneGrant: '', contactConsent: false});
                     this.showContactResult();
                 },
             });

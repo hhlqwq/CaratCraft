@@ -28,7 +28,7 @@ public class AppCustomRequestController {
 
     /** 顾客主动提交所选草稿. */
     public record Submission(long snapshotId, Long sourcePostId, Long snapshotVersion, boolean assessment,
-            String requestKey, String phoneGrant, boolean contactConsent) {}
+            String requestKey, String phoneGrant, boolean contactConsent, String manualPhone) {}
 
     /** 查看本人最近的定制申请. */
     @GetMapping
@@ -40,12 +40,12 @@ public class AppCustomRequestController {
     @PostMapping
     public RestResponse<FormalCustomization.Request> submit(
             @LoginUser WxUserEntity user, @RequestBody Submission body) {
-        if (!body.contactConsent() || body.requestKey() == null || !body.requestKey().startsWith("design_")) {
-            throw new IllegalArgumentException("请授权微信手机号，并同意商家联系本次定制");
+        if (!body.contactConsent() || body.requestKey() == null || !body.requestKey().matches("design_[A-Za-z0-9_-]{9,73}")) {
+            throw new IllegalArgumentException("请补充手机号，并同意商家联系本次定制");
         }
         return RestResponse.ok(
                 requests.submit(body.snapshotId(), user.getId(), body.sourcePostId(), body.snapshotVersion(),
-                        body.assessment(), phones.contactPhone(user.getId(), body.requestKey(), body.phoneGrant())));
+                        body.assessment(), phones.resolve(user.getId(), body.requestKey(), body.phoneGrant(), body.manualPhone())));
     }
 
     /** 查看本人申请、报价和处理记录. */

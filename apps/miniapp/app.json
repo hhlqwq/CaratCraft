@@ -35,6 +35,7 @@
         "pages/designer/designer",
         "pages/topicDetail/topicDetail",
         "pages/auth/mobile/mobile",
+        "pages/contact-details/index",
         "pages/shopping/selCoupon/selCoupon",
         "pages/ucenter/help/help",
         "pages/ucenter/helpInfo/helpInfo",

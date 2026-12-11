@@ -1,0 +1,4 @@
+@import "../../styles/service-form.wxss";
+
+.contact-consent {display:flex;align-items:center;min-height:44px;gap:6px;line-height:1.5;font-size:14px;}
+.contact-error {color:#943a31;margin-top:8px;font-size:14px;}

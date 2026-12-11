@@ -92,7 +92,7 @@ function pearlStore(isStoreHome) {
                     }
                 });
             try {
-                const response = await util.request(api.IndexUrlBanner);
+                const response = await util.request(api.IndexUrlBanner, {}, 'POST', undefined, true);
                 const rows = response.code === 0 ? response.data?.banner : null;
                 if (version === this.promotionVersion) {
                     this.setData({
@@ -166,7 +166,9 @@ function pearlStore(isStoreHome) {
                         page,
                         limit: 20,
                     },
-                    'GET'
+                    'GET',
+                    undefined,
+                    true
                 );
                 if (version !== this.requestVersion) {
                     return;

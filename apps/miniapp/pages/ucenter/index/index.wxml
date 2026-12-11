@@ -29,7 +29,9 @@
                 </view>
                 <view class="studio-arrow"></view>
             </navigator>
-            <consumer-state wx:elif="{{designStatus === 'loading'}}" kind="loading" title="正在读取你的设计" />
+            <view wx:elif="{{designStatus === 'loading'}}">
+                <consumer-state kind="loading" title="正在读取你的设计" />
+            </view>
             <view wx:elif="{{designStatus === 'empty'}}" class="studio-row account-design-empty">
                 <view><view class="studio-caption">还没有保存设计</view><view class="studio-note">从喜欢的款式开始</view></view>
                 <navigator class="studio-link" url="/pages/diy/index" open-type="switchTab">去 DIY <view class="studio-arrow"></view></navigator>

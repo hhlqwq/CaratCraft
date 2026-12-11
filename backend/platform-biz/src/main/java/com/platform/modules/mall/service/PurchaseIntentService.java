@@ -62,6 +62,12 @@ public class PurchaseIntentService {
     /** 用户重试同一结算得到原记录, 金额和定制报价由服务端核实. */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> submit(WxUserEntity user, Submit form) {
+        return submit(user, form, null);
+    }
+
+    /** 保存由服务器判定的联系号码来源, 沿用原有重试指纹. */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> submit(WxUserEntity user, Submit form, ContactPhone.Source source) {
         if (form == null || form.requestKey() == null || !form.requestKey().matches("[A-Za-z0-9_-]{16,80}")
                 || form.items() == null || form.items().isEmpty() || form.items().size() > 100
                 || form.expectedAmount() == null || form.expectedAmount().signum() <= 0
@@ -127,8 +133,8 @@ public class PurchaseIntentService {
         jdbc.update(connection -> {
             var statement = connection.prepareStatement("""
                     INSERT INTO CC_PURCHASE_INTENT(scope_org_no,user_id,request_key,request_digest,
-                      design_id,active_design_id,contact_phone,goods_name,amount,snapshot_json)
-                    VALUES (?,?,?,?,?,?,?,?,?,?)
+                      design_id,active_design_id,contact_phone,goods_name,amount,snapshot_json,contact_source)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)
                     """, Statement.RETURN_GENERATED_KEYS);
             statement.setString(1, org);
             statement.setLong(2, user.getId());
@@ -140,6 +146,7 @@ public class PurchaseIntentService {
             statement.setString(8, title);
             statement.setBigDecimal(9, amount);
             statement.setString(10, JsonContract.write(snapshot));
+            statement.setString(11, source == null ? null : source.name());
             return statement;
         }, generated);
         return detail(Objects.requireNonNull(generated.getKey()).longValue(), user.getId(), null);
@@ -149,7 +156,7 @@ public class PurchaseIntentService {
     public Map<String, Object> detail(long id, Long userId, OrgActionScope scope) {
         var args = new ArrayList<Object>();
         args.add(id);
-        var rows = jdbc.queryForList("SELECT " + SUMMARY + ",contact_phone AS phone,contact_note AS note,"
+        var rows = jdbc.queryForList("SELECT " + SUMMARY + ",contact_phone AS phone,contact_source AS contactSource,contact_note AS note,"
                 + "snapshot_json FROM CC_PURCHASE_INTENT WHERE id=?" + boundary(userId, scope, args),
                 args.toArray());
         if (rows.isEmpty()) throw new IllegalArgumentException("购买需求不存在或无权查看");
