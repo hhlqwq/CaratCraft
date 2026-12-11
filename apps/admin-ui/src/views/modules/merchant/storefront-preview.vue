@@ -271,12 +271,12 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.preview-pane { min-width: 0; position: sticky; top: 16px; }
+.preview-pane { min-width: 0; position: sticky; top: 60px; }
 .preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .preview-heading .el-select { max-width: 140px; }
 .preview-status { font-size: 12px; color: #86532f; }
 .phone { overflow: hidden; border: 1px solid #e4d7cb; border-radius: 23px; background: #f9f5ef; color: #3f281b; container-type: inline-size; }
-.screen { height: clamp(430px, calc(199cqw - 54px), 626px); overflow: auto; scrollbar-width: thin; }
+.screen { height: clamp(220px, min(calc(199cqw - 54px), calc(100dvh - 275px)), 626px); overflow: auto; scrollbar-width: thin; }
 .phone h3, .brand-header strong, .hero-copy > div { margin: 0; font-family: 'Songti SC', STSong, serif; font-weight: 700; }
 .brand-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 11px 13px; background: #fbf6ef; }
 .brand-header strong { font-size: 22px; }

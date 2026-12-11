@@ -5,8 +5,8 @@
             <el-tab-pane label="店铺与首页" name="landing">
                 <header class="landing-toolbar">
                     <div>
-                        <h2>小程序首页</h2>
-                        <p class="muted">{{ landing.revision ? '已发布版本 ' + landing.revision : '使用内置首页' }} · {{ campaignVisible ? '编辑中的内容尚未应用' : draftNotice }}</p>
+                        <strong>{{ landing.revision ? '已发布版本 ' + landing.revision : '使用内置首页' }}</strong>
+                        <span class="muted landing-status">{{ campaignVisible ? '编辑中的内容尚未应用' : draftNotice }}</span>
                     </div>
                     <div v-if="canEdit" class="landing-actions">
                         <el-button :disabled="editingBusy" @click="openLandingDraft">读取草稿</el-button>
@@ -930,13 +930,13 @@ onMounted(load);
     flex-wrap: wrap;
     gap: 12px;
 }
-.landing-toolbar h2, .editor-heading h3 { margin: 0; }
-.landing-toolbar p { margin: 5px 0 0; }
+.editor-heading h3 { margin: 0; }
+.landing-status { margin-left: 12px; }
 .landing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .landing-actions .el-button + .el-button { margin: 0; }
 .landing-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(290px, 348px);
+    grid-template-columns: minmax(0, 760px) minmax(278px, 348px);
     align-items: start;
     gap: clamp(16px, 3vw, 32px);
     margin-top: 22px;

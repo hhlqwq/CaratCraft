@@ -25,6 +25,11 @@
                 @clear="restart"
             />
             <el-button @click="restart">查询</el-button>
+            <el-select v-model="enabledFilter" clearable placeholder="全部状态" aria-label="材料状态"
+                style="width: 124px" :disabled="low || !!selectedMaterial" @change="restart">
+                <el-option label="启用" :value="true" />
+                <el-option label="停用" :value="false" />
+            </el-select>
             <el-switch
                 v-if="isAuth('custom:stock:update')"
                 v-model="low"
@@ -52,6 +57,7 @@
                         <div>
                             <strong>{{ row.name }}</strong
                             ><small>{{ types[row.type] }} · {{ row.code }}</small>
+                            <small v-if="row.photo">{{ photoLabel(row.photo) }}</small>
                         </div>
                     </div>
                 </template>
@@ -101,6 +107,7 @@
             </el-table-column>
         </el-table>
         <el-pagination
+            v-if="total > 20"
             v-model:current-page="page"
             :page-size="20"
             :total="total"
@@ -137,7 +144,7 @@
                 </div>
                 <el-form-item label="材料图片"
                     ><ReferenceImageInput v-model="form.photo"
-                /></el-form-item>
+                /><small v-if="form.photo">{{ photoLabel(form.photo) }}</small></el-form-item>
                 <div class="material-fields">
                     <el-form-item label="材质"
                         ><el-input v-model.trim="form.physical.material" maxlength="40"
@@ -156,7 +163,7 @@
                         </el-select>
                     </el-form-item>
                     <el-form-item v-if="form.type === 'pearl'" label="光泽">
-                        <el-select v-model="form.physical.luster" clearable>
+                        <el-select v-model="form.physical.luster" clearable placeholder="未实测">
                             <el-option
                                 v-for="label in ['极光', '强光', '中光', '弱光']"
                                 :key="label"
@@ -212,6 +219,8 @@
                         ><el-switch v-model="form.enabled" active-text="启用"
                     /></el-form-item>
                 </div>
+                <p class="material-hint">珠孔和穿入端影响穿串搭配。请按实测填写，待核实的材料可先停用。</p>
+                <el-button v-if="previewInput" @click="visualPreview = previewInput">查看三维外观</el-button>
             </el-form>
             <template #footer
                 ><el-button @click="visible = false">取消</el-button
@@ -219,6 +228,12 @@
                     >保存材料</el-button
                 ></template
             >
+        </el-dialog>
+
+        <el-dialog :model-value="!!visualPreview" title="材料三维外观" width="min(620px, 94vw)"
+            append-to-body @close="visualPreview = null">
+            <p class="material-hint">根据已填写的尺寸和外观生成，用于核对设置。实物以材料照片及实测为准。</p>
+            <RequestJewelPreview v-if="visualPreview" :material="visualPreview" />
         </el-dialog>
 
         <el-dialog v-model="stockVisible" title="调整库存" width="min(500px, 92vw)">
@@ -294,6 +309,8 @@ import http from '@/utils/httpRequest';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import {isAuth} from '@/utils';
 import ReferenceImageInput from './reference-image-input.vue';
+import RequestJewelPreview from './request-jewel-preview.vue';
+import materialPhotos from 'jewelry:photo-kind';
 
 const types = {pearl: '珍珠', wire: '钢丝与可裁剪线材', chain: '固定规格链条', accessory: '配饰', clasp: '尾扣'};
 const units = {pearl: '颗', wire: '米', chain: '条', accessory: '件', clasp: '件'};
@@ -348,6 +365,7 @@ const rows = ref([]);
 const total = ref(0);
 const page = ref(1);
 const type = ref('');
+const enabledFilter = ref('');
 const search = ref('');
 const low = ref(route.query.todo === 'stockOut');
 const loading = ref(false);
@@ -358,6 +376,24 @@ const visible = ref(false);
 const stockVisible = ref(false);
 const historyVisible = ref(false);
 const form = ref({physical: {}});
+const visualPreview = ref(null);
+const previewInput = computed(() => {
+    const {type, name, physical} = form.value;
+    const size = {
+        pearl: physical.diameterMm,
+        wire: physical.wireDiameterMm && physical.minUseLengthMm,
+        chain: physical.lengthMm,
+        accessory: physical.spanMm || physical.mountSpanMm,
+        clasp: physical.spanMm,
+    }[type];
+    if (!(Number(size) > 0)) return null;
+    return {option: {
+        id: 1,
+        name,
+        componentType: type === 'wire' ? 'chain' : type,
+        materialParams: JSON.stringify(type === 'wire' ? {...physical, carrierKind: 'WIRE'} : physical),
+    }, wireLengthMm: type === 'wire' ? size : undefined};
+});
 const selected = ref(null);
 const adjustment = ref({});
 const adjustedStock = computed(() => {
@@ -404,6 +440,11 @@ const dimensions = computed(
         })[form.value.type] || []
 );
 
+/** 只给仓库中明确登记的参考图标注来源类型. */
+function photoLabel(photo) {
+    return materialPhotos.materialPhotoKind(photo) || '店铺图片';
+}
+
 /** 材料接口沿用现有认证和错误响应. */
 async function request(path = '', method = 'get', payload = {}) {
     const {data} = await http({
@@ -430,6 +471,7 @@ async function load() {
             search: search.value,
             page: page.value,
             low: low.value && !selectedMaterial.value,
+            enabled: typeof enabledFilter.value === 'boolean' ? enabledFilter.value : undefined,
             materialId: selectedMaterial.value,
             pendingOnly: route.query.todo === 'stockOut',
         });
@@ -569,6 +611,7 @@ watch(() => [route.query.todo, route.query.id], () => {
 </script>
 
 <style scoped>
+.material-hint { color: var(--el-text-color-secondary); }
 .stock-summary { margin-bottom: 16px; }
 .stock-in { color: #27654f; font-weight: 650; }
 .stock-out { color: #ae3d39; font-weight: 650; }

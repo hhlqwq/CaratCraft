@@ -4,6 +4,7 @@ import com.platform.common.utils.RestResponse;
 import com.platform.datascope.StaffAuthority;
 import com.platform.modules.mall.service.MerchantTodo;
 import com.platform.common.utils.ShiroUtils;
+import com.platform.modules.sys.service.ServiceSettings;
 
 import org.apache.shiro.SecurityUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,17 +22,20 @@ import java.util.Map;
 public class MerchantDashboardController {
     private final JdbcTemplate jdbc;
     private final StaffAuthority authority;
+    private final ServiceSettings settings;
 
     /** 注入授权范围及真实统计所需连接. */
-    public MerchantDashboardController(JdbcTemplate jdbc, StaffAuthority authority) {
+    public MerchantDashboardController(JdbcTemplate jdbc, StaffAuthority authority, ServiceSettings settings) {
         this.jdbc = jdbc;
         this.authority = authority;
+        this.settings = settings;
     }
 
     /** 默认空工作台, 各卡片独立检查入口和动作权限再查询数量. */
     @GetMapping("summary")
     public RestResponse<Object> summary() {
         Map<String, Object> data = new LinkedHashMap<>();
+        data.put("commerceMode", settings.contactCommerce() ? "CONTACT" : "ONLINE");
         shortcut(data, "goods", "mall:goods:list", true);
         shortcut(data, "diy", "custom:config:list", true);
         shortcut(data, "employees", "sys:user:list", true);
@@ -192,7 +196,9 @@ public class MerchantDashboardController {
         var arguments = new ArrayList<Object>();
         String filter = scope.andWhere(organization, arguments);
         String criteria = switch (key) {
-            case "customReview", "customQuote", "customOverlap" -> "reminder.kind='CUSTOM' AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
+            case "customReview" -> "reminder.kind='CUSTOM_REVIEW' AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
+            case "customQuote" -> "reminder.kind='CUSTOM' AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
+            case "customOverlap" -> "reminder.kind IN ('CUSTOM','CUSTOM_REVIEW') AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
             case "communityReview" -> "reminder.kind='COMMUNITY' AND reminder.target_id=p.id AND reminder.business_revision=p.version";
             case "careReview" -> "reminder.kind='CARE_PROCESS' AND reminder.target_id=a.id AND reminder.business_revision=a.revision";
             case "careShipping" -> "reminder.kind='CARE_DISPATCH' AND reminder.target_id=a.id AND reminder.business_revision=a.revision";

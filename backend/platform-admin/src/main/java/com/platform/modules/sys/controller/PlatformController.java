@@ -107,6 +107,21 @@ public class PlatformController {
         return RestResponse.ok(maintenance.cleanupResources(confirmation));
     }
 
+    /** 校验已登记的固定备份, 不读取备份内容或调用恢复操作. */
+    @PostMapping("/backup-check")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)
+    @SysLog("校验平台备份")
+    public RestResponse<?> backupCheck(@RequestBody com.fasterxml.jackson.databind.JsonNode backup) {
+        console.requirePlatform();
+        String id = backup.path("id").asText("");
+        String kind = backup.path("kind").asText("");
+        if (!backup.isObject() || backup.size() != 2 || !id.matches("[0-9a-fT+Z.\\-]{8,64}")
+                || !java.util.Set.of("startup", "upgrade").contains(kind)) {
+            throw new IllegalArgumentException("备份校验参数无效");
+        }
+        return RestResponse.ok(maintenance.checkBackup(backup));
+    }
+
     /** 获取持久升级进度并同步重要结果到统一审计. */
     @GetMapping("/jobs")
     @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)

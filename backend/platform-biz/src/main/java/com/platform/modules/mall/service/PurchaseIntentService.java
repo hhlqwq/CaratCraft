@@ -168,6 +168,11 @@ public class PurchaseIntentService {
 
     /** 按本人或操作授权范围分页, 列表省略联系方式和作品图片. */
     public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page) {
+        return list(userId, scope, status, page, null);
+    }
+
+    /** 待联系队列排除当前员工已忽略的同版本提醒. */
+    public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page, String staff) {
         if (page < 1 || page > 1000) throw new IllegalArgumentException("页码无效");
         var args = new ArrayList<Object>();
         String where = boundary(userId, scope, args);
@@ -178,8 +183,13 @@ public class PurchaseIntentService {
             where += " AND status=?";
             args.add(status);
         }
+        if (staff != null && "PENDING".equals(status)) {
+            where += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
+                    + " AND m.kind='CONTACT' AND m.target_id=i.id AND m.business_revision=i.revision)";
+            args.add(staff);
+        }
         args.add((page - 1) * 20);
-        return jdbc.queryForList("SELECT " + SUMMARY + " FROM CC_PURCHASE_INTENT WHERE 1=1"
+        return jdbc.queryForList("SELECT " + SUMMARY + " FROM CC_PURCHASE_INTENT i WHERE 1=1"
                 + where + " ORDER BY id DESC LIMIT 20 OFFSET ?", args.toArray());
     }
 

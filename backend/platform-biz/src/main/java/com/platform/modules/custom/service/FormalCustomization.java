@@ -37,6 +37,9 @@ public class FormalCustomization {
 
     private static final String REQUEST_SUMMARIES = """
             SELECT r.*,g.name AS goods_name,w.NICKNAME AS customer_name,d.created_at AS submitted_at,
+                NULLIF(JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.designName')), 'null') AS design_name,
+                CONCAT(LEFT(c.phone,3),'****',RIGHT(c.phone,4)) AS contact_masked,
+                c.contact_source,
                 JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.referenceEstimate')) AS reference_estimate,
                 JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.previewThumbnailPng')) AS thumbnail,
                 q.amount AS quote_amount
@@ -44,6 +47,7 @@ public class FormalCustomization {
             JOIN CC_CUSTOM_REQUEST_DESIGN d ON d.request_id=r.id AND d.revision=r.design_revision
             LEFT JOIN mall_goods g ON g.id=r.goods_id AND g.scope_org_no=r.scope_org_no
             LEFT JOIN WX_USER w ON w.ID=r.user_id
+            LEFT JOIN CC_CUSTOM_REQUEST_CONTACT c ON c.request_id=r.id AND c.design_revision=r.design_revision
             LEFT JOIN CC_CUSTOM_FORMAL_QUOTE q ON q.request_id=r.id AND q.version=r.quote_version
                 AND q.design_revision=r.design_revision
             """;
@@ -56,7 +60,9 @@ public class FormalCustomization {
             java.sql.Timestamp submittedAt,
             BigDecimal referenceEstimate,
             BigDecimal quoteAmount,
-            String previewThumbnailPng) {}
+            String previewThumbnailPng,
+            String contactMasked,
+            String contactSource) {}
 
     /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
     public record Request(
@@ -137,6 +143,9 @@ public class FormalCustomization {
                     ? values.get("notice").toString() : "当前设计尚不能提交，请检查尺寸与工艺");
         }
         design.setAssessment(!Boolean.TRUE.equals(check.get("checkoutReady")));
+        if (design.getDesignName() == null || design.getDesignName().isBlank()) {
+            design.setDesignName(designTitle(check));
+        }
         if (current == null) {
             jdbc.update(
                     """
@@ -244,6 +253,12 @@ public class FormalCustomization {
 
     /** 工作室队列按授权机构分页及状态筛选. */
     public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size) {
+        return queue(scope, state, page, size, null, null);
+    }
+
+    /** 待办入口只隐藏本员工忽略的当前版本, 普通列表保留原业务记录. */
+    public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size,
+            String staff, OrgActionScope contactScope) {
         if (page < 1
                 || page > 10000
                 || size < 1
@@ -268,6 +283,12 @@ public class FormalCustomization {
             where += " AND r.status=?";
             args.add(state);
         }
+        if (staff != null) {
+            where += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
+                    + " AND m.kind=? AND m.target_id=r.id AND m.business_revision=r.revision)";
+            args.add(staff);
+            args.add("TO_QUOTE".equals(state) ? "CUSTOM" : "CUSTOM_REVIEW");
+        }
         Long total =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM CC_CUSTOM_REQUEST r" + where,
@@ -278,7 +299,8 @@ public class FormalCustomization {
         var records =
                 jdbc.query(
                         REQUEST_SUMMARIES + where + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
-                        (row, index) -> summary(row, true),
+                        (row, index) -> summary(row, true,
+                                contactScope != null && contactScope.permits(row.getString("scope_org_no"))),
                         args.toArray());
         return Map.of("records", records, "total", total == null ? 0 : total);
     }
@@ -291,21 +313,27 @@ public class FormalCustomization {
     }
 
     /** 商家查看已提交副本和当下制作校验, 私人草稿不在此接口读取. */
-    public Map<String, Object> staffDetail(long id, OrgActionScope scope) {
+    public Map<String, Object> staffDetail(long id, OrgActionScope scope, OrgActionScope contactScope) {
         Request row = get(id, false);
         requireScope(row, scope);
         var result = new java.util.LinkedHashMap<>(detail(row));
         var configuration = configuration(row);
-        result.put("estimate", estimates.quoteDraft(configuration));
+        var estimate = estimates.quoteDraft(configuration);
+        result.put("estimate", estimate);
+        result.put("goodsName", configuration.getDesignName() == null || configuration.getDesignName().isBlank()
+                ? designTitle(estimate) : configuration.getDesignName());
         result.put("customerName", jdbc.queryForList("SELECT NICKNAME FROM WX_USER WHERE ID=?",
                 row.userId()).stream().findFirst().map(record -> record.get("NICKNAME")).orElse(""));
-        var contact = jdbc.queryForList("""
-                SELECT phone,contact_source FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
-                """, row.id(), row.designRevision()).stream().findFirst().orElse(null);
-        if (contact != null) {
-            String number = (String) contact.get("phone");
-            result.put("contactMasked", number.substring(0, 3) + "****" + number.substring(7));
-            result.put("contactSource", contact.get("contact_source"));
+        if (contactScope.permits(row.organization())) {
+            var contact = jdbc.queryForList("""
+                    SELECT CONCAT(LEFT(phone,3),'****',RIGHT(phone,4)) AS masked,contact_source
+                      FROM CC_CUSTOM_REQUEST_CONTACT WHERE request_id=? AND design_revision=?
+                    """, row.id(), row.designRevision()).stream().findFirst().orElse(null);
+            result.put("canViewContact", true);
+            if (contact != null) {
+                result.put("contactMasked", contact.get("masked"));
+                result.put("contactSource", contact.get("contact_source"));
+            }
         }
         return result;
     }
@@ -573,13 +601,36 @@ public class FormalCustomization {
 
     /** 只在商家有申请访问权时返回昵称, 不选择手机号及个人资料. */
     private static Summary summary(java.sql.ResultSet row, boolean staff) throws java.sql.SQLException {
+        return summary(row, staff, false);
+    }
+
+    /** 商家列表仅为处理岗位返回掩码, 商品模板名称不替代自由搭配. */
+    private static Summary summary(java.sql.ResultSet row, boolean staff, boolean listContacts) throws java.sql.SQLException {
         String estimate = row.getString("reference_estimate");
         String thumbnail = row.getString("thumbnail");
-        return new Summary(request(row), row.getString("goods_name"),
+        String name = row.getString("design_name");
+        return new Summary(request(row), name == null || name.isBlank()
+                        ? (staff ? "定制项链" : row.getString("goods_name")) : name,
                 staff ? row.getString("customer_name") : null, row.getTimestamp("submitted_at"),
                 estimate == null || "null".equals(estimate) ? null : new BigDecimal(estimate),
                 row.getBigDecimal("quote_amount"),
-                staff || "null".equals(thumbnail) ? null : thumbnail);
+                thumbnail != null && thumbnail.length() <= 174764 && !"null".equals(thumbnail) ? thumbnail : null,
+                listContacts ? row.getString("contact_masked") : null,
+                listContacts ? row.getString("contact_source") : null);
+    }
+
+    /** 根据当前实际珍珠搭配命名默认作品, 不采信模板题名. */
+    private static String designTitle(Map<String, Object> quote) {
+        if (quote.get("components") instanceof List<?> rows) {
+            var pearls = rows.stream().filter(item -> item instanceof Map<?, ?> part
+                    && "pearl".equals(part.get("componentType"))).toList();
+            if (pearls.size() == 1 && pearls.getFirst() instanceof Map<?, ?> pearl
+                    && pearl.get("name") instanceof String name && !name.isBlank() && name.length() <= 66) {
+                return name + (Integer.valueOf(1).equals(pearl.get("instances")) ? "单珠项链" : "项链");
+            }
+            if (pearls.size() > 1) return "珍珠混搭项链";
+        }
+        return "定制项链";
     }
 
     /** 真实估价输出必须可制作, 冻结设计的原材料规则也一并保存. */

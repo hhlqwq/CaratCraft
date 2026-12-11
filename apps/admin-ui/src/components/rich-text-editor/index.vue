@@ -2,7 +2,7 @@
     <div class="rich-text-editor">
         <div v-if="!disabled" class="editor-toolbar" role="toolbar" aria-label="内容排版">
             <button
-                v-for="item in commands"
+                v-for="item in commands.slice(0, 5)"
                 :key="item.command"
                 type="button"
                 :disabled="sourceMode"
@@ -10,18 +10,21 @@
             >
                 {{ item.label }}
             </button>
-            <button type="button" :disabled="sourceMode" @mousedown.prevent="insertLink">
-                链接
-            </button>
-            <button type="button" :disabled="sourceMode" @mousedown.prevent="insertTable">
-                表格
-            </button>
             <button type="button" :disabled="sourceMode" @mousedown.prevent="openImagePicker">
                 图片
             </button>
-            <button type="button" :aria-pressed="String(sourceMode)" @click="toggleSource">
-                {{ sourceMode ? '可视编辑' : 'HTML源码' }}
+            <button type="button" :aria-expanded="expanded" @mousedown.prevent @click="expanded = !expanded">
+                更多排版
             </button>
+            <template v-if="expanded || sourceMode">
+                <button v-for="item in commands.slice(5)" :key="item.command" type="button"
+                    :disabled="sourceMode" @mousedown.prevent="runCommand(item.command)">{{ item.label }}</button>
+                <button type="button" :disabled="sourceMode" @mousedown.prevent="insertLink">链接</button>
+                <button type="button" :disabled="sourceMode" @mousedown.prevent="insertTable">表格</button>
+                <button type="button" :aria-pressed="String(sourceMode)" @click="toggleSource">
+                    {{ sourceMode ? '可视编辑' : 'HTML 源码' }}
+                </button>
+            </template>
         </div>
         <textarea
             v-if="sourceMode"
@@ -84,6 +87,7 @@ export default {
     /** 创建独立编辑状态, 不加载旧编辑器脚本或插件. */
     data() {
         return {
+            expanded: false,
             sourceMode: false,
             sourceHtml: '',
             lastHtml: '',

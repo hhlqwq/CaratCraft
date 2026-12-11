@@ -14,8 +14,7 @@
                 "axialMm": 4.5,
                 "holeDiameterMm": 0.7,
                 "shape": "近圆",
-                "color": "白色",
-                "luster": "强光"
+                "color": "白色"
             }
         },
         {
@@ -32,8 +31,7 @@
                 "axialMm": 7,
                 "holeDiameterMm": 1.3,
                 "shape": "圆",
-                "color": "白色",
-                "luster": "强光"
+                "color": "白色"
             }
         },
         {
@@ -50,8 +48,7 @@
                 "axialMm": 11,
                 "holeDiameterMm": 1.3,
                 "shape": "水滴",
-                "color": "白色",
-                "luster": "强光"
+                "color": "白色"
             }
         },
         {
@@ -68,8 +65,7 @@
                 "axialMm": 8.5,
                 "holeDiameterMm": 1.3,
                 "shape": "近圆",
-                "color": "紫色",
-                "luster": "强光"
+                "color": "紫色"
             }
         },
         {
@@ -86,8 +82,7 @@
                 "axialMm": 10.6,
                 "holeDiameterMm": 1.35,
                 "shape": "圆",
-                "color": "金色",
-                "luster": "强光"
+                "color": "金色"
             }
         },
         {
@@ -104,8 +99,7 @@
                 "axialMm": 12,
                 "holeDiameterMm": 1.5,
                 "shape": "巴洛克",
-                "color": "白色",
-                "luster": "强光"
+                "color": "白色"
             }
         },
         {

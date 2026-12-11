@@ -83,11 +83,9 @@
                     }}</el-tag></template
                 ></el-table-column
             >
-            <el-table-column label="阶段" min-width="170"
+            <el-table-column label="阶段" min-width="170" v-if="visibleJobs.some((row) => row.stage && progressLabel(row.stage) !== progressLabel(row.status))"
                 ><template #default="{row}">{{
-                    progressLabel(row.stage) === progressLabel(row.status)
-                        ? '—'
-                        : progressLabel(row.stage)
+                    row.stage && progressLabel(row.stage) !== progressLabel(row.status) ? progressLabel(row.stage) : '—'
                 }}</template></el-table-column
             >
             <el-table-column label="最近变化" min-width="175"

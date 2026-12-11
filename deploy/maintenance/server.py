@@ -183,6 +183,10 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('清理确认数据大小无效')
                 self.reply(200, resources.cleanup(
                     json.loads(self.rfile.read(length)), TOKEN.read_bytes().strip()))
+            elif self.path == '/backup-check':
+                if not 0 < length <= 512:
+                    raise ValueError('备份校验参数无效')
+                self.reply(200, resources.check_backup(json.loads(self.rfile.read(length))))
             elif self.path in ('/confirm', '/restore'):
                 if length < 0 or length > 512:
                     raise ValueError('维护请求格式无效')

@@ -407,4 +407,23 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     };
 }
 
-module.exports = {readMaterials, previewScene};
+/** 单件材料预览使用作品相同的颜色、模型和尺寸, 固定链仍按整条展示. */
+function previewMaterial(option, wireLengthMm) {
+    if (option.componentType === 'chain') {
+        return previewScene([option.id], [{options: [option]}], {}, {wireLengthMm});
+    }
+    const [item] = readMaterials([option.id], [{options: [option]}]);
+    if (!item.sizeMm) return {parts: []};
+    const pearl = item.type === 'pearl';
+    const mesh = item.type === 'clasp' ? claspMesh(item.claspStyle) : itemMesh(item);
+    const radius = item.sizeMm / 2;
+    const part = display({
+        index: 0, point: [0, 0, 0], mesh, radius,
+        material: pearl ? 0 : 1,
+        tint: pearl ? pearlTint(item.color) : metalTint(item.metal),
+        roughness: pearl ? (/强光|极光/.test(item.luster) ? 0.20 : 0.35) : undefined,
+    }, item);
+    return {parts: [part], optionIds: [option.id], extent: Math.max(radius, part.extent || 0) * 1.28};
+}
+
+module.exports = {readMaterials, previewScene, previewMaterial};

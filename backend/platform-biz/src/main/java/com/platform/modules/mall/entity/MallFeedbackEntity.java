@@ -69,4 +69,8 @@ public class MallFeedbackEntity implements Serializable {
     /** 微信昵称 */
     @TableField(exist = false)
     private String nickname;
+
+    /** 反馈所属工作室的有效会员等级. */
+    @TableField(exist = false)
+    private String memberTier;
 }

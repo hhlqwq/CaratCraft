@@ -12,6 +12,7 @@ public class CustomQuoteRequest {
     // 有序材料实例, 同一选项可以重复; null表示历史单选模型.
     private List<Long> arrangementOptionIds;
     private String engraving;
+    private String designName;
     private String previewUrl;
     private String previewPng;
     private String previewThumbnailPng;

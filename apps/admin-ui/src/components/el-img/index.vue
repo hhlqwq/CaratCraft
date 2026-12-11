@@ -11,12 +11,14 @@
             icon="el-icon-upload"
             @click="visible = true"
             v-if="!disabled"
-            circle
-        ></el-button>
+        >{{ imageUrl ? '更换图片' : '选择图片' }}</el-button>
+        <el-button v-if="imageUrl && !disabled" link type="danger" @click="selectImg('')">
+            移除图片
+        </el-button>
         <el-dialog
             v-model="visible"
             style="z-index: 1000"
-            width="950px"
+            width="min(950px, 94vw)"
             title="选择图片"
             :lock-scroll="false"
             append-to-body

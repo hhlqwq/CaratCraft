@@ -10,6 +10,7 @@ import time
 import uuid
 
 import docker_api
+import packages
 import upgrades
 
 IMAGE_ID = re.compile(r"sha256:[a-f0-9]{64}")
@@ -30,7 +31,6 @@ CACHE_MOUNT = re.compile(r"\bcaratcraft-(maven|pnpm)-dependencies-v1\b")
 CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
 ARCHIVE_DAYS = 3
 CACHE_DAYS = 7
-PREVIEW_PER_CATEGORY = 100
 
 
 def file_size(path):
@@ -181,7 +181,7 @@ def snapshot():
     candidates = []
     for kind in candidate_counts:
         candidates.extend(sorted((row for row in actions if row["kind"] == kind),
-                                 key=lambda row: (-row["bytes"], row["id"]))[:PREVIEW_PER_CATEGORY])
+                                 key=lambda row: (-row["bytes"], row["id"])))
     return {
         "imageCount": len(disk_use.get("Images") or []), "imageBytes": disk_use.get("LayersSize", 0),
         "containerCount": len(containers), "cacheCount": len(cache),
@@ -212,6 +212,45 @@ def startup_backups():
                        "databaseBackupBytes": size,
                        "backupComplete": size > 0 and 0 < file_size(checksum) <= 4096})
     return result
+
+
+def check_backup(payload):
+    """只读校验已登记备份, 不返回文件路径、数据内容或摘要原文."""
+    if not isinstance(payload, dict) or set(payload) != {"id", "kind"}:
+        raise ValueError("备份检查参数无效")
+    identifier, kind = payload["id"], payload["kind"]
+    if not isinstance(identifier, str):
+        raise ValueError("备份编号无效")
+    with upgrades.task_lock():
+        if kind == "upgrade":
+            task = upgrades.job_path(identifier)
+            root = upgrades.STATE / "jobs"
+            if root.is_symlink() or task.parent.is_symlink() or task.is_symlink() or not task.is_file():
+                raise ValueError("升级备份记录不存在")
+            if not upgrades.load_job(identifier).get("backupComplete"):
+                return {"valid": False}
+            directory = task.parent / "backup"
+            names = ("database.sql", "uploads.tar")
+        elif kind == "startup" and re.fullmatch(r"[0-9T+Z.\-]{19,34}-[0-9a-f]{8}", identifier):
+            root = upgrades.STATE / "startup-backups"
+            if root.is_symlink():
+                raise ValueError("结构迁移备份记录异常")
+            directory = root / identifier
+            names = ("database.sql",)
+        else:
+            raise ValueError("备份编号或类别无效")
+        checksums = directory / "checksums.json"
+        if directory.is_symlink() or not 0 < file_size(checksums) <= 4096:
+            return {"valid": False}
+        try:
+            records = json.loads(checksums.read_text())
+        except (UnicodeError, ValueError):
+            return {"valid": False}
+        valid = isinstance(records, dict) and records.keys() == set(names) and all(
+            file_size(directory / name) > 0 and packages.digest(directory / name) == records[name]
+            for name in names
+        )
+        return {"valid": valid}
 
 
 def cache_actions(cache):

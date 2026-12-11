@@ -6,12 +6,12 @@
                 >预览小程序商品详情</el-button
             >
         </div>
-        <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="420px" append-to-body>
+        <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="min(420px, 94vw)" append-to-body>
             <div class="product-phone">
                 <el-image
                     v-if="form.goods.primaryPicUrl"
                     :src="form.goods.primaryPicUrl"
-                    fit="cover"
+                    fit="contain"
                 />
                 <div v-else class="preview-placeholder">待上传主图</div>
                 <div class="preview-body">
@@ -22,7 +22,7 @@
                         v-for="photo in form.gallery.filter((row) => row.imgUrl)"
                         :key="photo.imgUrl"
                         :src="photo.imgUrl"
-                        fit="cover"
+                        fit="contain"
                     />
                 </div>
             </div>
@@ -173,6 +173,7 @@
                                     v-model="form.goods.listPicUrl"
                                     :disabled="disabled"
                                 ></el-img>
+                                <span v-if="!form.goods.listPicUrl">沿用商品主图，也可上传单独的列表图。</span>
                             </el-form-item>
                         </el-col>
                     </el-row>
@@ -490,7 +491,7 @@
                         >新增规格</el-button
                     >
                     <el-button v-if="!disabled" size="small" @click="rebuildSkuList"
-                        >重建SKU</el-button
+                        >生成销售规格</el-button
                     >
                 </div>
                 <el-table :data="form.specs" border>
@@ -548,12 +549,12 @@
                 </el-table>
             </el-tab-pane>
 
-            <el-tab-pane label="SKU 列表" name="sku">
+            <el-tab-pane label="销售规格与库存" name="sku">
                 <el-alert
                     type="info"
                     :closable="false"
                     show-icon
-                    title="规格变更后请点击“重建SKU”，系统会按规格组合生成 SKU。"
+                    title="规格变更后，点击“生成销售规格”以更新价格和库存选项。"
                 ></el-alert>
                 <el-table :data="form.skuList" border class="mt10">
                     <el-table-column label="规格组合" min-width="260">
@@ -561,12 +562,12 @@
                             <el-tag size="small">{{ scope.row.specLabel || '默认规格' }}</el-tag>
                         </template>
                     </el-table-column>
-                    <el-table-column label="SKU编码" width="180">
+                    <el-table-column label="销售规格编号" width="180">
                         <template #default="scope">
                             <el-input
                                 v-model="scope.row.goodsSn"
                                 :disabled="disabled"
-                                placeholder="SKU编码"
+                                placeholder="销售规格编号"
                             ></el-input>
                         </template>
                     </el-table-column>
@@ -883,6 +884,12 @@ export default {
                         this.getDefaultForm().goods,
                         data.data.goods || {}
                     );
+                    for (const key of ['categoryId', 'brandId']) {
+                        if (!Number(this.form.goods[key])) this.form.goods[key] = '';
+                    }
+                    if (this.form.goods.listPicUrl === this.form.goods.primaryPicUrl) {
+                        this.form.goods.listPicUrl = '';
+                    }
                     this.form.attributes = data.data.attributes || [];
                     this.form.gallery = (data.data.gallery || [])
                         .map((item, index) => Object.assign({sortOrder: index + 1}, item))
@@ -1256,6 +1263,7 @@ export default {
         sanitizePayload() {
             const payload = JSON.parse(JSON.stringify(this.form));
             const goods = payload.goods;
+            goods.listPicUrl = goods.listPicUrl || goods.primaryPicUrl;
             const specs = this.getValidSpecs();
             const groups = new Set();
             for (const spec of specs) {
@@ -1377,7 +1385,8 @@ export default {
     margin-bottom: 20px;
 }
 .product-phone {
-    overflow: hidden;
+    max-height: 68dvh;
+    overflow-y: auto;
     background: #fbf8f1;
     border: 1px solid var(--studio-edge);
     border-radius: 12px;
@@ -1394,6 +1403,16 @@ export default {
 }
 .preview-body strong {
     font-size: 22px;
+}
+.dialog-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 0;
+    background: var(--el-bg-color);
+    border-top: 1px solid var(--el-border-color-lighter);
 }
 .preview-placeholder,
 .gallery-empty {

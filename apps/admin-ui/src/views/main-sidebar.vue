@@ -47,7 +47,6 @@
                     </el-sub-menu>
                 </template>
             </el-menu>
-            <div v-if="releaseVersion" class="site-sidebar__version">{{ releaseVersion }}</div>
         </div>
     </aside>
 </template>
@@ -73,7 +72,6 @@ export default {
     data() {
         return {
             groups: workspaceGroups(JSON.parse(sessionStorage.getItem('menuList') || '[]')),
-            releaseVersion: '',
             summary: {},
             timer: null,
         };
@@ -86,7 +84,6 @@ export default {
     },
     /** 仅在商家导航存在可办事项时持续更新服务端统计. */
     mounted() {
-        this.loadVersion();
         if (this.groups.some((group) => group.pages.some((page) => todoKeys[page.name]))) {
             this.refreshTodos();
             this.timer = window.setInterval(this.refreshTodos, 30000);
@@ -101,19 +98,6 @@ export default {
         window.removeEventListener('caratcraft-dashboard-change', this.refreshTodos);
     },
     methods: {
-        /** 从当前 Nginx 的发行记录读取实际软件版本. */
-        async loadVersion() {
-            try {
-                const response = await fetch('/release.json', {cache: 'no-store'});
-                if (!response.ok) return;
-                const {version} = await response.json();
-                if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
-                    this.releaseVersion = 'v' + version;
-                }
-            } catch {
-                this.releaseVersion = '';
-            }
-        },
         /** 仅显示已授权的真实数字, 临时失败时保留上次成功值. */
         async refreshTodos() {
             if (document.hidden || !this.groups.some((group) =>
@@ -153,17 +137,6 @@ export default {
     flex-direction: column;
     height: 100%;
 }
-.site-sidebar__version {
-    margin-top: auto;
-    margin-inline: 12px;
-    padding: 10px 0 13px;
-    border-top: 1px solid var(--el-border-color-light);
-    text-align: center;
-    font-size: 12px;
-    line-height: 1.4;
-    font-variant-numeric: tabular-nums;
-    color: var(--studio-muted);
-}
 .todo-badge {
     margin-inline-start: auto;
     margin-inline-end: 14px;
@@ -182,5 +155,4 @@ export default {
     inset: 2px 2px auto auto;
     margin: 0;
 }
-.el-menu--collapse + .site-sidebar__version { margin-inline: 4px; font-size: 10px; }
 </style>

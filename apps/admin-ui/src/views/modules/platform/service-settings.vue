@@ -53,12 +53,18 @@
                         <h3>同步小程序编译配置</h3>
                         <p>地址写入后，在微信开发者工具中重新编译。体验版和正式版始终使用平台已生效的地址。</p>
                         <p v-if="state.pending">有已保存、尚未生效的地址。此次同步仍取生效版本。</p>
+                        <div v-if="canWriteLocally" class="environment-command-options">
+                            <el-button :disabled="!localTargets.local || busy || syncing"
+                                @click="switchDevelopment('local')">切换模拟器</el-button>
+                            <el-button :disabled="!localTargets.lan || busy || syncing"
+                                @click="switchDevelopment('lan')">切换局域网真机</el-button>
+                        </div>
                         <div class="environment-command-options">
                             <el-select v-model="syncMode" :disabled="syncing" aria-label="小程序开发地址">
                                 <el-option v-if="currentOrigin" :label="currentOrigin.mode === 'lan'
                                     ? '用当前局域网站点调试' : '用当前站点调试模拟器'" value="current" />
-                                <el-option label="平台生效的本机模拟器地址" value="local" />
-                                <el-option label="平台生效的局域网真机地址" value="lan" />
+                                <el-option label="本机模拟器" value="local" />
+                                <el-option label="局域网真机" value="lan" />
                                 <el-option label="仅生成体验版与正式版" value="off" />
                             </el-select>
                             <el-button v-if="canWriteLocally" type="primary" :loading="syncing"
@@ -77,7 +83,7 @@
                         </el-descriptions>
                         <p v-else>请先设置并确认生效所选地址。</p>
                         <p v-if="syncMode === 'current'">当前站点地址仅用于本次开发版配置。切换 Wi-Fi 后，可从新地址打开后台并重新生成。</p>
-                        <p v-if="canWriteLocally">首次授权 CaratCraft 中的 <code>apps/miniapp/config</code> 目录。本页保持打开时可再次同步同一目录。</p>
+                        <p v-if="canWriteLocally">首次授权 CaratCraft 中的 <code>apps/miniapp/config</code> 目录。同一浏览器和后台地址会记住所选目录，按浏览器提示续授权。</p>
                         <p v-else>当前页面无法写入目录。浏览器需支持目录授权且在本机地址或 HTTPS 入口打开。也可以将下载文件保存为 <code>apps/miniapp/config/environment.local.js</code> 后重新编译。</p>
                         <details>
                             <summary>从宿主机自动识别局域网地址</summary>
@@ -141,7 +147,7 @@
 import {computed, onMounted, ref, shallowRef} from 'vue';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {platformRequest, time} from '@/utils/platform-console';
-import {compileMiniappAddresses, currentDevelopmentOrigin, miniappFileContent, writeMiniappConfig} from '@/utils/miniapp-config-file';
+import {compileMiniappAddresses, currentDevelopmentOrigin, developmentTargets, miniappDirectoryHandle, miniappFileContent, writeMiniappConfig} from '@/utils/miniapp-config-file';
 
 const definitions = [
     {key: 'commerce', name: '经营模式', note: '模式适用于新的结算。联系确认仅收集购买需求，已产生的订单沿用原流程。', fields: [
@@ -214,21 +220,28 @@ const busy = ref(false);
 const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
+const localTargets = computed(() => developmentTargets(state.value?.active || {}, currentOrigin));
 /** 只取生效的站点源或本次开发入口, 不将表单草稿写入项目. */
 const syncPreview = computed(() => {
     if (selected.value !== 'addresses' || !state.value?.active || state.value.status === 'ERROR') return null;
     try {
-        return compileMiniappAddresses(state.value.active, syncMode.value, currentOrigin);
+        return compileMiniappAddresses(localTargets.value, syncMode.value, currentOrigin);
     } catch {
         return null;
     }
 });
 
 const syncStatus = computed(() => {
-    if (!lastSynced.value) return '本页尚未核对或写入';
+    if (!lastSynced.value) return syncDirectory.value ? '已关联项目，尚未核对本机文件' : '尚未关联或写入本机项目';
     if (JSON.stringify(syncPreview.value) !== lastSynced.value) return '所选地址与本页上次同步不同';
     return '本页已核对为所选地址，微信编译状态请在开发者工具中确认';
 });
+
+/** 用户主动切换调试目标, 复用已关联目录并同步编译文件. */
+function switchDevelopment(mode) {
+    syncMode.value = mode;
+    return syncToProject();
+}
 
 /** 由浏览器在主动点击后请求目录写入权限, 不在服务端写宿主机. */
 async function syncToProject(changeDirectory = false) {
@@ -245,6 +258,11 @@ async function syncToProject(changeDirectory = false) {
         }
         const updated = await writeMiniappConfig(directory, content);
         syncDirectory.value = directory;
+        try {
+            await miniappDirectoryHandle(directory);
+        } catch {
+            ElMessage.warning('配置已同步。浏览器未保留目录关联，重新打开后需再次授权');
+        }
         lastSynced.value = JSON.stringify(addresses);
         ElMessage.success(updated ? '编译配置已同步，请在微信开发者工具重新编译' : '本机配置已是本次选定的地址');
     } catch (failure) {
@@ -421,7 +439,13 @@ async function apply(rollback) {
     }
 }
 
-onMounted(load);
+/** 恢复已有目录关联, 不在页面打开时申请写权限或更新文件. */
+onMounted(() => {
+    load();
+    if (canWriteLocally) miniappDirectoryHandle().then((directory) => {
+        if (directory?.kind === 'directory' && !syncDirectory.value) syncDirectory.value = directory;
+    }).catch(() => {});
+});
 </script>
 
 <style scoped>

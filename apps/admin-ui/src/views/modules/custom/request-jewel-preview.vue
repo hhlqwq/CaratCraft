@@ -1,6 +1,6 @@
 <template>
-    <section class="preview" :class="{'preview-expanded': expanded}" aria-label="定制作品三维预览">
-        <canvas v-show="!error" ref="canvas" tabindex="0" aria-label="拖动旋转，滚轮缩放三维项链"
+    <section class="preview" :class="{'preview-expanded': expanded}" aria-label="珠宝三维预览">
+        <canvas v-show="!error" ref="canvas" tabindex="0" aria-label="拖动旋转，滚轮缩放三维模型"
                 @pointerdown="begin" @pointermove="move" @pointerup="stop" @pointercancel="stop"
                 @wheel.prevent="scale" />
         <div v-if="error" class="preview-status" role="status">
@@ -21,11 +21,11 @@ import graphics from 'jewelry:renderer';
 import sceneBuilder from 'jewelry:scene';
 import glb from 'jewelry:glb';
 
-const props = defineProps({detail: {type: Object, required: true}});
+const props = defineProps({detail: Object, material: Object});
 const canvas = ref(null);
 const expanded = ref(false);
 const error = ref('');
-const cover = computed(() => props.detail.design.previewPng ? 'data:image/png;base64,' + props.detail.design.previewPng : '');
+const cover = computed(() => props.detail?.design.previewPng ? 'data:image/png;base64,' + props.detail.design.previewPng : '');
 let renderer, resize, drag;
 const loads = new AbortController();
 
@@ -33,14 +33,9 @@ const loads = new AbortController();
 onMounted(() => {
     try {
         renderer = graphics.createRenderer(canvas.value);
-        const design = props.detail.design;
-        const estimate = props.detail.estimate;
-        const options = (estimate.components || []).map((part) => ({...part, id: part.optionId}));
-        const scene = sceneBuilder.previewScene(design.arrangementOptionIds || [], [{options}], estimate.sizing?.rules || {}, {
-            spacingMm: estimate.sizing?.spacingMm ?? design.layoutSpacingMm,
-            offsetMm: estimate.sizing?.layoutOffsetMm ?? design.layoutOffsetMm,
-            wireLengthMm: estimate.sizing?.wireCutLengthMm,
-        });
+        const scene = props.material
+            ? sceneBuilder.previewMaterial(props.material.option, props.material.wireLengthMm)
+            : buildDesignScene(props.detail);
         if (!scene.parts.length) throw new Error();
         renderer.setScene(scene);
         resize = new ResizeObserver(fit);
@@ -53,6 +48,16 @@ onMounted(() => {
         error.value = '三维预览暂不可用。可查看已保存的作品封面。';
     }
 });
+
+/** 按正式设计快照中的原始排列与规则显示作品. */
+function buildDesignScene({design, estimate}) {
+    const options = (estimate.components || []).map((part) => ({...part, id: part.optionId}));
+    return sceneBuilder.previewScene(design.arrangementOptionIds || [], [{options}], estimate.sizing?.rules || {}, {
+        spacingMm: estimate.sizing?.spacingMm ?? design.layoutSpacingMm,
+        offsetMm: estimate.sizing?.layoutOffsetMm ?? design.layoutOffsetMm,
+        wireLengthMm: estimate.sizing?.wireCutLengthMm,
+    });
+}
 
 /** 保持同源路径白名单, 读取后由与小程序相同的 GLB 解析器校验. */
 async function loadModel(key) {
@@ -106,7 +111,7 @@ onBeforeUnmount(() => { loads.abort(); resize?.disconnect(); renderer?.dispose()
 
 <style scoped>
 .preview {background:#f4ebe1; border:1px solid #e5d9cc; border-radius:8px; overflow:hidden;}
-.preview canvas {display:block; width:100%; height:clamp(250px,36vw,515px); touch-action:none; cursor:grab;}
+.preview canvas {display:block; width:100%; height:clamp(180px,42vh,430px); touch-action:none; cursor:grab;}
 .preview-status {padding:12px; color:var(--el-text-color-secondary);}
 .preview-status .el-image {width:100%; max-height:380px;}
 .preview-actions {display:flex; gap:8px; justify-content:flex-end; align-items:center; padding:4px 8px; font-size:12px;}

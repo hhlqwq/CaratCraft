@@ -2,6 +2,7 @@ const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 const arrangement = require('../../services/necklace-arrangement.js');
 const contact = require('../../services/contact-phone.js');
+const {materialPhotoKind} = require('../../components/necklace-3d/photo-kind.js');
 
 const SEED_PART_PHOTOS = {
     P45: 'full-strand', P70: 'center-pearl', P95: 'silver-pendant',
@@ -11,20 +12,16 @@ const SEED_PART_PHOTOS = {
     A4: 'positioning-beads', A5: 'mixed-beads', C1: 'center-pearl', C2: 'full-strand',
     C3: 'green-pendant',
 };
-const SEED_PART_STRUCTURE = new Set(['A2', 'A3', 'A4', 'A5', 'C2']);
-const SEED_PART_MODELS = new Set(['A1', 'C3']);
 
 /** 替换初始目录中明确错用的成品图, 保留商家新上传或更换的零件图片. */
 function repairSeedPartImage(option) {
     const prefix = 'REF014-';
     const code = option.optionCode?.startsWith(prefix) ? option.optionCode.slice(prefix.length) : '';
     const original = SEED_PART_PHOTOS[code];
-    if (!original) return;
-    const part = '/static/images/material-previews/' + code.toLowerCase() + '.webp';
-    if (option.assetUrl === '/static/images/reference-jewelry/' + original + '.webp') option.assetUrl = part;
-    if (option.assetUrl !== part && option.assetUrl !== part.replace(/\.webp$/, '.jpg')) return;
-    option.photoKind = SEED_PART_MODELS.has(code) ? '3D 示意'
-        : SEED_PART_STRUCTURE.has(code) || code === 'CG' ? '结构参考' : '外形实拍参考';
+    if (original && option.assetUrl === '/static/images/reference-jewelry/' + original + '.webp') {
+        option.assetUrl = '/static/images/material-previews/' + code.toLowerCase() + '.webp';
+    }
+    option.photoKind = materialPhotoKind(option.assetUrl);
 }
 
 

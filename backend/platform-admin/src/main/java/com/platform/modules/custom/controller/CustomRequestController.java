@@ -1,6 +1,7 @@
 package com.platform.modules.custom.controller;
 
 import com.platform.common.utils.RestResponse;
+import com.platform.common.utils.ShiroUtils;
 import com.platform.datascope.StaffAuthority;
 import com.platform.modules.custom.service.FormalCustomization;
 
@@ -35,16 +36,24 @@ public class CustomRequestController {
     @RequiresPermissions(LIST)
     public RestResponse<Map<String, Object>> list(
             @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "false") boolean pending,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return RestResponse.ok(requests.queue(authority.scope(LIST), status, page, size));
+        var read = authority.scope(LIST);
+        var review = authority.scope(REVIEW);
+        String staff = null;
+        if (pending && ("SUBMITTED".equals(status) || "TO_QUOTE".equals(status))) {
+            read = read.intersect("TO_QUOTE".equals(status) ? authority.scope(QUOTE) : review);
+            staff = ShiroUtils.getUserEntity().getUserId();
+        }
+        return RestResponse.ok(requests.queue(read, status, page, size, staff, review));
     }
 
     /** 读取顾客明确提交的设计和正式报价修订. */
     @GetMapping("/{id}")
     @RequiresPermissions(LIST)
     public RestResponse<Map<String, Object>> detail(@PathVariable long id) {
-        return RestResponse.ok(requests.staffDetail(id, authority.scope(LIST)));
+        return RestResponse.ok(requests.staffDetail(id, authority.scope(LIST), authority.scope(REVIEW)));
     }
 
     /** 仅处理人员可以主动查看已授权号码, 审计不保存号码. */

@@ -10,7 +10,7 @@ const graphicsRoot = path.resolve(root, '../miniapp/components/necklace-3d');
 
 /** 在管理端复用小程序的纯渲染模块, 不装载微信组件或运行时适配层. */
 function jewelryGraphics() {
-    const names = new Set(['renderer', 'geometry', 'materials', 'scene', 'glb']);
+    const names = new Set(['renderer', 'geometry', 'materials', 'scene', 'glb', 'photo-kind']);
     return {
         name: 'caratcraft-jewelry-graphics',
         resolveId(id, importer) {

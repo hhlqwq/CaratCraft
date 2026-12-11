@@ -94,13 +94,13 @@ public class MaterialLibrary {
     /** 按当前动作范围检索材料, 缺失范围不会放宽读取. */
     public Map<String, Object> list(
             OrgActionScope scope, String type, String search, boolean low, int page, int size) {
-        return list(scope, type, search, low, page, size, null, null);
+        return list(scope, type, search, low, page, size, null, null, null);
     }
 
     /** 支持围绕一条库存提醒定位材料, 仅待办队列扣除本人已忽略修订. */
     public Map<String, Object> list(
             OrgActionScope scope, String type, String search, boolean low, int page, int size,
-            Long materialId, String staffId) {
+            Long materialId, String staffId, Boolean enabled) {
         if (page < 1
                 || page > 10000
                 || size < 1
@@ -125,6 +125,10 @@ public class MaterialLibrary {
             where += " AND (INSTR(name,?)>0 OR INSTR(material_no,?)>0)";
         }
         if (low) where += " AND enabled=1 AND stock<=warn_at";
+        if (enabled != null && materialId == null && !low) {
+            where += " AND enabled=?";
+            args.add(enabled);
+        }
         if (materialId != null) {
             where += " AND id=?";
             args.add(materialId);

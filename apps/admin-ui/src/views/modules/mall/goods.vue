@@ -110,8 +110,8 @@
                 width="90"
             >
                 <template #default="scope">
-                    <el-tag :type="scope.row.isOnSale === 1 ? 'success' : 'info'" size="small">
-                        {{ scope.row.isOnSale === 1 ? '已上架' : '草稿／下架' }}
+                    <el-tag :type="scope.row.isOnSale !== 1 ? 'info' : Number(scope.row.goodsNumber) === 0 ? 'warning' : 'success'" size="small">
+                        {{ scope.row.isOnSale !== 1 ? '草稿／下架' : Number(scope.row.goodsNumber) === 0 ? '已上架 · 缺货' : '已上架' }}
                     </el-tag>
                 </template>
             </el-table-column>

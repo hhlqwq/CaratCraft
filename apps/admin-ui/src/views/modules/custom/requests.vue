@@ -19,14 +19,21 @@
             <el-button @click="refreshRequests">刷新申请</el-button>
         </div>
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
-        <el-table :data="rows" v-loading="loading" empty-text="暂无符合条件的定制申请">
-            <el-table-column label="定制申请" min-width="150">
+        <el-table :data="rows" v-loading="loading" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
+                  @row-click="(row) => viewRequest(row.id)">
+            <el-table-column label="作品与申请编号" min-width="215">
                 <template #default="{row}">
-                    {{ row.goodsName || '定制项链' }} · #{{ row.id }}
-                    <el-tag v-if="['SUBMITTED','DECLINED'].includes(row.status)" size="small" type="warning">待处理</el-tag>
+                    <button type="button" class="request-thumb-link" @click.stop="viewRequest(row.id)">
+                        <img v-if="row.previewThumbnailPng" :src="'data:image/png;base64,' + row.previewThumbnailPng" alt="" loading="lazy" />
+                        <span>{{ row.goodsName || '定制项链' }}<small>#{{ row.id }}</small></span>
+                    </button>
                 </template>
             </el-table-column>
-            <el-table-column prop="customerName" label="顾客昵称" min-width="110" />
+            <el-table-column label="顾客" min-width="127">
+                <template #default="{row}">{{ row.customerName || '未设置昵称' }}
+                    <small v-if="isAuth('custom:request:review')" class="request-phone">{{ row.contactMasked || '未留联系号码' }}</small>
+                </template>
+            </el-table-column>
             <el-table-column prop="submittedAt" label="提交时间" min-width="158" />
             <el-table-column label="参考估价" min-width="105">
                 <template #default="{row}">{{ row.referenceEstimate == null ? '未保存' : '¥' + row.referenceEstimate }}</template>
@@ -43,7 +50,7 @@
             </el-table-column>
             <el-table-column label="正式报价" min-width="115">
                 <template #default="{row}">
-                    {{ row.quoteVersion ? '第 ' + row.quoteVersion + ' 版' : '尚未报价' }}
+                    {{ row.quoteVersion ? '¥' + row.quoteAmount + ' · 第 ' + row.quoteVersion + ' 版' : '尚未报价' }}
                 </template>
             </el-table-column>
             <el-table-column label="已建订单" min-width="115">
@@ -51,11 +58,12 @@
             </el-table-column>
             <el-table-column label="操作" width="118">
                 <template #default="{row}">
-                    <el-button link type="primary" @click="viewRequest(row.id)">处理申请</el-button>
+                    <el-button link type="primary" @click.stop="viewRequest(row.id)">查看申请</el-button>
                 </template>
             </el-table-column>
         </el-table>
         <el-pagination
+            v-if="total > 20"
             v-model:current-page="page"
             :page-size="20"
             :total="total"
@@ -86,7 +94,8 @@
                 <div class="detail-business">
                     <header class="contact-summary">
                         <div><span>顾客</span> <strong>{{ detail.customerName || '未设置昵称' }}</strong></div>
-                        <div><span>联系号码</span> <strong>{{ fullPhone || detail.contactMasked || '无授权记录' }}</strong>
+                        <div v-if="detail.canViewContact"><span>联系号码</span> <strong>{{ fullPhone || detail.contactMasked || '未留联系号码' }}</strong>
+                            <small v-if="detail.contactMasked">{{ {MANUAL:'顾客填写', WECHAT:'微信核验'}[detail.contactSource] || '历史号码' }}</small>
                             <el-button v-if="detail.contactMasked && !fullPhone && isAuth('custom:request:review')" text @click="showPhone">查看号码</el-button>
                         </div>
                         <router-link v-if="isAuth('mall:customer:list')" :to="{name:'mall-customers', query:{customerId: detail.request.userId, org: detail.request.organization}}">客户档案</router-link>
@@ -96,7 +105,7 @@
                     <el-alert v-if="!detail.estimate.checkoutReady" :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'" type="warning" :closable="false" />
                     <el-tabs v-model="tab">
                         <el-tab-pane label="材料与工艺" name="materials">
-                            <el-table :data="detail.estimate.components || []">
+                            <el-table :data="detail.estimate.components || []" max-height="34vh">
                                 <el-table-column label="材料" min-width="180">
                                     <template #default="{row}"><div class="material-cell">
                                         <el-image v-if="row.assetUrl" :src="row.assetUrl" fit="contain" />
@@ -153,12 +162,19 @@
                         </el-tab-pane>
                         <el-tab-pane v-if="mayQuote" label="制作报价" name="quote">
                             <el-form label-position="top" :disabled="saving">
-                                <el-table :data="form.items">
-                                    <el-table-column prop="name" label="材料" min-width="130" />
+                                <el-table :data="form.items" max-height="31vh">
+                                    <el-table-column label="材料" min-width="145">
+                                        <template #default="{row}"><div class="material-cell">
+                                            <el-image v-if="row.assetUrl" :src="row.assetUrl" fit="contain" />{{ row.name }}
+                                        </div></template>
+                                    </el-table-column>
                                     <el-table-column label="实际用量" min-width="90">
                                         <template #default="{row}"
                                             >{{ row.unit === 'mm' ? row.quantity / 1000 + ' 米' : row.quantity + ' ' + row.unit }}</template
                                         >
+                                    </el-table-column>
+                                    <el-table-column label="小计" width="95">
+                                        <template #default="{row}">¥{{ centsToMoney(lineCents(row)) }}</template>
                                     </el-table-column>
                                     <el-table-column label="实际单价（元）" min-width="165">
                                         <template #default="{row}">
@@ -209,17 +225,6 @@
                                         show-word-limit
                                     />
                                 </el-form-item>
-                                <div class="quote-footer">
-                                    <strong>正式报价总额 ¥{{ centsToMoney(quoteCents) }}</strong>
-                                    <el-button
-                                        type="primary"
-                                        :loading="saving"
-                                        :disabled="!canPublish"
-                                        @click="publish"
-                                    >
-                                        发布正式报价
-                                    </el-button>
-                                </div>
                             </el-form>
                         </el-tab-pane>
                         <el-tab-pane label="报价与处理记录" name="history">
@@ -230,14 +235,14 @@
                                     :name="String(quote.version)"
                                 >
                                     <template #title>
-                                        第 {{ quote.version }} 版报价 · ¥{{
-                                            quote.details.totalPrice
-                                        }}
-                                        · {{ quote.expired ? '已过期' : '有效期内' }}
+                                        <span class="quote-history-title">第 {{ quote.version }} 版 <strong>¥{{ quote.details.totalPrice }}</strong>
+                                            <el-tag size="small" :type="quote.expired ? 'info' : 'success'">{{ quote.expired ? '已过期' : '有效期内' }}</el-tag>
+                                        </span>
                                     </template>
                                     <div class="request-note">
                                         设计第 {{ quote.designRevision }} 版 · 预计制作
                                         {{ quote.details.productionDays }} 天
+                                        <div>报价时间 {{ quote.createdAt }}</div>
                                         <div v-if="quote.details.instructions">
                                             {{ quote.details.instructions }}
                                         </div>
@@ -256,6 +261,10 @@
                             </el-timeline>
                         </el-tab-pane>
                     </el-tabs>
+                    <div v-if="tab === 'quote' && mayQuote" class="quote-footer">
+                        <strong>正式报价总额 ¥{{ centsToMoney(quoteCents) }}</strong>
+                        <el-button type="primary" :loading="saving" :disabled="!canPublish" @click="publish">发布正式报价</el-button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -329,10 +338,7 @@ const quoteCents = computed(() => {
     if (!fields) {
         return 0;
     }
-    const materials = fields.items.reduce(
-        (sum, line) => sum + Math.round(cents(line.unitPrice) * line.quantity / (line.unit === 'mm' ? 1000 : 1)),
-        0
-    );
+    const materials = fields.items.reduce((sum, line) => sum + lineCents(line), 0);
     return (
         materials +
         cents(fields.labor) +
@@ -386,6 +392,11 @@ function filter() {
     load();
 }
 
+/** 用相同的整数分计算各材料行小计与正式总额. */
+function lineCents(line) {
+    return Math.round(cents(line.unitPrice) * line.quantity / (line.unit === 'mm' ? 1000 : 1));
+}
+
 /** 获取经工作室权限过滤的申请队列. */
 async function load() {
     const sequence = ++listSequence;
@@ -393,7 +404,8 @@ async function load() {
     listError.value = '';
     try {
         const result = await request('', 'get', {
-            params: {page: page.value, status: status.value || undefined},
+            params: {page: page.value, status: status.value || undefined,
+                pending: Boolean(route.query.todo && status.value === route.query.todo)},
         });
         if (sequence === listSequence) {
             rows.value = result.records;
@@ -663,7 +675,13 @@ function materialSize(row) {
 .detail-artwork {position:sticky; top:10px; min-width:0;}
 .detail-artwork h2,.detail-artwork p {margin:0 0 8px;}
 .detail-length {display:flex; gap:16px; margin-top:10px; color:var(--el-text-color-secondary);}
-.detail-business {min-width:0;}
+.detail-business {display:flex; flex-direction:column; min-width:0; max-height:calc(100vh - 195px);}
+.detail-business :deep(.el-tabs) {min-height:0; display:flex; flex-direction:column;}
+.detail-business :deep(.el-tabs__content) {min-height:0; overflow-y:auto;}
+.request-thumb-link {border:0; background:transparent; color:inherit; display:flex; align-items:center; gap:8px; padding:0; text-align:left; cursor:pointer;}
+.request-thumb-link img {width:48px; height:48px; object-fit:contain; border-radius:5px; background:#f3ece4;}
+.request-thumb-link small,.request-phone {display:block; color:var(--el-text-color-secondary);}
+.quote-history-title {display:flex; align-items:center; gap:10px;}
 .contact-summary {display:flex; align-items:center; flex-wrap:wrap; gap:9px 18px; padding:12px; background:var(--el-fill-color-light); border-radius:6px; margin-bottom:10px;}
 .contact-summary span,.material-cell small {color:var(--el-text-color-secondary); margin-right:6px;}
 .customer-notes {width:100%; white-space:pre-wrap; overflow-wrap:anywhere;}
@@ -672,5 +690,5 @@ function materialSize(row) {
 .material-cell small {display:block;}
 .detail-business :deep(.el-tabs__header) {position:sticky; top:0; z-index:3; background:white;}
 .quote-footer {position:sticky; bottom:0; z-index:2; background:white; padding:10px 0;}
-@media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;}}
+@media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;} .detail-business {max-height:none;}}
 </style>

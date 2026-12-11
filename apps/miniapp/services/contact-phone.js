@@ -40,7 +40,9 @@ function observe(outcome, entry) {
                 lastReported.delete(slot);
                 const header = Object.keys(result.header || {}).find((key) => key.toLowerCase() === 'x-trace-id');
                 const trace = result.header?.[header] || '';
-                console.warn('[手机号诊断]', entry, 'response', result.statusCode, /^[a-f0-9]{32}$/.test(trace) ? trace : '');
+                const businessCode = Number.isSafeInteger(result.data?.code) ? result.data.code : '';
+                console.warn('[手机号诊断]', entry, 'response', result.statusCode, businessCode,
+                    /^[a-f0-9]{32}$/.test(trace) ? trace : '');
             },
             fail() {
                 lastReported.delete(slot);

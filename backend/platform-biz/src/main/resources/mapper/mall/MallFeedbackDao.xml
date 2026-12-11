@@ -14,9 +14,12 @@
         T.STATUS,
         T.STAFF_REPLY,
         T.ADD_TIME,
-        U.NICKNAME
+        U.NICKNAME,
+        L.name AS MEMBER_TIER
         FROM mall_feedback T
         LEFT JOIN WX_USER U ON T.USER_ID = U.ID
+        LEFT JOIN CC_CUSTOMER_PROFILE P ON P.scope_org_no = T.scope_org_no AND P.user_id = T.USER_ID
+        LEFT JOIN CC_CUSTOMER_TIER L ON L.scope_org_no = T.scope_org_no AND L.id = P.tier_id AND L.enabled = 1
         WHERE 1=1
         <if test="params.businessOrgNos != null">
             <choose>
@@ -40,6 +43,8 @@
         </if>
         <if test="params.mobile != null and params.mobile.trim() != ''">AND T.MOBILE LIKE CONCAT('%', #{params.mobile}, '%')</if>
         <if test="params.feedType != null and params.feedType != ''">AND T.FEED_TYPE = #{params.feedType}</if>
+        <if test="params.customerType == 'member'">AND L.id IS NOT NULL</if>
+        <if test="params.customerType == 'regular'">AND L.id IS NULL</if>
         <if test="params.name != null and params.name.trim() != ''">
             AND T.USER_NAME LIKE CONCAT('%', #{params.name}, '%')
         </if>

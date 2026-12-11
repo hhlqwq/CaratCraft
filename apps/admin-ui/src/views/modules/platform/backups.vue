@@ -2,7 +2,7 @@
     <main class="platform-console">
         <section class="platform-panel">
             <header class="backup-heading">
-                <div><h2>数据备份</h2><p class="platform-muted">展示离线升级与结构迁移自动生成的备份。发生维护任务中断时，由版本与更新按原任务验证及恢复。</p></div>
+                <p class="platform-muted">备份登记来自维护服务。维护中断时，在版本与更新中打开原任务核验备份。</p>
                 <el-button :loading="busy" @click="load">刷新备份记录</el-button>
             </header>
             <el-alert v-if="error" :title="error" type="warning" :closable="false" />
@@ -15,10 +15,20 @@
                 <el-table-column label="记录时间" min-width="158"><template #default="{row}">{{ time(row.updatedAt || row.time) }}</template></el-table-column>
                 <el-table-column label="数据库" min-width="105"><template #default="{row}">{{ bytes(row.databaseBackupBytes) }}</template></el-table-column>
                 <el-table-column v-if="category === 'upgrade'" label="上传资源"><template #default="{row}">{{ bytes(row.uploadsBackupBytes) }}</template></el-table-column>
-                <el-table-column label="备份登记" min-width="125"><template #default="{row}"><el-tag :type="row.backupComplete ? 'success' : 'warning'">{{ row.backupComplete ? '有校验记录' : '记录不完整' }}</el-tag></template></el-table-column>
-                <el-table-column label="编号" width="90"><template #default="{row}"><el-button link @click="selected = row.id">查看</el-button></template></el-table-column>
+                <el-table-column label="完整性登记" min-width="150"><template #default="{row}"><el-tag :type="row.backupComplete ? 'success' : 'warning'">{{ row.backupComplete ? '已登记校验信息' : '记录不完整' }}</el-tag></template></el-table-column>
+                <el-table-column label="操作" min-width="200">
+                    <template #default="{row}">
+                        <el-button link @click="selected = row.id">查看编号</el-button>
+                        <el-button link type="primary" :loading="checking === row.id" :disabled="!!checking"
+                            @click="check(row.id)">校验完整性</el-button>
+                        <el-tag v-if="checks[row.id] !== undefined" :type="checks[row.id] ? 'success' : 'danger'">
+                            {{ checks[row.id] ? '摘要相符' : '不完整' }}
+                        </el-tag>
+                    </template>
+                </el-table-column>
             </el-table>
-            <el-pagination v-if="scan" v-model:current-page="page" :page-size="12" :total="backups.length" layout="total, prev, pager, next" />
+            <p v-if="scan && backups.length" class="platform-muted">盘点时读取备份登记。点击校验可核对实际文件摘要，耗时取决于备份大小。</p>
+            <el-pagination v-if="backups.length > 12" v-model:current-page="page" :page-size="12" :total="backups.length" layout="total, prev, pager, next" />
         </section>
         <el-dialog :model-value="!!selected" title="备份记录编号" @close="selected = ''" width="min(500px, 94vw)"><code>{{ selected }}</code></el-dialog>
     </main>
@@ -32,6 +42,8 @@ const page = ref(1);
 const busy = ref(false);
 const error = ref('');
 const selected = ref('');
+const checking = ref('');
+const checks = ref({});
 const backups = computed(() => category.value === 'upgrade' ? (scan.value?.history || []).filter((row) => row.backupBytes > 0 || row.backupComplete) : scan.value?.startupBackups || []);
 const rows = computed(() => backups.value.slice((page.value - 1) * 12, page.value * 12));
 
@@ -43,10 +55,23 @@ async function load() {
     catch (failure) { error.value = failure.message; }
     finally { busy.value = false; }
 }
+/** 仅触发持久备份的只读摘要核验, 耗时取决于已有文件大小. */
+async function check(id) {
+    if (checking.value) return;
+    checking.value = id;
+    error.value = '';
+    try {
+        const reply = await platformRequest('backup-check', {id, kind: category.value}, {timeout: 115000});
+        checks.value[id] = Boolean(reply.valid);
+    } catch (failure) {
+        error.value = failure.message;
+    } finally {
+        checking.value = '';
+    }
+}
 watch(category, () => { page.value = 1; });
 onMounted(load);
 </script>
 <style scoped>
 .backup-heading {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;}
-.backup-heading h2 {margin:0;}
 </style>

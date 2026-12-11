@@ -172,6 +172,7 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                     "/platform/confirm",
                                     "/platform/restore",
                                     "/platform/resource-cleanup",
+                                    "/platform/backup-check",
                                     "/platform/logs/policy",
                                     "/sys/user/password",
                                     "/sys/logout")

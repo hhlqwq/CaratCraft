@@ -45,6 +45,37 @@ export function miniappFileContent(addresses, revision) {
         JSON.stringify(addresses, null, 4) + ';\n';
 }
 
+/** 保存浏览器授予的目录句柄, 权限由浏览器按来源管理. */
+export async function miniappDirectoryHandle(directory) {
+    const database = await new Promise((resolve, reject) => {
+        const open = indexedDB.open('caratcraft-miniapp-directory', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('settings');
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+        open.onblocked = () => reject(new Error('目录关联暂不可用'));
+    });
+    try {
+        return await new Promise((resolve, reject) => {
+            const change = database.transaction('settings', directory ? 'readwrite' : 'readonly');
+            const store = change.objectStore('settings');
+            const request = directory ? store.put(directory, 'miniapp-config') : store.get('miniapp-config');
+            change.oncomplete = () => resolve(request.result);
+            change.onabort = () => reject(change.error || request.error);
+        });
+    } finally {
+        database.close();
+    }
+}
+
+/** 同一站点入口提供可用的本机或已确认局域网地址, 不扫描访客网卡. */
+export function developmentTargets(active, current) {
+    return {
+        ...active,
+        local: current?.mode === 'local' ? current.origin : active.local,
+        lan: current?.mode === 'lan' ? current.origin : active.lan,
+    };
+}
+
 /** 仅识别平台或标准脚本生成的三个字段, 不执行文件内容. */
 function generatedAddresses(content) {
     const match = /^\/\* 本机生成文件, 来源为 (?:deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(content);

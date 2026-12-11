@@ -6,7 +6,7 @@
         </div>
         <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
             <el-form-item>
-                <el-input v-model="searchForm.nickname" placeholder="会员昵称" clearable></el-input>
+                <el-input v-model="searchForm.nickname" placeholder="顾客昵称" clearable></el-input>
             </el-form-item>
             <el-form-item>
                 <el-input v-model="searchForm.mobile" placeholder="手机号" clearable></el-input>
@@ -20,6 +20,13 @@
                 >
                     <el-option key="0" label="待处理" value="0" />
                     <el-option key="1" label="已处理" value="1" />
+                </el-select>
+            </el-form-item>
+            <el-form-item>
+                <el-select v-model="searchForm.customerType" placeholder="全部顾客" clearable
+                    style="width: 140px" @change="getDataList(1)">
+                    <el-option label="普通顾客" value="regular" />
+                    <el-option label="有效等级会员" value="member" />
                 </el-select>
             </el-form-item>
             <el-form-item>
@@ -49,8 +56,11 @@
                 prop="nickname"
                 header-align="center"
                 align="center"
-                label="会员昵称"
+                label="顾客昵称"
             >
+            </el-table-column>
+            <el-table-column label="顾客类型" min-width="116">
+                <template #default="{row}">{{ row.memberTier || '普通顾客' }}</template>
             </el-table-column>
             <el-table-column prop="mobile" header-align="center" align="center" label="手机号">
             </el-table-column>
@@ -105,6 +115,7 @@
             </el-table-column>
         </el-table>
         <el-pagination
+            v-if="totalPage > pageSize"
             @size-change="sizeChangeHandle"
             @current-change="currentChangeHandle"
             :current-page="pageIndex"
@@ -136,6 +147,7 @@ export default {
                 mobile: '',
                 status: '',
                 feedType: '',
+                customerType: '',
             },
             dataList: [],
             pageIndex: 1,
@@ -178,6 +190,7 @@ export default {
                     todo: this.$route.query.todo,
                     id: this.$route.query.feedbackId,
                     feedType: this.searchForm.feedType,
+                    customerType: this.searchForm.customerType,
                 },
             }).then(({data}) => {
                 if (data && data.code === 0) {

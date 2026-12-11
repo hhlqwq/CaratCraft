@@ -1,6 +1,7 @@
 package com.platform.modules.mall.controller;
 
 import com.platform.common.utils.RestResponse;
+import com.platform.common.utils.ShiroUtils;
 import com.platform.datascope.StaffAuthority;
 import com.platform.modules.mall.service.PurchaseIntentService;
 
@@ -27,8 +28,15 @@ public class MallPurchaseIntentController {
     @GetMapping
     @RequiresPermissions("mall:order:list")
     public RestResponse<?> list(@RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "false") boolean pending,
             @RequestParam(defaultValue = "1") int page) {
-        return RestResponse.ok(intents.list(null, authority.scope("mall:order:list"), status, page));
+        var scope = authority.scope("mall:order:list");
+        String staff = null;
+        if (pending && "PENDING".equals(status)) {
+            scope = scope.intersect(authority.scope("mall:order:info")).intersect(authority.scope("mall:order:save"));
+            staff = ShiroUtils.getUserEntity().getUserId();
+        }
+        return RestResponse.ok(intents.list(null, scope, status, page, staff));
     }
 
     /** 具备订单详情授权的岗位可访问顾客主动提供的联系信息. */

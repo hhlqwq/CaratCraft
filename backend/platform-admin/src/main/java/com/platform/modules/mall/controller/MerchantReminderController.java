@@ -29,6 +29,8 @@ public class MerchantReminderController {
     private static final Map<String, Task> EXISTING = Map.of(
             "CUSTOM", Task.original("CC_CUSTOM_REQUEST", "revision", "t.status IN ('SUBMITTED','DECLINED')",
                     "custom:request:list", "custom:request:quote"),
+            "CUSTOM_REVIEW", Task.original("CC_CUSTOM_REQUEST", "revision", "t.status='SUBMITTED'",
+                    "custom:request:list", "custom:request:review"),
             "COMMUNITY", Task.original("CC_COMMUNITY_POST", "version", "t.status='PENDING'",
                     "community:post:list", "community:post:moderate"),
             "CONTACT", Task.original("CC_PURCHASE_INTENT", "revision", "t.status='PENDING'",

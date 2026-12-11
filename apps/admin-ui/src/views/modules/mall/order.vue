@@ -8,7 +8,7 @@
             <el-radio-button value="orders">正式订单</el-radio-button>
             <el-radio-button value="intents">购买需求</el-radio-button>
         </el-radio-group>
-        <purchase-intent-panel v-if="view === 'intents'" :pending-only="$route.query.todo === 'contactPending'"
+        <purchase-intent-panel v-if="view === 'intents'" :pending-only="$route.query.todo === 'contactPending'" :initial-status="String($route.query.intentStatus || '')"
             :selected-id="String($route.query.intentId || '')"
             :can-read="isAuth('mall:order:info')" :can-write="isAuth('mall:order:info') && isAuth('mall:order:save')" />
         <section v-show="view === 'orders'">
@@ -242,14 +242,15 @@
 </template>
 
 <script>
-import {notifyDashboardChange} from '@/utils/dashboard-summary';
+import {loadDashboardSummary, notifyDashboardChange} from '@/utils/dashboard-summary';
 import PurchaseIntentPanel from './purchase-intent-panel.vue';
 export default {
     components: {PurchaseIntentPanel},
     /** 保存分页及独立读写状态, 不保留通用订单新增删除入口. */
     data() {
         return {
-            view: this.$route.query.todo === 'contactPending' ? 'intents' : 'orders',
+            view: '',
+            commerceMode: '',
             pageActive: true,
             pageEpoch: 0,
             loading: false,
@@ -293,7 +294,7 @@ export default {
         this.pageActive = true;
         this.pageEpoch++;
         const query = this.$route.query;
-        this.view = query.todo === 'contactPending' ? 'intents' : 'orders';
+        this.view = this.initialView(query);
         this.searchForm = {
             orderSn: query.orderSn || '',
             nickname: query.nickname || '',
@@ -307,6 +308,15 @@ export default {
             this.loadShippingCompanies();
         }
         this.getDataList(Math.max(1, Number.parseInt(query.page, 10) || 1));
+        const epoch = this.pageEpoch;
+        loadDashboardSummary().then((summary) => {
+            if (this.pageActive && epoch === this.pageEpoch) {
+                this.commerceMode = summary.commerceMode;
+                if (!this.view) this.view = this.initialView(this.$route.query) || 'orders';
+            }
+        }).catch(() => {
+            if (this.pageActive && epoch === this.pageEpoch && !this.view) this.view = 'orders';
+        });
     },
     /** 离页后关闭子弹窗并废弃旧请求. */
     deactivated() {
@@ -320,11 +330,17 @@ export default {
         /** 清除单据定位或切换待办时重新读取第一页. */
         '$route.query'(query, old) {
             if (this.$route.name !== 'mall-order' || (query.orderId === old.orderId && query.todo === old.todo)) return;
-            this.view = query.todo === 'contactPending' ? 'intents' : 'orders';
+            this.view = this.initialView(query) || 'orders';
             if (this.view === 'orders') this.getDataList(1);
         },
     },
     methods: {
+        /** 工作台深链接优先于店铺当前经营方式. */
+        initialView(query) {
+            if (query.todo === 'contactPending' || query.intentId) return 'intents';
+            if (query.todo || query.orderId) return 'orders';
+            return this.commerceMode === 'CONTACT' ? 'intents' : this.commerceMode === 'ONLINE' ? 'orders' : '';
+        },
         /** 使用日期区间查询, 刷新时继续恢复列表的日期条件. */
         changeOrderDates(value) {
             this.searchForm.from = value?.[0] || '';

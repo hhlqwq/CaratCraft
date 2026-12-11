@@ -51,6 +51,11 @@ public class MaintenanceClient {
                 HttpRequest.BodyPublishers.ofString(confirmation.toString()), true);
     }
 
+    /** 仅校验固定类别的私有备份完整性. */
+    public JsonNode checkBackup(JsonNode backup) {
+        return send("backup-check", HttpRequest.BodyPublishers.ofString(backup.toString()), true);
+    }
+
     /** 策略仅发送至固定维护入口, 不接受客户端URL或命令. */
     public JsonNode policy(JsonNode policy) {
         try {

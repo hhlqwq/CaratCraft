@@ -13,6 +13,14 @@
         </header>
         <server-monitor v-if="monitorVisible" />
         <template v-else>
+            <section v-if="summary.commerceMode === 'CONTACT' && summary.contactPending != null" class="contact-overview">
+                <h2>商家联系确认</h2>
+                <div class="task-grid">
+                    <router-link class="task-card" :to="{name:'mall-order', query:{todo:'contactPending'}}">待联系 <strong>{{ summary.contactPending }}</strong></router-link>
+                    <router-link class="task-card" :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONTACTED'}}">待确认 <strong>{{ summary.contactInProgress }}</strong></router-link>
+                    <router-link class="task-card" :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONFIRMED'}}">已确认 <strong>{{ summary.contactConfirmed }}</strong></router-link>
+                </div>
+            </section>
             <merchant-insights v-if="$router.hasRoute('mall-merchant-insights')" compact />
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
             <div

@@ -1,6 +1,8 @@
 <template>
     <section v-if="available.length" class="reminders">
-        <header><h2>待办提醒</h2><el-radio-group v-model="ignored" size="small">
+        <el-button v-if="compact" text type="primary" @click="expanded = !expanded">{{ expanded ? '收起待办提醒' : '管理待办提醒' }}</el-button>
+        <template v-if="expanded">
+        <header><h2 v-if="!compact">待办提醒</h2><el-radio-group v-model="ignored" size="small">
             <el-radio-button :value="false">待处理</el-radio-button>
             <el-radio-button :value="true">已忽略</el-radio-button>
         </el-radio-group></header>
@@ -24,21 +26,26 @@
             </el-table-column>
         </el-table>
         <footer><small>忽略只影响本人提醒，业务有新进展时会再次提醒。</small>
-            <div><el-button size="small" :disabled="page <= 1 || busy" @click="page--">上一页</el-button>
+            <div v-if="page > 1 || rows.length >= 30"><el-button size="small" :disabled="page <= 1 || busy" @click="page--">上一页</el-button>
                  <el-button size="small" :disabled="rows.length < 30 || busy" @click="page++">下一页</el-button></div>
         </footer>
+        </template>
     </section>
 </template>
 <script setup>
-import {computed, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {ElMessage} from 'element-plus';
 import {useRouter} from 'vue-router';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 const router = useRouter();
+const props = defineProps({compact: Boolean, routeName: {type: String, default: ''}});
+const emit = defineEmits(['changed']);
+const expanded = ref(!props.compact);
 const definitions = [
-    {id:'CUSTOM', label:'定制申请', route:'custom-requests', perms:['custom:request:list','custom:request:quote']},
+    {id:'CUSTOM_REVIEW', label:'待审核定制', route:'custom-requests', perms:['custom:request:list','custom:request:review']},
+    {id:'CUSTOM', label:'待报价定制', route:'custom-requests', perms:['custom:request:list','custom:request:quote']},
     {id:'COMMUNITY', label:'作品审核', route:'community-posts', perms:['community:post:list','community:post:moderate']},
     {id:'CONTACT', label:'购买需求', route:'mall-order', perms:['mall:order:list','mall:order:info','mall:order:save']},
     {id:'CARE_PROCESS', label:'待处理实物售后', route:'mall-aftercare', todo:'process', perms:['mall:care:list','mall:care:process']},
@@ -55,7 +62,8 @@ const definitions = [
     {id:'REFUND_SUPPORT', label:'待处理售后', route:'mall-aftersale', target:'orderId', perms:['mall:aftersale:list','mall:aftersale:handle']},
     {id:'FEEDBACK', label:'待处理反馈', route:'mall-feedback', target:'feedbackId', perms:['mall:feedback:list','mall:feedback:update','mall:feedback:info']},
 ];
-const available = definitions.filter((item) => router.hasRoute(item.route) && item.perms.every(isAuth));
+const available = definitions.filter((item) => (!props.routeName || item.route === props.routeName) &&
+    router.hasRoute(item.route) && item.perms.every(isAuth));
 const kind = ref(available[0]?.id);
 const current = computed(() => available.find((item) => item.id === kind.value));
 const ignored = ref(false);
@@ -77,7 +85,7 @@ function recordTarget(row) {
 
 /** 查询当前员工的提醒, 丢弃切换条件前的响应. */
 async function load() {
-    if (!kind.value) return;
+    if (!kind.value || !expanded.value) return;
     const seq = ++generation;
     rows.value = [];
     selected.value = [];
@@ -107,6 +115,7 @@ async function change(items) {
             data:{targets:items.map(({id, revision}) => ({id, revision})), ignore:!ignored.value}, loading:false});
         if (data.code !== 0) throw new Error(data.msg);
         notifyDashboardChange();
+        emit('changed');
         if (seq === generation) {
             const count = data.data.updated;
             if (count !== items.length) ElMessage.warning('部分事项已更新或结束，已刷新列表');
@@ -123,8 +132,15 @@ async function change(items) {
         }
     }
 }
+/** 业务处理后刷新仍展开的提醒, 跳过本面板正在提交的操作. */
+function refreshOnBusinessChange() {
+    if (!busy.value) load();
+}
 watch([kind, ignored], () => { if (page.value === 1) load(); else page.value = 1; }, {immediate:true});
 watch(page, load);
+watch(expanded, load);
+onMounted(() => window.addEventListener('caratcraft-dashboard-change', refreshOnBusinessChange));
+onBeforeUnmount(() => window.removeEventListener('caratcraft-dashboard-change', refreshOnBusinessChange));
 </script>
 <style scoped>
 .reminders {border-top:1px solid var(--el-border-color-lighter); margin-top:16px; padding-top:12px;}

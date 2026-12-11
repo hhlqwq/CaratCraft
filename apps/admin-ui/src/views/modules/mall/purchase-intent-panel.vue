@@ -8,7 +8,8 @@
             </el-select>
             <el-button @click="load(page)">刷新</el-button>
         </div>
-        <el-table v-loading="loading" :data="rows" :empty-text="loading ? '正在读取购买需求' : error ? '购买需求读取失败' : '暂无购买需求'">
+        <el-table v-loading="loading" :data="rows" :empty-text="loading ? '正在读取购买需求' : error ? '购买需求读取失败' : '暂无购买需求'"
+                  @row-click="(row) => canRead && open(row.id)">
             <el-table-column prop="id" label="需求编号" width="115" />
             <el-table-column prop="goodsName" label="商品或作品" min-width="195" />
             <el-table-column prop="amount" label="核对金额" width="120" />
@@ -17,7 +18,7 @@
             </el-table-column>
             <el-table-column prop="createdAt" label="提交时间" min-width="172" />
             <el-table-column v-if="canRead" label="操作" width="95">
-                <template #default="{row}"><el-button link type="primary" @click="open(row.id)">查看</el-button></template>
+                <template #default="{row}"><el-button link type="primary" @click.stop="open(row.id)">查看</el-button></template>
             </el-table-column>
         </el-table>
         <div v-if="!error && (page > 1 || rows.length === 20)" class="intent-filter">
@@ -31,13 +32,19 @@
                     <el-descriptions :column="2" border>
                         <el-descriptions-item label="需求编号">#{{ detail.id }}</el-descriptions-item>
                         <el-descriptions-item label="处理状态">{{ statusNames[detail.status] }} · 未收款</el-descriptions-item>
-                        <el-descriptions-item label="授权联系电话">{{ detail.phone }}</el-descriptions-item>
+                        <el-descriptions-item label="本次联系电话">{{ detail.phone || '未登记' }}
+                            <el-tag v-if="detail.phone" size="small" type="info">{{ {MANUAL:'顾客填写', WECHAT:'微信核验'}[detail.contactSource] || '历史号码' }}</el-tag>
+                        </el-descriptions-item>
                         <el-descriptions-item label="核对金额">¥{{ detail.amount }}</el-descriptions-item>
                     </el-descriptions>
                     <img v-if="detail.snapshot.quote?.previewPng" class="intent-preview"
                         :src="'data:image/png;base64,' + detail.snapshot.quote.previewPng" alt="提交时的作品预览" />
-                    <el-table :data="detail.snapshot.products">
-                        <el-table-column prop="name" label="商品" />
+                    <el-table :data="detail.snapshot.products" max-height="30vh">
+                        <el-table-column label="商品">
+                            <template #default="{row}"><div class="intent-product">
+                                <el-image v-if="row.image" :src="row.image" fit="contain" />{{ row.name }}
+                            </div></template>
+                        </el-table-column>
                         <el-table-column prop="specification" label="规格" min-width="100" />
                         <el-table-column prop="item.number" label="数量" width="75" />
                         <el-table-column prop="unitPrice" label="单价" width="100" />
@@ -69,9 +76,9 @@ import {ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
-const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean, selectedId: String});
+const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean, initialStatus: String, selectedId: String});
 const statusNames = {PENDING: '待联系', CONTACTED: '已联系', CONFIRMED: '已确认', CANCELLED: '已取消'};
-const status = ref(props.pendingOnly ? 'PENDING' : '');
+const status = ref(Object.hasOwn(statusNames, props.initialStatus) ? props.initialStatus : props.pendingOnly ? 'PENDING' : '');
 const page = ref(1);
 const rows = ref([]);
 const detail = ref(null);
@@ -98,7 +105,7 @@ async function load(next) {
     loading.value = true;
     error.value = '';
     try {
-        const result = await query('', {params: {page: next, status: status.value}});
+        const result = await query('', {params: {page: next, status: status.value, pending: props.pendingOnly}});
         if (sequence === listSequence) {
             rows.value = result;
             page.value = next;
@@ -166,6 +173,9 @@ async function change(next) {
 }
 
 onMounted(() => load(1));
+watch(() => props.initialStatus, (value) => {
+    if (Object.hasOwn(statusNames, value)) {status.value = value; load(1);}
+});
 /** 从待办打开单条记录, 读取动作仍受后台权限限制. */
 watch(() => props.selectedId, (id) => {
     if (props.canRead && /^[1-9]\d*$/.test(id || '')) open(id);
@@ -177,4 +187,6 @@ watch(() => props.selectedId, (id) => {
 .intent-filter .el-select {width: 145px;}
 .intent-detail {min-height: 90px; display: grid; gap: 16px;}
 .intent-preview {width: 100%; max-height: 225px; object-fit: contain; background: #f4efeb;}
+.intent-product {display:flex; align-items:center; gap:8px;}
+.intent-product .el-image {width:38px; height:38px; flex:none;}
 </style>
