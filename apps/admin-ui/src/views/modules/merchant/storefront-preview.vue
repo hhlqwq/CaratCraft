@@ -101,14 +101,14 @@
 
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import campaign from 'storefront:campaign';
+import photos from 'storefront:photo';
 
 const props = defineProps({page: String, landing: Object, defaults: Object, focus: String, frameIndex: Number});
 const emit = defineEmits(['update:page']);
 const pages = {DIY: 'DIY 首页', SHOP: '商城首页', INSPIRATION: '灵感首页'};
 const subtitles = {DIY: '珠宝设计工作室', SHOP: '珍珠首饰', INSPIRATION: '珍珠佩戴与搭配'};
 const navigation = [['DIY', 'DIY', 'diy'], ['SHOP', '商城', 'shop'], ['INSPIRATION', '灵感', 'inspiration'], ['ACCOUNT', '我的', 'account']];
-const actions = {templates: '挑选模板', template: '开始设计', goods: '查看商品', products: '选购首饰',
-    inspiration: '浏览灵感', diy: '开始设计', explore: '探索灵感', post: '查看作品'};
 const frame = ref(0);
 const promotionFrame = ref(0);
 const goods = ref([]);
@@ -157,28 +157,9 @@ function iconPath(name) {
     return '/static/images/studio-icons/' + name + '.png';
 }
 
-/** 优先展示正式首页的暖色参考裁片, 自传素材沿用原图. */
-function homePhoto(url) {
-    const names = ['baroque-ring', 'center-pearl', 'full-strand', 'gourd-pendant', 'green-pendant',
-        'mixed-beads', 'pearl-bracelet', 'positioning-beads', 'silver-earrings', 'silver-pendant'];
-    const name = /^\/static\/images\/reference-jewelry\/([a-z-]+)\.(?:jpg|webp)$/.exec(url || '')?.[1];
-    return names.includes(name) ? '/static/images/brand/editorial-' + name + '.jpg' : url;
-}
-
-/** 保持公开首页轮播优先级、禁用逻辑及跳转按钮文案. */
+/** 与消费者端共用轮播启用、顺序、数量及素材来源规则. */
 function pageSlides(page) {
-    const defaults = props.defaults[page] || [];
-    const configured = (props.landing.campaigns || []).filter((row) => row.enabled && row.photo);
-    const extra = configured.filter((row) => row.page === page);
-    if (page !== 'DIY' && page !== 'SHOP') {
-        return extra.length ? [{...extra[0], label: actions[extra[0].action]}] : defaults;
-    }
-    const primary = configured.find((row) => row.page === page + '_PRIMARY');
-    const managed = props.landing.managedCarousels?.includes(page);
-    return [
-        primary ? {...primary, label: actions[primary.action]} : managed ? null : defaults[0],
-        ...(managed || extra.length ? extra.map((row) => ({...row, label: actions[row.action]})) : defaults.slice(1)),
-    ].filter(Boolean);
+    return campaign.publicSlides(page, props.landing, window.location.origin, props.defaults);
 }
 
 const slides = computed(() => pageSlides(props.page));
@@ -213,23 +194,18 @@ const rail = computed(() => {
 });
 
 const templateCards = computed(() => {
-    const names = ['full-strand', 'gourd-pendant', 'mixed-beads'];
-    const notes = ['连续串珠', '链式单珠吊坠', '珍珠与金属隔珠'];
-    const rank = new Map((props.landing.featuredTemplates || []).map((id, index) => [Number(id), index]));
     const rows = props.landing.matchesMiniappWorkspace === false
         ? (props.landing.templateRecommendations || []).map((row) => ({...row, goodsId: row.id, cover: row.photo}))
         : templates.value;
-    return rows.map((item) => {
-        const kind = names.findIndex((name) => new RegExp('/' + name + '\\.(?:webp|jpg)$').test(item.cover));
-        return {...item, photo: homePhoto(item.cover), note: notes[kind], rank: rank.get(Number(item.goodsId))
-            ?? rank.size + (kind >= 0 ? kind : names.length + (item.cover ? 0 : 1))};
-    }).sort((left, right) => left.rank - right.rank).slice(0, 3);
+    const presented = rows.map((row) => photos.presentTemplate(row, window.location.origin));
+    return photos.featuredTemplates(presented, props.landing.featuredTemplates || [])
+        .map((row) => ({...row, photo: row.cardPhoto, note: row.photoNote}));
 });
 
 const productCards = computed(() => {
     const rows = props.landing.matchesMiniappWorkspace === false ? props.landing.recommendations || [] : goods.value;
     return rows.map((row) => ({
-        ...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl || row.photo), price: row.retailPrice ?? row.price,
+        ...row, photo: photos.homePhoto(row.primaryPicUrl || row.listPicUrl || row.photo, window.location.origin), price: row.retailPrice ?? row.price,
     }));
 });
 const showcase = computed(() => {
@@ -240,14 +216,14 @@ const showcase = computed(() => {
 });
 
 const inspiration = computed(() => posts.value.map((row) => {
-    let photos = [];
+    let pictures = [];
     try {
-        photos = JSON.parse(row.imagesJson || '[]');
+        pictures = JSON.parse(row.imagesJson || '[]');
     } catch {
         // 损坏的选图数据保留作品标题.
     }
-    const photo = photos?.[0];
-    return {...row, name: row.title, photo: props.page === 'SHOP' ? photo : homePhoto(photo), note: row.content};
+    const photo = pictures?.[0];
+    return {...row, name: row.title, photo: props.page === 'SHOP' ? photo : photos.homePhoto(photo, window.location.origin), note: row.content};
 }));
 const shelves = computed(() => {
     if (props.page === 'DIY') return [

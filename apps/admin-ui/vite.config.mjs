@@ -29,6 +29,29 @@ function jewelryGraphics() {
     };
 }
 
+/** 预览只复用已列入构建输入的首页规则和默认素材模块. */
+function storefrontRules() {
+    const files = {
+        'storefront:campaign': '../miniapp/services/home-campaign.js',
+        'storefront:photo': '../miniapp/services/home-photo.js',
+        'storefront:defaults': '../miniapp/static/images/brand/home-content.js',
+    };
+    return {
+        name: 'caratcraft-storefront-rules',
+        resolveId(id) {
+            return Object.hasOwn(files, id) ? '\0' + id : null;
+        },
+        load(id) {
+            if (!id.startsWith('\0storefront:') || !Object.hasOwn(files, id.slice(1))) return null;
+            const filename = path.resolve(root, files[id.slice(1)]);
+            this.addWatchFile(filename);
+            return fs.readFileSync(filename, 'utf8')
+                .replace("const defaults = require('../static/images/brand/home-content.js');", "import defaults from 'storefront:defaults';")
+                .replace(/^module\.exports = /m, 'export default ');
+        },
+    };
+}
+
 /** 复制静态资源和实际入包模块清单, 供部署及许可证核验使用. */
 function distribution() {
     return {
@@ -61,7 +84,7 @@ function distribution() {
 export default defineConfig({
     base: './',
     publicDir: false,
-    plugins: [vue(), jewelryGraphics(), distribution()],
+    plugins: [vue(), jewelryGraphics(), storefrontRules(), distribution()],
     resolve: {
         alias: [{find: '@', replacement: path.join(root, 'src')}],
         extensions: ['.mjs', '.js', '.json', '.vue'],

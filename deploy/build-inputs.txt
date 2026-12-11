@@ -24,6 +24,8 @@ admin-ui apps/miniapp/components/necklace-3d/geometry.js
 admin-ui apps/miniapp/components/necklace-3d/materials.js
 admin-ui apps/miniapp/components/necklace-3d/scene.js
 admin-ui apps/miniapp/components/necklace-3d/glb.js
+admin-ui apps/miniapp/services/home-campaign.js
+admin-ui apps/miniapp/services/home-photo.js
 admin-ui deploy/Dockerfile.admin-ui
 admin-ui deploy/nginx/default.conf
 admin-ui .dockerignore

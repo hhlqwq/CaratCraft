@@ -50,10 +50,30 @@
                         <el-descriptions-item label="核对方式">确认开发者工具及真机属于生效 AppID，在微信公众平台核对主体认证、手机号能力、可用额度及隐私声明，再用真机授权。</el-descriptions-item>
                     </el-descriptions>
                     <div v-if="selected === 'addresses'" class="environment-commands">
-                        <h3>手机和模拟器调试</h3>
-                        <p>手机与部署电脑连接同一网络。切换 Wi-Fi 后，可在宿主机重新识别地址，无需重新下载地址文件。</p>
+                        <h3>同步小程序编译配置</h3>
+                        <p>从当前已生效的地址生成配置。选择开发地址后，写入本机项目并在微信开发者工具重新编译。</p>
                         <el-button v-if="browserLanOrigin" :disabled="busy || !data.encryptionReady"
                             @click="useBrowserLan">将当前站点填入局域网地址</el-button>
+                        <div class="environment-command-options">
+                            <el-select v-model="syncMode" aria-label="小程序开发地址">
+                                <el-option label="开发版使用本机地址" value="local" />
+                                <el-option label="开发版使用局域网地址" value="lan" />
+                                <el-option label="仅生成体验版与正式版" value="off" />
+                            </el-select>
+                            <el-button v-if="canWriteLocally" type="primary" :loading="syncing"
+                                :disabled="!syncPreview || busy" @click="syncToProject">同步到本机项目</el-button>
+                            <el-button :disabled="!syncPreview || syncing" @click="downloadConfig">下载编译配置</el-button>
+                        </div>
+                        <el-descriptions v-if="syncPreview" :column="1" size="small" border>
+                            <el-descriptions-item label="本次开发版">{{ syncPreview.developBaseUrl || '未设置' }}</el-descriptions-item>
+                            <el-descriptions-item label="本次体验版">{{ syncPreview.trialBaseUrl || '未设置' }}</el-descriptions-item>
+                            <el-descriptions-item label="本次正式版">{{ syncPreview.releaseBaseUrl || '未设置' }}</el-descriptions-item>
+                        </el-descriptions>
+                        <p v-else>请先设置并确认生效所选地址。</p>
+                        <p v-if="canWriteLocally">授权 CaratCraft 项目中的 <code>apps/miniapp/config</code> 目录，只写入本机生成配置。</p>
+                        <p v-else>当前浏览器不支持目录写入。将下载文件保存为 <code>apps/miniapp/config/environment.local.js</code> 后重新编译。</p>
+                        <details>
+                            <summary>从宿主机自动识别局域网地址</summary>
                         <div class="environment-command-options">
                             <el-radio-group v-model="addressPlatform" aria-label="开发电脑系统">
                                 <el-radio-button value="unix">macOS / Linux</el-radio-button>
@@ -70,7 +90,8 @@
                         <p v-if="addressTarget === 'profile'">
                             将下载的地址文件保存到 <code>deploy/private/miniapp-release-profile.json</code>。
                         </p>
-                        <p>在项目根目录运行命令后重新编译。体验版和正式版须各自配置微信 HTTPS 合法域名，并重新上传使用新地址。</p>
+                        </details>
+                        <p>手机调试须与部署电脑同网。微信体验版和正式版仍需配置各自的 HTTPS 合法域名并重新上传。</p>
                     </div>
                     <el-alert v-if="state.configurationIssues.length" type="warning" :closable="false"
                         :title="state.configurationIssues.join('；')" />
@@ -113,6 +134,7 @@
 import {computed, onMounted, ref} from 'vue';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {platformRequest, time} from '@/utils/platform-console';
+import {compileMiniappAddresses, miniappFileContent, writeMiniappConfig} from '@/utils/miniapp-config-file';
 
 const definitions = [
     {key: 'commerce', name: '经营模式', note: '模式适用于新的结算。联系确认仅收集购买需求，已产生的订单沿用原流程。', fields: [
@@ -174,11 +196,45 @@ const form = ref({});
 const filenames = ref({});
 const addressPlatform = ref(navigator.platform.startsWith('Win') ? 'windows' : 'unix');
 const addressTarget = ref('lan');
+const syncMode = ref('local');
+const syncing = ref(false);
+const canWriteLocally = window.isSecureContext && typeof window.showDirectoryPicker === 'function';
 const loading = ref(false);
 const busy = ref(false);
 const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
+/** 只取当前已生效的站点源, 不将正在编辑的表单写入项目. */
+const syncPreview = computed(() => {
+    if (selected.value !== 'addresses' || !state.value?.active || state.value.status === 'ERROR') return null;
+    try {
+        return compileMiniappAddresses(state.value.active, syncMode.value);
+    } catch {
+        return null;
+    }
+});
+
+/** 由浏览器在主动点击后请求目录写入权限, 不在服务端写宿主机. */
+async function syncToProject() {
+    if (!syncPreview.value || syncing.value || !canWriteLocally) return;
+    const content = miniappFileContent(syncPreview.value, state.value.activeRevision);
+    syncing.value = true;
+    try {
+        const directory = await window.showDirectoryPicker({id: 'caratcraft-miniapp-config', mode: 'readwrite'});
+        const updated = await writeMiniappConfig(directory, content);
+        ElMessage.success(updated ? '编译配置已同步，请在微信开发者工具重新编译' : '本机配置已是本次选定的地址');
+    } catch (failure) {
+        if (failure.name !== 'AbortError') ElMessage.error(failure.message || '同步失败，可改用下载编译配置');
+    } finally {
+        syncing.value = false;
+    }
+}
+
+/** 不支持目录授权时, 下载同一份编译配置. */
+function downloadConfig() {
+    if (!syncPreview.value) return;
+    download('environment.local.js', miniappFileContent(syncPreview.value, state.value.activeRevision), 'text/plain');
+}
 /** 只从当前已访问站点复用明确的私有 IPv4 地址, 避免把容器地址写入配置. */
 const browserLanOrigin = computed(() => {
     const {hostname, origin} = window.location;
@@ -249,10 +305,15 @@ function exportAddresses() {
         revision: activeRevision,
         origins: {local: active.local, lan: active.lan, trial: active.trial, release: active.release},
     };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 4) + '\n'], {type: 'application/json'}));
+    download('miniapp-release-profile.json', JSON.stringify(profile, null, 4) + '\n', 'application/json');
+}
+
+/** 使用浏览器标准下载入口, 及时回收临时地址. */
+function download(name, content, type) {
+    const url = URL.createObjectURL(new Blob([content], {type}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'miniapp-release-profile.json';
+    link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -406,6 +467,13 @@ onMounted(load);
     color: var(--el-text-color-secondary);
     line-height: 1.6;
     margin: 10px 0 0;
+}
+.environment-commands details {
+    margin-top:14px;
+}
+.environment-commands summary {
+    cursor:pointer;
+    color:#42584c;
 }
 .environment-commands .el-button {
     margin-top: 10px;

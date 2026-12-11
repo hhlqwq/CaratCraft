@@ -19,7 +19,13 @@ SOURCE_LABEL = "io.caratcraft.source-digest"
 CONTAINER_ID = re.compile(r"[a-f0-9]{64}")
 ARCHIVE_TAG = re.compile(r"carat-craft-(backend|admin-ui|maintenance):[0-9]+\.[0-9]+\.[0-9]+-acceptance")
 RECLAIMABLE_STATES = {"SUCCEEDED", "RESTORED", "FAILED_RECOVERED"}
-CACHE_MARKER = re.compile(r"\bCARATCRAFT_BUILD_CACHE=(java|admin)(?=[\s;\"']|$)")
+CACHE_MARKER = re.compile(
+    r"\bCARATCRAFT_BUILD_CACHE=(?:(java)\s+mvn\s+-B\s+-s\s+/workspace/maven-settings\.xml"
+    r"\s+-Pdev\s+-pl\s+platform-admin,platform-api\s+-am\s+package\s+-Dmaven\.test\.skip=true"
+    r"|(admin)\s+pnpm\s+install\s+--store-dir=/pnpm/store\s+"
+    r"--registry=https://registry\.npmmirror\.com\s+--frozen-lockfile\s+--ignore-scripts)"
+    r"(?=[\s\"']*$)"
+)
 CACHE_MOUNT = re.compile(r"\bcaratcraft-(maven|pnpm)-dependencies-v1\b")
 CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
 ARCHIVE_DAYS = 3
@@ -241,7 +247,8 @@ def cache_actions(cache):
             bucket["bytes"] += size
             continue
         result.append({"kind": "cache", "id": identifier, "bytes": size,
-                       "label": ("Java" if match[1] == "java" else "管理端") + "构建缓存",
+                       "label": ("Java" if match[1] else "管理端") + "构建缓存",
+                       "protection": "与项目构建命令完全匹配，未共享、未使用且已超过保留期",
                        "impact": "只回收该项目构建步骤的未共享缓存；下次构建可能重算。"})
     return result, protected
 

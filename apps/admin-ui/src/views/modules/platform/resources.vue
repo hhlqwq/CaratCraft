@@ -61,7 +61,8 @@
             </div>
         </section>
         <el-dialog :model-value="!!details" title="资源详情" width="min(530px, 94vw)" @close="details = null">
-            <p>{{ details?.label }}</p><code class="resource-id">{{ details?.id }}</code><p>{{ details?.impact }}</p>
+            <p>{{ details?.label }}</p><code class="resource-id">{{ details?.id }}</code>
+            <p v-if="details?.protection">{{ details.protection }}</p><p>{{ details?.impact }}</p>
         </el-dialog>
         <el-dialog v-model="review" title="确认执行以下清理" width="min(660px, 94vw)" :close-on-click-modal="false"
             :show-close="!busy" :close-on-press-escape="!busy">

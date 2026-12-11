@@ -1,7 +1,7 @@
 const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 const {recentDesign} = require('../../services/recent-design.js');
-const {presentTemplate} = require('../../services/home-photo.js');
+const {presentTemplate, featuredTemplates} = require('../../services/home-photo.js');
 const {publicSlides} = require('../../services/home-campaign.js');
 
 
@@ -100,10 +100,7 @@ Page({
     /** 只在已公开的款式内应用商家的推荐顺序. */
     refreshFeatured() {
         const {styles, storefront} = this.data;
-        const rank = new Map((storefront.templateRecommendations || []).map((row, index) => [Number(row.id), index]));
-        this.setData({featured: styles.slice().sort((a, b) =>
-            (rank.get(Number(a.goodsId)) ?? rank.size + a.rank) -
-            (rank.get(Number(b.goodsId)) ?? rank.size + b.rank)).slice(0, 3)});
+        this.setData({featured: featuredTemplates(styles, (storefront.templateRecommendations || []).map((row) => row.id))});
     },
 
     /** 进入已注册的选款页, 避免页面定位失败导致按钮没有反馈. */

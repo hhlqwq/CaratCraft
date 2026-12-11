@@ -1,8 +1,8 @@
 const defaults = require('../static/images/brand/home-content.js');
 
 /** 让旧服务端及无运营配置环境仍有已验收的首图和可用的第二张品牌图. */
-function publicSlides(page, storefront = {}, origin = '') {
-    const defaultsForPage = defaults[page] || [];
+function publicSlides(page, storefront = {}, origin = '', base = defaults) {
+    const defaultsForPage = base[page] || [];
     const configured = Array.isArray(storefront.campaigns) ? storefront.campaigns.filter((slide) =>
         slide?.enabled && typeof slide.photo === 'string' && slide.photo &&
         (!slide.photo.startsWith('http:') || (origin.startsWith('http://')
