@@ -6,14 +6,11 @@ const api = require('../../config/api.js');
 Page(
     withPageReads({
         data: {
-            // text:"这是一个页面"
             navList: [],
             goodsList: [],
             id: 0,
             currentCategory: {},
             scrollLeft: 0,
-            scrollTop: 0,
-            scrollHeight: 0,
             page: 1,
             size: 10,
             loadmoreText: '正在加载更多数据',
@@ -28,14 +25,6 @@ Page(
                     id: parseInt(options.id),
                 });
             }
-
-            wx.getSystemInfo({
-                success: (res) => {
-                    this.setData({
-                        scrollHeight: res.windowHeight,
-                    });
-                },
-            });
 
             this.getCategoryInfo();
         },
@@ -111,6 +100,7 @@ Page(
                 nomore: false,
             });
 
+            wx.pageScrollTo({scrollTop: 0, duration: 0});
             this.getCategoryInfo();
         },
     })

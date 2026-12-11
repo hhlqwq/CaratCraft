@@ -7,6 +7,7 @@ Page({
         listField: 'orderList',
         responseField: 'records',
         refreshOnShow: true,
+        requiresAccount: true,
         /** 接收个人中心传入的订单阶段, 后端按同一条件返回分页与总数. */
         filter(options) {
             const stage = options.stage;

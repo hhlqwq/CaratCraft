@@ -62,11 +62,11 @@ Page({
             this.setData({detail: null, rows: [], actionError: ''});
         }
         if (!token) {
-            this.setData({loading: false, error: '请先登录查看定制申请', detail: null, rows: []});
+            this.setData({signInRequired: true, loading: false, error: '', detail: null, rows: []});
             return;
         }
         const current = () => sequence === this.sequence && token === wx.getStorageSync('token');
-        this.setData({loading: true, error: ''});
+        this.setData({signInRequired: false, loading: true, error: ''});
         try {
             const result = await fetchData(api.CustomRequests + (id ? '/' + id : ''), 'GET');
             if (!current()) {

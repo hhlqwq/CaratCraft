@@ -1,8 +1,7 @@
 <view class="studio-page checkout-page">
-    <view wx:if="{{readLoading}}" class="studio-status" role="status">正在核对商品和费用…</view>
+    <consumer-state wx:if="{{readLoading}}" kind="loading" title="正在核对商品和费用" />
     <view wx:elif="{{readError}}" class="studio-status" role="alert">
-        <view class="studio-warning">{{checkoutFailure || readError}}</view>
-        <button class="studio-link" bindtap="retryRead">重新读取结算</button>
+        <consumer-state kind="error" title="暂时无法核对购买信息" detail="{{checkoutFailure || readError}}" action="重试" bind:action="retryRead" />
         <navigator wx:if="{{designSnapshotId}}" class="studio-link" open-type="navigateBack">返回定制申请</navigator>
     </view>
     <block wx:elif="{{checkoutReady || createdOrderId || submittedIntentId}}">

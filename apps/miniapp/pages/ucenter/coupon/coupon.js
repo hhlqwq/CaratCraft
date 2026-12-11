@@ -8,8 +8,10 @@ Page(
             couponList: [],
         },
         /** 初始化个人优惠券状态并读取页面所需数据. */
-        onLoad(options) {
-            this.loadListData();
+        onShow() {
+            const signedIn = Boolean(wx.getStorageSync('token'));
+            this.setData({signInRequired: !signedIn});
+            if (signedIn) this.loadListData();
         },
 
         /** 读取当前用户可查看的优惠券列表. */

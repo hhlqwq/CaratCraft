@@ -1,6 +1,7 @@
 <view class="records">
     <view class="record-hero"><text class="record-title">{{id ? '定制详情' : '定制申请与报价'}}</text><text class="record-subtitle">{{id ? '核对提交的设计、制作安排及费用。' : '查看设计确认、报价及后续安排。'}}</text></view>
-    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取定制申请" />
+    <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看定制申请" action="使用微信登录" />
+    <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取定制申请" />
     <consumer-state wx:elif="{{error}}" kind="error" title="定制申请暂不可读取" detail="{{error}}" action="重新加载" bindaction="load" />
     <block wx:elif="{{!id}}">
         <consumer-state wx:if="{{!rows.length}}" title="暂无定制申请" detail="完成设计后，可以提交给商家评估制作。" />

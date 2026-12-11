@@ -28,21 +28,24 @@ Page({
     /** 开始新一轮分页并废弃此前未完成的响应. */
     reload() {
         this.requestVersion++;
-        this.setData({records: [], page: 1, total: 0, hasMore: true, loading: false, error: ''});
-        return this.loadMore();
+        const signedIn = Boolean(wx.getStorageSync('token'));
+        this.setData({records: [], page: 1, total: 0, hasMore: true, loading: false, error: '', signInRequired: !signedIn});
+        if (signedIn) return this.loadMore();
     },
 
     /** 仅成功响应推进页码, 失败保留原页并提供明确重试入口. */
     async loadMore() {
-        if (this.data.loading || !this.data.hasMore) {
+        if (this.data.signInRequired || this.data.loading || !this.data.hasMore) {
             return;
         }
         const version = this.requestVersion;
+        const token = wx.getStorageSync('token');
+        const current = () => version === this.requestVersion && token === wx.getStorageSync('token');
         const page = this.data.page;
         this.setData({loading: true, error: ''});
         try {
             const response = await util.request(api.RefundList, {page, limit: 20}, 'GET');
-            if (version !== this.requestVersion) {
+            if (!current()) {
                 return;
             }
             if (response.code !== 0) {
@@ -75,11 +78,11 @@ Page({
                 hasMore: rows.length > 0 && records.length < response.data.total,
             });
         } catch (error) {
-            if (version === this.requestVersion) {
+            if (current()) {
                 this.setData({error: error.message || '售后资料加载失败, 请重试'});
             }
         } finally {
-            if (version === this.requestVersion) {
+            if (current()) {
                 this.setData({loading: false});
             }
         }

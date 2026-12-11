@@ -1,36 +1,14 @@
-<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取优惠券" />
-<consumer-state wx:elif="{{readError}}" kind="error" title="优惠券暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
-<view class="container">
-    <!-- <view class="coupon-form">
-        <view class="input-box">
-            <input class="coupon-sn" placeholder="请输入优惠码" />
-            <image class="clear-icon" src="/static/images/clear_input.png"></image>
+<view class="records">
+    <view class="record-hero"><text class="record-title">我的优惠券</text></view>
+    <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看优惠券" action="使用微信登录" />
+    <consumer-state wx:elif="{{readLoading && !couponList.length}}" kind="loading" title="正在读取优惠券" />
+    <consumer-state wx:elif="{{readError}}" kind="error" title="优惠券暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
+    <consumer-state wx:elif="{{!couponList.length}}" title="暂无优惠券" />
+    <view wx:for="{{couponList}}" wx:key="id" class="record-card">
+        <view class="record-head"><text class="record-section-title">{{item.name}}</text>
+            <text class="record-status">{{item.couponStatus == 1 ? '可使用' : item.couponStatus == 2 ? '已使用' : item.couponStatus == 3 ? '已过期' : '待核对'}}</text>
         </view>
-        <view class="add-btn disabled">兑换</view>
-    </view> -->
-    <view class="help">使用说明</view>
-    <consumer-state wx:if="{{!readLoading && !readError && !couponList.length}}" title="暂没有优惠券" />
-    <view wx:else class="coupon-list">
-        <block wx:for="{{couponList}}" wx:for-index="index" wx:for-item="item" wx:key="id">
-            <view class="item" style="background: {{item.couponStatus==1?'linear-gradient(to right,#cfa568,#e3bf79)':'linear-gradient(to right,#999,#DDDDDD)'}}">
-                  <!-- <view class="tag">新人专享</view>  -->
-                <view class="content">
-                    <view class="left">
-                        <view class="name">{{item.name}}</view>
-                        <view class="time">有效期至{{item.useEndDate}}</view>
-                    </view>
-                    <view class="right">
-                        <image wx:if="{{item.couponStatus==1}}" class='mid-img' src='../../../static/images/coupon_ksy.png'></image>
-        <image wx:if="{{item.couponStatus==2}}" class='mid-img' src='../../../static/images/coupon_ysy.png'></image>
-        <image wx:if="{{item.couponStatus==3}}" class='mid-img' src='../../../static/images/coupon_gq.png'></image>
-                    </view>
-                </view>
-                <view class="condition">
-                    <text class="txt">满￥{{item.minGoodsAmount}} 减￥{{item.typeMoney}}</text>
-                </view>
-            </view>
-        </block>
-
-        </view>
-
+        <view class="record-line"><text>满 ¥{{item.minGoodsAmount}} 可用</text><text class="record-money">减 ¥{{item.typeMoney}}</text></view>
+        <text class="record-note">有效期至 {{item.useEndDate}}</text>
+    </view>
 </view>

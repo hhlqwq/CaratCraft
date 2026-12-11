@@ -1,6 +1,7 @@
 <view class="records">
     <view class="record-hero"><text class="record-title">{{id ? '服务详情' : orderId ? '申请售后服务' : '维修与改款'}}</text><text class="record-subtitle">查看商家方案、费用和寄收进度。</text></view>
-    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取服务记录" />
+    <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看服务记录" action="使用微信登录" />
+    <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取服务记录" />
     <consumer-state wx:elif="{{error && !detail}}" kind="error" title="服务记录暂时无法显示" detail="{{error}}" action="重试" bind:action="load" />
     <block wx:elif="{{!id && orderId}}">
         <view class="record-card">

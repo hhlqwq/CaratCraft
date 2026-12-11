@@ -9,6 +9,7 @@ const feed = createPagedFeed({
     listField: 'records',
     responseField: 'records',
     refreshOnShow: true,
+    requiresAccount: true,
 });
 
 Page(

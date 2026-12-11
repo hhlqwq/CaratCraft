@@ -1,42 +1,13 @@
-<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取分类商品" />
-<consumer-state wx:elif="{{readError}}" kind="error" title="分类商品暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
-<view class="container">
-        <view class="cate-nav">
-                <scroll-view scroll-x="true" class="cate-nav-body" style="width: 750rpx;" scroll-left="{{scrollLeft}}">
-                        <view  wx:for="{{navList}}" class="item {{ id == item.id ? 'active' : ''}}" data-id="{{item.id}}" data-index="{{index}}" bindtap="switchCate" wx:key="id">
-                                <view class="name">{{item.name}}</view>
-                        </view>
-                </scroll-view>
-        </view>
-        <scroll-view scroll-y="true" scroll-top="{{scrollTop}}" style="height:{{scrollHeight}};">
-
-        <view class="cate-item">
-                <view class="h">
-                        <text class="name">{{currentCategory.name}}</text>
-                        <text class="desc">{{currentCategory.frontName}}</text>
-                </view>
-                <view class="b">
-                        <navigator class="item {{(iindex + 1) % 2 == 0 ? 'item-b' : ''}}"   url="/pages/goods/goods?id={{iitem.id}}" wx:for="{{goodsList}}" wx:for-item="iitem" wx:for-index="iindex" wx:key="id">
-                                <image class="img" src="{{iitem.listPicUrl}}" background-size="cover" webp="{{true}}"></image>
-                                <text class="name">{{iitem.name}}</text>
-                                <text class="price">￥{{iitem.retailPrice}}</text>
-                        </navigator>
-                </view>
-        </view>
-
-    <view wx:if="{{goodsList.length>4}}" class="loadmore">
-            <block wx:if="{{nomore}}">
-                <text>{{nomoreText}}</text>
-            </block>
-            <block wx:else>
-                <text class="iconfont icon-loading loading" space="nbsp"></text>
-                <text> {{loadmoreText}}</text>
-            </block>
-        </view>
-
-        </scroll-view>
+<import src="../../styles/catalog-shelf.wxml" />
+<view class="records">
+    <view class="record-hero"><text class="record-title">{{currentCategory.name || '商品分类'}}</text></view>
+    <text wx:if="{{currentCategory.frontName}}" class="record-subtitle">{{currentCategory.frontName}}</text>
+    <view class="shelf-filters"><scroll-view class="shelf-scroll-rail" scroll-x scroll-left="{{scrollLeft}}">
+        <view wx:for="{{navList}}" wx:key="id" class="record-tab {{id == item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="switchCate">{{item.name}}</view>
+    </scroll-view></view>
+    <consumer-state wx:if="{{readLoading && !goodsList.length}}" kind="loading" title="正在读取分类商品" />
+    <consumer-state wx:elif="{{readError}}" kind="error" title="分类商品暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
+    <consumer-state wx:elif="{{!goodsList.length}}" title="暂无分类商品" />
+    <template is="catalog-shelf" data="{{goodsList:goodsList}}" />
+    <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
 </view>
-
-<merchant-contact />
-
-<consumer-state wx:if="{{!readLoading && !readError && !goodsList.length}}" title="没有找到首饰" detail="可以返回商城或换一个筛选条件。" />

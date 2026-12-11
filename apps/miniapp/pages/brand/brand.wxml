@@ -1,19 +1,10 @@
-<view wx:if="{{loading}}">正在加载...</view>
-<view wx:if="{{error}}">{{error}}<button bindtap="retryLoad">重新读取</button></view>
-<consumer-state wx:if="{{!loading && !error && !brandList.length}}" title="暂没有品牌" />
-<view class="container">
-    <view class="brand-list" >
-        <navigator url="../brandDetail/brandDetail?id={{item.id}}"  class="item" wx:for="{{brandList}}" wx:key="id">
-            <view class="img-bg">
-                <image src="{{item.appListPicUrl}}" background-size="cover" webp="{{true}}"></image>
-            </view>
-            <view class="txt-box">
-                <view class="line">
-                    <text class="name" >{{item.name}}</text>
-                    <text class="s">|</text>
-                    <text class="price">{{item.floorPrice}}元起</text>
-                </view>
-            </view>
-        </navigator >
-    </view>
+<view class="records">
+    <view class="record-hero"><text class="record-title">品牌与店铺</text></view>
+    <consumer-state wx:if="{{loading && !brandList.length}}" kind="loading" title="正在读取品牌" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="品牌暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
+    <consumer-state wx:elif="{{!brandList.length}}" title="暂无品牌" />
+    <navigator wx:for="{{brandList}}" wx:key="id" class="record-card record-item" url="../brandDetail/brandDetail?id={{item.id}}">
+        <product-photo class="record-thumb" src="{{item.appListPicUrl}}" />
+        <view><text class="record-item-title">{{item.name}}</text><text wx:if="{{item.floorPrice != null}}" class="record-item-meta">¥{{item.floorPrice}} 起</text></view>
+    </navigator>
 </view>

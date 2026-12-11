@@ -1,6 +1,7 @@
 <view class="records">
     <view class="record-hero"><text class="record-title">浏览记录</text><text class="record-subtitle">按日期回看浏览过的首饰，长按可以移除记录。</text></view>
-    <consumer-state wx:if="{{loading && !records.length}}" kind="loading" title="正在读取浏览记录" />
+    <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看浏览记录" action="使用微信登录" />
+    <consumer-state wx:elif="{{loading && !records.length}}" kind="loading" title="正在读取浏览记录" />
     <consumer-state wx:elif="{{error}}" kind="error" title="浏览记录暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
     <consumer-state wx:elif="{{!records.length}}" title="暂无浏览记录" detail="浏览过的珠宝会在这里显示。" />
     <view wx:for="{{footprintGroups}}" wx:key="date" class="record-card">

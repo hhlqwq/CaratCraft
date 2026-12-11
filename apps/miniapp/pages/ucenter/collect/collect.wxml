@@ -13,7 +13,7 @@
     </view>
     <view wx:else class="favorite-empty">
         <image class="studio-heart" src="/static/images/studio-icons/heart.svg" aria-hidden="true" />
-        <view class="studio-section-title">暂无收藏</view>
+        <consumer-state title="暂无收藏" detail="商品详情中的爱心可用来收藏喜欢的首饰。" />
         <navigator class="studio-secondary" url="/pages/index/index" open-type="switchTab">逛逛商城</navigator>
     </view>
 </view>

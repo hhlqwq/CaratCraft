@@ -100,6 +100,14 @@ Page({
 
     /** 返回付款页后重新取得实际的渠道处理状态. */
     onShow() {
+        const token = wx.getStorageSync('token') || '';
+        if (this.readToken !== token) {
+            this.generation = (this.generation || 0) + 1;
+            this.readToken = token;
+            this.setData({detail: null, rows: [], picture: '', total: 0, error: '', loading: false});
+        }
+        this.setData({signInRequired: !token});
+        if (!token) return;
         if (!this.data.orderId || this.data.id) {
             this.load(1);
         }
@@ -113,6 +121,8 @@ Page({
 
     /** 读取当前售后或本人分页, 账号变更时不复用旧响应. */
     async load(page = 1) {
+        const token = wx.getStorageSync('token');
+        if (!token || token !== this.readToken) return;
         if (!Number.isInteger(page)) page = 1;
         const generation = (this.generation || 0) + 1;
         this.generation = generation;
@@ -121,12 +131,12 @@ Page({
         try {
             if (id) {
                 const data = await send('/' + id, 'GET');
-                if (generation === this.generation) {
+                if (generation === this.generation && this.readToken === wx.getStorageSync('token')) {
                     this.setData({detail: present(data)});
                 }
             } else {
                 const data = await send('', 'GET', {page});
-                if (generation === this.generation) {
+                if (generation === this.generation && this.readToken === wx.getStorageSync('token')) {
                     this.setData({
                         rows: (page === 1 ? [] : this.data.rows).concat(data.records.map(present)),
                         page,
@@ -135,11 +145,11 @@ Page({
                 }
             }
         } catch (error) {
-            if (generation === this.generation) {
+            if (generation === this.generation && this.readToken === wx.getStorageSync('token')) {
                 this.setData({error: error.message, detail: null, rows: [], total: 0});
             }
         } finally {
-            if (generation === this.generation) {
+            if (generation === this.generation && this.readToken === wx.getStorageSync('token')) {
                 this.setData({loading: false});
             }
         }

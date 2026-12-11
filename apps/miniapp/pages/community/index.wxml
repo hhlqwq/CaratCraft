@@ -24,12 +24,8 @@
                 <button wx:if="{{mine}}" class="brand-link" bindtap="toggleMine">返回全部</button>
                 <button wx:else class="brand-link" bindtap="toggleMine">我的分享 <view class="brand-arrow"></view></button>
             </view>
-            <view wx:if="{{error}}" class="brand-muted" role="alert">
-                {{error}}<button class="brand-link" bindtap="retry">重试</button>
-            </view>
-            <view wx:if="{{!loading && !error && !records.length}}" class="brand-muted">
-                {{mine ? '还没有分享' : favorites ? '还没有收藏作品' : '这一类作品暂未发布'}}
-            </view>
+            <consumer-state wx:if="{{error}}" kind="error" title="灵感暂时无法显示" detail="{{error}}" action="重试" bind:action="retry" />
+            <consumer-state wx:elif="{{!loading && !records.length}}" title="{{mine ? '还没有分享' : favorites ? '还没有收藏作品' : '这一类作品暂未发布'}}" />
             <view class="inspiration-grid">
                 <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.images.length ? 'inspiration-lead' : ''}}">
                     <view class="inspiration-card" data-id="{{item.id}}" bindtap="open">

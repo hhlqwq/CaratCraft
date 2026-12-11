@@ -257,8 +257,14 @@
     <scroll-view wx:elif="{{flowStage === 'confirm'}}" class="editor-scroll" scroll-y>
         <view class="design-confirm">
             <view class="basis-title">确认你的作品</view>
+            <view wx:if="{{quote.evaluationAllowed}}" class="basis-warning" role="status">
+                <view>可提交制作评估</view>
+                <view>{{quote.sizing.notice}}</view>
+            </view>
             <view wx:if="{{estimatedLengthCm}}" class="confirm-spec">预计成品 <text>{{estimatedLengthCm}} cm</text></view>
             <view wx:if="{{targetCm && targetCm !== estimatedLengthCm}}" class="confirm-spec">设定目标 <text>{{targetCm}} cm</text></view>
+            <view wx:if="{{quote.sizing.wireCutLengthMm}}" class="confirm-spec">钢丝裁剪长度 <text>{{quote.sizing.wireCutLengthMm}} mm</text></view>
+            <view wx:if="{{wearingClearanceCm !== ''}}" class="confirm-spec">佩戴余量 <text>{{wearingClearanceCm}} cm</text></view>
             <view class="confirm-spec">珍珠 <text>{{pearlCount}} 颗</text></view>
             <view class="confirm-materials">
                 <view class="basis-label">材料与规格</view>

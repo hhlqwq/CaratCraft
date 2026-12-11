@@ -1,71 +1,31 @@
-<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取搜索结果" />
-<consumer-state wx:elif="{{readError}}" kind="error" title="搜索结果暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
-<scroll-view class="container" style="height: 100%;">
-    <view class="search-header">
-        <view class="input-box">
-            <image class="icon" src="/static/images/icons/icon-search.png"></image>
-            <input name="input" class="keywrod" focus="true" value="{{keyword}}" confirm-type="search" bindinput="inputChange" bindfocus="inputFocus" bindconfirm="onKeywordConfirm" confirm-type="search" placeholder="{{defaultKeyword.keyword}}" />
-            <image class="del" wx:if="{{keyword}}" bindtap="clearKeyword" src="/static/images/clear_input.png"></image>
+<import src="../../styles/catalog-shelf.wxml" />
+<view class="records">
+    <view class="record-hero"><text class="record-title">寻找首饰</text></view>
+    <view class="search-bar">
+        <input class="consumer-field" value="{{keyword}}" confirm-type="search" bindinput="inputChange" bindfocus="inputFocus"
+            bindconfirm="onKeywordConfirm" placeholder="{{defaultKeyword.keyword || '输入商品或款式名称'}}" />
+        <button wx:if="{{keyword}}" class="record-button inline" bindtap="clearKeyword">清空</button>
+        <button class="record-button inline" bindtap="closeSearch">返回</button>
+    </view>
+    <consumer-state wx:if="{{readError}}" kind="error" title="搜索暂时不可用" detail="{{readError}}" action="重试" bind:action="retryRead" />
+    <consumer-state wx:elif="{{readLoading && !goodsList.length}}" kind="loading" title="正在搜索" />
+    <block wx:if="{{!searchStatus}}">
+        <view wx:if="{{!keyword && historyKeyword.length}}" class="record-card search-cues">
+            <view class="record-head"><text class="record-section-title">搜索历史</text><button class="record-button inline" bindtap="clearHistory">清除</button></view>
+            <view class="record-region"><button wx:for="{{historyKeyword}}" wx:key="*this" data-keyword="{{item}}" bindtap="onKeywordTap">{{item}}</button></view>
         </view>
-        <view class="right" bindtap="closeSearch">取消</view>
-    </view>
-    <view class="no-search" wx:if="{{ !searchStatus}}">
-            <view class="serach-keywords search-history" wx:if="{{!keyword  && historyKeyword.length}}">
-        <view class="h">
-            <text class="title">历史记录</text>
-            <image class="icon" bindtap="clearHistory" src="/static/images/clear_input.png"></image>
+        <view wx:if="{{!keyword && hotKeyword.length}}" class="record-card search-cues">
+            <text class="record-section-title">热门搜索</text>
+            <view class="record-region"><button wx:for="{{hotKeyword}}" wx:key="keyword" data-keyword="{{item.keyword}}" bindtap="onKeywordTap">{{item.keyword}}</button></view>
         </view>
-        <view class="b">
-            <view class="item" bindtap="onKeywordTap" data-keyword="{{item}}" wx:for="{{historyKeyword}}" hover-class="navigator-hover">{{item}}</view>
+        <view wx:if="{{keyword && helpKeyword.length}}" class="record-card search-cues">
+            <text class="record-section-title">搜索建议</text>
+            <button wx:for="{{helpKeyword}}" wx:key="*this" class="suggestion" bindtap="onKeywordTap" data-keyword="{{item}}">{{item}}</button>
         </view>
-    </view>
-    <view class="serach-keywords search-hot" wx:if="{{!keyword}}">
-        <view class="h">
-            <text class="title">热门搜索</text>
-        </view>
-        <view class="b">
-            <view class="item {{item.isHot === 1 ? 'active' : ''}}" hover-class="navigator-hover" bindtap="onKeywordTap" data-keyword="{{item.keyword}}" wx:for="{{hotKeyword}}">{{item.keyword}}</view>
-        </view>
-    </view>
-    <view class="shelper-list" wx:if="{{keyword}}">
-        <view class="item" hover-class="navigator-hover" wx:for="{{helpKeyword}}" bindtap="onKeywordTap" data-keyword="{{item}}">{{item}}</view>
-    </view>
-    </view>
-
-    <view class="search-result" wx:if="{{ searchStatus && goodsList.length}}">
-        <view class="sort">
-        <view class="sort-box">
-            <view class="item {{currentSortType == 'default' ? 'active' : ''}}" bindtap="openSortFilter" id="defaultSort">
-                <text class="txt">综合</text>
-            </view>
-            <view class="item by-price {{currentSortType == 'price' ? 'active' : ''}} {{currentSortOrder == 'asc'  ? 'asc' : 'desc'}}" bindtap="openSortFilter" id="priceSort">
-                <text class="txt">价格</text>
-            </view>
-            <view class="item {{currentSortType == 'category' ? 'active' : ''}}" bindtap="openSortFilter" id="categoryFilter">
-                <text class="txt">分类</text>
-            </view>
-        </view>
-        <view class="sort-box-category" wx:if="{{categoryFilter}}">
-            <view class="item {{item.checked ? 'active' : ''}}" wx:for="{{filterCategory}}" wx:key="cate-{{item.id}}" data-category-index="{{index}}" bindtap="selectCategory">{{item.name}}</view>
-        </view>
-    </view>
-    <view class="cate-item">
-        <view class="b">
-            <navigator class="item {{(iindex + 1) % 2 == 0 ? 'item-b' : ''}}" url="/pages/goods/goods?id={{iitem.id}}" wx:for="{{goodsList}}" wx:for-item="iitem" wx:for-index="iindex">
-                <image class="img" src="{{iitem.listPicUrl}}" background-size="cover" webp="{{true}}"></image>
-                <text class="name">{{iitem.name}}</text>
-                <text class="price">￥{{iitem.retailPrice}}</text>
-            </navigator>
-        </view>
-    </view>
-    </view>
-
-    <view class="search-result-empty" wx:if="{{!goodsList.length && searchStatus}}">
-        <image class="icon" src="/static/images/icons/empty-search.png"></image>
-        <text class="text">您寻找的商品还未上架</text>
-    </view>
-</scroll-view>
-
-<merchant-contact />
-
-<consumer-state wx:if="{{!readLoading && !readError && !goodsList.length}}" title="没有找到首饰" detail="可以返回商城或换一个筛选条件。" />
+    </block>
+    <block wx:else>
+        <template is="catalog-filters" data="{{currentSortType,currentSortOrder,categoryFilter,filterCategory}}" />
+        <template is="catalog-shelf" data="{{goodsList:goodsList}}" />
+        <consumer-state wx:if="{{!goodsList.length && !readError && !readLoading}}" title="没有找到这类首饰" detail="可以换一个名称或查看其他分类。" />
+    </block>
+</view>

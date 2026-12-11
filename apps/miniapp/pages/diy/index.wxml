@@ -37,11 +37,9 @@
                     查看更多<view class="brand-arrow"></view>
                 </button>
             </view>
-            <view wx:if="{{loading}}" class="brand-muted" role="status">正在读取定制款式…</view>
-            <view wx:elif="{{error}}" class="brand-muted" role="alert">
-                {{error}}<button class="brand-link" bindtap="loadStyles">重新加载</button>
-            </view>
-            <view wx:elif="{{!styles.length}}" class="brand-muted">店铺暂未开放项链定制。</view>
+            <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取定制款式" />
+            <consumer-state wx:elif="{{error}}" kind="error" title="款式暂时无法显示" detail="{{error}}" action="重试" bind:action="loadStyles" />
+            <consumer-state wx:elif="{{!styles.length}}" title="店铺暂未开放项链定制" />
             <view wx:else class="brand-card-grid">
                 <button class="diy-template brand-card-link" wx:for="{{featured}}"
                         wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">

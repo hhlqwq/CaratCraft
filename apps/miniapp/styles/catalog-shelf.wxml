@@ -1,0 +1,21 @@
+<template name="catalog-shelf">
+    <view class="shelf-grid">
+        <navigator wx:for="{{goodsList}}" wx:key="id" class="shelf-product" url="/pages/goods/goods?id={{item.id}}">
+            <product-photo class="shelf-photo" src="{{item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" />
+            <text class="shelf-name">{{item.name}}</text>
+            <text wx:if="{{item.retailPrice != null}}" class="record-money">¥{{item.retailPrice}}</text>
+        </navigator>
+    </view>
+</template>
+<template name="catalog-filters">
+    <view class="shelf-filters">
+        <view class="record-tabs">
+            <button class="record-tab {{currentSortType === 'default' || currentSortType === 'id' ? 'active' : ''}}" bindtap="openSortFilter" id="defaultSort">综合</button>
+            <button class="record-tab {{currentSortType === 'price' ? 'active' : ''}}" bindtap="openSortFilter" id="priceSort">价格{{currentSortType === 'price' ? (currentSortOrder === 'asc' ? ' ↑' : ' ↓') : ''}}</button>
+            <button class="record-tab {{currentSortType === 'category' ? 'active' : ''}}" bindtap="openSortFilter" id="categoryFilter">分类</button>
+        </view>
+        <view wx:if="{{categoryFilter}}" class="record-region">
+            <button wx:for="{{filterCategory}}" wx:key="id" class="{{item.checked ? 'current' : ''}}" data-category-index="{{index}}" bindtap="selectCategory">{{item.name}}</button>
+        </view>
+    </view>
+</template>

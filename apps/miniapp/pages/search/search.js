@@ -8,7 +8,7 @@ Page(
     withPageReads({
         /** 触底时读取下一页, 不重复正在读取的页码. */
         onReachBottom() {
-            return this.getGoodsList(false);
+            if (this.data.searchStatus) return this.getGoodsList(false);
         },
         data: {
             keyword: '',

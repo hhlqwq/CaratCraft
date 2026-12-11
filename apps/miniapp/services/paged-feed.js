@@ -1,7 +1,7 @@
 const util = require('../utils/util.js');
 
 /** 按明确接口字段提供列表分页, 总数始终表示记录数, 不猜测旧响应格式. */
-function createPagedFeed({url, listField, responseField, replace = false, refreshOnShow = false, filter}) {
+function createPagedFeed({url, listField, responseField, replace = false, refreshOnShow = false, requiresAccount = false, filter}) {
     return {
         data: {
             [listField]: [],
@@ -10,6 +10,7 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
             count: 0,
             totalPages: 0,
             loading: false,
+            signInRequired: false,
             error: '',
             hasMore: true,
             nomore: false,
@@ -52,6 +53,7 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
             }
             this._feedVersion = (this._feedVersion || 0) + 1;
             this._loadedPage = 0;
+            const signInRequired = requiresAccount && !wx.getStorageSync('token');
             this.setData({
                 [listField]: [],
                 page: 1,
@@ -61,7 +63,12 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
                 nomore: false,
                 count: 0,
                 showPage: false,
+                signInRequired,
             });
+            if (signInRequired) {
+                wx.stopPullDownRefresh();
+                return Promise.resolve(false);
+            }
             return this.readFeed(1);
         },
         /** 读取成功后才推进页码, 失败保留原列表及可重试页. */
@@ -69,6 +76,7 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
             if (
                 this._alive === false ||
                 this.data.loading ||
+                (requiresAccount && !wx.getStorageSync('token')) ||
                 !Number.isSafeInteger(page) ||
                 page < 1
             ) {
@@ -100,6 +108,7 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
                     }
                     const records = data[responseField];
                     const hasMore = records.length > 0 && page * this.data.size < data.total;
+                    const revealNewPage = replace && this._loadedPage > 0 && page !== this._loadedPage;
                     this._loadedPage = page;
                     this.setData({
                         [listField]:
@@ -112,6 +121,7 @@ function createPagedFeed({url, listField, responseField, replace = false, refres
                         showPage: data.total > 0,
                         scrollTop: 0,
                     });
+                    if (revealNewPage) wx.pageScrollTo({scrollTop: 0, duration: 0});
                     return true;
                 })
                 .catch((error) => {
