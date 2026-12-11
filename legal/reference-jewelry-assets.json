@@ -25,8 +25,8 @@
             "author": "商家资料提供方",
             "license": "本项目参考用途",
             "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
-            "sha256": "9ffbd9db89fc789086990eccbf68963bc63003dd651b43fe992b65b1068ae4b4",
-            "change": "缩放、WebP 转码、去除 EXIF"
+            "sha256": "da88c24b526cfa8869aff389e54f690f06e2436b51bd66c557826776424469e0",
+            "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
         },
         {
             "asset": "silver-pendant.webp",
@@ -52,8 +52,8 @@
             "author": "商家资料提供方",
             "license": "本项目参考用途",
             "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2",
-            "sha256": "14533260c451928e8190ac86d16cbf1ae3ea5cc6961f105fca9b0aa59f5fdae8",
-            "change": "缩放、WebP 转码、去除 EXIF"
+            "sha256": "8b74c23f5099706f78bbff65012e67d063159c5e613fbfffee1aa5259b19dbd5",
+            "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
         },
         {
             "asset": "golden-pendant.webp",
@@ -104,8 +104,8 @@
             "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG",
             "author": "Mauro Cateb",
             "license": "https://creativecommons.org/licenses/by-sa/3.0/",
-            "sha256": "c0582e32264e4069214dac5b4cc0efc222f81649e5daa5eb20695a567767d8af",
-            "change": "缩放、WebP 转码、去除 EXIF"
+            "sha256": "a2e40c685c7997f00099d854900ce0efcb3fe1458c5e5c11b89330329b90f316",
+            "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
         },
         {
             "asset": "baroque-ring.webp",

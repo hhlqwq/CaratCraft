@@ -1,6 +1,6 @@
-<view class="brand-hero {{tall ? 'brand-hero-tall' : ''}}">
+<view class="brand-hero {{tall ? 'brand-hero-tall' : ''}} {{side ? 'brand-hero-side' : ''}}">
     <image wx:if="{{photo && !photoFailed}}" class="brand-hero-photo" src="{{photo}}"
-           aria-hidden="true" mode="aspectFill" binderror="photoError" />
+           aria-hidden="true" mode="{{side ? 'aspectFit' : 'aspectFill'}}" binderror="photoError" />
     <view class="brand-hero-copy">
         <view class="brand-hero-title">
             <view class="brand-hero-line">{{title}}</view>

@@ -1018,9 +1018,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p105.webp",
-    "sha256": "fcbde2cc8360cabbd103866bc1a6d5e789007828fbc939f260c4992d27232663",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "98c7eb7965ee4bdea9aa64b3f4961659d00cf8c0b2262a32cb0f4a9f37f03572",
+    "source": "商家提供的《小程序问题整理》图 14",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "从商家图 14 裁出可辨认的单颗金色珠体，不放大，不作珠径证据。"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p110.webp",
@@ -1090,9 +1093,12 @@
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/full-strand.jpg",
-    "sha256": "735e32087d0143374e140da0e4237dad211008bc84d2da4712747476efd63cec",
-    "source": "apps/miniapp/static/images/reference-jewelry/full-strand.webp",
-    "purpose": "原实物参考照片的 JPEG 兼容副本"
+    "sha256": "0dbf0de9e462a635e4827853cdbbbd139a39036cc12bf348dc268917145a281e",
+    "source": "商家提供的《小程序问题整理》图 10",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/golden-pendant.jpg",
@@ -1102,9 +1108,12 @@
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/gourd-pendant.jpg",
-    "sha256": "0fb92d52f5fabb429d415b4521a6f5ab97add15fc656811711103c35157ee29a",
-    "source": "apps/miniapp/static/images/reference-jewelry/gourd-pendant.webp",
-    "purpose": "原实物参考照片的 JPEG 兼容副本"
+    "sha256": "71b03e9da29406af0f3633f5a6ea2a378e2e93a0152ad4bfc29fa7354a49f0fa",
+    "source": "商家提供的《小程序问题整理》图 13",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/green-pendant.jpg",
@@ -1120,9 +1129,12 @@
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/pearl-bracelet.jpg",
-    "sha256": "927299bae84aa62bd84bf2766932b1fe7e5891adb1f63802dca134c6713e9455",
-    "source": "apps/miniapp/static/images/reference-jewelry/pearl-bracelet.webp",
-    "purpose": "原实物参考照片的 JPEG 兼容副本"
+    "sha256": "a92508483cb499f95a73338b9e946a120275830388304dc637c5cd44848d1663",
+    "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG",
+    "author": "Mauro Cateb",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   },
   {
     "file": "apps/miniapp/static/images/reference-jewelry/positioning-beads.jpg",
@@ -1201,9 +1213,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p105.jpg",
-    "sha256": "c100c32e041095d8fb377b0ff6a84255e05843c0f604b0d1f973b699df3d3105",
-    "source": "apps/miniapp/static/images/material-previews/p105.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "9e8c484631b42da8e8b92973508469ac17d93c0b783ea370c496241ec26e0d2e",
+    "source": "商家提供的《小程序问题整理》图 14",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "从商家图 14 裁出可辨认的单颗金色珠体，不放大，不作珠径证据。"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p110.jpg",
@@ -1495,25 +1510,21 @@
   },
   {
     "file": "apps/miniapp/static/images/brand/editorial-full-strand.jpg",
-    "sha256": "bcb43ac43dd3285d4562e36966b0e0d3044e221d50dd54dbd86f4c01f025ba7c",
-    "source": "商家提供的《小程序问题整理》图 10，同编号实拍的首页裁片",
+    "sha256": "0dbf0de9e462a635e4827853cdbbbd139a39036cc12bf348dc268917145a281e",
+    "source": "商家提供的《小程序问题整理》图 10",
     "author": "商家资料提供方",
     "license": "本项目参考用途",
-    "sourceSha256": "9ffbd9db89fc789086990eccbf68963bc63003dd651b43fe992b65b1068ae4b4",
-    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
-    "purpose": "同一商品或定制款的首页参考照片",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   },
   {
     "file": "apps/miniapp/static/images/brand/editorial-gourd-pendant.jpg",
-    "sha256": "145b2fb2b160f59e03bf6ed28aed22262ef9e97e90408fdbefbd63a9781473ed",
-    "source": "商家提供的《小程序问题整理》图 13，同编号实拍的首页裁片",
+    "sha256": "71b03e9da29406af0f3633f5a6ea2a378e2e93a0152ad4bfc29fa7354a49f0fa",
+    "source": "商家提供的《小程序问题整理》图 13",
     "author": "商家资料提供方",
     "license": "本项目参考用途",
-    "sourceSha256": "14533260c451928e8190ac86d16cbf1ae3ea5cc6961f105fca9b0aa59f5fdae8",
-    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
-    "purpose": "同一商品或定制款的首页参考照片",
-    "originalDocumentSha256": "e7d0078e51f8a4d52372b6097e49311152c0deb94bf3725e92cebd2536c889c2"
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   },
   {
     "file": "apps/miniapp/static/images/brand/editorial-green-pendant.jpg",
@@ -1539,13 +1550,12 @@
   },
   {
     "file": "apps/miniapp/static/images/brand/editorial-pearl-bracelet.jpg",
-    "sha256": "ce1227dcf8b2f9f310e9b4688dcfa496fbbb8092266c6026cea06e20a35642c0",
-    "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG，同编号实拍的首页裁片",
+    "sha256": "a92508483cb499f95a73338b9e946a120275830388304dc637c5cd44848d1663",
+    "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG",
     "author": "Mauro Cateb",
     "license": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "sourceSha256": "c0582e32264e4069214dac5b4cc0efc222f81649e5daa5eb20695a567767d8af",
-    "change": "在对应参考照片上重新取景、控制背景色偏、缩放并转码，商品结构沿用原照。",
-    "purpose": "同一商品或定制款的首页参考照片"
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   },
   {
     "file": "apps/miniapp/static/images/brand/editorial-silver-earrings.jpg",
@@ -1842,5 +1852,50 @@
     "sourceSha256": "d1fcada349d11b857d238c292c42afeadc61661ffe7b877e069061e18810d5a0",
     "change": "同一作品重新取景与缩放，保留实际珠子和定位结构",
     "purpose": "灵感首页作品卡面"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/gourd-pendant.webp",
+    "sha256": "8b74c23f5099706f78bbff65012e67d063159c5e613fbfffee1aa5259b19dbd5",
+    "source": "商家提供的《小程序问题整理》图 13",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/full-strand.webp",
+    "sha256": "da88c24b526cfa8869aff389e54f690f06e2436b51bd66c557826776424469e0",
+    "source": "商家提供的《小程序问题整理》图 10",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
+  },
+  {
+    "file": "apps/miniapp/static/images/reference-jewelry/pearl-bracelet.webp",
+    "sha256": "a2e40c685c7997f00099d854900ce0efcb3fe1458c5e5c11b89330329b90f316",
+    "source": "https://commons.wikimedia.org/wiki/File:Pearl_bracelet_-_a.JPG",
+    "author": "Mauro Cateb",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/design-parts-banner.jpg",
+    "sha256": "d1ffc5cc89bfa7b2bc449293bacd59982969560739c41cd3cd61a83c60ee1d21",
+    "source": "商家提供的《小程序问题整理》图 12",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/gold-pearl-study.jpg",
+    "sha256": "28396af46e06a39efdd85e3efd52167eea6cfdcfac0b3d8b83166b00ca8967c5",
+    "source": "商家提供的《小程序问题整理》图 14",
+    "author": "商家资料提供方",
+    "license": "本项目参考用途",
+    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
+    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
   }
 ]

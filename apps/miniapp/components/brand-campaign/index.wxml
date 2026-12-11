@@ -3,7 +3,7 @@
             circular="{{slides.length > 1}}" duration="360" bindchange="change"
             bindtouchstart="hold" bindtouchend="pause" bindtouchcancel="pause">
         <swiper-item wx:for="{{slides}}" wx:key="key">
-            <brand-hero tall="{{tall}}" photo="{{item.photo || ''}}" title="{{item.title || ''}}" second-line="{{item.secondLine || ''}}" subtitle="{{item.subtitle || ''}}">
+            <brand-hero tall="{{tall}}" side="{{item.side || false}}" photo="{{item.photo || ''}}" title="{{item.title || ''}}" second-line="{{item.secondLine || ''}}" subtitle="{{item.subtitle || ''}}">
                 <button wx:if="{{item.action && item.label}}" class="campaign-cta" data-action="{{item.action}}"
                         data-id="{{item.id}}" bindtap="action">{{item.label}} <view class="campaign-arrow"></view></button>
             </brand-hero>

@@ -307,5 +307,36 @@
       }
     },
     "activation": "代码内对应参考图，当前运行库未写入。生产中按稳定材料编号仅补空图，商家已有图片优先。"
+  },
+  "sourceReview021": {
+    "date": "2026-12-11",
+    "scope": "源码预置目录与文件及商家参考原图，未读取运行库",
+    "sampleGoods": 10,
+    "templates": 7,
+    "visibleMaterialSamplesWithFiles": 18,
+    "disabledReferenceRowsWithPaths": 100,
+    "disabledReferenceRowsWithoutVerifiedImages": [
+      "client-accessory-01",
+      "client-accessory-02",
+      "client-accessory-03",
+      "client-accessory-04",
+      "client-accessory-05",
+      "client-accessory-06",
+      "client-accessory-08",
+      "client-accessory-09",
+      "client-accessory-10",
+      "client-accessory-11",
+      "client-accessory-12",
+      "client-accessory-13"
+    ],
+    "updatedFiles": [
+      "reference-jewelry/full-strand",
+      "reference-jewelry/gourd-pendant",
+      "reference-jewelry/pearl-bracelet",
+      "material-previews/p105",
+      "brand/design-parts-banner.jpg",
+      "brand/gold-pearl-study.jpg"
+    ],
+    "allReferenceImagesConfirmedPhysical": false
   }
 }

@@ -5,6 +5,7 @@ Component({
         secondLine: String,
         subtitle: String,
         tall: Boolean,
+        side: Boolean,
     },
     data: {photoFailed: false},
     observers: {
