@@ -77,5 +77,5 @@
 .scene-toolbar-compact .caption {font-size: 19rpx; color: #504746;}
 .limitation-compact {font-size: 18rpx; padding: 3rpx 18rpx;}
 
-.scene-editor {height: clamp(136px, 31vh, 380px); background: #eadecf;}
+.scene-editor {height: clamp(138px, 34vh, 380px); background: #eadecf;}
 .scene-editor.scene-fullscreen {height: 100%;}

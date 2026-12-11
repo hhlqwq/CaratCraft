@@ -1,8 +1,8 @@
 .page {
     background: #f9f5ef;
     box-sizing: border-box;
-    min-height: 100vh;
-    padding: 0 0 calc(200rpx + env(safe-area-inset-bottom));
+    height: 100vh;
+    overflow: hidden;
 }
 
 .config-state {
@@ -295,41 +295,6 @@
     padding: 14rpx 18rpx;
 }
 
-/* 底部操作 */
-.bottom-bar {
-    background: #fffdfa;
-    bottom: 0;
-    border-top: 1rpx solid #e7dbcf;
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8rpx 16rpx;
-    left: 0;
-    padding: 16rpx 22rpx calc(16rpx + env(safe-area-inset-bottom));
-    position: fixed;
-    width: 100%;
-    z-index: 20;
-}
-
-.bottom-bar button {
-    border-radius: 10rpx;
-    font-size: 26rpx;
-    margin: 0;
-    min-height: 44px;
-}
-
-.bottom-bar .secondary {
-    background: #f2e8de;
-    color: #5b3a2e;
-    flex: 1;
-}
-
-.bottom-bar .primary {
-    background: #5b3a2e;
-    color: #fffdfa;
-    flex: 2;
-}
-
 .material-actions {
     display: flex;
     gap: 12rpx;
@@ -349,11 +314,6 @@
 }
 
 .mode-button[disabled] {
-    color: #6f584a;
-}
-
-.bottom-bar button[disabled] {
-    background: #eeeaf0;
     color: #6f584a;
 }
 
@@ -591,190 +551,108 @@
     color: #fff;
 }
 
-/* 预览、选材与提交使用独立区域, 仅选材及高级设置滚动. */
-.page {height: 100vh; min-height: 0; padding: 0; overflow: hidden;}
-.editor-shell {height: 100%; display: flex; flex-direction: column; overflow: hidden;}
-.editor-shell > necklace-3d, .editor-shell > .summary, .editor-controls, .bottom-bar {flex: none;}
-.editor-scroll {flex: 1; min-height: 0; height: 0; box-sizing: border-box;}
-.bottom-bar {position: relative; z-index: auto; padding-top: 10rpx; margin: 0;}
-.editor-controls {padding: 0 16rpx 8rpx; margin: 0;}
-.selection-status {min-height: 42px; gap: 8rpx;}
-.active-name {white-space: normal; overflow: visible; font-size: 24rpx; line-height: 1.28; overflow-wrap: anywhere;}
-.edit-row {gap: 8rpx;}
-.edit-row .mode-button {min-height: 44px; line-height: 44px; padding: 0 4rpx;}
-.option-name {white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 2.5em;}
-.option-image {width: 100%; height: 88rpx;}
-.compact-summary {
-    display: flex;
-    min-height: 44px;
-    margin: 0;
-    padding: 0 20rpx;
-    align-items: center;
-    gap: 18rpx;
-    box-shadow: none;
-}
-.summary-length {
-    margin: 0;
-    padding: 0;
-    min-height: 44px;
-    line-height: 44px;
-    background: transparent;
-    color: #5b3a2e;
-    font-size: 24rpx;
-    font-weight: 600;
-}
-.summary-count {color: #6f584a; font-size: 22rpx; white-space: nowrap;}
-.compact-summary .summary-price {margin-left: auto; color: #5b3a2e; font-size: 25rpx; white-space: nowrap;}
-.compact-tool {min-width: 44px; min-height: 44px; padding: 0; line-height: 44px; font-size: 36rpx;}
-.editor-controls {padding-bottom: 0;}
-.selection-status {min-height: 44px;}
-.option-strip .option {min-height: 0; width: 192rpx; padding: 8rpx;}
-.option-strip .option-image, .option-strip .option-placeholder {height: 125rpx;}
-.option-metadata {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4rpx; margin-top: 8rpx;}
-.option-metadata text {font-size: 21rpx; color: #6f584a; line-height: 1.35;}
-.material-actions {justify-content: space-between;}
-.material-actions:empty {display: none;}
-.material-actions .more-options {min-height: 44px; line-height: 44px; margin-left: auto;}
-.extras-toggle {margin: 0 20rpx; min-height: 44px; color: #5b3a2e;}
-.editor-scroll .sizing-card {margin-bottom: 24rpx;}
+/* 基础选择按链材、长度和尾扣分组, 同一个表单也用于编辑中的更换. */
+.basis-screen {height:100vh; background:#f9f5ef;}
+.basis-heading, .basis-content, .basis-inline, .design-confirm {padding:16px;}
+.basis-heading {padding-top:25px; padding-bottom:0;}
+.basis-title {font:650 24px/1.3 "Songti SC", STSong, serif; margin-bottom:6px; color:#40291f;}
+.basis-label {display:block; font-size:15px; font-weight:650; margin:14px 0 8px;}
+.basis-muted, .basis-material-reference {color:#6f584a; line-height:1.5; font-size:13px;}
+.basis-options {display:flex; flex-wrap:wrap; gap:8px;}
+.basis-options button {min-height:44px; margin:0; padding:7px 12px; color:#40291f; background:#fffaf4; font-size:14px;}
+.basis-options .basis-selected {background:#f4e7d9; box-shadow:inset 0 0 0 1px #925e3e;}
+.basis-carriers, .basis-clasps {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));}
+.basis-carriers button, .basis-clasps button {display:block; text-align:left; padding:7px; min-width:0; border-radius:12px;}
+.basis-carrier-photo, .basis-clasp-photo {display:block; width:100%; height:clamp(64px, 20vw, 105px);
+    border-radius:7px; background:#eee2d7; overflow:hidden;}
+.basis-carrier-empty, .basis-integrated {display:flex; justify-content:center; align-items:center;}
+.basis-clasp-photo {height:58px; margin-bottom:6px;}
+.basis-carrier-title {font-size:14px; font-weight:650; padding-top:6px; overflow-wrap:anywhere;}
+.basis-check {float:right; margin-left:4px; color:#905722;}
+.basis-carrier-description .basis-muted, .basis-material-reference {font-size:12px;}
+.basis-length-heading {display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.basis-length-help {margin:0; padding:0 5px; background:none; color:#5b3a2e; font-size:13px;}
+.basis-length-guide {display:flex; align-items:center; gap:10px; background:#eee3d8; padding:8px; margin-bottom:8px; border-radius:8px;}
+.basis-guide-photo {width:80px;height:66px;flex:none;}
+.basis-length {display:flex; align-items:center; gap:8px; margin-top:10px;}
+.basis-length input {width:135px; min-height:44px; padding:0 10px; border:1px solid #e7dbcf; border-radius:8px;}
+.basis-fixed {font-size:15px; color:#5b3a2e;}
+.basis-warning {margin-top:8px; color:#96372f; font-size:13px; line-height:1.5;}
+.basis-warning button {margin-left:0;}
+.basis-footer {display:flex; gap:8px; padding:12px 16px calc(12px + env(safe-area-inset-bottom));}
+.basis-footer button {margin:0; flex:1; font-size:14px; border-radius:20px;}
+.basis-inline .basis-content, .basis-inline .basis-footer {padding-inline:0;}
 
-.basis-screen {height: 100vh; box-sizing: border-box; background: #fffdfa;}
-.basis-heading, .basis-content, .basis-inline, .design-confirm {padding: 24rpx 32rpx;}
-.basis-heading {padding-top: 46rpx; padding-bottom: 16rpx;}
-.basis-title {font-size: 42rpx; color: #40291f; font-weight: 650; margin-bottom: 12rpx;}
-.basis-label {display: block; font-size: 28rpx; font-weight: 600; margin: 24rpx 0 12rpx;}
-.basis-muted {font-size: 25rpx; color: #6f584a; line-height: 1.55;}
-.basis-options {display: flex; flex-wrap: wrap; gap: 12rpx;}
-.basis-options button {margin: 0; min-height: 44px; line-height: 44px; font-size: 25rpx;
-    padding: 0 22rpx; color: #40291f; background: #f9f5ef;}
-.basis-options .basis-selected {background: #f2e8de; color: #5b3a2e; box-shadow: inset 0 0 0 1px #5b3a2e;}
-.basis-length {display: flex; align-items: center; gap: 14rpx; margin-top: 16rpx;}
-.basis-length input {width: 188rpx; min-height: 44px; padding: 0 16rpx; border: 1rpx solid #e7dbcf;}
-.basis-fixed {font-size: 30rpx; color: #5b3a2e;}
-.basis-warning {margin-top: 18rpx; color: #96372f; line-height: 1.5;}
-.basis-warning button {margin-left: 12rpx;}
-.basis-footer {display: flex; gap: 16rpx; padding: 16rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));}
-.basis-footer .primary, .basis-footer .secondary {margin: 0; min-height: 44px; line-height: 44px; font-size: 26rpx; padding: 0 16rpx; flex: 1;}
-.basis-footer .primary {background: #5b3a2e; color: #fffdfa;}
-.basis-footer .secondary {background: #f9f5ef; color: #5b3a2e;}
-.basis-inline {background: #fffdfa;}
-.basis-inline .basis-content {padding: 0;}
-.basis-inline .basis-footer {padding: 24rpx 0 4rpx;}
-.confirm-spec {display: flex; justify-content: space-between; gap: 20rpx; padding: 16rpx 0;
-    border-bottom: 1rpx solid #e7dbcf; color: #6f584a;}
-.confirm-spec text {color: #5b3a2e; font-weight: 650;}
-.design-confirm textarea {width: 100%; box-sizing: border-box; padding: 16rpx; min-height: 110rpx;
-    height: 125rpx; border: 1rpx solid #e7dbcf; margin-top: 10rpx; background: #fffdfa; font-size: 25rpx;}
-
-/* 基础链材便于凭实际外形选择, 仅扩充基础表单的图片和说明. */
-.basis-carriers {flex-direction:column;}
-.basis-carriers button {
-    display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%;
-    min-height:64px; margin:0; padding:6px; text-align:left; white-space:normal;
-}
-.basis-carrier-photo {width:57px; height:53px; border-radius:3px; overflow:hidden; flex:none; background:#f2ede6;}
-.basis-carrier-empty {display:flex; align-items:center; justify-content:center; font-size:10px; color:#685e58;}
-.basis-carrier-description {min-width:0; flex:1;}
-.basis-carrier-title {font-size:14px; line-height:1.4; font-weight:640;}
-.basis-carrier-description .basis-muted,.basis-material-reference {font-size:12px; line-height:1.4;}
-.basis-material-reference {color:#685e58;}
-.basis-length-heading {display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
-.basis-length-help {background:none; color:#542930; font-size:13px; text-decoration:underline; margin:0; padding:0 4px; min-height:44px;}
-.basis-length-guide {display:flex; align-items:center; gap:10px; background:#f2ede6; padding:8px; margin-bottom:9px; border-radius:4px;}
-.basis-guide-photo {width:82px; height:65px; flex:none;}
-
-/* 画布优先, 奶油底材料面板及固定动作区. */
-.page, .editor-shell, .basis-screen {background: #f9f5ef;}
-.design-stage {position: relative; flex: none; min-height: 0;}
-.design-stage-fullscreen {position: fixed; inset: 0; z-index: 30; background: #eadecf;}
-.design-stage-fullscreen {display: flex; flex-direction: column;}
-.design-stage-fullscreen necklace-3d {flex: 1; height: 0; min-height: 0;}
-.design-camera-tools {
-    min-height: 44px; height: 44px; display: flex; flex: none; align-items: center; justify-content: space-evenly;
-    border-bottom: 1px solid #ede1d3; padding: 0 9px; background: #fffaf4;
-}
-.design-camera-button {
-    min-width: 44px; min-height: 44px; margin: 0; padding: 0 4px;
-    display: inline-flex; align-items: center; gap: 2px; background: transparent; color: #68422c;
-    border-radius: 18px; font-size: 11px; font-weight: 550; line-height: 1;
-}
-.design-camera-button text {font-size: 20px; color: inherit;}
-.design-camera-active {background: #eedccb;}
-.design-camera-button[disabled] {color: #998679; background: transparent;}
-.design-fullscreen-actions {
-    flex: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; padding: 0 15px env(safe-area-inset-bottom); background: #fffaf4;
-}
-.design-fullscreen-actions text, .design-fullscreen-actions button {color: #65442f; font-size: 12px;}
-.design-fullscreen-actions button {min-height: 44px; margin: 0; background: #efdfce; border-radius: 18px;}
-.design-estimate {
-    display: flex; align-items: center; gap: 14px; flex: none; padding: 0 16px;
-    border-bottom: 1px solid #e7dbce; background: #f3e8db;
-}
-.design-estimate .summary-price {margin-left: auto; color: #5b3a2e; font-size: 14px; font-weight: 650;}
-.design-estimate .summary-length, .extras-toggle {color: #5b3a2e;}
-.design-selection {
-    display: flex; flex: none; align-items: center; gap: 6px;
-    margin: 6px 10px 0; padding: 5px 7px;
-    background: #fffaf4; border: 1px solid #eadccf; border-radius: 12px;
-}
-.design-selection-photo {width: 42px; height: 42px; flex: none; border-radius: 7px; overflow: hidden; background: #f1e7dd;}
-.design-selection-copy {flex: 1; min-width: 0;}
-.design-selection-name {font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-.design-selection-spec {font-size: 11px; color: #725a4d;}
-.design-action {margin: 0; padding: 0 6px; min-height: 44px; font-size: 12px; line-height: 44px; color: #5b3a2e; background: transparent;}
-.design-remove {color: #94372b;}
-.design-drawer-handle {
-    display: flex; flex: none; gap: 7px; align-items: center; justify-content: center;
-    min-height: 44px; margin: 0; color: #78563e; background: #f9f5ef; font-size: 12px;
-}
-.design-grip {width: 22px; height: 3px; border-radius: 4px; background: #c9b4a4;}
-.design-drawer {background: #fffaf4; border-radius: 17px 17px 0 0;}
-.design-drawer .material-card {background: #fffaf4; padding: 0 12px 9px;}
-.group-tabs .group-tab {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-    min-width: 44px; margin: 0; padding: 0 7px; border-radius: 0;
-    background: transparent; color: #5b3a2e; font-size: 13px;
-}
-.group-tabs .group-tab-active {box-shadow: inset 0 -2px #9c6839; font-weight: 700;}
-.design-material-grid {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; white-space: normal;}
-.design-material-grid .option {width: auto; min-width: 0; margin: 0; border-radius: 8px; border-color: #eee0d4; background: #f5ece4;}
-.design-material-grid .option-selected, .basis-options .basis-selected {border-color: #ad794a; background: #f2e2d0; color: #5b3a2e;}
-.design-material-grid .option-image, .design-material-grid .option-placeholder {height: 54px;}
-.design-material-grid .option-name {font-size: 11px; min-height: 0;}
-.bottom-bar {background: #fffaf4; border-top-color: #e9ded1; gap: 6px; padding: 8px 9px calc(8px + env(safe-area-inset-bottom));}
-.bottom-bar button {font-size: 13px; border-radius: 24px;}
-.bottom-bar .primary, .basis-footer .primary, .apply-length {background: #5b3a2e;}
-.bottom-bar .secondary, .basis-footer .secondary, .preserve-design {color: #5b3a2e; background: #f2e7dc;}
-.bottom-bar .design-preview-button {min-width: 78px;}
-.basis-title {font-family: "Songti SC", STSong, serif; color: #4b2e20;}
-.basis-footer .primary, .basis-footer .secondary {border-radius: 24px;}
-.confirm-materials {margin: 8px 0; background: #faf1e7; padding: 0 11px 7px; border-radius: 10px;}
-
-/* 工具、分类和提交各占固定位置, 只有材料及详情的内容区域滚动. */
-.editor-shell {height: 100vh;}
-.design-stage-fullscreen {position: relative; inset: auto; z-index: auto; flex: 1; min-height: 0;}
-.design-stage-fullscreen .design-live-preview {flex: 1; min-height: 0; height: 0;}
-.design-categories {flex: none; width: 100%; margin: 0; padding: 0 6px; box-sizing: border-box; background: #fffaf4;}
-.design-drawer {min-height: 0; padding-bottom: 10px; border-radius: 0;}
-.design-selection {min-height: 44px; margin: 4px 10px 0;}
-.design-drawer-handle {min-height: 34px;}
-.design-material-grid {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
-.design-material-grid .option {min-width: 0; min-height: 96px;}
-.design-material-grid .option-name {min-height: 2.5em; overflow: visible;}
-.basis-clasps button {white-space: normal; max-width: 100%; line-height: 1.4; padding: 6px 10px;}
-.basis-clasp-photo {display: block; width: 50px; height: 48px; margin: 0 auto 3px; border-radius: 6px;}
-
-/* 同一工作区在选材和确认时使用同一画布宽度. */
+/* 编辑区域沿视口排列, 材料抽屉和确认明细各自滚动. */
+.editor-shell {height:100%; display:flex; flex-direction:column; overflow:hidden;}
+.design-stage {flex:none; min-height:0;}
+.design-stage-fullscreen {display:flex; flex-direction:column; flex:1; background:#eadecf;}
 .design-live-preview {display:block; width:100%;}
-.design-selection {flex-wrap:wrap; min-height:52px; padding:6px 8px;}
-.design-selection-name {white-space:normal; overflow-wrap:anywhere; line-height:1.35;}
-.design-selection .studio-note {font-size:10px; color:#8a5a3a;}
-.design-action {min-height:44px;}
-.option-usage,.option-fit-note {padding:2px 4px; font-size:10px; line-height:1.32; white-space:normal; color:#80502f;}
-.option-fit-note {border-top:1px solid #e7d6c4; margin:3px 4px 0; padding:3px 0;}
-.confirm-line {display:grid; grid-template-columns:44px minmax(0, 1fr) auto; gap:7px; align-items:center; padding:7px 0; border-top:1px solid #e7d9cb;}
+.design-stage-fullscreen .design-live-preview {flex:1; min-height:0; height:0;}
+.design-camera-tools {display:flex; flex:none; gap:2px; padding:0 8px;
+    justify-content:space-between; border-bottom:1px solid #ede1d3; background:#fffaf4;}
+.design-camera-button {min-height:44px; flex:1; min-width:0; margin:0; padding:0 4px;
+    display:flex; gap:5px; background:transparent; color:#68422c; font-size:12px; line-height:1.2;}
+.camera-icon {font-size:20px; color:inherit;}
+.design-camera-active {background:#eedccb;}
+.design-camera-button[disabled] {color:#998679; background:transparent;}
+.design-fullscreen-actions {flex:none; min-height:44px; display:flex; align-items:center;
+    justify-content:space-between; gap:6px; padding:0 12px env(safe-area-inset-bottom); background:#fffaf4;}
+.design-fullscreen-actions text, .design-fullscreen-actions button {color:#65442f; font-size:13px;}
+.design-fullscreen-actions button {margin:0; background:#efdfce; border-radius:16px;}
+.design-estimate {display:flex; align-items:center; flex:none; gap:10px; padding:0 12px;
+    border-bottom:1px solid #e7dbce; background:#f3e8db; font-size:13px;}
+.summary-length {margin:0; padding:0; background:transparent; color:#5b3a2e; font-size:13px; font-weight:650;}
+.summary-count {color:#6f584a; white-space:nowrap;}
+.design-estimate .summary-price {margin-left:auto; color:#5b3a2e; font-size:14px; font-weight:650;}
+.editor-workspace {flex:1; min-height:0; display:flex; flex-direction:column; background:#fffaf4;}
+.editor-workspace[hidden] {display:none;}
+.drawer-heading {display:flex; justify-content:space-between; align-items:center; flex:none; padding:0 13px; font-size:15px; font-weight:650;}
+.drawer-heading button {margin:0; background:none; font-size:13px;}
+.design-drawer-handle {margin:auto auto 0; min-height:44px; background:transparent; color:#5b3a2e; gap:8px;}
+.design-selection {flex:none; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px;
+    margin:0 10px 3px; padding:5px; background:#f4e8db; border-radius:9px; align-items:center;}
+.selection-material, .selection-actions {display:flex; align-items:center; gap:5px; min-width:0;}
+.design-selection-photo {width:34px; height:34px; flex:none; border-radius:5px; overflow:hidden;}
+.design-selection-name {font-size:13px; font-weight:650; line-height:1.25; overflow-wrap:anywhere;}
+.design-selection .studio-note {font-size:11px; color:#6f584a;}
+.design-action {margin:0; padding:0 6px; min-height:44px; font-size:12px; color:#5b3a2e; background:transparent;}
+.design-remove {color:#94372b;}
+.design-categories {flex:none; width:100%; margin:0; padding:0 6px; background:#fffaf4; border-bottom:1px solid #eadfd5;}
+.group-tabs .group-tab {display:inline-flex; min-height:44px; min-width:44px; margin:0; padding:0 8px;
+    border-radius:0; background:transparent; color:#5b3a2e; font-size:14px;}
+.group-tabs .group-tab-active {box-shadow:inset 0 -2px #9c6839; font-weight:700;}
+.editor-scroll {flex:1; min-height:0; height:0; box-sizing:border-box;}
+.design-drawer {padding-bottom:10px;}
+.design-drawer .material-card {background:#fffaf4; padding:0 12px 10px;}
+.material-actions {justify-content:space-between;}
+.material-hint {font-size:12px; margin:0;}
+.material-actions .more-options, .extras-toggle {min-height:44px; color:#5b3a2e;}
+.extras-toggle {margin:0 12px;}
+.design-material-grid {display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px; white-space:normal;}
+.design-material-grid .option {width:auto; min-width:0; margin:0; padding:5px; border-radius:9px;
+    border-color:#e4d4c6; background:#f5ece4; text-align:left;}
+.design-material-grid .option-selected {border-color:#905722; background:#f2e2d0;}
+.design-material-grid .option-image, .design-material-grid .option-placeholder {width:100%; height:clamp(54px,16vw,82px);}
+.design-material-grid .option-name {font-size:13px; min-height:2.5em; line-height:1.3; white-space:normal;
+    overflow:visible; overflow-wrap:anywhere; margin:4px 0;}
+.option-metadata {font-size:13px; font-weight:650; color:#5b3a2e; line-height:1.35;}
+.option-usage,.option-fit-note {font-size:11px; line-height:1.35; color:#6f584a; margin-top:3px;}
+.bottom-bar {display:flex; position:relative; flex:none; margin:0; gap:8px; background:#fffaf4;
+    border-top:1px solid #e9ded1; padding:7px 12px calc(7px + env(safe-area-inset-bottom));}
+.bottom-bar button {min-height:44px; margin:0; flex:1; font-size:14px; line-height:1.25; border-radius:24px;}
+.bottom-bar .primary, .basis-footer .primary {flex:1.45; color:#fffaf4; background:#5b3a2e;}
+.bottom-bar .secondary, .basis-footer .secondary {color:#5b3a2e; background:#f2e7dc;}
+.bottom-bar button[disabled], .basis-footer button[disabled] {color:#867467; background:#eee7df;}
+
+/* 确认页集中展示成品、材料、费用和联系入口. */
+.confirm-spec {display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #e7dbcf; color:#6f584a;}
+.confirm-spec text {color:#5b3a2e; font-weight:650;}
+.design-confirm textarea {width:100%; box-sizing:border-box; padding:9px; min-height:68px; height:78px;
+    border:1px solid #e7dbcf; border-radius:8px; margin-top:7px; background:#fffdfa; font-size:14px;}
+.confirm-materials {margin:10px 0; background:#faf1e7; padding:1px 10px 7px; border-radius:9px;}
+.confirm-line {display:grid; grid-template-columns:45px minmax(0,1fr) auto; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #e7d9cb;}
 .confirm-line product-photo {width:44px; height:44px; overflow:hidden; border-radius:6px; background:#efe4d8;}
-.confirm-line > view {grid-column:2; min-width:0; font-size:13px; color:#40291f; overflow-wrap:anywhere;}
-.confirm-line text {font-size:12px; color:#6f584a;}
-.design-contact {display:grid; gap:5px; padding:8px 0;}
+.confirm-line > view {grid-column:2; min-width:0; font-size:14px; color:#40291f; overflow-wrap:anywhere;}
+.confirm-line text {font-size:13px; color:#6f584a;}
+.design-contact {display:grid; gap:6px; padding:6px 0;}

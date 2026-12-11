@@ -60,6 +60,8 @@ function readMaterials(optionIds, groups) {
             dropMm: measure(params.dropMm),
             claspSpanMm: type === 'chain' ? measure(params.integratedClaspSpanMm) : null,
             shape: params.shape || '',
+            luster: params.luster || '',
+            wireDiameter: measure(params.wireDiameterMm),
             previewShape: params.previewShape || '',
             visual: appearance(option?.visual),
             name: option?.name || '',
@@ -110,9 +112,10 @@ function pearlTint(color) {
     if (/大溪地|黑|black/i.test(color)) return [0.49, 0.59, 0.60];
     if (/澳白/i.test(color)) return [1, 0.98, 0.94];
     if (/Akoya白|Akoya 海水/i.test(color)) return [0.97, 0.97, 1];
-    if (/粉|橙|pink|orange/i.test(color)) return [1, 0.80, 0.84];
-    if (/金珠|羽黄金|黄|gold|yellow/i.test(color)) return [1, 0.88, 0.61];
-    if (/紫|purple|lavender/i.test(color)) return [0.92, 0.83, 1];
+    if (/橙|orange/i.test(color)) return [1, 0.61, 0.38];
+    if (/粉|pink/i.test(color)) return [1, 0.74, 0.80];
+    if (/金珠|羽黄金|黄|gold|yellow/i.test(color)) return [1, 0.68, 0.27];
+    if (/紫|purple|lavender/i.test(color)) return [0.86, 0.66, 1];
     return [1, 1, 1];
 }
 
@@ -120,7 +123,7 @@ function pearlTint(color) {
 function metalTint(metal) {
     if (/玫瑰金|rose gold/i.test(metal)) return [1, 0.69, 0.53];
     if (/白金|银镀金（白）|18[Kk] 金（白）|white gold/i.test(metal)) return [0.87, 0.92, 1];
-    if (/黄金|18[Kk] 金|yellow gold/i.test(metal)) return [1, 0.82, 0.47];
+    if (/黄金|金色|18[Kk] 金|yellow gold/i.test(metal)) return [1, 0.82, 0.47];
     return [0.90, 0.92, 0.96];
 }
 
@@ -187,7 +190,8 @@ function connect(parts, at, item, start, end, step, through = false) {
         const span = Math.hypot(dx, dy);
         const mesh = through ? 'thread' : chainMesh(item);
         const radius = mesh === 'thread' ? (span + Math.min(0.12, span / 4)) / 2 : span / 1.65;
-        const thickness = mesh === 'thread' && radius > 0 ? Math.min(1, (through ? 0.13 : 0.35) / (radius * 0.18)) : 1;
+        const thickness = mesh === 'thread' && radius > 0
+            ? Math.min(1, (through ? 0.13 : (item?.wireDiameter || 0.6) / 2) / (radius * 0.18)) : 1;
         const part = {
             index: item ? item.index : -1,
             mesh,
@@ -213,6 +217,7 @@ function attachment(parts, item, anchor, radius) {
         index: item.index,
         mesh: 'chain',
         material: 1,
+        tint: metalTint(item.metal),
         point: [anchor[0], anchor[1] - drop / 2, anchor[2]],
         rotation: Math.PI / 2,
         radius: drop / 1.65,
@@ -344,6 +349,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
             mesh: itemMesh(item),
             material: item.sizeMm === null ? 2 : item.type === 'pearl' ? 0 : 1,
             tint: item.type === 'pearl' ? pearlTint(item.color) : metalTint(item.metal),
+            roughness: item.type === 'pearl' ? (/强光/.test(item.luster) ? 0.20 : 0.35) : undefined,
             point: renderedPoint,
             rotation: item.hanging ? 0 : Math.atan2(to[1] - from[1], to[0] - from[0]),
             stretch: item.hanging ? [1, 1, 1] : [axial, 1, 1],
@@ -365,6 +371,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
                     mesh: itemMesh(child),
                     material: child.sizeMm === null ? 2 : 0,
                     tint: pearlTint(child.color),
+                    roughness: /强光/.test(child.luster) ? 0.20 : 0.35,
                     point: attachment(parts, child, anchor, childRadius),
                     radius: childRadius,
                     rotation: 0,

@@ -1,13 +1,15 @@
 .contact-entry {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     margin: 0;
     padding: 0 14rpx;
-    line-height: 64rpx;
+    min-height: 44px;
+    line-height: 1.35;
     border-radius: 6rpx;
-    background: #f8faf6;
-    color: #294c3e;
-    border: 1rpx solid #dfe7de;
+    background: #fffaf4;
+    color: #5b3a2e;
+    border: 1rpx solid #ded0c3;
     font-size: 24rpx;
 }
 .contact-entry::after,
@@ -30,8 +32,8 @@
     max-height: 75vh;
     overflow-y: auto;
     padding: 36rpx 32rpx calc(36rpx + env(safe-area-inset-bottom));
-    background: #faf8f3;
-    color: #23332d;
+    background: #fffaf4;
+    color: #40291f;
     border-radius: 24rpx 24rpx 0 0;
 }
 .contact-heading {
@@ -50,8 +52,9 @@
     margin: 0;
     padding: 0;
     font-size: 24rpx;
-    line-height: 64rpx;
-    background: #eae6de;
+    min-height: 44px;
+    line-height: 1.35;
+    background: #f2e7dc;
 }
 .notice {
     padding: 36rpx 0;
@@ -70,14 +73,15 @@
     margin: 18rpx 0;
     padding: 12rpx 20rpx;
     font-size: 26rpx;
-    line-height: 1.8;
-    background: #eae6de;
-    color: #23332d;
+    min-height: 44px;
+    line-height: 1.35;
+    background: #f2e7dc;
+    color: #5b3a2e;
     border-radius: 8rpx;
 }
 .primary {
-    background: #23332d;
-    color: #fff;
+    background: #5b3a2e;
+    color: #fffaf4;
 }
 .qr-section {
     display: flex;
@@ -102,12 +106,12 @@
     display: flex;
     justify-content: space-between;
     width: 100%;
-    min-height: 68rpx;
+    min-height: 44px;
     padding: 0;
     background: transparent;
     border: 0;
     border-radius: 0;
-    color: #20332a;
+    color: #5b3a2e;
     font-size: 26rpx;
 }
 .contact-arrow {

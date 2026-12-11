@@ -706,6 +706,8 @@ Page({
             }) || [];
         const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
             .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
+        const usableChains = basisChains.filter((option) => option.availableInstances == null || option.availableInstances > 0);
+        const chainId = chain?.optionId || (usableChains.length === 1 ? usableChains[0].id : 0);
         const firstByName = new Map();
         for (const option of basisChains) {
             option.familyFirst = !firstByName.has(option.name);
@@ -717,17 +719,17 @@ Page({
             basisShowLengthGuide: false,
             flowStage: editing ? 'edit' : 'basis',
             basisChains, basisClasps,
-            basisChain: chain?.optionId || 0,
+            basisChain: chainId,
             basisClasp: clasp?.optionId || 0,
             basisTarget: this.data.targetCm,
             basisError: '',
             basisRange: null,
             basisChoices: [],
-            basisChainLengths: this.chainLengths(basisChains, chain?.optionId),
-            basisChainFamily: basisChains.find((option) => option.id === chain?.optionId)?.name || '',
+            basisChainLengths: this.chainLengths(basisChains, chainId),
+            basisChainFamily: basisChains.find((option) => option.id === chainId)?.name || '',
             panelAnchor: editing ? 'basis-edit' : '',
         });
-        if (chain) this.readBasis();
+        if (chainId) this.readBasis();
     },
 
     /** 在编辑页保留作品取景并打开基础调整区. */

@@ -2,12 +2,12 @@ const geometry = require('./geometry.js');
 const shaders = require('./materials.js');
 
 const SPREAD = 0.382;
-const VIEW_RADIUS = 75;
+const VIEW_RADIUS = 68;
 const INITIAL_YAW = 0;
 const INITIAL_PITCH = -0.12;
 const QUAD = [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1];
-const MAX_DPR = 1.75;
-const PIXEL_BUDGET = 620000;
+const MAX_DPR = 2;
+const PIXEL_BUDGET = 728000;
 
 const MESHES = {
     pearl: geometry.pearlMesh,
@@ -333,7 +333,7 @@ function createRenderer(canvas) {
             gl.useProgram(scene.halo.linked);
             gl.uniformMatrix4fv(halo.uProjection, false, projection);
             gl.uniform3f(halo.uCenter, point[0], point[1], point[2] - 0.3);
-            gl.uniform1f(halo.uRadius, (pearl.pickRadius || pearl.radius) * 1.31);
+            gl.uniform1f(halo.uRadius, (pearl.pickRadius || pearl.radius) * 1.20);
             gl.depthMask(false);
             gl.enable(gl.BLEND);
             bindQuad();

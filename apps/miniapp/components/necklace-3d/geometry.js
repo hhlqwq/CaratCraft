@@ -268,10 +268,23 @@ function pick(pearls, matrix, depth, x, y, spread, aspect) {
     return selected;
 }
 
-/** 用克制的外形差异表示异形珍珠, 不推断单颗实物轮廓. */
+/** 用不对称的波面和独立法线表示异形珠, 保持共享参考网格. */
 function baroqueMesh() {
     const mesh = meshData();
-    appendSphere(mesh, [0, 0, 0], [1, 0.82, 0.88], 16, 24);
+    appendSphere(mesh, [0, 0, 0], [1, 1, 1], 22, 34);
+    for (let i = 0; i < mesh.vertices.length; i += 6) {
+        const [x, y, z] = mesh.vertices.slice(i, i + 3);
+        const a = 5 * x + 3 * y + 1.2;
+        const b = 6 * z - 3.5 * y - 0.7;
+        const radius = 0.78 + 0.15 * Math.sin(a) + 0.105 * Math.sin(b) + 0.095 * x * y;
+        const gx = 0.75 * Math.cos(a) + 0.095 * y;
+        const gy = 0.45 * Math.cos(a) - 0.3675 * Math.cos(b) + 0.095 * x;
+        const gz = 0.63 * Math.cos(b);
+        const projected = gx * x + gy * y + gz * z;
+        const normal = unit((radius + projected) * x - gx, ((radius + projected) * y - gy) / 0.88,
+            ((radius + projected) * z - gz) / 0.86);
+        mesh.vertices.splice(i, 6, x * radius, y * radius * 0.88, z * radius * 0.86, ...normal);
+    }
     return mesh;
 }
 

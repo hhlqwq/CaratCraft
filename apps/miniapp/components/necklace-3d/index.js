@@ -86,7 +86,7 @@ Component({
         selected(index) {
             const renderer = renderers.get(this);
             if (renderer) {
-                renderer.setSelection(index);
+                renderer.setSelection(this.properties.readOnly ? -1 : index);
                 this.queue();
             }
         },
@@ -200,7 +200,7 @@ Component({
                 query.select('#necklace-webgl').node();
                 query.select('.scene').boundingClientRect();
                 query.exec((values) => {
-                    if (this.attempt !== attempt) return;
+                    if (this.attempt !== attempt || !this.isReady || this.hidden) return;
                     const canvas = values?.[0]?.node;
                     const rect = values?.[1];
                     if (typeof canvas?.getContext !== 'function' || !(rect?.width > 0 && rect?.height > 0)) {
@@ -280,7 +280,7 @@ Component({
                 }
             );
             renderer.setScene(result);
-            renderer.setSelection(this.properties.selected);
+            renderer.setSelection(this.properties.readOnly ? -1 : this.properties.selected);
             this.renderedIds = result.optionIds;
             this.syncModels(result, renderer);
         },

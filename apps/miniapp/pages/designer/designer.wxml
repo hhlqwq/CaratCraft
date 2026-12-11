@@ -1,30 +1,21 @@
 <template name="basis-form">
     <view class="basis-content">
-        <view class="basis-label">基础链材</view>
+        <view class="basis-label">1. 选择链材</view>
         <view class="basis-options basis-carriers">
-            <button wx:for="{{basisChains}}" wx:key="id" wx:if="{{item.familyFirst}}" class="{{basisChainFamily === item.name ? 'basis-selected' : ''}}"
+            <button wx:for="{{basisChains}}" wx:key="id" wx:if="{{item.familyFirst}}" class="basis-material {{basisChainFamily === item.name ? 'basis-selected' : ''}}"
                 data-kind="chain" data-id="{{item.id}}" data-family="{{item.name}}" bindtap="selectBasisPart">
                 <product-photo wx:if="{{item.assetUrl}}" class="basis-carrier-photo" src="{{item.assetUrl}}"
-                               label="{{item.name}}" mode="aspectFill" />
+                               label="{{item.name}}" mode="aspectFit" />
                 <view wx:else class="basis-carrier-photo basis-carrier-empty">图片待补充</view>
                 <view class="basis-carrier-description">
-                    <view class="basis-carrier-title">{{item.name}}</view>
+                    <view class="basis-carrier-title">{{item.name}}<text wx:if="{{basisChainFamily === item.name}}" class="basis-check">✓</text></view>
                     <view wx:if="{{item.description}}" class="basis-muted">{{item.description}}</view>
                     <view wx:if="{{item.photoKind}}" class="basis-material-reference">{{item.photoKind}}</view>
                 </view>
             </button>
         </view>
-        <view wx:if="{{basisClasps.length}}" class="basis-label">主尾扣</view>
-        <view wx:if="{{basisClasps.length}}" class="basis-options basis-clasps">
-            <button class="{{!basisClasp ? 'basis-selected' : ''}}" data-kind="clasp" data-id="0" bindtap="selectBasisPart">随链扣件或暂不选</button>
-            <button wx:for="{{basisClasps}}" wx:key="id" class="{{basisClasp === item.id ? 'basis-selected' : ''}}"
-                data-kind="clasp" data-id="{{item.id}}" bindtap="selectBasisPart">
-                <product-photo wx:if="{{item.assetUrl}}" class="basis-clasp-photo" src="{{item.assetUrl}}" label="{{item.name}}" mode="aspectFit" />
-                <text>{{item.name}}</text>
-            </button>
-        </view>
         <view class="basis-length-heading">
-            <view class="basis-label">成品长度</view>
+            <view class="basis-label">2. 选择长度</view>
             <button class="basis-length-help" bindtap="toggleBasisLengthGuide">{{basisShowLengthGuide ? '收起佩戴参考' : '看佩戴参考'}}</button>
         </view>
         <view class="basis-length-guide" wx:if="{{basisShowLengthGuide}}">
@@ -47,6 +38,15 @@
         </block>
         <view wx:elif="{{basisTarget}}" class="basis-fixed">成品约 {{basisTarget}} cm · 含所选扣件</view>
         <view wx:else class="basis-muted">选择基础链材后显示可用长度。</view>
+        <view wx:if="{{basisClasps.length}}" class="basis-label">3. 选择尾扣</view>
+        <view wx:if="{{basisClasps.length}}" class="basis-options basis-clasps">
+            <button class="{{!basisClasp ? 'basis-selected' : ''}}" data-kind="clasp" data-id="0" bindtap="selectBasisPart"><view class="basis-clasp-photo basis-integrated">—</view><text>随链扣件或暂不选</text></button>
+            <button wx:for="{{basisClasps}}" wx:key="id" class="{{basisClasp === item.id ? 'basis-selected' : ''}}"
+                data-kind="clasp" data-id="{{item.id}}" bindtap="selectBasisPart">
+                <product-photo wx:if="{{item.assetUrl}}" class="basis-clasp-photo" src="{{item.assetUrl}}" label="{{item.name}}" mode="aspectFit" />
+                <text>{{item.name}}</text>
+            </button>
+        </view>
         <view wx:if="{{basisError}}" class="basis-warning">{{basisError}} <button size="mini" bindtap="readBasis">重试</button></view>
     </view>
 </template>
@@ -74,24 +74,24 @@
             <button class="primary" bindtap="confirmBasis" disabled="{{basisBusy || saving}}">开始搭配</button>
         </view>
     </scroll-view>
-    <view class="editor-shell {{previewFullscreen ? 'editor-shell-fullscreen' : ''}}" wx:if="{{goodsId && !loadingConfig && !configError && flowStage !== 'basis'}}">
+    <view class="editor-shell {{previewFullscreen ? 'editor-shell-fullscreen' : ''}} {{flowStage === 'confirm' ? 'editor-shell-confirm' : ''}}" wx:if="{{goodsId && !loadingConfig && !configError && flowStage !== 'basis'}}">
         <view class="design-stage {{previewFullscreen ? 'design-stage-fullscreen' : ''}}">
             <view class="design-camera-tools" wx:if="{{flowStage === 'edit'}}">
                 <button class="design-camera-button" bindtap="toggleFullscreen">
-                    <text>{{previewFullscreen ? '×' : '⛶'}}</text>{{previewFullscreen ? '退出全屏' : '全屏'}}
+                    <text class="camera-icon" aria-hidden="true">{{previewFullscreen ? '×' : '⛶'}}</text>{{previewFullscreen ? '退出全屏' : '全屏'}}
                 </button>
                 <button class="design-camera-button {{previewPanMode ? 'design-camera-active' : ''}}" bindtap="togglePreviewPan">
-                    <text>✥</text>{{previewPanMode ? '平移中' : '平移'}}
+                    <text class="camera-icon" aria-hidden="true">✥</text>{{previewPanMode ? '平移中' : '平移'}}
                 </button>
-                <button class="design-camera-button" bindtap="resetPreview"><text>↻</text>复位</button>
-                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}"><text>↶</text>撤销</button>
-                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}"><text>↷</text>重做</button>
+                <button class="design-camera-button" bindtap="resetPreview"><text class="camera-icon" aria-hidden="true">↻</text>复位</button>
+                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↶</text>撤销</button>
+                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↷</text>重做</button>
             </view>
             <necklace-3d class="design-live-preview" id="design-preview" capture-enabled interactive-tools="{{flowStage === 'edit'}}"
                 fullscreen="{{previewFullscreen}}" compact="{{flowStage === 'confirm'}}" read-only="{{flowStage === 'confirm'}}"
                 option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
                 length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}"
-                wire-length-mm="{{quote.sizing ? quote.sizing.wireCutLengthMm || 0 : 0}}" selected="{{activeIndex}}"
+                wire-length-mm="{{quote.sizing ? quote.sizing.wireCutLengthMm || 0 : 0}}" selected="{{flowStage === 'edit' ? activeIndex : -1}}"
                 bindpick="pickPreview" />
             <view wx:if="{{previewFullscreen}}" class="design-fullscreen-actions">
                 <text>单指旋转 · 双指缩放和平移</text>
@@ -103,23 +103,30 @@
             <text class="summary-count">{{pearlCount}} 颗</text>
             <text class="summary-price">{{quoting ? '计算中' : (quote.totalPrice != null && arrangementNodes.length ? '估价 ¥' + quote.totalPrice : '待估价')}}</text>
         </view>
-        <view class="design-selection" wx:if="{{flowStage === 'edit' && activeMaterial && !previewFullscreen}}">
+        <view class="editor-workspace" wx:if="{{flowStage === 'edit' && !previewFullscreen}}" hidden="{{!drawerOpen && !basisEditing}}">
+            <view wx:if="{{drawerOpen && !basisEditing}}" class="drawer-heading">
+                <view>{{editMode === 'replace' ? '替换材料' : '选择材料'}}</view>
+                <button class="tool" bindtap="toggleDrawer">收起</button>
+            </view>
+        <view class="design-selection" wx:if="{{activeMaterial && drawerOpen && !basisEditing}}">
+            <view class="selection-material">
             <product-photo wx:if="{{activeMaterial.photo}}" class="design-selection-photo" src="{{activeMaterial.photo}}"
                            label="{{activeMaterial.name}}" mode="aspectFit" />
             <view class="design-selection-copy">
                 <view class="studio-note">正在编辑这一件</view>
                 <view class="design-selection-name">{{activeMaterial.name}}</view>
             </view>
+            </view>
+            <view class="selection-actions">
             <button class="design-action" data-mode="{{editMode === 'replace' ? 'insert' : 'replace'}}" bindtap="setEditMode"
                     disabled="{{saving || checkingEdit}}">{{editMode === 'replace' ? '取消' : '替换'}}</button>
             <button wx:if="{{activeType !== 'chain' && activeType !== 'clasp'}}" class="design-action" bindtap="chooseMove"
                     disabled="{{saving || checkingEdit}}">移动</button>
             <button class="design-action design-remove" data-action="remove" bindtap="editInstance"
                     disabled="{{saving || checkingEdit}}">删除</button>
+            </view>
         </view>
-        <button wx:if="{{flowStage === 'edit' && !previewFullscreen}}" class="design-drawer-handle" bindtap="toggleDrawer"
-                aria-expanded="{{drawerOpen}}"><view class="design-grip"></view>{{drawerOpen ? '收起材料' : '展开材料'}}</button>
-            <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="group-tabs design-categories" wx:if="{{flowStage === 'edit' && drawerOpen && !previewFullscreen}}" aria-label="材料分类">
+            <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="group-tabs design-categories" wx:if="{{drawerOpen && !basisEditing}}" aria-label="材料分类">
                 <button class="group-tab {{activeGroupType === 'pearl' ? 'group-tab-active' : ''}}" data-type="pearl" bindtap="switchGroup">珍珠</button>
                 <button class="group-tab {{activeGroupType === 'chain' ? 'group-tab-active' : ''}}" data-type="chain" bindtap="switchGroup">链材</button>
                 <button class="group-tab {{activeGroupType === 'accessory' && accessoryView === 'INLINE' ? 'group-tab-active' : ''}}" data-type="accessory" data-role="INLINE" bindtap="switchGroup">隔珠</button>
@@ -127,14 +134,14 @@
                 <button class="group-tab {{activeGroupType === 'accessory' && !accessoryView ? 'group-tab-active' : ''}}" data-type="accessory" bindtap="switchGroup">配饰</button>
                 <button class="group-tab {{activeGroupType === 'clasp' ? 'group-tab-active' : ''}}" data-type="clasp" bindtap="switchGroup">尾扣</button>
             </scroll-view>
-        <scroll-view wx:if="{{flowStage === 'edit'}}" hidden="{{(!drawerOpen && !basisEditing) || previewFullscreen}}"
+        <scroll-view wx:if="{{drawerOpen || basisEditing}}"
                      class="editor-scroll design-drawer" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
         <view id="basis-edit" wx:if="{{basisEditing}}" class="basis-inline">
             <view class="basis-title">调整链材和长度</view>
             <template is="basis-form" data="{{basisChains,basisChainFamily,basisChainLengths,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError,basisShowLengthGuide}}" />
             <view class="basis-footer"><button class="secondary" bindtap="closeBasis">保留原样</button><button class="primary" bindtap="confirmBasis" disabled="{{basisBusy}}">应用</button></view>
         </view>
-        <view id="editor-materials" class="material-card">
+        <view id="editor-materials" class="material-card" wx:if="{{!basisEditing}}">
             <view class="material-actions">
                 <text class="material-hint" wx:if="{{checkingEdit}}">正在核对尺寸与库存…</text>
                 <text class="material-hint" wx:elif="{{editMode === 'replace'}}">点同类材料，只替换当前这一件。</text>
@@ -159,20 +166,19 @@
                     <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
                     <view wx:else class="option-placeholder">未配图片</view>
                     <view class="option-name">{{option.displayName}}</view>
-                    <view wx:if="{{option.photoKind}}" class="option-metadata"><text>{{option.photoKind}}</text></view>
-                    <view wx:if="{{option.usedCount}}" class="option-usage">{{option.editing ? '编辑中 · ' : ''}}已用 {{option.usedCount}}</view>
                     <view class="option-metadata"><text wx:if="{{option.stockCapacity === 0}}">无剩余库存</text>
                         <text wx:elif="{{option.referenceOnly}}">规格待确认</text>
                         <text wx:elif="{{option.wireOption}}">{{option.wireCost != null ? '本作 ¥' + option.wireCost : '按裁用长度计价'}}</text>
                         <text wx:else>{{option.priceDelta > 0 ? '¥' + option.priceDelta : '无额外费用'}}</text></view>
+                    <view wx:if="{{option.usedCount || option.photoKind}}" class="option-usage">{{option.editing ? '已选 · ' : ''}}{{option.usedCount ? '已用 ' + option.usedCount : option.photoKind}}</view>
                     <view wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitHint}}</view>
                 </view>
             </view>
 
         </view>
 
-        <button class="tool extras-toggle" bindtap="toggleSizing">{{showSizing ? '收起佩戴辅助' : '颈围与佩戴辅助 ›'}}</button>
-        <button class="tool extras-toggle" bindtap="toggleTools">{{showTools ? '收起排列与工具' : '排列与工具 ›'}}</button>
+        <button wx:if="{{!basisEditing}}" class="tool extras-toggle" bindtap="toggleSizing">{{showSizing ? '收起佩戴辅助' : '颈围与佩戴辅助 ›'}}</button>
+        <button wx:if="{{!basisEditing}}" class="tool extras-toggle" bindtap="toggleTools">{{showTools ? '收起排列与工具' : '排列与工具 ›'}}</button>
         <view wx:if="{{showTools}}" class="stage-card arrangement-card">
             <scroll-view wx:if="{{arrangementNodes.length}}" scroll-x enhanced show-scrollbar="{{false}}" class="arrangement-list" aria-label="已选材料">
                 <button wx:for="{{arrangementNodes}}" wx:key="index" size="mini"
@@ -255,16 +261,18 @@
         </view>
         </scroll-view>
 
-    <scroll-view wx:elif="{{flowStage === 'confirm'}}" class="editor-scroll" scroll-y>
+        </view>
+        <button wx:if="{{flowStage === 'edit' && !previewFullscreen && !drawerOpen && !basisEditing}}"
+                class="design-drawer-handle" bindtap="toggleDrawer">展开材料 <text aria-hidden="true">⌃</text></button>
+
+    <scroll-view wx:if="{{flowStage === 'confirm'}}" class="editor-scroll confirm-scroll" scroll-y>
         <view class="design-confirm">
-            <view class="basis-title">确认你的作品</view>
+            <view class="confirm-heading"><view class="basis-title">确认你的作品</view><text class="basis-muted">请核对搭配，商家确认后提供正式报价。</text></view>
             <view wx:if="{{quote.evaluationAllowed}}" class="basis-warning" role="status">
                 <view>可提交制作评估</view>
                 <view>{{quote.sizing.notice}}</view>
             </view>
             <view wx:if="{{estimatedLengthCm}}" class="confirm-spec">预计成品 <text>{{estimatedLengthCm}} cm</text></view>
-            <view wx:if="{{targetCm && targetCm !== estimatedLengthCm}}" class="confirm-spec">设定目标 <text>{{targetCm}} cm</text></view>
-            <view wx:if="{{quote.sizing.wireCutLengthMm}}" class="confirm-spec">钢丝裁剪长度 <text>{{quote.sizing.wireCutLengthMm}} mm</text></view>
             <view wx:if="{{wearingClearanceCm !== ''}}" class="confirm-spec">佩戴余量 <text>{{wearingClearanceCm}} cm</text></view>
             <view class="confirm-spec">珍珠 <text>{{pearlCount}} 颗</text></view>
             <view class="confirm-materials">
@@ -277,7 +285,6 @@
             </view>
             <view class="confirm-spec" wx:if="{{quote.basePrice != null}}">参考加工费 <text>¥{{quote.basePrice}}</text></view>
             <view class="confirm-spec">参考估价 <text>¥{{quote.totalPrice}}</text></view>
-            <view class="basis-warning" wx:if="{{quote.evaluationAllowed}}">{{quote.sizing.notice}}，提交后由商家评估。</view>
             <label class="basis-label">备注（选填）<textarea value="{{notes}}" maxlength="200" bindinput="inputNotes" placeholder="告诉商家你在意的细节" disabled="{{saving}}" /></label>
             <view class="design-contact">
                 <view class="basis-label">定制联系方式</view>
@@ -287,9 +294,9 @@
                 <checkbox-group wx:if="{{designPhone}}" bindchange="allowDesignContact">
                     <label><checkbox value="agree" checked="{{designContactConsent}}" disabled="{{saving}}" />同意商家就本次定制联系我</label>
                 </checkbox-group>
+                <text wx:if="{{!designPhone}}" class="basis-muted">也可在提交时填写联系手机号。</text>
                 <view wx:if="{{designPhoneError}}" class="basis-warning" role="status">{{designPhoneError}}</view>
             </view>
-            <text class="basis-muted">商家核对工艺后提供正式报价。</text>
         </view>
     </scroll-view>
     <view class="bottom-bar" wx:if="{{flowStage === 'edit' && !previewFullscreen}}">
