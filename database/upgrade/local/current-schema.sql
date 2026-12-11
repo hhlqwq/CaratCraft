@@ -467,3 +467,39 @@ SET @cc_compatible = NOT @cc_intent_present OR @cc_complete;
 CREATE TEMPORARY TABLE cc_purchase_intent_schema(ok TINYINT NOT NULL CHECK(ok=1));
 INSERT INTO cc_purchase_intent_schema VALUES(@cc_complete);
 DROP TEMPORARY TABLE cc_purchase_intent_schema;
+
+-- 校验当前版本的授权及员工提醒表, 同时覆盖空库基线和已登记的升级安装.
+CREATE TEMPORARY TABLE cc_contact_reminder_schema (
+    relation VARCHAR(40) NOT NULL PRIMARY KEY,
+    ok TINYINT NOT NULL CHECK (ok=1)
+);
+INSERT INTO cc_contact_reminder_schema
+SELECT 'CC_CUSTOM_REQUEST_CONTACT', COALESCE(
+    EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_CUSTOM_REQUEST_CONTACT' AND ENGINE='InnoDB')
+    AND (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_CUSTOM_REQUEST_CONTACT'
+        AND CONCAT(COLUMN_NAME,':',COLUMN_TYPE,':',IS_NULLABLE) IN (
+        'request_id:bigint:NO','design_revision:int unsigned:NO',
+        'phone:varchar(11):NO','authorized_at:timestamp:NO'))=4
+    AND (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)
+        FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_CUSTOM_REQUEST_CONTACT' AND INDEX_NAME='PRIMARY')='request_id,design_revision'
+    AND EXISTS(SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_CUSTOM_REQUEST_CONTACT' AND REFERENCED_TABLE_SCHEMA=DATABASE()
+        AND REFERENCED_TABLE_NAME='CC_CUSTOM_REQUEST_DESIGN'
+        GROUP BY CONSTRAINT_NAME
+        HAVING GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION)='request_id,design_revision'
+            AND GROUP_CONCAT(REFERENCED_COLUMN_NAME ORDER BY ORDINAL_POSITION)='request_id,revision'), 0);
+INSERT INTO cc_contact_reminder_schema
+SELECT 'CC_STAFF_REMINDER_IGNORE', COALESCE(
+    EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_STAFF_REMINDER_IGNORE' AND ENGINE='InnoDB')
+    AND (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_STAFF_REMINDER_IGNORE'
+        AND CONCAT(COLUMN_NAME,':',COLUMN_TYPE,':',IS_NULLABLE) IN (
+        'staff_id:varchar(32):NO','kind:varchar(16):NO','target_id:bigint:NO','business_revision:bigint:NO'))=4
+    AND (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)
+        FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='CC_STAFF_REMINDER_IGNORE' AND INDEX_NAME='PRIMARY')='staff_id,kind,target_id', 0);
+DROP TEMPORARY TABLE cc_contact_reminder_schema;
