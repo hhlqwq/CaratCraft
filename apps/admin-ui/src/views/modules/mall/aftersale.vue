@@ -49,6 +49,7 @@
 </template>
 
 <script>
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 export default {
     /** 保存客服仅可见的售后记录和当前分页. */
     data() {
@@ -127,6 +128,7 @@ export default {
                 if (data.code !== 0) {
                     return false;
                 }
+                notifyDashboardChange();
                 await this.load(this.page);
                 return true;
             } finally {

@@ -154,6 +154,7 @@
 </template>
 
 <script>
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import WorkOrderExecution from './work-order-execution.vue';
 
 export default {
@@ -215,6 +216,7 @@ export default {
         },
         /** 质检变更后关闭详情并刷新当前页. */
         refreshExecution(close) {
+            notifyDashboardChange();
             if (close) {
                 this.executionVisible = false;
             }
@@ -380,6 +382,7 @@ export default {
                     return;
                 }
                 if (data && data.code === 0) {
+                    notifyDashboardChange();
                     this.$message.success('工单状态已更新');
                     await this.loadWorkOrders();
                 } else {

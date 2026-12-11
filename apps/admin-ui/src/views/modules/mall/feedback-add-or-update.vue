@@ -35,6 +35,7 @@
 </template>
 
 <script>
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 export default {
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
@@ -67,6 +68,7 @@ export default {
                 });
                 if (data.code === 0) {
                     this.visible = false;
+                    notifyDashboardChange();
                     this.$emit('refreshDataList');
                 }
             } finally {

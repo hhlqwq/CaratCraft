@@ -57,25 +57,20 @@
             @selection-change="selected = $event"
         >
             <el-table-column v-if="isAuth('mall:goods:update')" type="selection" width="45" />
-            <el-table-column label="主图" width="105" align="center">
+            <el-table-column label="商品" min-width="270">
                 <template #default="{row}">
-                    <el-image
-                        v-if="row.primaryPicUrl || row.listPicUrl"
-                        class="product-thumb"
-                        :src="row.primaryPicUrl || row.listPicUrl"
-                        fit="cover"
-                    >
-                        <template #error><span class="image-pending">待上传图片</span></template>
-                    </el-image>
-                    <span v-else class="image-pending">待上传图片</span>
-                </template>
-            </el-table-column>
-            <el-table-column label="商品名称" min-width="220">
-                <template #default="{row}">
-                    <div class="catalog-name">
-                        {{ row.name }}
+                    <div class="catalog-product">
+                        <el-image v-if="row.primaryPicUrl || row.listPicUrl" class="product-thumb"
+                            :src="row.primaryPicUrl || row.listPicUrl" fit="contain"
+                            :preview-src-list="[row.primaryPicUrl || row.listPicUrl]" preview-teleported>
+                            <template #error><span class="image-pending">图片不可用</span></template>
+                        </el-image>
+                        <span v-else class="image-pending">待上传图片</span>
+                        <div class="catalog-description">
+                            <span class="catalog-name">{{ row.name }}</span>
+                            <div class="catalog-code">{{ row.goodsSn || '编号待填写' }}</div>
+                        </div>
                     </div>
-                    <div class="catalog-code">{{ row.goodsSn || '编号待填写' }}</div>
                 </template>
             </el-table-column>
             <el-table-column label="品类" min-width="105">
@@ -452,6 +447,19 @@ export default {
 }
 .catalog-name {
     font-weight: 600;
+}
+.catalog-product {
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.catalog-product .product-thumb,
+.catalog-product .image-pending {
+    flex:none;
+}
+.catalog-description {
+    min-width:0;
+    overflow-wrap:anywhere;
 }
 .catalog-commands :deep(.el-form-item__content) {
     gap: 10px;

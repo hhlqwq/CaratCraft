@@ -136,6 +136,7 @@
 </template>
 
 <script>
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 export default {
     /** 读取与写入各自持有状态, 页面每次激活使用独立生命周期. */
     data() {
@@ -295,6 +296,7 @@ export default {
                 if (!data || data.code !== 0) {
                     throw new Error(data?.msg || '审核失败');
                 }
+                notifyDashboardChange();
                 this.decisionDraft = {orderId: null, note: ''};
                 this.$message.success(
                     reviewOnly ? '审核记录已保存' : '处理结果已保存，退款进度以渠道为准'
@@ -400,6 +402,7 @@ export default {
                 ) {
                     throw new Error(data?.msg || (retrying ? '重试结果未确认' : '对账结果未确认'));
                 }
+                notifyDashboardChange();
                 this.$message.success(
                     retrying
                         ? '本次退款重试已处理, 请核对最新状态'

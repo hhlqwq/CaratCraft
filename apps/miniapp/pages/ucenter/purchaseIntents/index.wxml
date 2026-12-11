@@ -16,7 +16,7 @@
             <view class="record-head"><text class="record-section-title">联系安排</text><text class="record-status">{{detail.label}}</text></view>
             <text wx:if="{{detail.status === 'PENDING'}}" class="record-subtitle">请留意商家来电，双方核对后再安排购买。</text>
             <text wx:if="{{detail.phone}}" class="record-note">联系号码 {{detail.phone}}</text>
-            <text wx:if="{{detail.note}}" class="record-note">{{detail.note}}</text>
+            <text wx:if="{{detail.updatedAt}}" class="record-note">最近更新 {{detail.updatedAt}}</text>
             <text class="record-note">本次提交未收款。</text>
         </view>
         <view class="record-card">

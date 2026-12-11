@@ -238,6 +238,7 @@
 </template>
 
 <script>
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import PurchaseIntentPanel from './purchase-intent-panel.vue';
 export default {
     components: {PurchaseIntentPanel},
@@ -702,6 +703,7 @@ export default {
                 if (!data || data.code !== 0) {
                     throw new Error(data?.msg || '发货失败');
                 }
+                notifyDashboardChange();
                 this.$message.success('发货成功');
                 this.shipDialogVisible = false;
                 await this.getDataList();
