@@ -2,6 +2,7 @@ package com.platform.modules.mall.controller;
 
 import com.platform.common.annotation.SysLog;
 import com.platform.common.utils.RestResponse;
+import com.platform.common.utils.ShiroUtils;
 import com.platform.datascope.StaffAuthority;
 import com.platform.datascope.StaffAuthority.Resource;
 import com.platform.modules.mall.service.MallOrderService;
@@ -44,7 +45,8 @@ public class MallAfterSaleController {
         if (pending) {
             scope = scope.intersect(authority.scope("mall:aftersale:handle"));
         }
-        return RestResponse.ok(refunds.supportPage(page, limit, scope, pending, orderId, getUserId()));
+        String staffId = ShiroUtils.getUserEntity().getUserId();
+        return RestResponse.ok(refunds.supportPage(page, limit, scope, pending, orderId, staffId));
     }
 
     /** 客服登记时只获取授权的近期已付款订单编号, 省略无关客户隐私字段. */
