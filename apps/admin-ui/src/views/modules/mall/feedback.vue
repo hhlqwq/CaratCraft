@@ -1,5 +1,9 @@
 <template>
     <div class="mod-feedback">
+        <div v-if="$route.query.feedbackId" class="studio-filter-chip">
+            <el-tag>从待办打开反馈</el-tag>
+            <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
+        </div>
         <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
             <el-form-item>
                 <el-input v-model="searchForm.nickname" placeholder="会员昵称" clearable></el-input>
@@ -147,6 +151,14 @@ export default {
     activated() {
         this.getDataList();
     },
+    watch: {
+        /** 业务队列与单据定位切换后从第一页重新读取. */
+        '$route.query'(query, old) {
+            if (this.$route.name === 'mall-feedback' && (query.todo !== old.todo || query.feedbackId !== old.feedbackId)) {
+                this.getDataList(1);
+            }
+        },
+    },
     methods: {
         // 获取数据列表
         getDataList(page) {
@@ -162,7 +174,8 @@ export default {
                     nickname: this.searchForm.nickname,
                     mobile: this.searchForm.mobile,
                     status: this.searchForm.status,
-                    todo: this.$route?.query?.todo,
+                    todo: this.$route.query.todo,
+                    id: this.$route.query.feedbackId,
                     feedType: this.searchForm.feedType,
                 },
             }).then(({data}) => {

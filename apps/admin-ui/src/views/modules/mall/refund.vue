@@ -1,4 +1,8 @@
 <template>
+    <div v-if="$route.query.orderId" class="studio-filter-chip">
+        <el-tag>从待办打开退款记录</el-tag>
+        <el-button link @click="$router.replace({name: 'mall-refund', query: {}})">查看全部</el-button>
+    </div>
     <refund-panel ref="panel" />
 </template>
 
@@ -13,8 +17,8 @@ export default {
     },
     watch: {
         /** 工作台按任务跳转时立即请求其对应权限范围. */
-        '$route.query.todo'() {
-            if (this.$route.name === 'mall-refund') {
+        '$route.query'(query, old) {
+            if (this.$route.name === 'mall-refund' && (query.todo !== old.todo || query.orderId !== old.orderId)) {
                 this.$refs.panel?.open();
             }
         },

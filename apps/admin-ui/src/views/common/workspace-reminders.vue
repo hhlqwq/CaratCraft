@@ -17,7 +17,7 @@
                   @selection-change="selected = $event">
             <el-table-column type="selection" width="42" />
             <el-table-column label="待办记录" min-width="125">
-                <template #default="{row}"><router-link :to="recordTarget(row)">{{ current.label }} #{{ row.id }}</router-link></template>
+                <template #default="{row}"><router-link :to="recordTarget(row)">{{ row.label || current.label + ' #' + row.id }}</router-link></template>
             </el-table-column>
             <el-table-column label="操作" width="100">
                 <template #default="{row}"><el-button link :disabled="busy" @click="change([row])">{{ ignored ? '恢复' : '忽略' }}</el-button></template>
@@ -31,6 +31,7 @@
 </template>
 <script setup>
 import {computed, ref, watch} from 'vue';
+import {ElMessage} from 'element-plus';
 import {useRouter} from 'vue-router';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
@@ -43,6 +44,16 @@ const definitions = [
     {id:'CARE_PROCESS', label:'待处理实物售后', route:'mall-aftercare', todo:'process', perms:['mall:care:list','mall:care:process']},
     {id:'CARE_DISPATCH', label:'待寄出售后', route:'mall-aftercare', todo:'dispatch', perms:['mall:care:list','mall:care:ship']},
     {id:'STOCK', label:'库存预警', route:'custom-component-stock', todo:'stockOut', perms:['custom:stock:list','custom:stock:update']},
+    {id:'WORK_REVIEW', label:'待审核工单', route:'custom-work-order', target:'workId', perms:['custom:work-order:list','custom:work-order:update']},
+    {id:'WORK_MAKING', label:'待制作工单', route:'custom-work-order', target:'workId', perms:['custom:work-order:list','custom:work-order:update']},
+    {id:'WORK_QUALITY', label:'待质检工单', route:'custom-work-order', target:'workId', perms:['custom:work-order:list','custom:work-order:quality']},
+    {id:'SHIPMENT', label:'待发货', route:'mall-order', target:'orderId', perms:['mall:order:list','mall:order:ship']},
+    {id:'REFUND_REVIEW', label:'待审核退款', route:'mall-refund', target:'orderId', perms:['mall:refund:list','mall:refund:review']},
+    {id:'REFUND_EXECUTE', label:'待执行退款', route:'mall-refund', target:'orderId', perms:['mall:refund:list','mall:refund:execute']},
+    {id:'REFUND_RETRY', label:'待重试退款', route:'mall-refund', target:'orderId', perms:['mall:refund:list','mall:refund:retry']},
+    {id:'REFUND_ATTENTION', label:'待核对退款', route:'mall-refund', target:'orderId', perms:['mall:refund:list','mall:refund:reconcile']},
+    {id:'REFUND_SUPPORT', label:'待处理售后', route:'mall-aftersale', target:'orderId', perms:['mall:aftersale:list','mall:aftersale:handle']},
+    {id:'FEEDBACK', label:'待回复反馈', route:'mall-feedback', target:'feedbackId', perms:['mall:feedback:list','mall:feedback:update']},
 ];
 const available = definitions.filter((item) => router.hasRoute(item.route) && item.perms.every(isAuth));
 const kind = ref(available[0]?.id);
@@ -57,9 +68,11 @@ let generation = 0;
 
 /** 根据业务类型进入已有详情或待办列表. */
 function recordTarget(row) {
-    const query = kind.value === 'CONTACT' ? {todo:'contactPending', intentId:row.id}
-        : {id:row.id, todo:current.value.todo || 'PENDING'};
-    return {name:current.value.route, query};
+    const task = current.value;
+    const query = task.target ? {[task.target]: row.id}
+        : kind.value === 'CONTACT' ? {todo:'contactPending', intentId:row.id}
+            : {id:row.id, todo:task.todo || 'PENDING'};
+    return {name:task.route, query};
 }
 
 /** 查询当前员工的提醒, 丢弃切换条件前的响应. */
@@ -85,14 +98,24 @@ async function load() {
 
 /** 仅提交明确选中的记录, 处理成功后同步原有角标. */
 async function change(items) {
+    if (busy.value || !items.length) return;
     const seq = generation;
+    const restore = ignored.value;
     busy.value = true;
     try {
         const {data} = await http({url:'/mall/dashboard/reminders', method:'post', params:{kind:kind.value},
             data:{targets:items.map(({id, revision}) => ({id, revision})), ignore:!ignored.value}, loading:false});
         if (data.code !== 0) throw new Error(data.msg);
         notifyDashboardChange();
-        if (seq === generation) await load();
+        if (seq === generation) {
+            const count = data.data.updated;
+            if (count !== items.length) ElMessage.warning('部分事项已更新或结束，已刷新列表');
+            else ElMessage.success(restore ? '所选提醒已恢复' : '所选提醒已忽略');
+            await load();
+            if (seq + 1 === generation && rows.value.length === 0 && page.value > 1 && !error.value) {
+                page.value--;
+            }
+        }
     } catch (failure) {
         if (seq === generation) {
             error.value = failure.response?.data?.msg || failure.message;
@@ -107,6 +130,6 @@ watch(page, load);
 .reminders {border-top:1px solid var(--el-border-color-lighter); margin-top:16px; padding-top:12px;}
 .reminders header,.reminders footer,.reminder-filters {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:7px; margin:8px 0;}
 .reminders h2 {margin:0;}
-.reminder-filters .el-select {width:145px;}
+.reminder-filters .el-select {width:170px;}
 .reminders small {color:var(--el-text-color-secondary);}
 </style>

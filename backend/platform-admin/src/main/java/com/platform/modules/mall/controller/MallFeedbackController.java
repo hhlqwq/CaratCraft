@@ -186,10 +186,12 @@ public class MallFeedbackController extends AbstractController {
     /** 使用客服读取范围并允许筛选待处理状态. */
     private void applyScope(Map<String, Object> params) {
         params.remove("businessOrgNos");
+        params.remove("reminderStaff");
         var scope = authority.scope("mall:feedback:list");
         if ("feedbackPending".equals(params.get("todo"))) {
             scope = scope.intersect(authority.scope("mall:feedback:update"));
             params.put("status", "0");
+            params.put("reminderStaff", getUserId());
         }
         if (!scope.emergency()) {
             params.put("businessOrgNos", scope.organizations());

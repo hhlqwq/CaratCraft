@@ -3,6 +3,7 @@ package com.platform.modules.mall.controller;
 import com.platform.common.utils.RestResponse;
 import com.platform.common.utils.ShiroUtils;
 import com.platform.datascope.StaffAuthority;
+import com.platform.modules.mall.service.MerchantTodo;
 import com.platform.modules.sys.service.OrgActionScope;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Map;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.UnauthorizedException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,29 +26,39 @@ public class MerchantReminderController {
     /** 对明确选中的提醒实施同一操作. */
     public record Change(List<Target> targets, boolean ignore) {}
 
-    private enum Task {
-        CUSTOM("CC_CUSTOM_REQUEST", "revision", "status IN ('SUBMITTED','DECLINED')",
-                "custom:request:list", "custom:request:quote"),
-        COMMUNITY("CC_COMMUNITY_POST", "version", "status='PENDING'",
-                "community:post:list", "community:post:moderate"),
-        CONTACT("CC_PURCHASE_INTENT", "revision", "status='PENDING'",
-                "mall:order:list", "mall:order:info", "mall:order:save"),
-        CARE_PROCESS("CC_AFTER_CARE", "revision", "status IN ('NEW','IN_TRANSIT','INSPECTED')",
-                "mall:care:list", "mall:care:process"),
-        CARE_DISPATCH("CC_AFTER_CARE", "revision", "status='RETURN_READY'",
-                "mall:care:list", "mall:care:ship"),
-        STOCK("CC_MATERIAL", "revision", "enabled=1 AND t.stock<=t.warn_at",
-                "custom:stock:list", "custom:stock:update");
+    private static final Map<String, Task> EXISTING = Map.of(
+            "CUSTOM", Task.original("CC_CUSTOM_REQUEST", "revision", "t.status IN ('SUBMITTED','DECLINED')",
+                    "custom:request:list", "custom:request:quote"),
+            "COMMUNITY", Task.original("CC_COMMUNITY_POST", "version", "t.status='PENDING'",
+                    "community:post:list", "community:post:moderate"),
+            "CONTACT", Task.original("CC_PURCHASE_INTENT", "revision", "t.status='PENDING'",
+                    "mall:order:list", "mall:order:info", "mall:order:save"),
+            "CARE_PROCESS", Task.original("CC_AFTER_CARE", "revision", "t.status IN ('NEW','IN_TRANSIT','INSPECTED')",
+                    "mall:care:list", "mall:care:process"),
+            "CARE_DISPATCH", Task.original("CC_AFTER_CARE", "revision", "t.status='RETURN_READY'",
+                    "mall:care:list", "mall:care:ship"),
+            "STOCK", Task.original("CC_MATERIAL", "revision", "t.enabled=1 AND t.stock<=t.warn_at",
+                    "custom:stock:list", "custom:stock:update"));
 
-        final String table, revision, state;
-        final String[] permissions;
+    /** 整理受控查询定义, 不接受客户端 SQL 或归属字段. */
+    private record Task(String from, String id, String organization, String revision, String label,
+            String condition, String... permissions) {
+        /** 原有提醒沿用表的持久修订号及工作室字段. */
+        static Task original(String table, String revision, String condition, String... permissions) {
+            return new Task(table + " t", "t.id", "t.scope_org_no", "t." + revision, "NULL", condition, permissions);
+        }
+    }
 
-        /** 登记可忽略的真实待办状态和对应处理权限. */
-        Task(String table, String revision, String state, String... permissions) {
-            this.table = table;
-            this.revision = revision;
-            this.state = state;
-            this.permissions = permissions;
+    /** 只从既有类型或共用待办清单取得 SQL 和权限. */
+    private static Task task(String kind) {
+        Task existing = EXISTING.get(kind);
+        if (existing != null) return existing;
+        try {
+            MerchantTodo task = MerchantTodo.valueOf(kind);
+            return new Task(task.from(), task.id(), task.organization(), task.revision(), task.label(),
+                    task.condition(), task.listPermission(), task.actionPermission());
+        } catch (IllegalArgumentException failure) {
+            throw new IllegalArgumentException("请选择有效的待办类型");
         }
     }
 
@@ -63,28 +75,31 @@ public class MerchantReminderController {
     @GetMapping
     public RestResponse<?> list(@RequestParam String kind, @RequestParam(defaultValue = "false") boolean ignored,
             @RequestParam(defaultValue = "1") int page) {
-        Task task = Task.valueOf(kind);
+        Task task = task(kind);
         var scope = access(task);
         var args = new ArrayList<Object>();
         args.add(ShiroUtils.getUserEntity().getUserId());
-        args.add(task.name());
-        String filter = scope.andWhere("t.scope_org_no", args);
+        args.add(kind);
+        String filter = scope.andWhere(task.organization(), args);
         int offset = Math.multiplyExact(Math.max(0, Math.min(10000, page) - 1), 30);
         args.add(offset);
+        String match = "EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=? AND m.kind=?"
+                + " AND m.target_id=" + task.id() + " AND m.business_revision=" + task.revision() + ")";
+        // 修订可大于 JavaScript 的安全整数范围, 以十进制字符串往返.
         return RestResponse.ok(jdbc.queryForList(
-                "SELECT t.id,t." + task.revision + " AS revision FROM " + task.table + " t LEFT JOIN CC_STAFF_REMINDER_IGNORE m"
-                + " ON m.staff_id=? AND m.kind=? AND m.target_id=t.id AND m.business_revision=t." + task.revision
-                + " WHERE t." + task.state + " AND m.target_id IS " + (ignored ? "NOT " : "") + "NULL"
-                + filter + " ORDER BY t.id DESC LIMIT 30 OFFSET ?", args.toArray()));
+                "SELECT " + task.id() + " AS id,CAST(" + task.revision() + " AS CHAR) AS revision,"
+                        + task.label() + " AS label FROM " + task.from()
+                        + " WHERE " + (ignored ? "" : "NOT ") + match + " AND (" + task.condition() + ")"
+                        + filter + " ORDER BY " + task.id() + " DESC LIMIT 30 OFFSET ?", args.toArray()));
     }
 
     /** 一次操作只修改此员工的提醒行, 重试不会创建重复记录. */
     @PostMapping
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public RestResponse<?> change(@RequestParam String kind, @RequestBody Change form) {
-        Task task = Task.valueOf(kind);
+        Task task = task(kind);
         var scope = access(task);
-        if (form.targets() == null || form.targets().isEmpty() || form.targets().size() > 30
+        if (form == null || form.targets() == null || form.targets().isEmpty() || form.targets().size() > 30
                 || form.targets().stream().anyMatch(target -> target == null || target.id() < 1 || target.revision() < 1)) {
             throw new IllegalArgumentException("请选择 1 至 30 条提醒");
         }
@@ -94,10 +109,14 @@ public class MerchantReminderController {
             long id = target.id();
             var args = new ArrayList<Object>();
             args.add(id);
-            String condition = scope.andWhere("t.scope_org_no", args);
-            Long revision = jdbc.queryForList("SELECT t." + task.revision + " FROM " + task.table
-                    + " t WHERE t.id=? AND t." + task.state + condition + " FOR UPDATE", Long.class, args.toArray())
-                    .stream().findFirst().orElse(null);
+            String condition = scope.andWhere(task.organization(), args);
+            String source = " FROM " + task.from() + " WHERE " + task.id() + "=? AND ("
+                    + task.condition() + ")" + condition;
+            // 先锁住当前业务行, 再读取关联日志及退款状态形成的最新修订.
+            if (jdbc.queryForList("SELECT " + task.id() + source + " FOR UPDATE",
+                    Long.class, args.toArray()).isEmpty()) continue;
+            Long revision = jdbc.queryForList("SELECT " + task.revision() + source,
+                    Long.class, args.toArray()).stream().findFirst().orElse(null);
             if (revision == null || revision.longValue() != target.revision()) continue;
             if (form.ignore()) {
                 jdbc.update("""

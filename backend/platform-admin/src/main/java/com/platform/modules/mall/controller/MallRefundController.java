@@ -5,6 +5,7 @@ import com.platform.common.utils.RestResponse;
 import com.platform.datascope.StaffAuthority;
 import com.platform.datascope.StaffAuthority.Resource;
 import com.platform.modules.mall.service.OrderRefundService;
+import com.platform.modules.mall.service.MerchantTodo;
 import com.platform.modules.sys.controller.AbstractController;
 
 import org.apache.shiro.authz.annotation.RequiresPermissions;
@@ -38,18 +39,12 @@ public class MallRefundController extends AbstractController {
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String todo,
             @RequestParam(required = false) String orderNumber,
-            @RequestParam(required = false) String status) {
-        var listScope = authority.scope("mall:refund:list");
-        String action =
-                switch (todo == null ? "" : todo) {
-                    case "refundReview" -> "mall:refund:review";
-                    case "refundExecute" -> "mall:refund:execute";
-                    case "refundRetry" -> "mall:refund:retry";
-                    case "refundAttention" -> "mall:refund:reconcile";
-                    default -> "";
-                };
-        var scope = action.isEmpty() ? listScope : listScope.intersect(authority.scope(action));
-        var results = refunds.page(page, limit, todo, scope, orderNumber, status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer orderId) {
+        var scope = authority.scope("mall:refund:list");
+        var task = MerchantTodo.forFilter(todo, "mall:refund:list");
+        if (task != null) scope = scope.intersect(authority.scope(task.actionPermission()));
+        var results = refunds.page(page, limit, todo, scope, orderNumber, status, orderId, getUserId());
         var review = authority.scope("mall:refund:review");
         var execute = authority.scope("mall:refund:execute");
         var retry = authority.scope("mall:refund:retry");

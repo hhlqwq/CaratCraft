@@ -137,6 +137,12 @@ public class OrderRefundService {
             OrgActionScope scope,
             String orderNumber,
             String status) {
+        return page(page, limit, todo, scope, orderNumber, status, null, null);
+    }
+
+    /** 待办视图排除本人的当前修订, 普通列表仍保留业务历史. */
+    public RefundPage page(int page, int limit, String todo, OrgActionScope scope,
+            String orderNumber, String status, Integer orderId, String staff) {
         if (page < 1 || page > 100000 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
@@ -144,20 +150,18 @@ public class OrderRefundService {
         String filter =
                 " FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id WHERE 1=1"
                         + scope.andWhere("o.scope_org_no", parameters);
-        filter +=
-                switch (todo == null ? "" : todo) {
-                    case "refundReview" ->
-                            " AND r.status='PENDING_REVIEW' AND r.review_result IS NULL";
-                    case "refundExecute" ->
-                            " AND r.status='PENDING_REVIEW' AND r.review_result IS NOT NULL";
-                    case "refundRetry" ->
-                            " AND r.status='RETRY' AND (r.next_check_time IS NULL OR"
-                                    + " r.next_check_time<=NOW())";
-                    case "refundAttention" ->
-                            " AND r.status IN ('PROCESSING','RETRY','MANUAL_REVIEW') AND"
-                                    + " (r.next_check_time IS NULL OR r.next_check_time<=NOW())";
-                    default -> "";
-                };
+        var task = MerchantTodo.forFilter(todo, "mall:refund:list");
+        if (task != null) {
+            filter += " AND (" + task.condition() + ")";
+            if (staff != null) {
+                filter += " AND NOT " + task.ignoredBy("?");
+                parameters.add(staff);
+            }
+        }
+        if (orderId != null) {
+            filter += " AND r.order_id=?";
+            parameters.add(orderId);
+        }
         if (orderNumber != null && !orderNumber.isBlank()) {
             if (orderNumber.length() > 64) {
                 throw new IllegalArgumentException("订单编号最多64个字符");
@@ -218,6 +222,12 @@ public class OrderRefundService {
     /** 按客服权限读取处理队列, 省略支付流水、退款金额及审核内部字段. */
     public Map<String, Object> supportPage(
             int page, int limit, OrgActionScope scope, boolean pending) {
+        return supportPage(page, limit, scope, pending, null, null);
+    }
+
+    /** 支持定位提醒对应的售后记录, 普通历史页不隐藏本人忽略项. */
+    public Map<String, Object> supportPage(int page, int limit, OrgActionScope scope,
+            boolean pending, Integer orderId, String staff) {
         if (page < 1 || page > 100000 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
@@ -226,7 +236,16 @@ public class OrderRefundService {
                 " FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id WHERE 1=1"
                         + scope.andWhere("o.scope_org_no", parameters);
         if (pending) {
-            filter += " AND r.support_handled_at IS NULL AND r.status='PENDING_REVIEW'";
+            var task = MerchantTodo.REFUND_SUPPORT;
+            filter += " AND (" + task.condition() + ")";
+            if (staff != null) {
+                filter += " AND NOT " + task.ignoredBy("?");
+                parameters.add(staff);
+            }
+        }
+        if (orderId != null) {
+            filter += " AND r.order_id=?";
+            parameters.add(orderId);
         }
         Long total =
                 jdbc.queryForObject("SELECT COUNT(*)" + filter, Long.class, parameters.toArray());

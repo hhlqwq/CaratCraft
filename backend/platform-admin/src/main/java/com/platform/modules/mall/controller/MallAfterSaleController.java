@@ -37,13 +37,14 @@ public class MallAfterSaleController {
     public RestResponse<Map<String, Object>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String todo) {
+            @RequestParam(required = false) String todo,
+            @RequestParam(required = false) Integer orderId) {
         var scope = authority.scope("mall:aftersale:list");
         boolean pending = "supportPending".equals(todo);
         if (pending) {
             scope = scope.intersect(authority.scope("mall:aftersale:handle"));
         }
-        return RestResponse.ok(refunds.supportPage(page, limit, scope, pending));
+        return RestResponse.ok(refunds.supportPage(page, limit, scope, pending, orderId, getUserId()));
     }
 
     /** 客服登记时只获取授权的近期已付款订单编号, 省略无关客户隐私字段. */

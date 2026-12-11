@@ -204,8 +204,9 @@ export default {
                     params: {
                         page,
                         limit: 20,
-                        todo: this.$route?.query?.todo,
-                        orderNumber: this.orderNumber || undefined,
+                        todo: this.$route.query.todo,
+                        orderId: this.$route.query.orderId,
+                        orderNumber: this.$route.query.orderId ? undefined : this.orderNumber || undefined,
                         status: this.filterStatus || undefined,
                     },
                     showError: false,

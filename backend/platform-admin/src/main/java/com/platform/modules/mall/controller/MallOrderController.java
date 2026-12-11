@@ -295,11 +295,11 @@ public class MallOrderController extends AbstractController {
             }
         }
         params.remove("businessOrgNos");
-        params.remove("readyToShip");
+        params.remove("reminderStaff");
         var scope = authority.scope("mall:order:list");
         if ("toShip".equals(params.get("todo"))) {
             scope = scope.intersect(authority.scope("mall:order:ship"));
-            params.put("readyToShip", true);
+            params.put("reminderStaff", getUserId());
         }
         if (!scope.emergency()) {
             params.put("businessOrgNos", scope.organizations());

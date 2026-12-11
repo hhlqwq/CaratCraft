@@ -1,5 +1,9 @@
 <template>
     <div class="mod-custom-work-order">
+        <div v-if="$route.query.workId" class="studio-filter-chip">
+            <el-tag>从待办打开工单</el-tag>
+            <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
+        </div>
         <el-form :inline="true" @keyup.enter="loadWorkOrders(1)">
             <el-form-item>
                 <el-select v-model="status" placeholder="工单状态" clearable>
@@ -208,6 +212,14 @@ export default {
         this.pageActive = false;
         this.pageEpoch++;
     },
+    watch: {
+        /** 业务队列与单据定位切换后从第一页重新读取. */
+        '$route.query'(query, old) {
+            if (this.$route.name === 'custom-work-order' && (query.todo !== old.todo || query.workId !== old.workId)) {
+                this.loadWorkOrders(1);
+            }
+        },
+    },
     methods: {
         /** 展开现有工单的制作、用料及质检记录. */
         showExecution(row) {
@@ -247,7 +259,8 @@ export default {
                 const {data} = await this.$http({
                     url: '/custom/work-order/list',
                     method: 'get',
-                    params: {status: this.status, page, limit: 20, todo: this.$route?.query?.todo},
+                    params: {status: this.$route.query.workId ? undefined : this.status, page, limit: 20,
+                        todo: this.$route.query.todo, workId: this.$route.query.workId},
                     showError: false,
                 });
                 if (!this.pageActive || epoch !== this.pageEpoch || version !== this._listVersion) {

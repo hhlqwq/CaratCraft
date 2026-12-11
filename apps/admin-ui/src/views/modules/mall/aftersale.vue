@@ -1,5 +1,9 @@
 <template>
     <section>
+        <div v-if="$route.query.orderId" class="studio-filter-chip">
+            <el-tag>从待办打开记录</el-tag>
+            <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
+        </div>
         <el-button v-if="isAuth('mall:aftersale:register')" type="primary" @click="register">
             登记售后
         </el-button>
@@ -69,21 +73,31 @@ export default {
     activated() {
         this.load(1);
     },
+    watch: {
+        /** 切回普通售后列表时去掉当前定位条件. */
+        '$route.query'(query, old) {
+            if (this.$route.name === 'mall-aftersale' && (query.orderId !== old.orderId || query.todo !== old.todo)) {
+                this.load(1);
+            }
+        },
+    },
     methods: {
         /** 只展示服务端按机构筛选的客服列表. */
         async load(page) {
+            const read = this.readSequence = (this.readSequence || 0) + 1;
             this.loading = true;
             try {
                 const {data} = await this.$http({
                     url: '/mall/aftersale/list',
                     method: 'get',
-                    params: {page, todo: this.$route.query.todo},
+                    params: {page, todo: this.$route.query.todo, orderId: this.$route.query.orderId},
                 });
+                if (read !== this.readSequence || this.$route.name !== 'mall-aftersale') return;
                 this.rows = data.code === 0 ? data.data.records : [];
                 this.total = data.code === 0 ? data.data.total : 0;
                 this.page = page;
             } finally {
-                this.loading = false;
+                if (read === this.readSequence) this.loading = false;
             }
         },
         /** 查看本账号有权登记售后的关联订单. */

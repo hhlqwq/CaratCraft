@@ -2,6 +2,7 @@ package com.platform.modules.mall.controller;
 
 import com.platform.common.utils.RestResponse;
 import com.platform.datascope.StaffAuthority;
+import com.platform.modules.mall.service.MerchantTodo;
 import com.platform.common.utils.ShiroUtils;
 
 import org.apache.shiro.SecurityUtils;
@@ -62,16 +63,9 @@ public class MerchantDashboardController {
                         Long.class, args.toArray()));
             }
         }
-        count(
-                data,
-                "toShip",
-                "mall:order:list",
-                "mall:order:ship",
-                "o.scope_org_no",
-                "mall_order o WHERE o.order_status=201 AND o.pay_status=2 AND o.shipping_status=0"
-                    + " AND (NOT EXISTS (SELECT 1 FROM CC_ORDER_CUSTOMIZATION c WHERE"
-                    + " c.order_id=o.id) OR EXISTS (SELECT 1 FROM CC_PRODUCTION_WORK_ORDER w WHERE"
-                    + " w.order_id=o.id AND w.status='COMPLETED'))");
+        for (var task : MerchantTodo.values()) {
+            countTodo(data, task.summaryKey(), task);
+        }
         count(
                 data,
                 "customReview",
@@ -86,31 +80,6 @@ public class MerchantDashboardController {
                 "custom:request:quote",
                 "r.scope_org_no",
                 "CC_CUSTOM_REQUEST r WHERE r.status IN ('SUBMITTED','DECLINED')");
-        String work =
-                "CC_PRODUCTION_WORK_ORDER w JOIN mall_order o ON w.order_id=o.id WHERE w.status=";
-        count(
-                data,
-                "workReview",
-                "custom:work-order:list",
-                "custom:work-order:update",
-                "o.scope_org_no",
-                work + "'PENDING_REVIEW'");
-        count(
-                data,
-                "workMaking",
-                "custom:work-order:list",
-                "custom:work-order:update",
-                "o.scope_org_no",
-                "CC_PRODUCTION_WORK_ORDER w JOIN mall_order o ON w.order_id=o.id"
-                        + " WHERE w.status IN ('REVIEWED','PRODUCING')");
-        count(
-                data,
-                "workQuality",
-                "custom:work-order:list",
-                "custom:work-order:quality",
-                "o.scope_org_no",
-                work + "'QUALITY_CHECK'");
-        String refunds = "CC_REFUND r JOIN mall_order o ON r.order_id=o.id";
         count(
                 data,
                 "careReview",
@@ -125,53 +94,7 @@ public class MerchantDashboardController {
                 "mall:care:ship",
                 "a.scope_org_no",
                 "CC_AFTER_CARE a WHERE a.status='RETURN_READY'");
-        count(
-                data,
-                "supportPending",
-                "mall:aftersale:list",
-                "mall:aftersale:handle",
-                "o.scope_org_no",
-                refunds + " WHERE r.support_handled_at IS NULL AND r.status='PENDING_REVIEW'");
-        count(
-                data,
-                "refundReview",
-                "mall:refund:list",
-                "mall:refund:review",
-                "o.scope_org_no",
-                refunds + " WHERE r.status='PENDING_REVIEW' AND r.review_result IS NULL");
-        count(
-                data,
-                "refundExecute",
-                "mall:refund:list",
-                "mall:refund:execute",
-                "o.scope_org_no",
-                refunds + " WHERE r.status='PENDING_REVIEW' AND r.review_result IS NOT NULL");
-        count(
-                data,
-                "refundRetry",
-                "mall:refund:list",
-                "mall:refund:retry",
-                "o.scope_org_no",
-                refunds
-                        + " WHERE r.status='RETRY' AND (r.next_check_time IS NULL OR"
-                        + " r.next_check_time<=NOW())");
-        count(
-                data,
-                "refundAttention",
-                "mall:refund:list",
-                "mall:refund:reconcile",
-                "o.scope_org_no",
-                refunds
-                        + " WHERE r.status IN ('PROCESSING','RETRY','MANUAL_REVIEW')"
-                        + " AND (r.next_check_time IS NULL OR r.next_check_time<=NOW())");
         shortcut(data, "feedback", "mall:feedback:list", true);
-        count(
-                data,
-                "feedbackPending",
-                "mall:feedback:list",
-                "mall:feedback:update",
-                "f.scope_org_no",
-                "mall_feedback f WHERE f.status=0");
         count(
                 data,
                 "communityReview",
@@ -192,23 +115,37 @@ public class MerchantDashboardController {
                     "custom:request:quote");
         }
         if (hasCounts(data, "refundRetry", "refundAttention")) {
-            count(data, "refundOverlap", "mall:refund:list", "mall:refund:retry", "o.scope_org_no",
-                    refunds + " WHERE r.status='RETRY' AND (r.next_check_time IS NULL OR r.next_check_time<=NOW())",
-                    "mall:refund:reconcile");
+            countTodo(data, "refundOverlap", MerchantTodo.REFUND_RETRY, MerchantTodo.REFUND_ATTENTION);
         }
         if (hasCounts(data, "supportPending", "refundReview")) {
-            count(data, "supportReviewOverlap", "mall:aftersale:list", "mall:aftersale:handle",
-                    "o.scope_org_no", refunds + " WHERE r.status='PENDING_REVIEW'"
-                            + " AND r.support_handled_at IS NULL AND r.review_result IS NULL",
-                    "mall:refund:list", "mall:refund:review");
+            countTodo(data, "supportReviewOverlap", MerchantTodo.REFUND_SUPPORT, MerchantTodo.REFUND_REVIEW);
         }
         if (hasCounts(data, "supportPending", "refundExecute")) {
-            count(data, "supportExecuteOverlap", "mall:aftersale:list", "mall:aftersale:handle",
-                    "o.scope_org_no", refunds + " WHERE r.status='PENDING_REVIEW'"
-                            + " AND r.support_handled_at IS NULL AND r.review_result IS NOT NULL",
-                    "mall:refund:list", "mall:refund:execute");
+            countTodo(data, "supportExecuteOverlap", MerchantTodo.REFUND_SUPPORT, MerchantTodo.REFUND_EXECUTE);
         }
         return RestResponse.ok(data);
+    }
+
+    /** 正常统计和交集扣重仅计当前员工未忽略, 且同时有权限处理的事项. */
+    private void countTodo(Map<String, Object> result, String key, MerchantTodo first, MerchantTodo... overlap) {
+        var tasks = new ArrayList<MerchantTodo>();
+        tasks.add(first);
+        tasks.addAll(java.util.List.of(overlap));
+        var scope = authority.scope(first.listPermission());
+        var args = new ArrayList<Object>();
+        var query = new StringBuilder("SELECT COUNT(*) FROM ").append(first.from()).append(" WHERE 1=1");
+        var subject = SecurityUtils.getSubject();
+        String staff = ShiroUtils.getUserEntity().getUserId();
+        for (var task : tasks) {
+            if (!subject.isPermittedAll(task.listPermission(), task.actionPermission())) return;
+            scope = scope.intersect(authority.scope(task.listPermission())).intersect(authority.scope(task.actionPermission()));
+            query.append(" AND (").append(task.condition()).append(") AND NOT ").append(task.ignoredBy("?"));
+            args.add(staff);
+        }
+        if (!scope.emergency() && scope.organizations().isEmpty()) return;
+        query.append(scope.andWhere(first.organization(), args));
+        Long total = jdbc.queryForObject(query.toString(), Long.class, args.toArray());
+        result.put(key, total == null ? 0L : total);
     }
 
     /** 两类待办都存在时才查询它们的交集. */

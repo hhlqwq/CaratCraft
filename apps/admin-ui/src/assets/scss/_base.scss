@@ -646,6 +646,14 @@ body,
     }
 }
 
+.studio-filter-chip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
 .studio-form-actions {
     display: flex;
     justify-content: flex-end;

@@ -1,5 +1,9 @@
 <template>
     <div class="mod-order">
+        <div v-if="$route.query.orderId" class="studio-filter-chip">
+            <el-tag>从待办打开记录</el-tag>
+            <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
+        </div>
         <el-radio-group v-model="view" style="margin-bottom: 16px">
             <el-radio-button value="orders">正式订单</el-radio-button>
             <el-radio-button value="intents">购买需求</el-radio-button>
@@ -312,6 +316,14 @@ export default {
     beforeUnmount() {
         this.leavePage();
     },
+    watch: {
+        /** 清除单据定位或切换待办时重新读取第一页. */
+        '$route.query'(query, old) {
+            if (this.$route.name !== 'mall-order' || (query.orderId === old.orderId && query.todo === old.todo)) return;
+            this.view = query.todo === 'contactPending' ? 'intents' : 'orders';
+            if (this.view === 'orders') this.getDataList(1);
+        },
+    },
     methods: {
         /** 使用日期区间查询, 刷新时继续恢复列表的日期条件. */
         changeOrderDates(value) {
@@ -377,7 +389,7 @@ export default {
                     url: '/mall/order/list',
                     method: 'get',
                     showError: false,
-                    params: {page, limit, ...this.searchForm, todo: this.$route?.query?.todo},
+                    params: {page, limit, ...this.searchForm, todo: this.$route.query.todo, id: this.$route.query.orderId},
                 });
                 if (!this.pageActive || epoch !== this.pageEpoch || version !== this._listVersion) {
                     return;

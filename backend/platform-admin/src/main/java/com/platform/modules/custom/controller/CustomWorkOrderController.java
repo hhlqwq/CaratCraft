@@ -11,6 +11,7 @@ import com.platform.modules.custom.entity.ProductionWorkOrderEntity;
 import com.platform.modules.custom.entity.WorkOrderLogEntity;
 import com.platform.modules.custom.service.ProductionExecution;
 import com.platform.modules.sys.controller.AbstractController;
+import com.platform.modules.mall.service.MerchantTodo;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -57,19 +58,12 @@ public class CustomWorkOrderController extends AbstractController {
     public RestResponse<Object> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String todo,
+            @RequestParam(required = false) Long workId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        var scope = authority.scope("custom:work-order:list");
-        boolean active = "MAKING".equals(todo);
-        if (active || "PENDING_REVIEW".equals(todo) || "QUALITY_CHECK".equals(todo)) {
-            scope =
-                    scope.intersect(
-                            authority.scope(
-                                    "QUALITY_CHECK".equals(todo)
-                                            ? QUALITY
-                                            : "custom:work-order:update"));
-            status = active ? null : todo;
-        }
+        var scope = authority.scope(LIST);
+        var task = MerchantTodo.forFilter(todo, LIST);
+        if (task != null) scope = scope.intersect(authority.scope(task.actionPermission()));
         LambdaQueryWrapper<ProductionWorkOrderEntity> wrapper =
                 new LambdaQueryWrapper<ProductionWorkOrderEntity>()
                         .apply(
@@ -79,11 +73,14 @@ public class CustomWorkOrderController extends AbstractController {
                                         + ")",
                                 scope.organizations().toArray())
                         .eq(
-                                status != null && !status.isBlank(),
+                                task == null && status != null && !status.isBlank(),
                                 ProductionWorkOrderEntity::getStatus,
                                 status)
-                        .in(active, ProductionWorkOrderEntity::getStatus, "REVIEWED", "PRODUCING")
+                        .eq(workId != null, ProductionWorkOrderEntity::getId, workId)
                         .orderByDesc(ProductionWorkOrderEntity::getCreateTime);
+        if (task != null) {
+            wrapper.apply("id IN (" + task.pendingIds("{0}") + ")", getUserId());
+        }
         if (page < 1 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
