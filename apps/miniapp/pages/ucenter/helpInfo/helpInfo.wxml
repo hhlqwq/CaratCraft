@@ -1,10 +1,8 @@
-<consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取帮助说明" />
-<consumer-state wx:elif="{{readError}}" kind="error" title="帮助说明暂不可读取" detail="{{readError}}" action="重新加载" bindaction="retryRead" />
-<view class="container">
-    <view class="help-container" wx:for="{{helpList}}" wx:key="index">
-        <view class="help-box">
-            <view class="help-title">{{item.question}}</view>
-            <view class="help-content">{{item.answer}}</view>
-        </view>
-    </view>
+<view class="records">
+    <view class="record-hero"><text class="record-title">帮助说明</text><text class="record-subtitle"></text></view>
+    <consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取帮助内容" />
+    <consumer-state wx:elif="{{readError}}" kind="error" title="帮助暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
+    <consumer-state wx:elif="{{!helpList.length}}" title="暂无帮助内容" detail="你可以直接咨询店铺。" />
+    <view wx:for="{{helpList}}" wx:key="index" class="record-card"><text class="record-section-title">{{item.question}}</text><text selectable class="record-read">{{item.answer}}</text></view>
+    <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
 </view>

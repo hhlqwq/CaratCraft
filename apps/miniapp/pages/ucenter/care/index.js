@@ -113,6 +113,7 @@ Page({
 
     /** 读取当前售后或本人分页, 账号变更时不复用旧响应. */
     async load(page = 1) {
+        if (!Number.isInteger(page)) page = 1;
         const generation = (this.generation || 0) + 1;
         this.generation = generation;
         const {id} = this.data;

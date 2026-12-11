@@ -1,12 +1,12 @@
-<view class="container">
-    <view class="post-comment">
-        <view class="input-box">
-            <textarea class="content" focus="true" bindinput="bindInputValue" value="{{content}}" disabled="{{actionBusy || posted}}" maxlength="500" placeholder="留言经过筛选后，对所有人可见" />
-            <text class="count">{{500 - content.length}}</text>
-        </view>
-        <view class="btns">
-            <button class="close" disabled="{{actionBusy}}" bindtap="onClose">取消</button>
-            <button class="post" loading="{{actionBusy}}" disabled="{{actionBusy || posted}}" bindtap="onPost">{{posted ? '已提交审核' : '发表'}}</button>
-        </view>
+<view class="records has-dock">
+    <view class="record-hero"><text class="record-title">发表评价</text><text class="record-subtitle">欢迎分享佩戴感受。评价审核通过后公开。</text></view>
+    <view class="record-card">
+        <text class="record-section-title">购买体验</text>
+        <textarea class="consumer-field review-field" bindinput="bindInputValue" value="{{content}}" disabled="{{actionBusy || posted}}" maxlength="500" placeholder="说说款式、佩戴感受或服务体验" />
+        <text class="record-note">{{content.length}} / 500</text>
+    </view>
+    <view class="record-dock">
+        <button class="record-button" disabled="{{actionBusy}}" bindtap="onClose">返回</button>
+        <button class="record-button primary" loading="{{actionBusy}}" disabled="{{actionBusy || posted}}" bindtap="onPost">{{posted ? '已提交审核' : '提交评价'}}</button>
     </view>
 </view>

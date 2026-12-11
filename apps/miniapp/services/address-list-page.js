@@ -4,14 +4,14 @@ const api = require('../config/api.js');
 /** 为管理和结算入口提供同一地址读取、归属隔离及删除规则. */
 function createAddressListPage(checkout) {
     return {
-        data: {addressList: [], loading: false, loadError: '', deleting: false},
+        data: {addressList: [], signedIn: false, loading: false, loadError: '', deleting: false},
 
         /** 展示时绑定当前账号并重新读取, 不沿用此前账号的地址. */
         onShow() {
             this.addressActive = true;
             this.addressToken = wx.getStorageSync('token');
             this.addressGeneration = (this.addressGeneration || 0) + 1;
-            this.setData({addressList: [], deleting: false});
+            this.setData({addressList: [], deleting: false, loading: false, loadError: "", signedIn: Boolean(this.addressToken)});
             this.getAddressList();
         },
 

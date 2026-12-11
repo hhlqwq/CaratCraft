@@ -11,7 +11,7 @@ function present(row) {
 }
 
 Page(withPageReads({
-    data: {id: 0, submitted: false, rows: [], detail: null, page: 1, more: false},
+    data: {id: 0, signedIn: false, submitted: false, rows: [], detail: null, page: 1, more: false},
 
     /** 只接收有效记录编号, 详情权限由服务端校验. */
     onLoad(options) {
@@ -21,11 +21,14 @@ Page(withPageReads({
 
     /** 返回本页时刷新商家处理状态. */
     onShow() {
-        this.load();
+        const signedIn = Boolean(wx.getStorageSync('token'));
+        this.setData({signedIn});
+        if (signedIn) this.load();
     },
 
     /** 本人列表及冻结明细共用读状态和账号切换保护. */
     load(page = 1) {
+        if (!this.data.signedIn) return;
         if (!Number.isInteger(page)) page = 1;
         const {id} = this.data;
         return readPage(this, 'purchaseIntents',

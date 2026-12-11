@@ -1,31 +1,18 @@
-<view class="comments">
-        <view class="h">
-                <view class="item {{ showType == 0 ? 'active' : ''}}" data-type="0" bindtap="switchTab">
-                        <view class="txt">全部({{allCount}})</view>
-                </view>
-                <view class="item {{ showType == 0 ? '' : 'active'}}" data-type="1" bindtap="switchTab">
-                        <view class="txt">有图({{hasPicCount}})</view>
-                </view>
+<view class="records">
+    <view class="record-hero"><text class="record-title">商品评价</text></view>
+    <view class="record-tabs">
+        <button class="record-tab {{showType == 0 ? 'active' : ''}}" data-type="0" bindtap="switchTab">全部 {{allCount}}</button>
+        <button class="record-tab {{showType == 1 ? 'active' : ''}}" data-type="1" bindtap="switchTab">有图 {{hasPicCount}}</button>
+    </view>
+    <consumer-state wx:if="{{loading && !comments.length}}" kind="loading" title="正在读取评价" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="评价暂时无法显示" detail="{{error}}" action="重试" bind:action="getCommentList" />
+    <consumer-state wx:elif="{{!comments.length}}" title="暂无已公开的评价" />
+    <view wx:for="{{comments}}" wx:key="id" class="record-card">
+        <view class="record-head"><text class="record-section-title">{{item.userInfo.nickname || '顾客'}}</text><text class="record-number">{{item.addTimeText}}</text></view>
+        <text class="record-read">{{item.content}}</text>
+        <view wx:if="{{item.picList.length}}" class="record-photos">
+            <product-photo wx:for="{{item.picList}}" wx:key="id" wx:for-item="photo" class="record-thumb" src="{{photo.picUrl}}" />
         </view>
-    <view class="b">
-        <view class="item" wx:for="{{comments}}" wx:key="id">
-            <view class="info">
-                <view class="user">
-                    <image src="{{item.userInfo.avatar}}"></image>
-                    <text>{{item.userInfo.nickname}}</text>
-                </view>
-                <view class="time">{{item.addTimeText}}</view>
-            </view>
-            <view class="comment">{{item.content}}</view>
-            <view wx:if="{{item.staffReply}}" class="comment">商家回复 · {{item.staffReply}}</view>
-            <view class="imgs" wx:if="{{item.picList.length > 0}}">
-                <image class="img" wx:for="{{item.picList}}" wx:key="id" wx:for-item="pitem" src="{{pitem.picUrl}}"></image>
-            </view>
-        </view>
-
+        <view wx:if="{{item.staffReply}}" class="record-line"><text>商家回复</text><text class="record-subtitle">{{item.staffReply}}</text></view>
     </view>
 </view>
-
-<view wx:if="{{loading}}" class="notice">正在加载评价...</view>
-<view wx:if="{{error}}" class="notice"><text>{{error}}</text><button bindtap="getCommentList">重试</button></view>
-<view wx:if="{{!loading && !error && comments.length === 0}}" class="notice">暂无审核通过的评价</view>

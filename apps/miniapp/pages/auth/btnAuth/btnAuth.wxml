@@ -3,10 +3,12 @@
         <image class="sign-in-logo" src="/static/images/logo.png" mode="aspectFit" />
         <text>珍会玩</text>
     </view>
-    <view class="studio-title">欢迎来到珍会玩</view>
+    <view class="studio-title">登录珍会玩</view>
     <view class="service-description">登录后可保存自己的设计、查看订单和分享作品。</view>
     <view class="service-card sign-in-card">
+        <text class="service-label">使用微信身份登录</text>
         <legal-consent bindchange="consentChanged" />
+        <consumer-state wx:if="{{loginError}}" kind="error" title="暂时无法登录" detail="{{loginError}}" />
         <button class="service-action" disabled="{{!legalAcceptance || saving}}" loading="{{saving}}" bindtap="confirmLogin">使用微信登录</button>
     </view>
     <button class="guest-entry" bindtap="leaveLogin" disabled="{{saving}}">{{returnToPage ? '返回浏览' : '先去逛逛'}}</button>

@@ -1,17 +1,15 @@
-<view class="aftersales-page">
-    <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
-    <view class="intro"><text class="eyebrow">订单服务</text><text class="title">售后中心</text><text class="description">查看本人申请与退款核对进度. 如需退货, 请先联系客服确认寄回安排.</text></view>
-    <view wx:for="{{records}}" wx:key="orderId" class="refund-card">
-        <view class="card-heading"><text class="status">{{item.statusText}}</text><text class="amount">¥ {{item.amountText}}</text></view>
-        <text class="order-number" selectable="{{true}}">订单 {{item.orderSn}}</text>
-        <text class="reason">申请说明: {{item.reason}}</text>
-        <text class="hint">{{item.hint}}</text>
-        <text class="time">最近更新 {{item.updateTime}}</text>
-        <navigator class="order-link" url="/pages/ucenter/orderDetail/orderDetail?id={{item.orderId}}">查看订单详情</navigator>
-    </view>
-    <view wx:if="{{loading}}" class="notice">正在加载售后申请...</view>
-    <view wx:elif="{{error}}" class="notice"><text>{{error}}</text><button bindtap="loadMore">重试加载</button></view>
-    <view wx:elif="{{records.length === 0}}" class="notice"><text>暂时没有售后申请</text><text class="empty-hint">可在本人订单详情中查看是否符合申请条件</text><navigator class="order-link" url="/pages/ucenter/order/order">查看我的订单</navigator></view>
-    <button wx:elif="{{hasMore}}" class="load-more" bindtap="loadMore">加载更多</button>
-    <view wx:else class="notice">已展示全部售后申请</view>
+<view class="records">
+    <view class="record-hero"><text class="record-title">退换货与退款</text><text class="record-subtitle">查看申请和退款进度。寄回首饰前，可联系商家核对收件安排。</text></view>
+    <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
+    <consumer-state wx:if="{{loading && !records.length}}" kind="loading" title="正在读取售后申请" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="售后申请暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
+    <consumer-state wx:elif="{{!records.length}}" title="暂无售后申请" detail="可从订单详情查看申请条件。" />
+    <navigator wx:for="{{records}}" wx:key="orderId" class="record-card" url="/pages/ucenter/orderDetail/orderDetail?id={{item.orderId}}">
+        <view class="record-head"><text class="record-section-title">订单 {{item.orderSn}}</text><text class="record-status">{{item.statusText}}</text></view>
+        <view class="record-line"><text>申请金额</text><text class="record-money">¥{{item.amountText}}</text></view>
+        <text class="record-subtitle">{{item.reason}}</text><text class="record-note">{{item.hint}}</text>
+        <view class="record-line"><text class="record-number">{{item.updateTime}}</text><text>详情 ›</text></view>
+    </navigator>
+    <button wx:if="{{hasMore && records.length}}" class="record-button" loading="{{loading}}" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
+    <navigator wx:if="{{!records.length && !loading && !error}}" class="record-button" url="/pages/ucenter/order/order">查看我的订单</navigator>
 </view>

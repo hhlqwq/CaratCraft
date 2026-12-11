@@ -1,40 +1,26 @@
-<view wx:if="{{loading}}">正在加载...</view>
-<view wx:if="{{error}}">{{error}}<button bindtap="retryLoad">重新读取</button></view>
-<consumer-state wx:if="{{!loading && !error && !orderList.length}}" title="暂没有正式订单" />
-<view class="container">
-    <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
-    <view class="orders">
-        <navigator url="../orderDetail/orderDetail?id={{item.id}}" class="order" wx:for="{{orderList}}" wx:key="id">
-            <view class="h">
-                <view class="l">订单编号：{{item.orderSn}}</view>
-                <view class="r">{{item.orderStatusText}}</view>
-            </view>
-            <view class="goods" wx:for="{{item.goodsList}}" wx:key="id" wx:for-item="gitem">
-                <view class="img">
-                    <image src="{{gitem.listPicUrl}}" webp="{{true}}"></image>
-                </view>
-                <view class="info">
-                    <text class="name">{{gitem.goodsName}}</text>
-                    <text class="number">共{{gitem.number}}件商品</text>
-                </view>
-                <view class="status"></view>
-            </view>
-            <view class="b">
-                <view class="l">实付：￥{{item.actualPrice}}</view>
-                <view class="r">
-                    <button class="btn" data-order-index="{{index}}" catchtap="payOrder" wx:if="{{item.handleOption.pay}}">去付款</button>
-                </view>
-            </view>
-        </navigator>
+<view class="records">
+    <view class="record-hero">
+        <text class="record-title">我的交易</text>
+        <text class="record-subtitle">查看已生成的订单、付款及收货进度。</text>
     </view>
-
-    <view wx:if="{{orderList.length>6}}" class="loadmore">
-      <block wx:if="{{nomore}}">
-        <text>{{nomoreText}}</text>
-      </block>
-      <block wx:else>
-        <text class="iconfont icon-loading loading" space="nbsp"></text>
-        <text> {{loadmoreText}}</text>
-      </block>
+    <view class="record-tabs">
+        <navigator class="record-tab" open-type="redirect" url="/pages/ucenter/purchaseIntents/index">联系商家</navigator>
+        <view class="record-tab active">正式订单</view>
     </view>
+    <consumer-state wx:if="{{loading && !orderList.length}}" kind="loading" title="正在读取订单" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="订单暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
+    <consumer-state wx:elif="{{!orderList.length}}" title="暂无正式订单" detail="已生成的订单会在这里显示。" />
+    <navigator wx:for="{{orderList}}" wx:key="id" class="record-card" url="../orderDetail/orderDetail?id={{item.id}}">
+        <view class="record-head"><text class="record-number">{{item.orderSn}}</text><text class="record-status">{{item.orderStatusText}}</text></view>
+        <view wx:for="{{item.goodsList}}" wx:key="id" wx:for-item="goods" class="record-item">
+            <product-photo class="record-thumb" src="{{goods.listPicUrl}}" />
+            <view><text class="record-item-title">{{goods.goodsName}}</text><text class="record-item-meta">数量 {{goods.number}}</text></view>
+        </view>
+        <view class="record-line"><text>{{item.handleOption.pay ? '应付金额' : '订单金额'}}</text><text class="record-money">¥{{item.actualPrice}}</text></view>
+        <view class="record-actions">
+            <button wx:if="{{item.handleOption.pay}}" class="record-button inline primary" data-order-index="{{index}}" catchtap="payOrder">去付款</button>
+            <text wx:else class="record-note">查看订单详情 ›</text>
+        </view>
+    </navigator>
+    <text wx:if="{{orderList.length && nomore}}" class="record-note">{{nomoreText}}</text>
 </view>

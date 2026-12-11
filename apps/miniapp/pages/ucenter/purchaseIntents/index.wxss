@@ -1,11 +1,1 @@
-@import "../customRequests/index.wxss";
-@import "../../../styles/studio.wxss";
-
-.studio-intents {background:#fcfaf6; min-height:100vh;}
-.studio-intents .summary,.studio-intents .quote {background:transparent; border:0; border-bottom:1px solid #e2dad2;}
-.intent-success {margin-bottom:20px;}
-.intent-success .studio-note {margin-top:6px;}
-.intent-check {
-    width:42px; height:42px; line-height:42px; text-align:center; border-radius:50%;
-    color:#2f5947; background:#e6ece1; font-size:22px; margin-bottom:10px;
-}
+@import "../../../styles/consumer-records.wxss";

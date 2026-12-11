@@ -1,24 +1,17 @@
-<view class="container">
-    <view wx:if="{{loading}}">正在加载地址...</view>
-    <view wx:if="{{loadError}}" bindtap="getAddressList">{{loadError}}</view>
-    <view class="address-list" wx:if="{{addressList.length > 0}}">
-        <view class="item" wx:for="{{addressList}}" wx:key="id" bindtap="selectAddress" data-address-id="{{item.id}}">
-            <view class="l">
-                <view class="name">{{item.userName}}</view>
-                <view class="default" wx:if="{{item.isDefault}}">默认</view>
-            </view>
-            <view class="c">
-                <view class="mobile">{{item.telNumber}}</view>
-                <view class="address">{{item.fullRegion + item.detailInfo}}</view>
-            </view>
-            <view class="r">
-                <image catchtap="addressAddOrUpdate" data-address-id="{{item.id}}" class="del" src="/static/images/icons/icon-address-edit.png"></image>
-            </view>
+<view class="records has-dock">
+    <view class="record-hero"><text class="record-title">选择收货地址</text><text class="record-subtitle">选择本次收货地址，或添加新地址。</text></view>
+    <consumer-state wx:if="{{!signedIn}}" kind="login" title="登录后查看收货地址" action="使用微信登录" />
+    <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取地址" />
+    <consumer-state wx:elif="{{loadError}}" kind="error" title="地址暂时无法显示" detail="{{loadError}}" action="重试" bind:action="getAddressList" />
+    <consumer-state wx:elif="{{!addressList.length}}" title="暂无收货地址" detail="可在下方添加首个地址。" />
+    <view wx:for="{{addressList}}" wx:key="id" class="record-card">
+        <view class="record-head"><text class="record-section-title">{{item.userName}}</text><text wx:if="{{item.isDefault}}" class="record-status">默认</text></view>
+        <text class="record-subtitle">{{item.telNumber}}</text>
+        <text class="record-subtitle">{{item.fullRegion}} {{item.detailInfo}}</text>
+        <view class="record-actions">
+            <button class="record-button inline" data-address-id="{{item.id}}" bindtap="addressAddOrUpdate">编辑地址</button>
+            <button class="record-button inline primary" data-address-id="{{item.id}}" bindtap="selectAddress">使用此地址</button>
         </view>
     </view>
-    <view class="empty-view" wx:if="{{!loading && !loadError && addressList.length <= 0}}">
-        <image class="icon" src="/static/images/icons/empty-address.png"></image>
-        <text class="text">收货地址在哪里？</text>
-    </view>
-    <view class="add-address" bindtap="addressAddOrUpdate" data-address-id="0">新建</view>
+    <view wx:if="{{signedIn}}" class="record-dock"><button class="record-button primary" bindtap="addressAddOrUpdate" data-address-id="0">添加收货地址</button></view>
 </view>

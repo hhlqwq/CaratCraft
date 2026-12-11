@@ -4,8 +4,8 @@
                  spacing-mm="{{post.spacingMm || 0}}" offset-mm="{{post.offsetMm || 0}}" />
 </view>
 <view wx:else class="studio-page work-page">
-    <view wx:if="{{loading}}" class="state">正在读取作品…</view>
-    <view wx:elif="{{error}}" class="state">{{error}}<button size="mini" bindtap="load">重试</button></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取作品" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="作品暂时无法显示" detail="{{error}}" action="重试" bind:action="load" />
     <block wx:if="{{post}}">
         <swiper wx:if="{{post.images.length}}" class="work-photos" indicator-dots="{{post.images.length > 1}}">
             <swiper-item wx:for="{{post.images}}" wx:key="*this">

@@ -1,20 +1,11 @@
-<view class="container">
-    <view class="total">
-      <view class="label">订单金额</view>
-      <view class="txt">{{loading ? '正在核对订单...' : actualPrice + '元'}}</view>
+<view class="records has-dock">
+    <view class="record-hero"><text class="record-title">确认支付</text><text class="record-subtitle">核对订单金额，通过微信支付。</text></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在核对订单" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="暂时无法读取订单" detail="{{error}}" action="重试" bind:action="loadOrder" />
+    <view wx:else class="record-card">
+        <view class="record-line"><text>订单金额</text><text class="record-money">¥{{actualPrice}}</text></view>
+        <view class="record-line"><text>支付方式</text><text>微信支付</text></view>
+        <text wx:if="{{!payable}}" class="record-note">当前订单不可支付，可到订单详情查看原因。</text>
     </view>
-    <view class="pay-list">
-        <view class="h">请选择支付方式</view>
-        <view class="b">
-            <view class="item">
-                <view class="checkbox checked"></view>
-                <image src="/static/images/wxpay.png" class="icon"></image>
-                <view class="name">微信支付</view>
-            </view>
-        </view>
-    </view>
-    <view class="tips">请核对订单金额后使用微信支付.</view>
-    <view wx:if="{{error}}">{{error}}<button bindtap="loadOrder" disabled="{{paying}}">重新读取订单</button></view>
-
-    <button class="pay-btn" bindtap="startPay" loading="{{paying}}" disabled="{{loading || paying || !payable}}">确认支付</button>
+    <view class="record-dock"><button class="record-button primary" bindtap="startPay" loading="{{paying}}" disabled="{{loading || paying || !payable || !!error}}">确认支付</button></view>
 </view>

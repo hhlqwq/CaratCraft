@@ -1,7 +1,7 @@
 const user = require('../../../services/user.js');
 
 Page({
-    data: {navUrl: '', legalAcceptance: null, saving: false},
+    data: {navUrl: '', legalAcceptance: null, saving: false, loginError: ''},
     /** 只初始化能力和返回位置, 用户主动授权前不请求微信登录凭证. */
     onLoad(options) {
         this.setData({
@@ -25,16 +25,12 @@ Page({
         if (!this.data.legalAcceptance || this.data.saving) {
             return;
         }
-        this.setData({saving: true});
+        this.setData({saving: true, loginError: ''});
         try {
             await user.loginByWeixin(profile, this.data.legalAcceptance);
             this.navigateAfterLogin();
         } catch (error) {
-            wx.showModal({
-                title: '登录提示',
-                content: error.message || error.msg || '登录失败, 请重试',
-                showCancel: false,
-            });
+            this.setData({loginError: error.message || error.msg || '登录失败，请重试'});
         } finally {
             this.setData({saving: false});
         }

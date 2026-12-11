@@ -95,8 +95,8 @@
             </view>
         </navigator>
     </view>
-    <view wx:if="{{loading}}" class="status" role="status">正在加载商品…</view>
-    <view wx:elif="{{error}}" class="status" role="alert"><text>{{error}}</text><button class="retry" bindtap="loadMore">重试</button></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取商品" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="商品暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
     <view wx:elif="{{!goods.length}}" class="status">当前分类暂无在售商品</view>
     <button wx:elif="{{hasMore}}" class="more" bindtap="loadMore">加载更多</button>
     <view class="home-inspiration" wx:if="{{isStoreHome && inspiration.length}}">

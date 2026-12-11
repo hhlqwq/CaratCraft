@@ -1,16 +1,21 @@
-<view class="legal-page">
-    <view class="title">协议与隐私</view>
-    <view wx:if="{{loading}}">正在加载...</view>
-    <view wx:if="{{error}}"><text>{{error}}</text><button bindtap="load">重新加载</button></view>
-    <view wx:if="{{!loading && !documents.length}}">商家尚未发布协议正文, 请联系客服.</view>
-    <view wx:for="{{documents}}" wx:key="kind" class="document">
-        <view class="title">{{item.title}}</view><view>版本 {{item.version}} · 发布于 {{item.published_at}}</view>
-        <text selectable class="content">{{item.content}}</text>
+<view class="records">
+    <view class="record-hero"><text class="record-title">{{historical ? '历史协议' : '协议与隐私'}}</text><text class="record-subtitle">{{historical ? '与原确认记录对应的正文。' : '阅读店铺当前公开的条款、隐私说明和购买须知。'}}</text></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取协议" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="协议暂时无法显示" detail="{{error}}" action="重试" bind:action="load" />
+    <consumer-state wx:elif="{{!documents.length}}" title="暂未发布协议正文" detail="如需了解有关约定，可向商家咨询。" />
+    <view wx:for="{{documents}}" wx:key="kind" class="record-card">
+        <text class="record-section-title">{{item.title}}</text><text class="record-number">版本 {{item.version}} · {{item.published_at}}</text>
+        <text selectable class="record-read">{{item.content}}</text>
     </view>
-    <view wx:if="{{token && !historical && documents.length}}">
+    <view wx:if="{{token && !historical && documents.length && !error && !loading}}" class="record-card">
+        <text class="record-section-title">确认当前协议</text>
         <legal-consent show-links="{{false}}" bindchange="consentChanged" />
-        <button bindtap="accept" disabled="{{!acceptance || saving}}" loading="{{saving}}">确认当前版本</button>
-        <view class="title">我的确认记录</view>
-        <navigator wx:for="{{history}}" wx:key="index" url="/pages/ucenter/legal/index?kind={{item.kind}}&amp;version={{item.version}}">{{item.kind === 'TERMS' ? '用户协议' : item.kind === 'PRIVACY' ? '隐私政策' : '定制购买须知'}} · 版本 {{item.version}} · {{item.accepted_at}}</navigator>
+        <button class="record-button primary" bindtap="accept" disabled="{{!acceptance || saving}}" loading="{{saving}}">确认当前版本</button>
+    </view>
+    <view wx:if="{{token && !historical && history.length}}" class="record-card">
+        <text class="record-section-title">我的确认记录</text>
+        <navigator wx:for="{{history}}" wx:key="index" class="record-line" url="/pages/ucenter/legal/index?kind={{item.kind}}&amp;version={{item.version}}">
+            <text>{{item.kind === 'TERMS' ? '用户协议' : item.kind === 'PRIVACY' ? '隐私政策' : '定制购买须知'}} · {{item.version}}</text><text class="record-number">{{item.accepted_at}}</text>
+        </navigator>
     </view>
 </view>

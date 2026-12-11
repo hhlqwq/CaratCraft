@@ -1,29 +1,33 @@
-<view class="container">
-    <view wx:if="{{!loading && designList.length === 0}}" class="empty">暂未保存设计，去定制一件专属作品吧。</view>
-    <view wx:for="{{designList}}" wx:key="id" class="design-card">
+<view class="records">
+    <view class="record-hero"><text class="record-title">我的设计</text><text class="record-subtitle">继续未完成的作品，或查看已提交的设计。</text></view>
+    <consumer-state wx:if="{{!signedIn}}" kind="login" title="登录后查看设计" action="使用微信登录" />
+    <consumer-state wx:elif="{{loading && !designList.length}}" kind="loading" title="正在读取设计" />
+    <consumer-state wx:elif="{{loadError}}" kind="error" title="设计暂时无法显示" detail="{{loadError}}" action="重试" bind:action="loadDesigns" />
+    <consumer-state wx:elif="{{!designList.length}}" title="暂无已保存设计" detail="可从 DIY 首页开始设计。" />
+    <view wx:for="{{designList}}" wx:key="id" class="record-card">
         <view class="preview" style="position:relative;overflow:hidden">
-            <product-photo wx:if="{{item.previewPng}}" class="saved-preview" snapshot="{{item.previewPng}}" />
-            <view wx:else class="missing-preview">此版本没有保存三维预览</view>
+            <product-photo wx:if="{{item.previewPng}}" class="record-cover" snapshot="{{item.previewPng}}" />
+            <view wx:else class="record-note">此版本没有保存三维预览</view>
         </view>
         <view class="content">
-            <view class="title">设计 #{{item.id}}</view>
-            <view class="meta">{{item.submitted ? '当前版本已提交' : item.statusText}} · {{item.createTime}}</view>
-            <navigator wx:if="{{item.request}}" class="request-link" url="/pages/ucenter/customRequests/index?id={{item.request.id}}">
+            <view class="record-section-title">设计 #{{item.id}}</view>
+            <view class="record-note">{{item.submitted ? '当前版本已提交' : item.statusText}} · {{item.createTime}}</view>
+            <navigator wx:if="{{item.request}}" class="record-line" url="/pages/ucenter/customRequests/index?id={{item.request.id}}">
                 查看定制申请 #{{item.request.id}}{{!item.submitted ? ' · 当前草稿有新版本' : ''}}
             </navigator>
-            <view wx:if="{{item.sizing}}" class="meta">实测颈围: {{item.sizing.neckCircumferenceMm || '未填写'}}mm / 目标成品: {{item.sizing.targetLengthMm || '未填写'}}mm</view>
-            <view wx:if="{{item.sizing}}" class="meta">{{item.sizing.notice}}</view>
-            <view class="price">{{item.priceText}}</view>
-            <view class="actions">
-                <button wx:if="{{item.canContinue}}" size="mini" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
-                <button wx:if="{{item.canContinue}}" class="continue" size="mini"
+            <view wx:if="{{item.sizing}}" class="record-note">{{item.sizing.estimatedFinishedLengthMm ? '预计成品 ' + item.sizing.estimatedFinishedLengthMm + ' mm' : item.sizing.targetLengthMm ? '目标长度 ' + item.sizing.targetLengthMm + ' mm' : '待确认成品长度'}}</view>
+            <view wx:if="{{item.sizing}}" class="record-note">{{item.sizing.notice}}</view>
+            <view class="record-money">{{item.priceText}}</view>
+            <view class="record-actions">
+                <button wx:if="{{item.canContinue}}" class="record-button" size="mini" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
+                <button wx:if="{{item.canContinue}}" class="record-button primary" size="mini"
                     data-goods-id="{{item.goodsId}}" data-snapshot-id="{{item.id}}"
                     bindtap="continueDesign">继续定制</button>
-                <button wx:if="{{item.canPay}}" class="pay" size="mini"
+                <button wx:if="{{item.canPay}}" class="record-button" size="mini"
                     loading="{{payingSnapshotId === item.id}}" disabled="{{payingSnapshotId > 0}}"
                     data-goods-id="{{item.goodsId}}" data-snapshot-id="{{item.id}}"
                     bindtap="submitRequest">提交定制申请</button>
-                <button wx:if="{{item.canViewOrder}}" class="pay" size="mini"
+                <button wx:if="{{item.canViewOrder}}" class="record-button" size="mini"
                     data-order-id="{{item.orderId}}" bindtap="viewOrder">查看订单</button>
             </view>
         </view>

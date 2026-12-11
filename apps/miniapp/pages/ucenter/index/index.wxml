@@ -29,7 +29,7 @@
                 </view>
                 <view class="studio-arrow"></view>
             </navigator>
-            <view wx:elif="{{designStatus === 'loading'}}" class="studio-status" role="status">正在读取你的设计…</view>
+            <consumer-state wx:elif="{{designStatus === 'loading'}}" kind="loading" title="正在读取你的设计" />
             <view wx:elif="{{designStatus === 'empty'}}" class="studio-row account-design-empty">
                 <view><view class="studio-caption">还没有保存设计</view><view class="studio-note">从喜欢的款式开始</view></view>
                 <navigator class="studio-link" url="/pages/diy/index" open-type="switchTab">去 DIY <view class="studio-arrow"></view></navigator>
@@ -45,13 +45,9 @@
             </navigator>
         </view>
         <view class="account-module account-orders">
-            <view class="studio-row">
-                <view class="studio-section-title">我的交易</view>
-            </view>
-            <navigator class="studio-row studio-navline" url="/pages/ucenter/purchaseIntents/index">
-                <view>购买需求<view class="studio-note">待商家联系、已联系及已确认</view></view><view class="studio-arrow"></view>
+            <navigator class="studio-row studio-navline" url="{{commerceMode === 'ONLINE' ? '/pages/ucenter/order/order' : '/pages/ucenter/purchaseIntents/index'}}">
+                <view><text class="studio-section-title">我的交易</text><view class="studio-note">联系商家进度与正式订单</view></view><view class="studio-arrow"></view>
             </navigator>
-            <navigator class="studio-row studio-navline" url="/pages/ucenter/order/order">正式订单 <view class="studio-arrow"></view></navigator>
             <view wx:if="{{commerceMode === 'ONLINE'}}" class="order-shortcuts">
                 <navigator wx:for="{{orderLinks}}" wx:key="stage"
                            url="/pages/ucenter/order/order?stage={{item.stage}}">

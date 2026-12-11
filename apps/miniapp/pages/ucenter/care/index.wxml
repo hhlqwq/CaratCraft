@@ -1,76 +1,78 @@
-<view class="care">
-    <view wx:if="{{error}}" class="care-error">{{error}}</view>
-    <view wx:if="{{loading}}" class="card">正在读取服务记录</view>
+<view class="records">
+    <view class="record-hero"><text class="record-title">{{id ? '服务详情' : orderId ? '申请售后服务' : '维修与改款'}}</text><text class="record-subtitle">查看商家方案、费用和寄收进度。</text></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取服务记录" />
+    <consumer-state wx:elif="{{error && !detail}}" kind="error" title="服务记录暂时无法显示" detail="{{error}}" action="重试" bind:action="load" />
     <block wx:elif="{{!id && orderId}}">
-        <view class="card">
-            <view class="headline">申请售后服务</view>
-            <view class="subtle">关联订单 #{{orderId}}</view>
-            <radio-group bindchange="choose" class="fields">
-                <label><radio value="REPAIR" checked="{{intake.kind === 'REPAIR'}}" />维修</label>
-                <label><radio value="RESTYLE" checked="{{intake.kind === 'RESTYLE'}}" />改款</label>
-                <label wx:if="{{standard}}"><radio value="RETURN" checked="{{intake.kind === 'RETURN'}}" />整单退货</label>
-                <label wx:if="{{standard}}"><radio value="EXCHANGE" checked="{{intake.kind === 'EXCHANGE'}}" />同款换货</label>
+        <view class="record-card">
+            <view class="record-section-title">申请售后服务</view>
+            <view class="record-note">关联订单 #{{orderId}}</view>
+            <radio-group bindchange="choose" class="record-actions">
+                <label><radio color="#905722" value="REPAIR" checked="{{intake.kind === 'REPAIR'}}" />维修</label>
+                <label><radio color="#905722" value="RESTYLE" checked="{{intake.kind === 'RESTYLE'}}" />改款</label>
+                <label wx:if="{{standard}}"><radio color="#905722" value="RETURN" checked="{{intake.kind === 'RETURN'}}" />整单退货</label>
+                <label wx:if="{{standard}}"><radio color="#905722" value="EXCHANGE" checked="{{intake.kind === 'EXCHANGE'}}" />同款换货</label>
             </radio-group>
-            <input placeholder="首饰名称" value="{{intake.subject}}" maxlength="100" data-form="intake" data-field="subject" bindinput="field" />
-            <textarea placeholder="描述问题或希望更改的款式" value="{{intake.problem}}" maxlength="500" data-form="intake" data-field="problem" bindinput="field" />
-            <button class="primary" disabled="{{acting || !intake.subject || !intake.problem}}" bindtap="submitIntake">申请服务</button>
+            <input class="consumer-field care-field" placeholder="首饰名称" value="{{intake.subject}}" maxlength="100" data-form="intake" data-field="subject" bindinput="field" />
+            <textarea class="consumer-field care-field" placeholder="描述问题或希望更改的款式" value="{{intake.problem}}" maxlength="500" data-form="intake" data-field="problem" bindinput="field" />
+            <button class="record-button primary" disabled="{{acting || !intake.subject || !intake.problem}}" bindtap="submitIntake">申请服务</button>
         </view>
     </block>
     <block wx:elif="{{!id}}">
-        <view class="card subtle">本店首饰可从已发货的订单申请维修或改款。非本店首饰请联系商家登记。</view>
-        <view wx:if="{{!rows.length}}" class="card">暂无服务记录</view>
-        <view wx:for="{{rows}}" wx:key="id" class="card service-row" data-id="{{item.id}}" bindtap="open">
-            <view><view class="headline">{{item.subject}}</view><view class="subtle">{{item.kindText}} · #{{item.id}}</view></view>
-            <view class="subtle">{{item.label}}</view>
+        <view class="record-card record-subtitle">本店首饰可从已发货的订单申请维修或改款。非本店首饰请联系商家登记。</view>
+        <consumer-state wx:if="{{!rows.length}}" title="暂无服务记录" detail="购买的首饰符合服务条件时，可从订单详情发起申请。" />
+        <view wx:for="{{rows}}" wx:key="id" class="record-card record-head" data-id="{{item.id}}" bindtap="open">
+            <view><view class="record-section-title">{{item.subject}}</view><view class="record-note">{{item.kindText}} · #{{item.id}}</view></view>
+            <view class="record-note">{{item.label}}</view>
         </view>
-        <button wx:if="{{rows.length < total}}" size="mini" bindtap="more">加载更多</button>
+        <button class="record-button inline" wx:if="{{rows.length < total}}" size="mini" bindtap="more">加载更多</button>
     </block>
     <block wx:elif="{{detail}}">
-        <view class="card">
-            <view class="subtle">{{detail.kindText}} · {{detail.label}}</view>
-            <view class="headline">{{detail.subject}}</view>
+        <text wx:if="{{error}}" class="record-note record-error">{{error}}</text>
+        <view class="record-card">
+            <view class="record-note">{{detail.kindText}} · {{detail.label}}</view>
+            <view class="record-section-title">{{detail.subject}}</view>
             <view>{{detail.problem}}</view>
-            <button wx:if="{{detail.canCopyDesign}}" size="mini" bindtap="copyDesign" disabled="{{acting}}">复制原设计改款</button>
+            <button class="record-button inline" wx:if="{{detail.canCopyDesign}}" size="mini" bindtap="copyDesign" disabled="{{acting}}">复制原设计改款</button>
         </view>
-        <view wx:if="{{detail.status === 'AWAIT_RETURN'}}" class="card">
-            <view class="headline">填写寄回信息</view>
-            <input placeholder="物流公司" maxlength="60" data-form="logistics" data-field="carrier" bindinput="field" />
-            <input placeholder="物流单号" maxlength="60" data-form="logistics" data-field="tracking" bindinput="field" />
-            <input placeholder="实付运费（元）" type="digit" data-form="logistics" data-field="freight" bindinput="field" />
-            <input placeholder="寄回说明" maxlength="100" data-form="logistics" data-field="note" bindinput="field" />
-            <button class="primary" data-step="SHIP_IN" disabled="{{acting || !logistics.tracking || !logistics.note}}" bindtap="process">提交寄回物流</button>
+        <view wx:if="{{detail.status === 'AWAIT_RETURN'}}" class="record-card">
+            <view class="record-section-title">填写寄回信息</view>
+            <input class="consumer-field care-field" placeholder="物流公司" maxlength="60" data-form="logistics" data-field="carrier" bindinput="field" />
+            <input class="consumer-field care-field" placeholder="物流单号" maxlength="60" data-form="logistics" data-field="tracking" bindinput="field" />
+            <input class="consumer-field care-field" placeholder="实付运费（元）" type="digit" data-form="logistics" data-field="freight" bindinput="field" />
+            <input class="consumer-field care-field" placeholder="寄回说明" maxlength="100" data-form="logistics" data-field="note" bindinput="field" />
+            <button class="record-button primary" data-step="SHIP_IN" disabled="{{acting || !logistics.tracking || !logistics.note}}" bindtap="process">提交寄回物流</button>
         </view>
-        <view wx:if="{{detail.offer}}" class="card">
-            <view class="service-row"><view class="headline">服务方案</view><view class="headline">¥{{detail.offer.total}}</view></view>
+        <view wx:if="{{detail.offer}}" class="record-card">
+            <view class="record-head"><view class="record-section-title">服务方案</view><view class="record-section-title">¥{{detail.offer.total}}</view></view>
             <view>{{detail.offer.plan}}</view>
-            <view wx:for="{{detail.offer.materials}}" wx:key="index" class="line">{{item.usage === 'ADD' ? '新增 ' : item.usage === 'REPLACE' ? '更换 ' : ''}}{{item.description}} × {{item.quantity}} {{item.unit || ''}} · 单价 ¥{{item.unitPrice}}</view>
-            <view class="line">材料 ¥{{detail.offer.materialTotal}}　加工 ¥{{detail.offer.labor}}</view>
-            <view class="line">寄回 ¥{{detail.offer.inbound}}　寄出 ¥{{detail.offer.outbound}}</view>
+            <view wx:for="{{detail.offer.materials}}" wx:key="index" class="record-line">{{item.usage === 'ADD' ? '新增 ' : item.usage === 'REPLACE' ? '更换 ' : ''}}{{item.description}} × {{item.quantity}} {{item.unit || ''}} · 单价 ¥{{item.unitPrice}}</view>
+            <view class="record-line">材料 ¥{{detail.offer.materialTotal}}　加工 ¥{{detail.offer.labor}}</view>
+            <view class="record-line">寄回 ¥{{detail.offer.inbound}}　寄出 ¥{{detail.offer.outbound}}</view>
             <block wx:if="{{detail.status === 'QUOTED'}}">
-                <checkbox-group wx:if="{{detail.kind === 'RESTYLE'}}" bindchange="setWaiver" class="line">
-                    <label><checkbox value="waive" />我不需要商家退回拆下的旧配件</label>
+                <checkbox-group wx:if="{{detail.kind === 'RESTYLE'}}" bindchange="setWaiver" class="record-line">
+                    <label><checkbox color="#905722" value="waive" />我不需要商家退回拆下的旧配件</label>
                 </checkbox-group>
-                <view class="fields">
-                    <button data-accept="no" disabled="{{acting}}" bindtap="decide">暂不接受</button>
-                    <button class="primary" data-accept="yes" disabled="{{acting}}" bindtap="decide">确认方案</button>
+                <view class="record-actions">
+                    <button class="record-button inline" data-accept="no" disabled="{{acting}}" bindtap="decide">暂不接受</button>
+                    <button class="record-button primary" data-accept="yes" disabled="{{acting}}" bindtap="decide">确认方案</button>
                 </view>
             </block>
-            <button wx:if="{{detail.bill && detail.bill.status === 0}}" class="primary" bindtap="pay">支付本次服务费用</button>
-            <button wx:if="{{detail.bill && detail.bill.status === 101 && detail.status === 'WAIT_PAYMENT'}}" class="primary" disabled="{{acting}}" bindtap="renew">重新获取费用订单</button>
+            <button wx:if="{{detail.bill && detail.bill.status === 0}}" class="record-button primary" bindtap="pay">支付本次服务费用</button>
+            <button wx:if="{{detail.bill && detail.bill.status === 101 && detail.status === 'WAIT_PAYMENT'}}" class="record-button primary" disabled="{{acting}}" bindtap="renew">重新获取费用订单</button>
         </view>
-        <view wx:if="{{detail.photos.length}}" class="card">
-            <view class="headline">服务实拍</view>
-            <button wx:for="{{detail.photos}}" wx:key="*this" size="mini" data-id="{{item}}" bindtap="viewPhoto">照片 {{index + 1}}</button>
-            <image wx:if="{{picture}}" class="care-picture" src="{{picture}}" mode="widthFix" />
+        <view wx:if="{{detail.photos.length}}" class="record-card">
+            <view class="record-section-title">服务实拍</view>
+            <button class="record-button inline" wx:for="{{detail.photos}}" wx:key="*this" size="mini" data-id="{{item}}" bindtap="viewPhoto">照片 {{index + 1}}</button>
+            <image wx:if="{{picture}}" class="record-cover" src="{{picture}}" mode="widthFix" />
         </view>
-        <view class="card">
-            <view class="headline">处理记录</view>
-            <view wx:for="{{detail.events}}" wx:key="revision" class="line">
-                <view>{{item.label}}</view><view class="subtle">{{item.time}}</view>
+        <view class="record-card">
+            <view class="record-section-title">处理记录</view>
+            <view wx:for="{{detail.events}}" wx:key="revision" class="record-line">
+                <view>{{item.label}}</view><view class="record-note">{{item.time}}</view>
                 <view wx:if="{{item.details.note}}">{{item.details.note}}</view>
                 <view wx:if="{{item.details.carrier}}">{{item.details.carrier}} {{item.details.tracking}} · 运费 ¥{{item.details.freight}}（{{item.details.bearer === 'SHOP' ? '商家' : '顾客'}}承担）</view>
             </view>
         </view>
-        <button wx:if="{{detail.status === 'SENT'}}" class="primary" data-step="CONFIRM_RECEIPT" disabled="{{acting}}" bindtap="process">确认收到首饰</button>
+        <button wx:if="{{detail.status === 'SENT'}}" class="record-button primary" data-step="CONFIRM_RECEIPT" disabled="{{acting}}" bindtap="process">确认收到首饰</button>
     </block>
 </view>

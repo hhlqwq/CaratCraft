@@ -1,95 +1,61 @@
-<view wx:if="{{loading}}">正在读取订单...</view>
-<view wx:if="{{error}}">{{error}}<button bindtap="getOrderDetail" disabled="{{loading || paying}}">重新读取订单</button></view>
-<view wx:if="{{refundError}}">{{refundError}}<button bindtap="getOrderDetail" disabled="{{loading || paying}}">重新读取售后</button></view>
-<view class="container">
-    <view class="catalog-contact"><merchant-contact inline="{{true}}" /></view>
-    <view class="order-info">
-        <view class="item-a">下单时间：{{orderInfo.addTime}}</view>
-        <view class="item-b">订单编号：{{orderInfo.orderSn}}</view>
-        <view class="item-c">
-            <view class="l">实付：<text class="cost">￥{{orderInfo.actualPrice}}</text></view>
-            <view class="r">
-                <view wx:if="{{orderInfo.handleOption.pay}}">
-                  <view class="btn" bindtap="cancelOrder">取消订单</view>
-                  <view class="btn active" bindtap="payOrder">去付款</view>
-                </view>
-                <view wx:elif="{{orderInfo.handleOption.confirm}}">
-                  <view class="btn" bindtap="cancelOrder">取消订单</view>
-                  <view class="btn active" bindtap="confirmOrder">确认收货</view>
-                </view>
-                <view wx:else>
-                  <view class="btn active" bindtap="cancelOrder">取消订单</view>
+<view class="records {{orderInfo.id && (handleOption.cancel || handleOption.confirm || handleOption.pay) ? 'has-dock' : ''}}">
+    <consumer-state wx:if="{{loading && !orderInfo.id}}" kind="loading" title="正在读取订单详情" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="订单暂时无法显示" detail="{{error}}" action="{{orderId ? '重试' : '返回订单'}}" bind:action="recoverDetail" />
+    <block wx:elif="{{orderInfo.id}}">
+        <view class="record-hero">
+            <text class="record-kicker">{{orderInfo.orderStatusText}}</text><text class="record-title">订单详情</text>
+            <text class="record-subtitle">订单 {{orderInfo.orderSn}} · {{orderInfo.addTime}}</text>
+        </view>
+        <view class="record-card">
+            <text class="record-section-title">商品</text>
+            <view wx:for="{{orderGoods}}" wx:key="id" class="record-item">
+                <product-photo class="record-thumb" src="{{item.listPicUrl}}" />
+                <view>
+                    <text class="record-item-title">{{item.goodsName}}</text>
+                    <text class="record-item-meta">{{item.goodsSpecifitionNameValue || ''}} · 数量 {{item.number}}</text>
+                    <text class="record-money">¥{{item.retailPrice}}</text>
+                    <button wx:if="{{handleOption.comment && item.reviewed === false}}" class="record-button inline" data-goods-id="{{item.goodsId}}" bindtap="openReview">评价商品</button>
                 </view>
             </view>
         </view>
-    </view>
-
-    <view class="order-goods">
-        <view class="h">
-            <view class="label">商品信息</view>
-            <view class="status">{{orderInfo.orderStatusText}}</view>
+        <view wx:if="{{customization}}" class="record-card">
+            <text class="record-section-title">下单时的定制设计</text>
+            <product-photo wx:if="{{customization.previewUrl}}" class="record-cover" src="{{customization.previewUrl}}" />
+            <text class="record-note">{{customization.lengthText}}</text>
+            <view wx:for="{{customization.components}}" wx:key="optionId" class="record-line"><text>{{item.name}}</text><text>{{item.quantity}} {{item.unit}}</text></view>
+            <view wx:if="{{!customization.components.length}}" wx:for="{{customization.arrangement}}" wx:key="position" class="record-line"><text>{{item.name}}</text><text wx:if="{{item.sizeMm}}">{{item.sizeMm}} mm</text></view>
+            <view wx:if="{{customization.engraving}}" class="record-line"><text>刻字</text><text>{{customization.engraving}}</text></view>
         </view>
-        <view class="goods">
-            <view class="item" wx:for="{{orderGoods}}" wx:key="id">
-                <view class="img">
-                    <image src="{{item.listPicUrl}}" webp="{{true}}"></image>
-                </view>
-                <view class="info">
-                    <view class="t">
-                        <text class="name">{{item.goodsName}}</text>
-                        <text class="number">x{{item.number}}</text>
-                    </view>
-                    <view class="attr">{{item.goodsSpecifitionNameValue||''}}</view>
-                    <view class="price">￥{{item.retailPrice}}</view>
-                    <view wx:if="{{handleOption.comment && item.reviewed === false && !loading && !error}}" class="comment-link" data-goods-id="{{item.goodsId}}" bindtap="openReview">评价商品</view>
-                </view>
+        <view wx:if="{{orderInfo.orderType !== 'S'}}" class="record-card">
+            <text class="record-section-title">收货信息</text><text>{{orderInfo.consignee}} · {{orderInfo.mobile}}</text>
+            <text class="record-subtitle">{{orderInfo.fullRegion}} {{orderInfo.address}}</text>
+        </view>
+        <view class="record-card">
+            <text class="record-section-title">费用明细</text>
+            <view class="record-line"><text>商品小计</text><text>¥{{orderInfo.goodsPrice}}</text></view>
+            <view class="record-line"><text>运费</text><text>¥{{orderInfo.freightPrice}}</text></view>
+            <view class="record-line"><text>{{orderInfo.payStatus === 2 ? '实付金额' : '订单金额'}}</text><text class="record-money">¥{{orderInfo.actualPrice}}</text></view>
+        </view>
+        <view class="record-card">
+            <text class="record-section-title">售后与咨询</text>
+            <consumer-state wx:if="{{refundError}}" kind="error" title="售后进度暂时无法显示" detail="{{refundError}}" action="重试" bind:action="getOrderDetail" />
+            <text wx:if="{{refund.label}}" class="record-status">{{refund.label}}</text>
+            <navigator wx:if="{{orderInfo.orderType !== 'S' && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301)}}"
+                class="record-line" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;standard={{customization ? '0' : '1'}}">实物退换、维修与改款 ›</navigator>
+            <view wx:if="{{!refundError && !loading && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 201 || orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301) && (!refund.status || refund.status === 'NONE')}}" class="record-field">
+                <input class="consumer-field" maxlength="200" placeholder="填写退款或退货理由" value="{{refundReason}}" bindinput="changeRefundReason" />
+                <button class="record-button" loading="{{refundSubmitting}}" disabled="{{refundSubmitting || writing || paying}}" bindtap="requestRefund">申请退换货或退款</button>
             </view>
+            <merchant-contact inline="{{true}}" />
         </view>
-    </view>
-
-    <view wx:if="{{customization}}" class="customization-card">
-        <view class="customization-title">定制配置</view>
-        <image wx:if="{{!customization.arrangement.length}}" class="customization-preview" src="{{customization.previewUrl}}" mode="aspectFill" webp="{{true}}"></image>
-        <view wx:if="{{customization.arrangement.length}}" class="customization-text">下单材料排列 / {{customization.lengthText}}</view>
-        <view wx:for="{{customization.arrangement}}" wx:key="position" class="customization-text">{{index + 1}}. {{item.name}} · {{item.sizeMm ? item.sizeMm + 'mm' : '尺寸未配置'}}</view>
-        <view wx:for="{{customization.components}}" wx:key="optionId" class="customization-text">{{item.name}}: {{item.instances || 1}}个实例 / 耗用{{item.quantity}}{{item.unit}}</view>
-        <view wx:if="{{customization.sizing}}" class="customization-text">下单冻结尺寸: 实测颈围 {{customization.sizing.neckCircumferenceMm}}mm / 目标成品 {{customization.sizing.targetLengthMm}}mm / 工艺估算 {{customization.sizing.estimatedFinishedLengthMm}}mm</view>
-        <view class="customization-text">设计状态：{{customization.status}}</view>
-        <view class="customization-text">刻字内容：{{customization.engraving}}</view>
-    </view>
-
-    <view class="customization" wx:if="{{legalDocuments.length}}">
-        <view class="customization-text">下单时已确认的协议版本</view>
-        <navigator wx:for="{{legalDocuments}}" wx:key="kind" url="/pages/ucenter/legal/index?kind={{item.kind}}&version={{item.version}}">{{item.title}} · 版本 {{item.version}}</navigator>
-    </view>
-    <view class="order-bottom">
-        <navigator wx:if="{{orderInfo.orderType !== 'S' && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301)}}"
-            class="total" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;standard={{customization ? '0' : '1'}}">申请实物售后服务</navigator>
-        <view class="total" wx:if="{{refund.label}}">售后进度: {{refund.label}}</view>
-        <view class="total" wx:if="{{orderInfo.payStatus === 2 && (orderInfo.orderStatus === 201 || orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301) && (!refund.status || refund.status === 'NONE')}}">
-            <input maxlength="200" placeholder="填写退款或退货理由" value="{{refundReason}}" bindinput="changeRefundReason" />
-            <button loading="{{refundSubmitting}}" disabled="{{refundSubmitting}}" bindtap="requestRefund">申请退换货或退款</button>
+        <view wx:if="{{legalDocuments.length}}" class="record-card">
+            <text class="record-section-title">下单时确认的协议</text>
+            <navigator wx:for="{{legalDocuments}}" wx:key="kind" class="record-line" url="/pages/ucenter/legal/index?kind={{item.kind}}&amp;version={{item.version}}">{{item.title}} · 版本 {{item.version}}</navigator>
         </view>
-        <view wx:if="{{orderInfo.orderType !== 'S'}}" class="address">
-            <view class="t">
-                <text class="name">{{orderInfo.consignee}}</text>
-                <text class="mobile">{{orderInfo.mobile}}</text>
-            </view>
-            <view class="b">{{orderInfo.fullRegion + orderInfo.address}}</view>
+        <view wx:if="{{handleOption.cancel || handleOption.confirm || handleOption.pay}}" class="record-dock">
+            <button wx:if="{{handleOption.cancel}}" class="record-button" disabled="{{loading || writing || paying}}" bindtap="cancelOrder">取消订单</button>
+            <button wx:if="{{handleOption.confirm}}" class="record-button primary" disabled="{{loading || writing || paying}}" bindtap="confirmOrder">确认收货</button>
+            <button wx:if="{{handleOption.pay}}" class="record-button primary" disabled="{{loading || writing || paying}}" loading="{{paying}}" bindtap="payOrder">去付款</button>
         </view>
-        <view class="total">
-            <view class="t">
-                <text class="label">商品合计：</text>
-                <text class="txt">￥{{orderInfo.goodsPrice}}</text>
-            </view>
-            <view class="t">
-                <text class="label">运费：</text>
-                <text class="txt">￥{{orderInfo.freightPrice}}</text>
-            </view>
-        </view>
-        <view class="pay-fee">
-            <text class="label">实付：</text>
-            <text class="txt">￥{{orderInfo.actualPrice}}</text>
-        </view>
-    </view>
+    </block>
 </view>

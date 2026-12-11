@@ -31,6 +31,11 @@ Page({
         this.setData({orderId: id});
         return this.getOrderDetail();
     },
+    /** 读取无效的深链接时, 返回交易列表供重新选择. */
+    recoverDetail() {
+        if (this.data.orderId) return this.getOrderDetail();
+        wx.redirectTo({url: '/pages/ucenter/order/order'});
+    },
     /** 并行读取本人订单和售后, 独立记录失败且隔离账号、离页及乱序响应. */
     getOrderDetail() {
         if (!this.data.orderId) {
@@ -235,9 +240,8 @@ Page({
             engraving = '';
         }
         return {
-            previewUrl: customization.previewUrl || '/static/images/logo.png',
-            status: customization.designStatus || customization.status || '已保存',
-            engraving: engraving || '未填写',
+            previewUrl: customization.previewUrl || '',
+            engraving: engraving || '',
             arrangement: quote.arrangement || [],
             components: quote.components || [],
             sizing: quote.sizing || null,

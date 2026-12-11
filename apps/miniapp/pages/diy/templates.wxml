@@ -1,8 +1,8 @@
 <view class="brand-home brand-content template-page">
-    <view class="brand-section-head"><view class="brand-section-title">从喜欢的款式开始</view></view>
-    <view wx:if="{{loading}}" class="brand-muted" role="status">正在读取定制款式…</view>
-    <view wx:elif="{{error}}" class="brand-muted" role="alert">{{error}}<button class="brand-link" bindtap="readTemplates">重试</button></view>
-    <view wx:elif="{{!items.length}}" class="brand-muted">店铺暂未开放定制款式。</view>
+    <view class="record-hero"><text class="record-title">选择定制款式</text><text class="record-subtitle">从喜欢的项链开始，再调整材料和长度。</text></view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取定制款式" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="款式暂时无法显示" detail="{{error}}" action="重试" bind:action="readTemplates" />
+    <consumer-state wx:elif="{{!items.length}}" title="店铺暂未开放定制款式" />
     <view wx:else class="brand-card-grid templates-grid">
         <navigator wx:for="{{items}}" wx:key="goodsId" url="/pages/designer/designer?goodsId={{item.goodsId}}">
             <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo template-photo" src="{{item.cardPhoto}}" mode="aspectFit" label="{{item.name}}" />

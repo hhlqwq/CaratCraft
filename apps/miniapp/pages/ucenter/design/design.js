@@ -6,6 +6,8 @@ Page({
     data: {
         designList: [],
         loading: false,
+        loadError: '',
+        signedIn: false,
         page: 1,
         total: 0,
         payingSnapshotId: 0,
@@ -19,14 +21,18 @@ Page({
 
     /** 加载设计列表并转换为展示字段 / Loads designs and prepares display fields. */
     loadDesigns(nextPage) {
-        const requestedPage = nextPage || this.data.page;
-        this.setData({loading: true});
+        const requestedPage = Number.isInteger(nextPage) ? nextPage : 1;
+        const token = wx.getStorageSync('token') || '';
+        const generation = (this.designGeneration || 0) + 1;
+        this.designGeneration = generation;
+        const current = () => generation === this.designGeneration && token === (wx.getStorageSync('token') || '');
+        this.setData({signedIn: Boolean(token), loading: Boolean(token), loadError: '',
+            ...(requestedPage === 1 ? {designList: [], total: 0} : {})});
+        if (!token) return;
         util.request(api.CustomizationList, {page: requestedPage, limit: 20})
             .then((res) => {
-                if (res.code !== 0) {
-                    wx.showToast({title: res.msg || '设计列表加载失败', icon: 'none'});
-                    return;
-                }
+                if (!current()) return;
+                if (res.code !== 0) throw new Error(res.msg || '设计列表加载失败');
                 const designList = (res.data.records || []).map((item) => {
                     const sizing = this.getFrozenSizing(item.priceBreakdownJson);
                     let configuration = {};
@@ -57,11 +63,11 @@ Page({
                     total: res.data.total,
                 });
             })
-            .catch(function () {
-                wx.showToast({title: '设计列表加载失败', icon: 'none'});
+            .catch((error) => {
+                if (current()) this.setData({loadError: error.message || '设计列表加载失败'});
             })
             .finally(() => {
-                this.setData({loading: false});
+                if (current()) this.setData({loading: false});
             });
     },
 
