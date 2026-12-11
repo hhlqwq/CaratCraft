@@ -37,11 +37,16 @@
                     <p v-if="definition.note" class="platform-muted">{{ definition.note }}</p>
                     <el-descriptions v-if="selected === 'miniapp' && data.miniappPhone" title="手机号授权诊断"
                                      :column="1" size="small" border>
-                        <el-descriptions-item label="最近结果">{{ phoneDiagnosis }}</el-descriptions-item>
+                        <el-descriptions-item label="生效 AppID">{{ state.active.appid || '未设置' }}</el-descriptions-item>
+                        <el-descriptions-item label="最近一次服务端核验">{{ phoneDiagnosis }}</el-descriptions-item>
                         <el-descriptions-item v-if="data.miniappPhone.time" label="时间与配置版本">
                             {{ time(data.miniappPhone.time) }} · {{ data.miniappPhone.revision }}
                         </el-descriptions-item>
                         <el-descriptions-item v-if="data.miniappPhone.wechatCode" label="微信错误码">{{ data.miniappPhone.wechatCode }}</el-descriptions-item>
+                        <el-descriptions-item label="客户端凭据缺失">{{ clientPhoneDiagnosis }}</el-descriptions-item>
+                        <el-descriptions-item v-if="data.miniappPhoneClient?.time" label="客户端观察时间">
+                            {{ time(data.miniappPhoneClient.time) }} · 服务配置版本 {{ data.miniappPhoneClient.revision }}
+                        </el-descriptions-item>
                         <el-descriptions-item label="核对方式">确认开发者工具及真机属于生效 AppID，在微信公众平台核对主体认证、手机号能力、可用额度及隐私声明，再用真机授权。</el-descriptions-item>
                     </el-descriptions>
                     <div v-if="selected === 'addresses'" class="environment-commands">
@@ -200,6 +205,16 @@ const phoneDiagnosis = computed(() => {
         APP_ID_MISMATCH: '编译 AppID 与生效配置不一致', CODE_INVALID: '授权凭据无效或已使用',
         PERMISSION: '微信权限或额度不可用', WECHAT_ERROR: '微信接口返回异常', NUMBER_UNSUPPORTED: '号码不在支持范围',
         STORAGE_ERROR: '授权凭据存储失败', UNAVAILABLE: '诊断存储不可读', UNOBSERVED: '尚无服务端授权记录'}[observed.outcome]) || '待核验';
+});
+/** 单独呈现客户端报告的观察, 保留其来源与时间, 不视为微信核验. */
+const clientPhoneDiagnosis = computed(() => {
+    const observed = data.value?.miniappPhoneClient || {};
+    if (!observed.time) return observed.outcome === 'UNAVAILABLE' ? '暂时无法读取' : '尚无客户端报告';
+    const outcome = {DENIED:'取消授权', UNSUPPORTED:'环境受限', PERMISSION_HINT:'微信提示权限不可用',
+        EMPTY_CALLBACK:'未返回授权凭据'}[observed.outcome];
+    const environment = {ios:'iOS', android:'Android', devtools:'开发者工具'}[observed.environment] || '环境未知';
+    const entry = observed.entry === 'design' ? '定制申请' : '购买确认';
+    return [outcome, entry, environment].filter(Boolean).join(' · ');
 });
 /** 只有实际生效的非空地址可用于生成编译配置. */
 const canExportAddresses = computed(() => selected.value === 'addresses' && state.value?.activeRevision > 0

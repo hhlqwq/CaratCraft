@@ -34,6 +34,7 @@ public class PlatformServiceSettingsController {
         console.requirePlatform();
         var result = new java.util.LinkedHashMap<>(settings.describe());
         result.put("miniappPhone", phoneDiagnostics.latest());
+        result.put("miniappPhoneClient", phoneDiagnostics.latestClient());
         return RestResponse.ok(result);
     }
 

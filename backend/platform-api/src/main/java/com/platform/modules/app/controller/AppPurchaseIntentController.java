@@ -5,6 +5,8 @@ import com.platform.common.utils.RestResponse;
 import com.platform.modules.app.service.PurchaseContactPhoneService;
 import com.platform.modules.mall.service.PurchaseIntentService;
 import com.platform.modules.custom.service.FormalCustomization;
+import com.platform.modules.sys.service.MiniappPhoneDiagnostics;
+import com.platform.modules.sys.service.ServiceSettings;
 import com.platform.modules.wx.entity.WxUserEntity;
 
 import lombok.RequiredArgsConstructor;
@@ -25,9 +27,25 @@ public class AppPurchaseIntentController {
     private final PurchaseIntentService intents;
     private final PurchaseContactPhoneService phones;
     private final FormalCustomization customization;
+    private final MiniappPhoneDiagnostics diagnostics;
+    private final ServiceSettings settings;
 
     /** 微信授权只供当前账号、当前结算使用. */
     public record PhoneAuthorization(String requestKey, String code, String appId) {}
+
+    /** 客户端只报告固定原因、页面和运行环境. */
+    public record PhoneObservation(MiniappPhoneDiagnostics.ClientOutcome outcome, String environment, String entry) {}
+
+    /** 单独记录未获得凭据的情况, 此入口不会请求微信或签发购买凭据. */
+    @PostMapping("/contact-phone-observation")
+    public RestResponse<?> observe(@LoginUser WxUserEntity user, @RequestBody PhoneObservation observation) {
+        if (user == null || observation == null) {
+            throw new IllegalArgumentException("无效的手机号诊断");
+        }
+        diagnostics.recordClient(observation.outcome(), observation.environment(), observation.entry(),
+                settings.active(ServiceSettings.MINI).revision());
+        return RestResponse.ok();
+    }
 
     /** 结算内容与已经核验的手机号凭据分开读取. */
     public record ContactSubmission(PurchaseIntentService.Submit checkout, String phoneGrant, boolean reuseDesignContact) {}

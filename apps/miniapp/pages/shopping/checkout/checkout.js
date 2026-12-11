@@ -308,7 +308,7 @@ Page(
             if (this.data.actionBusy || this.data.commerceMode !== 'CONTACT') return;
             const code = event.detail?.code;
             if (!code) {
-                this.setData({phoneError: contact.callbackIssue(event.detail)});
+                this.setData({phoneError: contact.callbackIssue(event.detail, 'checkout')});
                 return;
             }
             this.setData({phoneError: ''});

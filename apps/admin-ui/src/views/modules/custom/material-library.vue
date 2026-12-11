@@ -32,6 +32,10 @@
                 @change="restart"
             />
         </div>
+        <div v-if="selectedMaterial" class="library-tools">
+            <el-tag>从库存提醒打开</el-tag>
+            <el-button link @click="router.replace({name: route.name})">返回全部材料</el-button>
+        </div>
         <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" />
         <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的材料" row-key="id">
             <el-table-column label="材料" min-width="245">
@@ -284,9 +288,10 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref} from 'vue';
-import {useRoute} from 'vue-router';
+import {computed, onMounted, ref, watch} from 'vue';
+import {useRoute, useRouter} from 'vue-router';
 import http from '@/utils/httpRequest';
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import {isAuth} from '@/utils';
 import ReferenceImageInput from './reference-image-input.vue';
 
@@ -337,6 +342,8 @@ const physicalKeys = [
     'dropMm',
 ];
 const route = useRoute();
+const router = useRouter();
+const selectedMaterial = computed(() => /^[1-9]\d*$/.test(String(route.query.id || '')) ? route.query.id : undefined);
 const rows = ref([]);
 const total = ref(0);
 const page = ref(1);
@@ -422,7 +429,9 @@ async function load() {
             type: type.value,
             search: search.value,
             page: page.value,
-            low: low.value,
+            low: low.value && !selectedMaterial.value,
+            materialId: selectedMaterial.value,
+            pendingOnly: route.query.todo === 'stockOut',
         });
         if (attempt === generation) {
             rows.value = result.records;
@@ -527,6 +536,7 @@ async function write(path, payload, dialog) {
     error.value = '';
     try {
         await request(path, 'post', payload);
+        notifyDashboardChange();
         dialog.value = false;
         await load();
     } catch (failure) {
@@ -550,6 +560,12 @@ async function history(row) {
 }
 
 onMounted(load);
+watch(() => [route.query.todo, route.query.id], () => {
+    low.value = route.query.todo === 'stockOut';
+    type.value = '';
+    search.value = '';
+    restart();
+});
 </script>
 
 <style scoped>

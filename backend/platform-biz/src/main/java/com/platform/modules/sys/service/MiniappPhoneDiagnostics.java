@@ -10,11 +10,17 @@ import org.springframework.stereotype.Service;
 @Service
 public class MiniappPhoneDiagnostics {
     private static final String KEY = "caratcraft:miniapp-phone:last";
+    private static final String CLIENT = "caratcraft:miniapp-phone:client";
 
     /** 固定原因代码, 避免将第三方异常原文传入诊断. */
     public enum Outcome {
         VERIFIED, CONFIGURATION, APP_ID_MISMATCH, CODE_INVALID, PERMISSION, WECHAT_ERROR,
         NUMBER_UNSUPPORTED, STORAGE_ERROR
+    }
+
+    /** 客户端未收到微信凭据的分类, 与服务端真实核验分开保存. */
+    public enum ClientOutcome {
+        DENIED, UNSUPPORTED, PERMISSION_HINT, EMPTY_CALLBACK
     }
 
     private final StringRedisTemplate redis;
@@ -32,6 +38,44 @@ public class MiniappPhoneDiagnostics {
         } catch (org.springframework.dao.DataAccessException ignored) {
             // 诊断存储不可用时不改变本次微信响应.
         }
+    }
+
+    /** 按固定入口限频, 不保存手机号、AppID、微信原文或用户标识. */
+    public void recordClient(ClientOutcome reason, String environment, String entry, long revision) {
+        if (reason == null || environment == null || entry == null
+                || !java.util.Set.of("ios", "android", "devtools", "unknown").contains(environment)
+                || !java.util.Set.of("design", "checkout").contains(entry)) {
+            throw new IllegalArgumentException("无效的手机号客户端诊断");
+        }
+        try {
+            var values = redis.opsForValue();
+            if (Boolean.TRUE.equals(values.setIfAbsent(CLIENT + ":guard:" + entry, "1", Duration.ofSeconds(30)))) {
+                values.set(CLIENT, reason.name() + "|" + environment + "|" + entry + "|" + revision
+                        + "|" + Instant.now(), Duration.ofDays(7));
+            }
+        } catch (org.springframework.dao.DataAccessException ignored) {
+            // 信息仅供管理员排查, 不阻断联系与报价.
+        }
+    }
+
+    /** 返回最后一条客户端凭据缺失观察, 不据此判定微信能力开通. */
+    public Map<String, Object> latestClient() {
+        try {
+            String raw = redis.opsForValue().get(CLIENT);
+            if (raw != null) {
+                String[] fields = raw.split("\\|", -1);
+                if (fields.length == 5) {
+                    return Map.of("outcome", ClientOutcome.valueOf(fields[0]).name(), "environment", fields[1],
+                            "entry", fields[2], "revision", Long.parseLong(fields[3]),
+                            "time", Instant.parse(fields[4]).toString());
+                }
+            }
+        } catch (org.springframework.dao.DataAccessException error) {
+            return Map.of("outcome", "UNAVAILABLE");
+        } catch (IllegalArgumentException | java.time.format.DateTimeParseException ignored) {
+            // 历史格式不能作为能力观测.
+        }
+        return Map.of("outcome", "UNOBSERVED");
     }
 
     /** 只向平台设置接口展示生效版本可关联的脱敏信息. */

@@ -252,12 +252,16 @@ public class MerchantDashboardController {
         var arguments = new ArrayList<Object>();
         String filter = scope.andWhere(organization, arguments);
         String criteria = switch (key) {
-            case "customReview", "customQuote", "customOverlap" -> "m.kind='CUSTOM' AND m.target_id=r.id AND m.business_revision=r.revision";
-            case "communityReview" -> "m.kind='COMMUNITY' AND m.target_id=p.id AND m.business_revision=p.version";
+            case "customReview", "customQuote", "customOverlap" -> "reminder.kind='CUSTOM' AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
+            case "communityReview" -> "reminder.kind='COMMUNITY' AND reminder.target_id=p.id AND reminder.business_revision=p.version";
+            case "careReview" -> "reminder.kind='CARE_PROCESS' AND reminder.target_id=a.id AND reminder.business_revision=a.revision";
+            case "careShipping" -> "reminder.kind='CARE_DISPATCH' AND reminder.target_id=a.id AND reminder.business_revision=a.revision";
+            case "stockOut" -> "reminder.kind='STOCK' AND reminder.target_id=m.id AND reminder.business_revision=m.revision";
             default -> "";
         };
         if (!criteria.isEmpty()) {
-            filter += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=? AND " + criteria + ")";
+            filter += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE reminder WHERE reminder.staff_id=? AND "
+                    + criteria + ")";
             arguments.add(ShiroUtils.getUserEntity().getUserId());
         }
         Long count =

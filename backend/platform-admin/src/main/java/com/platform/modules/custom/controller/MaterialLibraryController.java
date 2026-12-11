@@ -36,11 +36,14 @@ public class MaterialLibraryController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "false") boolean low,
+            @RequestParam(required = false) Long materialId,
+            @RequestParam(defaultValue = "false") boolean pendingOnly,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         var scope = authority.scope(READ);
         if (low) scope = scope.intersect(authority.scope(STOCK));
-        return RestResponse.ok(materials.list(scope, type, search, low, page, size));
+        return RestResponse.ok(materials.list(scope, type, search, low, page, size, materialId,
+                pendingOnly ? com.platform.common.utils.ShiroUtils.getUserEntity().getUserId() : null));
     }
 
     /** 新增材料由服务端指定工作室、生成编号并记录审计. */

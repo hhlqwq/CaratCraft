@@ -30,7 +30,13 @@ public class MerchantReminderController {
         COMMUNITY("CC_COMMUNITY_POST", "version", "status='PENDING'",
                 "community:post:list", "community:post:moderate"),
         CONTACT("CC_PURCHASE_INTENT", "revision", "status='PENDING'",
-                "mall:order:list", "mall:order:info", "mall:order:save");
+                "mall:order:list", "mall:order:info", "mall:order:save"),
+        CARE_PROCESS("CC_AFTER_CARE", "revision", "status IN ('NEW','IN_TRANSIT','INSPECTED')",
+                "mall:care:list", "mall:care:process"),
+        CARE_DISPATCH("CC_AFTER_CARE", "revision", "status='RETURN_READY'",
+                "mall:care:list", "mall:care:ship"),
+        STOCK("CC_MATERIAL", "revision", "enabled=1 AND t.stock<=t.warn_at",
+                "custom:stock:list", "custom:stock:update");
 
         final String table, revision, state;
         final String[] permissions;
@@ -66,7 +72,7 @@ public class MerchantReminderController {
         int offset = Math.multiplyExact(Math.max(0, Math.min(10000, page) - 1), 30);
         args.add(offset);
         return RestResponse.ok(jdbc.queryForList(
-                "SELECT t.id,t.status,t." + task.revision + " AS revision FROM " + task.table + " t LEFT JOIN CC_STAFF_REMINDER_IGNORE m"
+                "SELECT t.id,t." + task.revision + " AS revision FROM " + task.table + " t LEFT JOIN CC_STAFF_REMINDER_IGNORE m"
                 + " ON m.staff_id=? AND m.kind=? AND m.target_id=t.id AND m.business_revision=t." + task.revision
                 + " WHERE t." + task.state + " AND m.target_id IS " + (ignored ? "NOT " : "") + "NULL"
                 + filter + " ORDER BY t.id DESC LIMIT 30 OFFSET ?", args.toArray()));
@@ -88,9 +94,9 @@ public class MerchantReminderController {
             long id = target.id();
             var args = new ArrayList<Object>();
             args.add(id);
-            String condition = scope.andWhere("scope_org_no", args);
-            Long revision = jdbc.queryForList("SELECT " + task.revision + " FROM " + task.table
-                    + " WHERE id=? AND " + task.state + condition + " FOR UPDATE", Long.class, args.toArray())
+            String condition = scope.andWhere("t.scope_org_no", args);
+            Long revision = jdbc.queryForList("SELECT t." + task.revision + " FROM " + task.table
+                    + " t WHERE t.id=? AND t." + task.state + condition + " FOR UPDATE", Long.class, args.toArray())
                     .stream().findFirst().orElse(null);
             if (revision == null || revision.longValue() != target.revision()) continue;
             if (form.ignore()) {

@@ -55,7 +55,8 @@ public class MallAfterCareController {
         if ("process".equals(todo) || "dispatch".equals(todo)) {
             scope = scope.intersect(authority.scope("dispatch".equals(todo) ? SHIP : PROCESS));
         }
-        return RestResponse.ok(care.list(scope, null, kind, page, todo));
+        return RestResponse.ok(care.list(scope, null, kind, page, todo,
+                com.platform.common.utils.ShiroUtils.getUserEntity().getUserId()));
     }
 
     /** 读取单据的实际处理、公开报价和支付状态. */

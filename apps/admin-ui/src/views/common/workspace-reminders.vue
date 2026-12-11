@@ -40,6 +40,9 @@ const definitions = [
     {id:'CUSTOM', label:'定制申请', route:'custom-requests', perms:['custom:request:list','custom:request:quote']},
     {id:'COMMUNITY', label:'作品审核', route:'community-posts', perms:['community:post:list','community:post:moderate']},
     {id:'CONTACT', label:'购买需求', route:'mall-order', perms:['mall:order:list','mall:order:info','mall:order:save']},
+    {id:'CARE_PROCESS', label:'待处理实物售后', route:'mall-aftercare', todo:'process', perms:['mall:care:list','mall:care:process']},
+    {id:'CARE_DISPATCH', label:'待寄出售后', route:'mall-aftercare', todo:'dispatch', perms:['mall:care:list','mall:care:ship']},
+    {id:'STOCK', label:'库存预警', route:'custom-component-stock', todo:'stockOut', perms:['custom:stock:list','custom:stock:update']},
 ];
 const available = definitions.filter((item) => router.hasRoute(item.route) && item.perms.every(isAuth));
 const kind = ref(available[0]?.id);
@@ -54,8 +57,9 @@ let generation = 0;
 
 /** 根据业务类型进入已有详情或待办列表. */
 function recordTarget(row) {
-    return {name:current.value.route, query: kind.value === 'CUSTOM' || kind.value === 'COMMUNITY'
-        ? {id:row.id, todo:'PENDING'} : {todo:'contactPending', intentId:row.id}};
+    const query = kind.value === 'CONTACT' ? {todo:'contactPending', intentId:row.id}
+        : {id:row.id, todo:current.value.todo || 'PENDING'};
+    return {name:current.value.route, query};
 }
 
 /** 查询当前员工的提醒, 丢弃切换条件前的响应. */

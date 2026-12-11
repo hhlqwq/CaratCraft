@@ -125,6 +125,12 @@ public class AfterCareService {
     /** 分页获取员工授权范围内或顾客本人的工单, 不读取订单联系方式. */
     public Map<String, Object> list(
             OrgActionScope scope, Long owner, String kind, int page, String todo) {
+        return list(scope, owner, kind, page, todo, null);
+    }
+
+    /** 仅在员工打开待办视图时过滤其当前修订已忽略的提醒. */
+    public Map<String, Object> list(
+            OrgActionScope scope, Long owner, String kind, int page, String todo, String staffId) {
         if (page < 1
                 || page > 10000
                 || kind != null
@@ -148,6 +154,12 @@ public class AfterCareService {
             where += " AND status IN ('NEW','IN_TRANSIT','INSPECTED')";
         } else if ("dispatch".equals(todo)) {
             where += " AND status='RETURN_READY'";
+        }
+        if (owner == null && staffId != null && ("process".equals(todo) || "dispatch".equals(todo))) {
+            where += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
+                    + " AND m.kind=? AND m.target_id=CC_AFTER_CARE.id AND m.business_revision=CC_AFTER_CARE.revision)";
+            args.add(staffId);
+            args.add("dispatch".equals(todo) ? "CARE_DISPATCH" : "CARE_PROCESS");
         }
         Long total =
                 jdbc.queryForObject(

@@ -18,6 +18,7 @@
             <el-table-column label="首饰与来源" min-width="200">
                 <template #default="{row}">
                     <strong>{{ row.subject }}</strong>
+                    <el-tag v-if="route.query.todo === 'process' || route.query.todo === 'dispatch'" size="small" type="warning">待处理</el-tag>
                     <div class="care-meta">
                         {{
                             row.originalOrderId ? '本店订单 #' + row.originalOrderId : '非本店首饰'
@@ -497,6 +498,7 @@ import {useRoute} from 'vue-router';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
+import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
 const kinds = {
     REPAIR: '维修',
@@ -784,6 +786,7 @@ async function write(callback) {
     error.value = '';
     try {
         await callback();
+        notifyDashboardChange();
         ElMessage.success('售后记录已保存');
     } catch (failure) {
         error.value = failure.response?.data?.msg || failure.message;
@@ -988,8 +991,14 @@ async function savePolicy() {
     }
 }
 
-onMounted(load);
+/** 打开待办链接时定位实际单据, 详情仍按工作室访问权限读取. */
+function followReminder() {
+    const id = Number(route.query.id);
+    if (Number.isSafeInteger(id) && id > 0) open(id);
+}
+onMounted(() => { load(); followReminder(); });
 watch(() => route.query.todo, filter);
+watch(() => route.query.id, followReminder);
 onBeforeUnmount(releasePhoto);
 </script>
 

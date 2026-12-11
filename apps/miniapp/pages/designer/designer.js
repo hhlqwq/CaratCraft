@@ -1767,7 +1767,7 @@ Page({
         if (this.data.authorizingDesign || this.data.saving) return;
         const detail = event.detail;
         if (!detail?.code) {
-            this.setData({designPhoneError: contact.callbackIssue(detail)});
+            this.setData({designPhoneError: contact.callbackIssue(detail, 'design')});
             return;
         }
         this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
