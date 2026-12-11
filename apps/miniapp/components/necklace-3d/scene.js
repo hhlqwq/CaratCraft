@@ -239,7 +239,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
         const bead = items[index];
         const holder = items[index - 1];
         if (bead.type === 'pearl' && bead.mounting !== 'INLINE' && holder.hangerPin &&
-            bead.hole >= holder.hangerPin) {
+            (bead.hole === null || bead.hole >= holder.hangerPin)) {
             attached.set(holder.index, bead);
             children.add(bead.index);
         }

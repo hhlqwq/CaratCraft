@@ -36,9 +36,9 @@ onMounted(() => {
         const design = props.detail.design;
         const estimate = props.detail.estimate;
         const options = (estimate.components || []).map((part) => ({...part, id: part.optionId}));
-        const scene = sceneBuilder.previewScene(design.arrangementOptionIds || [], [{options}], {}, {
-            spacingMm: design.layoutSpacingMm,
-            offsetMm: design.layoutOffsetMm,
+        const scene = sceneBuilder.previewScene(design.arrangementOptionIds || [], [{options}], estimate.sizing?.rules || {}, {
+            spacingMm: estimate.sizing?.spacingMm ?? design.layoutSpacingMm,
+            offsetMm: estimate.sizing?.layoutOffsetMm ?? design.layoutOffsetMm,
             wireLengthMm: estimate.sizing?.wireCutLengthMm,
         });
         if (!scene.parts.length) throw new Error();

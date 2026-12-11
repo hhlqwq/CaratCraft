@@ -79,6 +79,8 @@
                     <div class="detail-length">
                         <div v-if="detail.estimate.sizing?.estimatedFinishedLengthMm">预计成品 <b>{{ detail.estimate.sizing.estimatedFinishedLengthMm / 10 }} cm</b></div>
                         <div v-if="detail.design.targetLengthMm">设定目标 <b>{{ detail.design.targetLengthMm / 10 }} cm</b></div>
+                        <div v-if="detail.estimate.sizing?.wearingClearanceMm != null">佩戴余量 <b>{{ detail.estimate.sizing.wearingClearanceMm / 10 }} cm</b></div>
+                        <div v-if="detail.estimate.sizing?.wireCutLengthMm">钢丝用量 <b>{{ detail.estimate.sizing.wireCutLengthMm }} mm</b></div>
                     </div>
                 </aside>
                 <div class="detail-business">

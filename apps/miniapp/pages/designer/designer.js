@@ -60,21 +60,21 @@ function materialName(option, params) {
 
 /** 已登记的尺寸用于选材提示, 缺项和最终工艺仍由服务端校验. */
 function materialFitHint(option, carrier, hanger) {
-    if (option.componentType !== 'pearl' || !carrier) return '';
+    if (!carrier) return '';
     const part = object(option.materialParams);
+    if (option.componentType !== 'pearl' &&
+        !(option.componentType === 'accessory' && part.lengthRole === 'INLINE')) return '';
     const base = object(carrier.materialParams);
     const pin = hanger?.componentType === 'accessory' ? object(hanger.materialParams).hangerPinDiameterMm : null;
-    if (pin > 0 && part.lengthRole !== 'INLINE') {
+    if (option.componentType === 'pearl' && pin > 0 && part.lengthRole !== 'INLINE') {
         return part.holeDiameterMm == null ? '扣头配合尺寸待确认'
             : part.holeDiameterMm < pin ? '珠孔小于扣头穿针，建议换扣头' : '可配当前扣头';
     }
     if (part.lengthRole === 'HANGING') return '';
-    const width = base.endDiameterMm ?? base.wireDiameterMm;
-    if (part.holeDiameterMm != null && width != null && part.holeDiameterMm < width) return '珠孔不足，可换细链或用扣头';
-    if (base.carrierKind === 'CHAIN') {
-        if (part.diameterMm && part.diameterMm < 5) return '小珠建议穿钢丝或用扣头悬挂';
-        if (part.holeDiameterMm == null || width == null) return '直穿需确认珠孔及链端尺寸';
-    }
+    const wire = base.carrierKind === 'WIRE';
+    const width = wire ? base.wireDiameterMm : base.endDiameterMm;
+    if (part.holeDiameterMm == null || width == null) return wire ? '穿孔或钢丝直径待确认' : '穿孔或链端尺寸待确认';
+    if (part.holeDiameterMm < width) return '孔径不足，建议更换材料';
     return '';
 }
 

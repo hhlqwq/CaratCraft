@@ -70,8 +70,11 @@ public final class NecklaceArrangement {
                 if (!"INLINE".equals(item.get("lengthRole")) && !arrangement.isEmpty()) {
                     var holder = arrangement.getLast();
                     if (holder.get("hangerPinDiameterMm") instanceof BigDecimal pin) {
-                        if (hole == null || hole.compareTo(pin) < 0) {
-                            throw new IllegalArgumentException("悬挂珍珠孔径不足或未实测, 请选择相符的配饰");
+                        if (hole != null && hole.compareTo(pin) < 0) {
+                            throw new IllegalArgumentException("悬挂珍珠孔径小于扣头穿针, 请选择孔径匹配的珍珠或更换扣头");
+                        }
+                        if (hole == null) {
+                            item.put("fitNeedsMeasurement", true);
                         }
                         item.put("lengthRole", "HANGING");
                         item.put("attachedToPosition", holder.get("position"));

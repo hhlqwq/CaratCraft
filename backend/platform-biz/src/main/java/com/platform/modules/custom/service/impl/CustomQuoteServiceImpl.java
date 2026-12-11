@@ -339,6 +339,10 @@ public class CustomQuoteServiceImpl implements CustomQuoteService {
         } catch (ComponentRules.MeasurementNeeded pending) {
             measurementNotice = pending.getMessage();
         }
+        if (measurementNotice == null
+                && placements.stream().anyMatch(item -> Boolean.TRUE.equals(item.get("fitNeedsMeasurement")))) {
+            measurementNotice = "悬挂珍珠孔径待商家实测确认，可先提交制作评估";
+        }
         BigDecimal totalPrice = basePrice.add(optionTotal);
         if (totalPrice.compareTo(new BigDecimal("0.01")) < 0) {
             throw new IllegalArgumentException("定制商品价格配置无效");
