@@ -1027,9 +1027,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p110.webp",
-    "sha256": "cd5ee1416365ff7243fc0b4aacfa5c5c589a27a46f0bc74fb9620a46e08e9cdc",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "0e4bb76df65da97b8f2d091804be363aa8a39e272768ae1e5e9f2fb2586bdc0f",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "淡水白色巴洛克珠的单颗外形实拍参考，不作为本店现货、尺寸、珠孔或光泽等级凭证。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "裁出单颗珠体且保留轮廓和原色，移除图像元数据并转码。"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p45.webp",
@@ -1060,9 +1063,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p95.webp",
-    "sha256": "e075108f9863bb4503d0297dbaac94cd206254f05b642dab74552451731bd77c",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "54731f2201bb2f2ae08f0faff1732aadceb7c6ab76b7afde8bca6b56f6652f17",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "淡水白色水滴珠的单颗外形实拍参考，不作为本店现货、尺寸、珠孔或光泽等级凭证。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "裁出单颗珠体且保留轮廓和原色，移除图像元数据并转码。"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/w45.webp",
@@ -1222,9 +1228,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p110.jpg",
-    "sha256": "8fb76ffc156389183f702ebdc4064cda7f5cece0b067f29279084c3e4e320fe5",
-    "source": "apps/miniapp/static/images/material-previews/p110.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "3c64ea8db59b09c1664576d372fb4dca5775a22758f61cd5c68156e297bd7eac",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "淡水白色巴洛克珠的单颗外形实拍参考，不作为本店现货、尺寸、珠孔或光泽等级凭证。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "裁出单颗珠体且保留轮廓和原色，移除图像元数据并转码。"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p45.jpg",
@@ -1255,9 +1264,12 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/p95.jpg",
-    "sha256": "f62f8bc70ce3e6f65d82a448efe522a947ffb66881c126f9948d8c4d8390a295",
-    "source": "apps/miniapp/static/images/material-previews/p95.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "8bc562f4ca96c7d7d764080a062c919797f876f4e36b19db848884f93fc5e6da",
+    "source": "https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg",
+    "purpose": "淡水白色水滴珠的单颗外形实拍参考，不作为本店现货、尺寸、珠孔或光泽等级凭证。",
+    "author": "W.carter",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "change": "裁出单颗珠体且保留轮廓和原色，移除图像元数据并转码。"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/w45.jpg",

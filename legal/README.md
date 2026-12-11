@@ -13,7 +13,7 @@
 - 若旧MIT npm包未附独立LICENSE, 保留同版本官方MIT元数据、经完整性校验的原始发布包及标准MIT文本. 原包内版权声明原样保留, 不编造版权日期或把作者改为项目作者.
 - CSS内复制的normalize.css7.0.0另有MIT证据. ElementUI图标字体保留原已核验的2.15.10副本, 新组件运行代码使用Element Plus, 保留其MIT文本; 这些库字体不是项目自有字体.
 - [材料参考实拍来源](material-reference-images.json)记录每张参考图的作者、原始页面、许可与缩略图哈希. 图片用于识别品种, SKU售价及实测属性由商家确认.
-- [项目素材来源](project-assets.json)记录自绘图标、功能示意、获准使用的实拍和裁剪派生图。首页佩戴灵感摄影为 Jose Carranza Coico，采用 [Pexels 许可](https://www.pexels.com/license/)。REF014-W45 使用 Stephanie cheks 的 [Stainless steel wire](https://commons.wikimedia.org/wiki/File:Stainless_steel_wire.jpg) 实拍裁剪，JPEG 及 WebP 衍生图均按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。该图仅供钢丝外形参考。
+- [项目素材来源](project-assets.json)记录自绘图标、功能示意、获准使用的实拍和裁剪派生图。首页佩戴灵感摄影为 Jose Carranza Coico，采用 [Pexels 许可](https://www.pexels.com/license/)。REF014-W45 裁自 Arnold Reinhold 的 [Wire.agr.jpg](https://commons.wikimedia.org/wiki/File:Wire.agr.jpg)，JPEG 及 WebP 衍生图按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 提供。白色水滴珠和巴洛克珠裁自 W.carter 的 [Strands of freshwater pearls threaded on silk](https://commons.wikimedia.org/wiki/File:Strands_of_freshwater_pearls_threaded_on_silk.jpg)，JPEG 及 WebP 裁片按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提供。上述裁片均用于外形参考。
 - DIY 与商城首屏、珠宝工作台横幅和五个品类导航图标采用 ImageGen 视觉素材。宣传图标注概念用途，九张首页商品或模板裁片均源自对应实拍，记录见素材来源。
 
 源码原有BSD/Apache版权头保留, 包括只出现在法律声明里的历史名称. [源码声明集合](SOURCE-NOTICES.txt)同时随应用提供. 无关品牌的产品展示、推广、回调默认值和统计账号已清理. 许可材料中出现第三方名字不表示其为本项目提供背书.

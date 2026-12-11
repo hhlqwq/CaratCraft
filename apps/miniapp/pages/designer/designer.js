@@ -11,6 +11,8 @@ const SEED_PART_PHOTOS = {
     A4: 'positioning-beads', A5: 'mixed-beads', C1: 'center-pearl', C2: 'full-strand',
     C3: 'green-pendant',
 };
+const SEED_PART_STRUCTURE = new Set(['A2', 'A3', 'A4', 'A5', 'C2']);
+const SEED_PART_MODELS = new Set(['A1', 'C3']);
 
 /** 替换初始目录中明确错用的成品图, 保留商家新上传或更换的零件图片. */
 function repairSeedPartImage(option) {
@@ -20,7 +22,9 @@ function repairSeedPartImage(option) {
     if (!original) return;
     const part = '/static/images/material-previews/' + code.toLowerCase() + '.webp';
     if (option.assetUrl === '/static/images/reference-jewelry/' + original + '.webp') option.assetUrl = part;
-    option.partIllustration = option.assetUrl === part;
+    if (option.assetUrl !== part && option.assetUrl !== part.replace(/\.webp$/, '.jpg')) return;
+    option.photoKind = SEED_PART_MODELS.has(code) ? '3D 示意'
+        : SEED_PART_STRUCTURE.has(code) || code === 'CG' ? '结构参考' : '外形实拍参考';
 }
 
 
@@ -459,7 +463,6 @@ Page({
                     const params = object(option.materialParams);
                     option.materialVariant = params.variety || params.chainStyle?.replace(/^o字链$/i, 'O字链') ||
                         ((option.componentType === 'clasp' || option.componentType === 'accessory') ? option.name : '');
-                    if (option.referenceOnly && option.assetUrl) option.partIllustration = true;
                     option.displayName = materialName(option, params);
                     if (option.componentType === 'clasp' && /^\/static\/images\/designer\/layers\/chain-/i.test(option.assetUrl || '')) {
                         option.assetUrl = '';
@@ -698,7 +701,7 @@ Page({
                 const description = physical.carrierKind === 'WIRE' ? '可裁剪，适合连续串珠'
                     : physical.chainStyle === '肖邦链' ? '链节紧密，适合吊坠搭配'
                       : /O\s*字链/i.test(physical.chainStyle || '') ? '圆环相扣，适合轻盈的混搭' : '';
-                return {...item, name: item.displayName, description, photoReference: /\/material-previews\/(co|cs|cg|w45)\.(jpe?g|webp)(?:$|\?)/i.test(item.assetUrl || '')};
+                return {...item, name: item.displayName, description};
             }) || [];
         const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
             .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
@@ -1063,7 +1066,7 @@ Page({
             option.name,
             option.sizeLabel,
             details.material || details.color,
-            option.partIllustration ? '图片为零件外形图，具体材质和细节以商家确认的信息为准。' : '',
+            option.photoKind ? option.photoKind + '。材质、尺寸及珠孔以商家确认的信息为准。' : '',
             option.photoCredit ? [option.photoCredit, option.photoSource, option.photoLicense].filter(Boolean).join(' · ') : '',
             option.referenceOnly ? '该规格待商家确认，暂不可下单。' : '',
         ].filter(Boolean);

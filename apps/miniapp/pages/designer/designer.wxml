@@ -10,7 +10,7 @@
                 <view class="basis-carrier-description">
                     <view class="basis-carrier-title">{{item.name}}</view>
                     <view wx:if="{{item.description}}" class="basis-muted">{{item.description}}</view>
-                    <view wx:if="{{item.photoReference}}" class="basis-material-reference">外形参考</view>
+                    <view wx:if="{{item.photoKind}}" class="basis-material-reference">{{item.photoKind}}</view>
                 </view>
             </button>
         </view>
@@ -159,6 +159,7 @@
                     <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
                     <view wx:else class="option-placeholder">未配图片</view>
                     <view class="option-name">{{option.displayName}}</view>
+                    <view wx:if="{{option.photoKind}}" class="option-metadata"><text>{{option.photoKind}}</text></view>
                     <view wx:if="{{option.usedCount}}" class="option-usage">{{option.editing ? '编辑中 · ' : ''}}已用 {{option.usedCount}}</view>
                     <view class="option-metadata"><text wx:if="{{option.stockCapacity === 0}}">无剩余库存</text>
                         <text wx:elif="{{option.referenceOnly}}">规格待确认</text>

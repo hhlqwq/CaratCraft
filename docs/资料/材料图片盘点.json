@@ -337,13 +337,15 @@
       "brand/design-parts-banner.jpg",
       "brand/gold-pearl-study.jpg",
       "material-previews/c1",
-      "material-previews/c2"
+      "material-previews/c2",
+      "material-previews/p95",
+      "material-previews/p110"
     ],
     "allReferenceImagesConfirmedPhysical": false,
     "materialPhotoNotes": {
       "REF014-C1": "用已有授权龙虾扣实拍替换模型示意，JPEG 和 WebP 同源。",
-      "chain": "银色 O 字链及两种肖邦链按部件来源分别保留。商家文档的多个并列链样未给每条样件的型号和镀层标注，未将其当作替代商品图。",
-      "pearl": "水滴珠、巴洛克等现有外形参考按模型示意使用，未把文档中不同形状或品种的珠子照片冒充同一材料。",
+      "chain": "银色 O 字链及银色肖邦链保留商家原图局部，金色肖邦链使用已授权的金色编织链局部说明结构，不作为同款实拍。三项链材及串珠钢丝均待商家核对具体样件与长度、链端及线径。",
+      "pearl": "P95 水滴与 P110 巴洛克改用各自的淡水白珠实拍裁片。仍属外形参考，孔径、轴向长度和珠光等级以登记及实测为准。",
       "REF014-C2": "原图仅为单个圆环，已换为能辨识连接环与延长环的同类结构示意，保留实拍待补状态。"
     },
     "sampleVisualAudit": {
