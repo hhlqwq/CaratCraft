@@ -32,7 +32,7 @@
         </view>
         <block wx:if="{{commerceMode === 'ONLINE' && !createdOrderId}}">
             <button wx:if="{{checkedAddress.id}}" class="studio-row studio-navline checkout-select" bindtap="selectAddress">
-                <view wx:if="{{checkedAddress.id}}">
+                <view>
                     <view>{{checkedAddress.userName}} {{checkedAddress.telNumber}}</view>
                     <view class="studio-note">{{checkedAddress.fullRegion}}{{checkedAddress.detailInfo}}</view>
                 </view>
@@ -83,14 +83,14 @@
             <checkbox-group bindchange="acceptCustomTerms">
                 <label class="checkout-agree">
                     <checkbox value="agree" checked="{{customTermsVersion === customTerms.version}}"
-                              disabled="{{actionBusy}}" color="#542930" />
+                              disabled="{{actionBusy}}" color="#5b3a2e" />
                     <text>我已阅读并同意定制购买须知</text>
                 </label>
             </checkbox-group>
             <view wx:if="{{attempted && issue && issue.target === 'customer-terms'}}" class="checkout-hint">{{issue.message}}</view>
         </view>
         <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId}}" class="checkout-next studio-note">
-            提交后在「我的 → 购买需求」查看状态，收货资料在正式履约时提供。
+            提交后在「我的交易 → 联系商家」查看状态，收货资料在正式履约时提供。
         </view>
 
         <view class="checkout-section checkout-breakdown">

@@ -131,7 +131,7 @@ Page({
     /** 续编最近的本人草稿, 没有草稿时打开现有设计列表. */
     openDrafts() {
         if (!wx.getStorageSync('token')) {
-            wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+            wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth?returnToPage=1'});
             return;
         }
         const id = this.data.recentDraft?.id;

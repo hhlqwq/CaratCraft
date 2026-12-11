@@ -7,7 +7,7 @@ function loggedIn() {
     if (wx.getStorageSync('token')) {
         return true;
     }
-    wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+    wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth?returnToPage=1'});
     return false;
 }
 

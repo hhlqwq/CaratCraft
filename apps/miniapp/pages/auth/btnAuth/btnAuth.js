@@ -1,13 +1,10 @@
 const user = require('../../../services/user.js');
 
 Page({
-    data: {navUrl: '', legalAcceptance: null, saving: false, loginError: ''},
+    data: {returnToPage: false, legalAcceptance: null, saving: false, loginError: ''},
     /** 只初始化能力和返回位置, 用户主动授权前不请求微信登录凭证. */
     onLoad(options) {
-        this.setData({
-            navUrl: wx.getStorageSync('navUrl') || '/pages/diy/index',
-            returnToPage: options?.returnToPage === '1',
-        });
+        this.setData({returnToPage: options?.returnToPage === '1'});
     },
     /** 接收本次主动勾选, 取消勾选立即撤销本次登录的协议参数. */
     consentChanged(event) {
@@ -28,39 +25,19 @@ Page({
         this.setData({saving: true, loginError: ''});
         try {
             await user.loginByWeixin(profile, this.data.legalAcceptance);
-            this.navigateAfterLogin();
+            this.leaveLogin();
         } catch (error) {
             this.setData({loginError: error.message || error.msg || '登录失败，请重试'});
         } finally {
             this.setData({saving: false});
         }
     },
-    /** 用户取消登录时回到原任务或品牌首页. */
+    /** 登录完成或取消时回到发起任务, 单独打开登录页则回品牌首页. */
     leaveLogin() {
         if (this.data.returnToPage && getCurrentPages().length > 1) {
             wx.navigateBack();
         } else {
             wx.switchTab({url: '/pages/diy/index'});
-        }
-    },
-
-    /** 根据实际页签区分导航方式, 防止登录后跳转到旧购物车页签失败. */
-    navigateAfterLogin() {
-        if (this.data.returnToPage && getCurrentPages().length > 1) {
-            wx.navigateBack();
-            return;
-        }
-        const url = this.data.navUrl;
-        const tabs = [
-            '/pages/index/index',
-            '/pages/diy/index',
-            '/pages/community/index',
-            '/pages/ucenter/index/index',
-        ];
-        if (tabs.includes(url)) {
-            wx.switchTab({url});
-        } else {
-            wx.redirectTo({url});
         }
     },
 });

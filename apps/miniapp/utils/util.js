@@ -100,11 +100,11 @@ function expireSession(token) {
     }
     clearSession();
     if (!authRedirecting) {
-        authRedirecting = true;
         const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
         if (!pages.length || pages[pages.length - 1].route !== 'pages/auth/btnAuth/btnAuth') {
+            authRedirecting = true;
             wx.navigateTo({
-                url: '/pages/auth/btnAuth/btnAuth',
+                url: '/pages/auth/btnAuth/btnAuth?returnToPage=1',
                 complete() {
                     authRedirecting = false;
                 },

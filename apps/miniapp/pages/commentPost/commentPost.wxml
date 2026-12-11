@@ -1,4 +1,5 @@
-<view class="records has-dock">
+<consumer-state wx:if="{{!signedIn}}" kind="login" title="登录后发表评价" action="使用微信登录" />
+<view wx:else class="records has-dock">
     <view class="record-hero"><text class="record-title">发表评价</text><text class="record-subtitle">欢迎分享佩戴感受。评价审核通过后公开。</text></view>
     <view class="record-card">
         <text class="record-section-title">购买体验</text>

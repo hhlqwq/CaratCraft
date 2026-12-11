@@ -6,6 +6,7 @@ const {performPageAction} = require('../../../services/page-action.js');
 Page(
     withPageReads({
         data: {
+            signedIn: false,
             array: [
                 '请选择反馈类型',
                 '商品相关',
@@ -20,6 +21,10 @@ Page(
             content: '',
             contentLength: 0,
             mobile: '',
+        },
+        /** 访客先登录, 不在反馈录入后才发起会话验证. */
+        onShow() {
+            this.setData({signedIn: Boolean(wx.getStorageSync('token'))});
         },
         /** 提交期间保持本次类型和正文不变. */
         selectFeedbackType(event) {
@@ -61,7 +66,7 @@ Page(
                 return Promise.resolve(false);
             }
             return performPageAction(this, {
-                canRun: () => true,
+                canRun: () => this.data.signedIn,
                 request: () =>
                     util.request(
                         api.FeedbackAdd,

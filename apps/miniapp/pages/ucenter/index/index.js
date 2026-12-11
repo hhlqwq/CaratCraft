@@ -122,8 +122,7 @@ Page({
             this.openProfileEditor();
             return;
         }
-        wx.setStorageSync('navUrl', '/pages/ucenter/index/index');
-        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth?returnToPage=1'});
     },
     /** 旧版资料授权入口统一转到包含协议确认的登录页. */
     bindGetUserInfo() {

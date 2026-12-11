@@ -56,6 +56,7 @@ Page(
             phoneGrant: '',
             phoneError: '',
             savedDesignPhone: '',
+            savedContactQuoteVersion: null,
             reuseDesignContact: false,
             attempted: false,
             contactConsent: false,
@@ -87,11 +88,6 @@ Page(
             if (this.data.createdOrderId) {
                 return;
             }
-            const token = wx.getStorageSync('token') || '';
-            if (this._readToken !== undefined && this._readToken !== token) {
-                this.setData({contactPhone: '', phoneGrant: '', contactConsent: false, phoneError: '',
-                    savedDesignPhone: '', reuseDesignContact: false, attempted: false});
-            }
             this.getCouponData();
             const selected = Number(wx.getStorageSync('addressId'));
             this.setData({
@@ -113,7 +109,6 @@ Page(
                 checkedAddress: {},
                 checkedGoodsList: [],
                 designQuote: null,
-                savedDesignPhone: '', reuseDesignContact: false,
             });
             return readPage(
                 this,
@@ -146,7 +141,17 @@ Page(
                     const terms = Number(data.customPurchaseTerms?.version) > 0
                         ? {...data.customPurchaseTerms, version: Number(data.customPurchaseTerms.version)}
                         : null;
+                    const quoteVersion = Number(data.designQuote?.formalQuoteVersion) || null;
+                    const sameSavedContact = snapshot && data.commerceMode === 'CONTACT'
+                        && snapshot === this.data.designSnapshotId
+                        && quoteVersion === this.data.savedContactQuoteVersion;
+                    const clearedContact = !sameSavedContact && this.data.reuseDesignContact
+                        ? {reuseDesignContact: false, contactPhone: '', contactConsent: false}
+                        : {};
                     this.setData({
+                        ...clearedContact,
+                        savedDesignPhone: sameSavedContact ? this.data.savedDesignPhone : '',
+                        savedContactQuoteVersion: sameSavedContact ? quoteVersion : null,
                         checkedGoodsList: data.checkedGoodsList.map((item) => ({
                             ...item,
                             goodsName: item.goodsName || data.designQuote?.goodsName || (snapshot ? '定制项链' : '商品'),
@@ -163,7 +168,7 @@ Page(
                         actualPrice: data.actualPrice,
                         addressId: Number(data.checkedAddress.id) || 0,
                         designSnapshotId: snapshot || this.data.designSnapshotId,
-                        designQuote: data.designQuote ? {...data.designQuote,
+                        designQuote: data.designQuote ? {...data.designQuote, formalQuoteVersion: quoteVersion,
                             finishedCm: data.designQuote.sizing?.estimatedFinishedLengthMm > 0
                                 ? Number(data.designQuote.sizing.estimatedFinishedLengthMm) / 10 : null,
                         } : null,
@@ -176,7 +181,7 @@ Page(
                         checkoutReady: true,
                     });
                     this.refreshCheckoutIssue();
-                    if (snapshot && data.commerceMode === 'CONTACT') this.readDesignContact(snapshot, data.designQuote.formalQuoteVersion);
+                    if (snapshot && data.commerceMode === 'CONTACT') this.readDesignContact(snapshot, quoteVersion);
                 },
                 (error) => this.setData({checkoutFailure: error.message}),
             );
@@ -187,9 +192,15 @@ Page(
             try {
                 const result = await util.request(api.PurchaseIntents + '/design-contact', {designId, quoteVersion},
                     'GET', 'application/json', true);
-                if (this._pageReads?.alive && token === wx.getStorageSync('token') &&
+                if (this._pageReads?.alive && token === wx.getStorageSync('token') && this.data.checkoutReady &&
+                    !this.data.submittedIntentId && this.data.commerceMode === 'CONTACT' &&
                     this.data.designSnapshotId === designId && this.data.designQuote?.formalQuoteVersion === quoteVersion && result.code === 0) {
-                    this.setData({savedDesignPhone: result.data?.masked || ''});
+                    const masked = result.data?.masked || '';
+                    const clearedContact = this.data.reuseDesignContact && masked !== this.data.contactPhone
+                        ? {reuseDesignContact: false, contactPhone: '', contactConsent: false}
+                        : {};
+                    this.setData({...clearedContact, savedDesignPhone: masked, savedContactQuoteVersion: quoteVersion});
+                    this.refreshCheckoutIssue();
                 }
             } catch {
                 // 读不到旧联系授权仍可发起一次新的真实授权.

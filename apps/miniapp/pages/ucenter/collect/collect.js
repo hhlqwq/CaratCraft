@@ -48,8 +48,7 @@ Page({
 
     /** 从收藏进入登录后回到当前私有页面. */
     openLogin() {
-        wx.setStorageSync('navUrl', '/pages/ucenter/collect/collect');
-        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth?returnToPage=1'});
     },
 
     /** 离页时清除私人列表并废弃旧确认框及响应. */

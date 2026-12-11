@@ -237,8 +237,7 @@ Page({
         }
         const context = this.requestContext();
         if (!context.token) {
-            wx.setStorageSync('navUrl', '/pages/goods/goods?id=' + this.data.id);
-            wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+            wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth?returnToPage=1'});
             return;
         }
         this.setData({questionSending: true});

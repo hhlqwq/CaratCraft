@@ -1764,7 +1764,7 @@ Page({
     async authorizeDesignPhone(event) {
         const token = wx.getStorageSync('token') || '';
         if (!token) {
-            wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+            this.openLogin();
             return;
         }
         if (this.data.authorizingDesign || this.data.saving) return;

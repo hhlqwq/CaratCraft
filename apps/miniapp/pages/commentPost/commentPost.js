@@ -5,12 +5,16 @@ const {performPageAction} = require('../../services/page-action.js');
 
 Page(
     withPageReads({
-        data: {typeId: 0, valueId: 0, content: '', posted: false},
+        data: {typeId: 0, valueId: 0, content: '', posted: false, signedIn: false},
         /** 只接受商品评价路由, 不按模糊数字前缀识别身份. */
         onLoad(options) {
             const typeId = Number(options.typeId);
             const valueId = Number(options.valueId);
             this.setData({typeId, valueId});
+        },
+        /** 评价仅接受已登录账号, 登录后重新使用当前页面路径. */
+        onShow() {
+            this.setData({signedIn: Boolean(wx.getStorageSync('token'))});
         },
         /** 写入完成或未开始时允许返回, 不在提交中丢弃结果. */
         onClose() {
@@ -39,7 +43,7 @@ Page(
                 return Promise.resolve(false);
             }
             return performPageAction(this, {
-                canRun: () => !this.data.posted,
+                canRun: () => this.data.signedIn && !this.data.posted,
                 request: () =>
                     util.request(
                         api.CommentPost,

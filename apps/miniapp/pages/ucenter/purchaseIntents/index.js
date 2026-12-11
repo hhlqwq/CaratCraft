@@ -34,9 +34,16 @@ Page(withPageReads({
         return readPage(this, 'purchaseIntents',
             () => util.request(api.PurchaseIntents + (id ? '/' + id : ''), id ? {} : {page}, 'GET'),
             ({data}) => {
-                if (id) this.setData({detail: present(data), rows: []});
-                else this.setData({detail: null, rows: (page === 1 ? [] : this.data.rows).concat(data.map(present)),
-                    page, more: data.length === 20});
+                if (id) {
+                    const snapshot = data.snapshot || {};
+                    const products = (snapshot.products || []).map((row, index) => ({
+                        ...row, lineKey: `${row.item?.productId || 'legacy'}-${index}`,
+                    }));
+                    this.setData({detail: present({...data, snapshot: {...snapshot, products}}), rows: []});
+                } else {
+                    this.setData({detail: null, rows: (page === 1 ? [] : this.data.rows).concat(data.map(present)),
+                        page, more: data.length === 20});
+                }
             });
     },
 

@@ -48,8 +48,7 @@ Page({
 
     /** 游客明确选择登录后返回购物车, 公共浏览不自动跳走. */
     openLogin() {
-        wx.setStorageSync('navUrl', '/pages/cart/cart');
-        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth'});
+        wx.navigateTo({url: '/pages/auth/btnAuth/btnAuth?returnToPage=1'});
     },
 
     /** 统一处理购物车响应, 写请求串行发送且仅在服务端成功后更新数量和金额. */

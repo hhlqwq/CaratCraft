@@ -22,7 +22,7 @@
         <view class="record-card">
             <text class="record-section-title">购买内容</text>
             <product-photo wx:if="{{detail.snapshot.quote.previewPng}}" class="record-cover" snapshot="{{detail.snapshot.quote.previewPng}}" />
-            <view wx:for="{{detail.snapshot.products}}" wx:key="name" class="record-item">
+            <view wx:for="{{detail.snapshot.products}}" wx:key="lineKey" class="record-item">
                 <product-photo class="record-thumb" src="{{item.image}}" />
                 <view><text class="record-item-title">{{item.name}}</text><text class="record-item-meta">{{item.specification}} · 数量 {{item.item.number}}</text></view>
             </view>
