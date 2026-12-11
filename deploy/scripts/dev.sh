@@ -104,10 +104,30 @@ run_environment_tool() {
 # 在宿主机解析有效 IPv4, 容器中的网卡只反映 Docker 自己的网络.
 detect_developer_lan() {
     local interface address
+    local private_ipv4='^(10\.[0-9]+|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]+\.[0-9]+$'
     case "$(uname -s)" in
         Darwin)
             interface="$(route -n get default 2>/dev/null | awk '/interface:/{print $2; exit}')"
-            address="$(ipconfig getifaddr "$interface" 2>/dev/null || true)"
+            if [[ "$interface" == en[0-9]* ]]; then
+                address="$(ipconfig getifaddr "$interface" 2>/dev/null || true)"
+            fi
+            if [[ ! "${address:-}" =~ $private_ipv4 ]]; then
+                # VPN 接管默认路由时, 仅在一张活动物理网卡有私有地址时回退.
+                local candidate candidate_ip
+                address=''
+                for candidate in $(ifconfig -l); do
+                    [[ "$candidate" == en[0-9]* ]] || continue
+                    ifconfig "$candidate" | awk '/status: active/{found=1} END{exit !found}' || continue
+                    candidate_ip="$(ipconfig getifaddr "$candidate" 2>/dev/null || true)"
+                    [[ "$candidate_ip" =~ $private_ipv4 ]] || continue
+                    if [[ -n "$address" ]]; then
+                        echo '发现多张活动网卡。请用 --ip 指定手机同网的 IPv4。' >&2
+                        return 1
+                    fi
+                    interface="$candidate"
+                    address="$candidate_ip"
+                done
+            fi
             ;;
         Linux)
             local route_info

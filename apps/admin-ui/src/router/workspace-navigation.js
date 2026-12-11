@@ -10,6 +10,7 @@ const platformSections = [
     },
     {title: '系统监控', icon: 'studio-settings', urls: ['platform/monitor'], standalone: true},
     {title: '版本与更新', icon: 'studio-order', urls: ['platform/releases'], standalone: true},
+    {title: '系统维护', icon: 'studio-settings', urls: ['platform/resources', 'platform/backups']},
     {title: '系统日志', icon: 'studio-order', urls: ['platform/logs'], standalone: true},
     {title: '环境与服务配置', icon: 'studio-settings', urls: ['platform/service-settings'], standalone: true},
 ];
@@ -92,6 +93,8 @@ const labels = {
     'custom/component-stock': '材料库存',
     'merchant/contact': '客服设置',
     'community/posts': '灵感内容审核',
+    'platform/resources': '资源管理',
+    'platform/backups': '数据备份',
 };
 
 const pageIcons = {
@@ -122,6 +125,9 @@ export function pagePresentation(page) {
 /** 从当前账号的菜单生成工作室导航, 去掉空分组. */
 export function workspaceGroups(menus) {
     const pages = new Map(authorizedPages(menus).map((page) => [page.url, page]));
+    if (pages.has('platform/releases')) {
+        for (const url of ['platform/resources', 'platform/backups']) pages.set(url, {url});
+    }
     const ordered = pages.has('platform/overview') ? platformSections : merchantSections;
     return ordered
         .map((section) => ({

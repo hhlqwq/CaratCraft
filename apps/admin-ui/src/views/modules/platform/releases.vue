@@ -20,59 +20,16 @@
                 time(release.updatedAt)
             }}</el-descriptions-item>
         </el-descriptions>
-        <section class="platform-panel">
-            <h2>历史资源与备份</h2>
-            <el-button :loading="resourceBusy" @click="loadResources">盘点资源</el-button>
-            <p v-if="resourceMessage" role="status">{{ resourceMessage }}</p>
-            <template v-if="resources">
-                <el-descriptions :column="2" border>
-                    <el-descriptions-item label="磁盘占用">
-                        <el-progress :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />
-                        {{ bytes(resources.availableBytes) }} 可用 / {{ bytes(resources.diskBytes) }}
-                    </el-descriptions-item>
-                    <el-descriptions-item label="Docker 镜像">{{ resources.imageCount }} 个 · {{ bytes(resources.imageBytes) }}</el-descriptions-item>
-                    <el-descriptions-item label="构建缓存">{{ resources.cacheCount }} 条 · {{ bytes(resources.cacheBytes) }}</el-descriptions-item>
-                    <el-descriptions-item label="容器">{{ resources.containerCount }} 个</el-descriptions-item>
-                    <el-descriptions-item label="升级任务产物">{{ bytes(resources.upgradeBytes) }}</el-descriptions-item>
-                    <el-descriptions-item label="迁移前数据库备份">{{ bytes(resources.startupBackupBytes) }}</el-descriptions-item>
-                    <el-descriptions-item label="运行日志和归档">{{ bytes(resources.logBytes) }}</el-descriptions-item>
-                </el-descriptions>
-                <el-table :data="resources.history" empty-text="无历史升级产物">
-                    <el-table-column prop="version" label="目标版本" />
-                    <el-table-column label="状态"><template #default="{row}">{{ progressLabel(row.status) }}</template></el-table-column>
-                    <el-table-column prop="rollbackVersion" label="原版本" />
-                    <el-table-column label="镜像归档"><template #default="{row}">{{ bytes(row.imageArchiveBytes) }}</template></el-table-column>
-                    <el-table-column label="备份"><template #default="{row}">{{ bytes(row.backupBytes) }} · {{ row.backupComplete ? '保留完整备份' : '无完整登记' }}</template></el-table-column>
-                    <el-table-column prop="archiveProtection" label="归档处理与保护原因" min-width="190" />
-                </el-table>
-                <p>保护当前版本、上一可回退发行及恢复中的任务。其他已结束任务的镜像归档保留三天，备份和业务卷继续保留。</p>
-                <p>项目可清理缓存 {{ resources.cacheEligible ?? 0 }} 条。共享、未识别、在用及最近七天使用的缓存只统计。</p>
-                <el-table :data="resources.candidates" empty-text="当前没有可安全清理的资源"
-                          @selection-change="selectedResources = $event">
-                    <el-table-column type="selection" width="48" />
-                    <el-table-column prop="label" label="可清理资源" />
-                    <el-table-column label="资源编号" min-width="155" show-overflow-tooltip>
-                        <template #default="{row}">{{ row.id }}</template>
-                    </el-table-column>
-                    <el-table-column label="预计释放"><template #default="{row}">{{ bytes(row.bytes) }}</template></el-table-column>
-                    <el-table-column prop="impact" label="影响范围" min-width="230" />
-                </el-table>
-                <el-button type="danger" :loading="resourceBusy" :disabled="active || !selectedResources.length"
-                           @click="cleanResources">清理选中资源</el-button>
-            </template>
-        </section>
         <h2 style="margin-top: 24px">离线升级</h2>
         <p>
             仅接受与本机架构匹配、由预置信任公钥签名的发行包。升级会短暂停止应用，任务在独立维护服务中持续执行。
         </p>
         <p>微信小程序发布独立进行，本入口只更新服务器应用。</p>
-        <input
-            type="file"
-            accept=".zip"
-            :disabled="busy || active"
-            @change="choose"
-            aria-label="选择签名离线发行包"
-        />
+        <el-upload class="release-picker" accept=".zip" :auto-upload="false" :show-file-list="false"
+                   :disabled="busy || active" :on-change="choose">
+            <el-button :disabled="busy || active">{{ file ? '更换发行包' : '选择签名发行包' }}</el-button>
+        </el-upload>
+        <p v-if="file && !busy" class="platform-muted">{{ file.name }} · {{ bytes(file.size) }}</p>
         <el-button type="primary" :disabled="!file || active" :loading="busy" @click="upload"
             >上传并校验</el-button
         >
@@ -117,7 +74,7 @@
             >确认升级至 {{ validated.version }}</el-button
         >
         <h2 style="margin: 24px 0 16px">升级与恢复记录</h2>
-        <el-table :data="jobs || []" empty-text="尚无升级记录">
+        <el-table :data="visibleJobs" empty-text="尚无升级记录">
             <el-table-column prop="version" label="目标版本" />
             <el-table-column label="状态" min-width="155"
                 ><template #default="{row}"
@@ -153,6 +110,8 @@
                 ></el-table-column
             >
         </el-table>
+        <el-pagination v-if="jobs?.length > 10" v-model:current-page="historyPage" :page-size="10"
+                       :total="jobs.length" layout="total, prev, pager, next" />
         <el-dialog
             :model-value="showDetails"
             title="任务记录"
@@ -200,7 +159,7 @@
 <script setup>
 import {ref, computed, onMounted, onBeforeUnmount} from 'vue';
 import {ElMessageBox} from 'element-plus';
-import {platformRequest, usePlatformSnapshot, time, tone, bytes, diskUsageColor} from '@/utils/platform-console';
+import {platformRequest, usePlatformSnapshot, time, tone, bytes} from '@/utils/platform-console';
 import {
     elapsed,
     eventTime,
@@ -212,51 +171,8 @@ import {
 } from '@/../static/maintenance/progress-model';
 const {data: jobs, error, load} = usePlatformSnapshot('jobs', 5000);
 const {data: release} = usePlatformSnapshot('release', 15000);
-const resources = ref(null);
-const selectedResources = ref([]);
-const resourceBusy = ref(false);
-const resourceMessage = ref('');
-const diskUsed = computed(() => resources.value?.diskBytes
-    ? Math.max(0, Math.min(100, Math.floor(100 * (1 - resources.value.availableBytes / resources.value.diskBytes) + 1e-9)))
-    : 0);
-
-/** 读取服务器签名的候选及估算, 失效时需重新盘点. */
-async function loadResources() {
-    if (resourceBusy.value) return;
-    resourceBusy.value = true;
-    resourceMessage.value = '';
-    try {
-        resources.value = await platformRequest('resource-preview');
-        selectedResources.value = [];
-    } catch (failure) {
-        resourceMessage.value = failure.message;
-    } finally {
-        resourceBusy.value = false;
-    }
-}
-
-/** 对本次资源范围二次确认, 后端重新校验计划和回滚引用. */
-async function cleanResources() {
-    if (resourceBusy.value || active.value || !selectedResources.value.length) return;
-    const {plan, expires} = resources.value;
-    const selected = selectedResources.value.map((row) => row.kind + ':' + row.id);
-    const size = selectedResources.value.reduce((sum, row) => sum + row.bytes, 0);
-    resourceBusy.value = true;
-    try {
-        await ElMessageBox.confirm(
-            '清理 ' + selected.length + ' 项，预计释放 ' + bytes(size) + '。请核对所选资源。',
-            '确认清理历史资源', {type: 'warning', confirmButtonText: '执行清理'}
-        );
-        const result = await platformRequest('resource-cleanup', {plan, expires, selected});
-        resources.value = null;
-        selectedResources.value = [];
-        resourceMessage.value = result.items.map((row) => row.label + (row.success ? ' 已清理' : ' 清理失败')).join('，');
-    } catch (failure) {
-        if (failure !== 'cancel' && failure !== 'close') resourceMessage.value = failure.message;
-    } finally {
-        resourceBusy.value = false;
-    }
-}
+const historyPage = ref(1);
+const visibleJobs = computed(() => (jobs.value || []).slice((historyPage.value - 1) * 10, historyPage.value * 10));
 const file = ref(null);
 const validated = ref(null);
 const busy = ref(false);
@@ -379,8 +295,8 @@ onMounted(() => {
 onBeforeUnmount(() => clearInterval(timer));
 
 /** 选择发行文件时清空上次尚未确认的展示状态. */
-function choose(event) {
-    file.value = event.target.files?.[0] || null;
+function choose(candidate) {
+    file.value = candidate?.raw && /\.zip$/i.test(candidate.name) ? candidate.raw : null;
     validated.value = null;
     message.value = '';
 }
@@ -500,4 +416,5 @@ async function recover(id) {
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
+.release-picker {display:inline-block; margin:8px 10px 8px 0;}
 </style>

@@ -44,32 +44,39 @@
                         <el-descriptions-item v-if="data.miniappPhone.wechatCode" label="微信错误码">{{ data.miniappPhone.wechatCode }}</el-descriptions-item>
                         <el-descriptions-item label="核对方式">确认开发者工具及真机属于生效 AppID，在微信公众平台核对主体认证、手机号能力、可用额度及隐私声明，再用真机授权。</el-descriptions-item>
                     </el-descriptions>
-                    <el-collapse v-if="selected === 'addresses'" class="environment-commands">
-                        <el-collapse-item title="重新生成和切换小程序地址">
-                            <p>把下载文件保存为 <code>deploy/private/miniapp-release-profile.json</code>。在项目根目录执行相应命令，再在微信开发者工具重新编译。</p>
-                            <dl>
-                                <dt>按当前部署配置生成</dt>
-                                <dd><code>bash deploy/scripts/dev.sh miniapp</code></dd>
-                                <dd><code>.\deploy\scripts\dev.ps1 -Action miniapp</code></dd>
-                                <dt>模拟器切回本机</dt>
-                                <dd><code>bash deploy/scripts/dev.sh miniapp --loopback</code></dd>
-                                <dd><code>.\deploy\scripts\dev.ps1 -Action miniapp -MiniappNetwork loopback</code></dd>
-                                <dt>真机调试或切换 Wi-Fi 后</dt>
-                                <dd><code>bash deploy/scripts/dev.sh miniapp --lan</code></dd>
-                                <dd><code>.\deploy\scripts\dev.ps1 -Action miniapp -MiniappNetwork lan</code></dd>
-                            </dl>
-                            <p>本机和局域网切换只影响开发版。体验版和正式版须使用各自的 HTTPS 合法域名，重新上传后才会使用新地址。</p>
-                        </el-collapse-item>
-                    </el-collapse>
+                    <div v-if="selected === 'addresses'" class="environment-commands">
+                        <h3>手机和模拟器调试</h3>
+                        <p>手机与部署电脑连接同一网络。切换 Wi-Fi 后，可在宿主机重新识别地址，无需重新下载地址文件。</p>
+                        <el-button v-if="browserLanOrigin" :disabled="busy || !data.encryptionReady"
+                            @click="useBrowserLan">将当前站点填入局域网地址</el-button>
+                        <div class="environment-command-options">
+                            <el-radio-group v-model="addressPlatform" aria-label="开发电脑系统">
+                                <el-radio-button value="unix">macOS / Linux</el-radio-button>
+                                <el-radio-button value="windows">Windows</el-radio-button>
+                            </el-radio-group>
+                            <el-select v-model="addressTarget" aria-label="生成方式">
+                                <el-option label="真机自动识别局域网" value="lan" />
+                                <el-option label="模拟器使用本机" value="loopback" />
+                                <el-option label="按生效配置生成" value="profile" />
+                            </el-select>
+                        </div>
+                        <el-input :model-value="addressCommand" readonly aria-label="生成小程序配置命令"
+                            @focus="$event.target.select()" />
+                        <p v-if="addressTarget === 'profile'">
+                            将下载的地址文件保存到 <code>deploy/private/miniapp-release-profile.json</code>。
+                        </p>
+                        <p>在项目根目录运行命令后重新编译。体验版和正式版须各自配置微信 HTTPS 合法域名，并重新上传使用新地址。</p>
+                    </div>
                     <el-alert v-if="state.configurationIssues.length" type="warning" :closable="false"
                         :title="state.configurationIssues.join('；')" />
                     <el-form label-position="top" class="environment-form" @submit.prevent>
                         <el-form-item v-for="field in definition.fields" :key="field.key" :label="field.label">
                             <el-switch v-if="field.toggle" v-model="form[field.key]" :disabled="busy" />
                             <template v-else-if="field.file">
-                                <input :key="fileInputKey" type="file" accept=".pem,.crt,.cer"
-                                    :disabled="busy" :aria-label="field.label"
-                                    @change="readPem(field.key, $event)" />
+                                <el-upload :auto-upload="false" :show-file-list="false" accept=".pem,.crt,.cer"
+                                    :disabled="busy" :on-change="(file) => readPem(field.key, file.raw)">
+                                    <el-button :disabled="busy">{{ filenames[field.key] ? '更换文件' : '选择文件' }}</el-button>
+                                </el-upload>
                                 <span class="platform-muted">{{ filenames[field.key] || secretHint(field.key) }}</span>
                             </template>
                             <el-select v-else-if="field.options" v-model="form[field.key]" :disabled="busy">
@@ -79,7 +86,7 @@
                                 :type="field.secret ? 'password' : 'text'"
                                 :placeholder="field.secret ? secretHint(field.key) : ''"
                                 :autocomplete="field.secret ? 'new-password' : 'off'" maxlength="512" />
-                            <small v-if="!field.file && state.pending" class="environment-active">
+                            <small v-if="!field.file && (state.pending || selected === 'addresses')" class="environment-active">
                                 生效值 {{ field.secret ? state.active[field.key] ? '已设置' : '未设置' : activeLabel(field) }}
                             </small>
                         </el-form-item>
@@ -143,8 +150,8 @@ const definitions = [
         {key: 'startTls', label: '启用 STARTTLS', toggle: true},
     ]},
     {key: 'addresses', name: '小程序地址', note: '保存并确认生效后，下载地址文件生成小程序编译配置。', fields: [
-        {key: 'local', label: '本地 API 来源'}, {key: 'lan', label: '局域网 API 来源'},
-        {key: 'trial', label: '体验版 HTTPS 来源'}, {key: 'release', label: '正式版 HTTPS 来源'},
+        {key: 'local', label: '本机模拟器地址'}, {key: 'lan', label: '局域网真机地址'},
+        {key: 'trial', label: '微信体验版 HTTPS 地址'}, {key: 'release', label: '微信正式版 HTTPS 地址'},
     ]},
     {key: 'workspace', name: '默认工作室', note: '填写已启用的工作室编码。已有业务归属不随本配置迁移。', fields: [
         {key: 'organization', label: '工作室编码'},
@@ -160,12 +167,32 @@ const data = ref(null);
 const selected = ref('miniapp');
 const form = ref({});
 const filenames = ref({});
-const fileInputKey = ref(0);
+const addressPlatform = ref(navigator.platform.startsWith('Win') ? 'windows' : 'unix');
+const addressTarget = ref('lan');
 const loading = ref(false);
 const busy = ref(false);
 const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
+/** 只从当前已访问站点复用明确的私有 IPv4 地址, 避免把容器地址写入配置. */
+const browserLanOrigin = computed(() => {
+    const {hostname, origin} = window.location;
+    return /^(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2}$/.test(hostname)
+        ? origin : '';
+});
+/** 用现有脚本生成只读命令, 区分本地调试和发布配置. */
+const addressCommand = computed(() => {
+    const target = addressTarget.value;
+    if (addressPlatform.value === 'windows') {
+        return '.\\deploy\\scripts\\dev.ps1 -Action miniapp' + (target === 'profile' ? '' : ' -MiniappNetwork ' + target);
+    }
+    return 'bash deploy/scripts/dev.sh miniapp' + (target === 'profile' ? '' : ' --' + target);
+});
+
+/** 填入待保存表单, 仍按平台的校验和确认流程生效. */
+function useBrowserLan() {
+    if (browserLanOrigin.value) form.value.lan = browserLanOrigin.value;
+}
 const phoneDiagnosis = computed(() => {
     const observed = data.value?.miniappPhone || {};
     if (observed.time && (observed.revision >= 0 && observed.revision !== state.value?.activeRevision)) return '观测来自上一配置版本，当前能力待验证';
@@ -193,7 +220,6 @@ const statusTone = computed(() => {
 function fillForm() {
     const saved = state.value?.saved || {};
     filenames.value = {};
-    fileInputKey.value++;
     form.value = Object.fromEntries(definition.value.fields.map((field) => [
         field.key, field.secret ? '' : field.toggle ? saved[field.key] === 'true' : saved[field.key] || '',
     ]));
@@ -243,12 +269,10 @@ function activeLabel(field) {
 }
 
 /** 证书直接进入仅写字段, 不进入公共文件上传和缓存。 */
-async function readPem(key, event) {
-    const [file] = event.target.files || [];
+async function readPem(key, file) {
     if (!file) return;
     const editing = selected.value;
     if (file.size > 12288 || !/\.(pem|cer|crt)$/i.test(file.name)) {
-        event.target.value = '';
         ElMessage.error('请选择不超过 12 KB 的 PEM 证书或密钥');
         return;
     }
@@ -259,7 +283,6 @@ async function readPem(key, event) {
         form.value[key] = content;
         filenames.value[key] = '已选文件，保存时写入';
     } catch (failure) {
-        event.target.value = '';
         ElMessage.error(failure.message);
     }
 }
@@ -353,5 +376,32 @@ onMounted(load);
     line-height: 1.4;
     overflow-wrap: anywhere;
     padding-top: 6px;
+}
+.environment-commands {
+    background: #f5f7f5;
+    border: 1px solid #e3e8e4;
+    border-radius: 6px;
+    margin: 16px 0;
+    padding: 16px;
+}
+.environment-commands h3 {
+    margin: 0;
+}
+.environment-commands p {
+    color: var(--el-text-color-secondary);
+    line-height: 1.6;
+    margin: 10px 0 0;
+}
+.environment-commands .el-button {
+    margin-top: 10px;
+}
+.environment-command-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 8px;
+}
+.environment-command-options .el-select {
+    width: 205px;
 }
 </style>

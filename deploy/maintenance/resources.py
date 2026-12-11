@@ -19,10 +19,12 @@ SOURCE_LABEL = "io.caratcraft.source-digest"
 CONTAINER_ID = re.compile(r"[a-f0-9]{64}")
 ARCHIVE_TAG = re.compile(r"carat-craft-(backend|admin-ui|maintenance):[0-9]+\.[0-9]+\.[0-9]+-acceptance")
 RECLAIMABLE_STATES = {"SUCCEEDED", "RESTORED", "FAILED_RECOVERED"}
-CACHE_MARKER = re.compile(r"(?:^|[ ;])CARATCRAFT_BUILD_CACHE=(java|admin)(?:[ ;]|$)")
+CACHE_MARKER = re.compile(r"\bCARATCRAFT_BUILD_CACHE=(java|admin)(?=[\s;\"']|$)")
+CACHE_MOUNT = re.compile(r"\bcaratcraft-(maven|pnpm)-dependencies-v1\b")
 CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
 ARCHIVE_DAYS = 3
 CACHE_DAYS = 7
+PREVIEW_PER_CATEGORY = 100
 
 
 def file_size(path):
@@ -99,8 +101,10 @@ def snapshot():
         package = folder / "package" / "images.tar"
         package_size = 0 if package.parent.is_symlink() else file_size(package)
         backup = folder / "backup"
-        backup_size = 0 if backup.is_symlink() else sum(
-            file_size(backup / name) for name in ("database.sql", "uploads.tar"))
+        database_size = 0 if backup.is_symlink() else file_size(backup / "database.sql")
+        uploads_size = 0 if backup.is_symlink() else file_size(backup / "uploads.tar")
+        backup_registered = (database_size > 0 and uploads_size > 0 and bool(job.get("backupComplete"))
+                             and 0 < file_size(backup / "checksums.json") <= 4096)
         if job["id"] == current_job:
             protection = "当前安装版本"
         elif job["id"] == rollback_job:
@@ -125,7 +129,8 @@ def snapshot():
                     }
         history.append({"id": job["id"], "version": job["version"], "status": job["status"],
                         "updatedAt": job["updatedAt"], "imageArchiveBytes": package_size,
-                        "backupBytes": backup_size, "backupComplete": bool(job.get("backupComplete")),
+                        "backupBytes": database_size + uploads_size, "backupComplete": backup_registered,
+                        "databaseBackupBytes": database_size, "uploadsBackupBytes": uploads_size,
                         "rollbackVersion": job.get("original", {}).get("version"),
                         "archiveProtection": protection or ("可清理镜像归档" if package_size else "无镜像归档")})
         if package_size and not protection:
@@ -163,43 +168,82 @@ def snapshot():
                             "impact": "仅移除已停止的升级工作容器，保留挂载卷。"})
 
     cache = disk_use.get("BuildCache") or []
-    cache_candidates = cache_actions(cache)
+    cache_candidates, cache_protection = cache_actions(cache)
     actions.extend(cache_candidates)
     usage = shutil.disk_usage(upgrades.STATE)
+    candidate_counts = {kind: sum(row["kind"] == kind for row in actions) for kind in ("archive", "image", "cache", "worker")}
+    candidates = []
+    for kind in candidate_counts:
+        candidates.extend(sorted((row for row in actions if row["kind"] == kind),
+                                 key=lambda row: (-row["bytes"], row["id"]))[:PREVIEW_PER_CATEGORY])
     return {
         "imageCount": len(disk_use.get("Images") or []), "imageBytes": disk_use.get("LayersSize", 0),
         "containerCount": len(containers), "cacheCount": len(cache),
         "cacheBytes": sum(max(0, row.get("Size", 0)) for row in cache),
         "cacheEligible": len(cache_candidates),
+        "cacheProtection": cache_protection,
         "diskBytes": usage.total, "availableBytes": usage.free,
         "upgradeBytes": directory_size(upgrades.STATE / "jobs"),
         "startupBackupBytes": directory_size(upgrades.STATE / "startup-backups"),
+        "startupBackups": startup_backups(),
         "logBytes": sum(directory_size(upgrades.STATE / name) for name in ("runtime", "logs")),
-        "history": history[:100], "candidates": sorted(actions, key=lambda row: (row["kind"], row["id"]))[:24],
+        "history": history[:100], "candidates": candidates, "candidateCounts": candidate_counts,
     }
 
 
+def startup_backups():
+    """盘点固定目录的启动备份元数据, 不向浏览器返回路径或备份内容."""
+    root = upgrades.STATE / "startup-backups"
+    if not root.is_dir() or root.is_symlink():
+        return []
+    result = []
+    for entry in sorted(root.iterdir(), key=lambda item: item.name, reverse=True)[:100]:
+        if entry.is_symlink() or not entry.is_dir():
+            continue
+        size = file_size(entry / "database.sql")
+        checksum = entry / "checksums.json"
+        result.append({"id": entry.name, "time": datetime.fromtimestamp(entry.stat().st_mtime, timezone.utc).isoformat(),
+                       "databaseBackupBytes": size,
+                       "backupComplete": size > 0 and 0 < file_size(checksum) <= 4096})
+    return result
+
+
 def cache_actions(cache):
-    """只认项目构建步骤的专用标记, 共享、在用、未标记和近期缓存不清理."""
+    """只认固定构建命令的标记, 将不满足清理条件的缓存按原因汇总."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=CACHE_DAYS)
     result = []
+    protected = {}
     for row in cache:
         identifier = row.get("ID", "")
-        match = CACHE_MARKER.search(row.get("Description") or "")
-        if (not match or not CACHE_ID.fullmatch(identifier) or row.get("Type") != "regular"
-                or row.get("Shared") is not False or row.get("InUse") is not False
-                or not (row.get("Size") or 0) > 0):
-            continue
+        description = row.get("Description") or ""
+        match = CACHE_MARKER.search(description)
+        mount = CACHE_MOUNT.search(description)
+        size = max(0, row.get("Size") or 0)
         last_use = row.get("LastUsedAt") or row.get("CreatedAt")
         try:
-            if not last_use or datetime.fromisoformat(last_use.replace("Z", "+00:00")) >= cutoff:
-                continue
+            expired = bool(last_use) and datetime.fromisoformat(last_use.replace("Z", "+00:00")) < cutoff
         except (ValueError, TypeError):
+            expired = False
+        reason = None
+        if row.get("Shared") is not False or row.get("InUse") is not False:
+            reason = "sharedOrInUse"
+        elif row.get("Type") == "exec.cachemount" and (match or mount):
+            reason = "dependencyMount"
+        elif not match or not CACHE_ID.fullmatch(identifier) or row.get("Type") != "regular":
+            reason = "unknown"
+        elif not expired:
+            reason = "recentOrUnverified"
+        elif not size:
+            reason = "noReclaimableBytes"
+        if reason:
+            bucket = protected.setdefault(reason, {"count": 0, "bytes": 0})
+            bucket["count"] += 1
+            bucket["bytes"] += size
             continue
-        result.append({"kind": "cache", "id": identifier, "bytes": row["Size"],
+        result.append({"kind": "cache", "id": identifier, "bytes": size,
                        "label": ("Java" if match[1] == "java" else "管理端") + "构建缓存",
                        "impact": "只回收该项目构建步骤的未共享缓存；下次构建可能重算。"})
-    return result
+    return result, protected
 
 
 def fingerprint(items, expires, secret):
@@ -235,12 +279,20 @@ def cleanup(payload, secret):
         if not set(selected) <= by_key.keys() or len(set(selected)) != len(selected):
             raise ValueError("选择不在清理预览内")
         results = []
+        before = shutil.disk_usage(upgrades.STATE).free
         for key in selected:
             row = by_key[key]
+            released = None
             try:
                 if row["kind"] == "archive":
                     folder = upgrades.job_path(str(uuid.UUID(row["id"]))).parent
-                    (folder / "package" / "images.tar").unlink()
+                    archive = folder / "package" / "images.tar"
+                    if not file_size(archive):
+                        results.append({"label": row["label"], "state": "SKIPPED", "reason": "镜像归档已不存在"})
+                        continue
+                    allocated = archive.stat()
+                    released = allocated.st_blocks * 512 if allocated.st_nlink == 1 else 0
+                    archive.unlink()
                 elif row["kind"] == "image":
                     image = docker_api.request("/images/" + row["id"] + "/json")
                     labels = image.get("Config", {}).get("Labels") or {}
@@ -252,8 +304,14 @@ def cleanup(payload, secret):
                 elif row["kind"] == "worker":
                     docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)
                 elif row["kind"] == "cache":
-                    docker_api.prune_build_cache(row["id"], CACHE_DAYS)
-                results.append({"label": row["label"], "success": True})
+                    released = docker_api.prune_build_cache(row["id"], CACHE_DAYS)
+                    if released is None:
+                        results.append({"label": row["label"], "state": "SKIPPED", "reason": "缓存不再满足清理条件"})
+                        continue
+                results.append({"label": row["label"], "state": "SUCCEEDED", "success": True, "releasedBytes": released})
             except (OSError, RuntimeError, ValueError):
-                results.append({"label": row["label"], "success": False})
-        return {"items": results}
+                results.append({"label": row["label"], "state": "FAILED", "success": False})
+        counts = {state: sum(row["state"] == state for row in results) for state in ("SUCCEEDED", "SKIPPED", "FAILED")}
+        return {"items": results, "counts": counts,
+                "reportedBytes": sum(row.get("releasedBytes") or 0 for row in results),
+                "diskChangeBytes": shutil.disk_usage(upgrades.STATE).free - before}

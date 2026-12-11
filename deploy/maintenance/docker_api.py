@@ -72,8 +72,15 @@ def prune_build_cache(identifier, days):
         connection.timeout = 60
         connection.request("POST", "/v1.47/build/prune?" + query, body=b"")
         response = connection.getresponse()
-        if response.status != 200 or json.loads(response.read(65536)).get("CachesDeleted") != [identifier]:
+        if response.status != 200:
             raise ValueError("缓存已变化或当前 Docker 不支持定向清理")
+        report = json.loads(response.read(65536))
+        removed = report.get("CachesDeleted") or []
+        if not removed:
+            return None
+        if removed != [identifier]:
+            raise RuntimeError("Docker 返回的清理范围与选中缓存不一致")
+        return max(0, int(report.get("SpaceReclaimed") or 0))
     finally:
         connection.close()
 

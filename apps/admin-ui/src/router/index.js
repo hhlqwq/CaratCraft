@@ -126,6 +126,16 @@ function registerMenus(menus, grants) {
             continue;
         }
         removeRoutes.push(router.addRoute('main', {path: name, name, component, meta}));
+        if (name === 'platform-releases') {
+            for (const item of ['resources', 'backups']) {
+                const page = {url: 'platform/' + item};
+                const routeName = 'platform-' + item;
+                removeRoutes.push(router.addRoute('main', {
+                    path: routeName, name: routeName, component: _import('modules/platform/' + item),
+                    meta: {...pagePresentation(page), menuName: routeName},
+                }));
+            }
+        }
         if (name === 'mall-order' && grants.includes('mall:order:info')) {
             removeRoutes.push(
                 router.addRoute('main', {
