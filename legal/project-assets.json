@@ -979,9 +979,9 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/c2.webp",
-    "sha256": "58099befb560334d5415be45239cf1747b3fd585be6ffde53408f2d6fc1bfd93",
-    "source": "使用本项目原生 WebGL 几何、参考目录对应物理参数及已有版本化 GLB 离屏渲染",
-    "purpose": "编辑器材料模型示意，非实物照片"
+    "sha256": "bf585220b08ef334caa5c8cb512fff3d336eba827ade6df0b93352c9c36b8608",
+    "source": "本项目既有 material-reference/parts/extension.webp 延长链结构参考",
+    "purpose": "REF014-C2 延长尾链连接结构示意，非实物照片"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/c3.webp",
@@ -1174,9 +1174,9 @@
   },
   {
     "file": "apps/miniapp/static/images/material-previews/c2.jpg",
-    "sha256": "a3315f8c9096d868f536cdfa50e7ca84a9870255ad8bfb1ea037b7359d99aa75",
-    "source": "apps/miniapp/static/images/material-previews/c2.webp",
-    "purpose": "原零件模型示意图的 JPEG 兼容副本"
+    "sha256": "909000542d375c66617e5234e04363943a1408ceb3ba0e9896722793468d91e6",
+    "source": "本项目既有 material-reference/parts/extension.webp 延长链结构参考",
+    "purpose": "REF014-C2 延长尾链连接结构示意，非实物照片"
   },
   {
     "file": "apps/miniapp/static/images/material-previews/c3.jpg",

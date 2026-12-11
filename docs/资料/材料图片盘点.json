@@ -336,13 +336,22 @@
       "material-previews/p105",
       "brand/design-parts-banner.jpg",
       "brand/gold-pearl-study.jpg",
-      "material-previews/c1"
+      "material-previews/c1",
+      "material-previews/c2"
     ],
     "allReferenceImagesConfirmedPhysical": false,
     "materialPhotoNotes": {
       "REF014-C1": "用已有授权龙虾扣实拍替换模型示意，JPEG 和 WebP 同源。",
       "chain": "银色 O 字链及两种肖邦链按部件来源分别保留。商家文档的多个并列链样未给每条样件的型号和镀层标注，未将其当作替代商品图。",
-      "pearl": "水滴珠、巴洛克等现有外形参考按模型示意使用，未把文档中不同形状或品种的珠子照片冒充同一材料。"
+      "pearl": "水滴珠、巴洛克等现有外形参考按模型示意使用，未把文档中不同形状或品种的珠子照片冒充同一材料。",
+      "REF014-C2": "原图仅为单个圆环，已换为能辨识连接环与延长环的同类结构示意，保留实拍待补状态。"
+    },
+    "sampleVisualAudit": {
+      "ordinaryProducts": 10,
+      "templates": 7,
+      "activeMaterials": 18,
+      "operatingPhotos": 6,
+      "method": "对仓库同路径素材制作缩略图对照，核对主体、链节、色泽及来源；不代表运行库或实物检验。"
     }
   }
 }
