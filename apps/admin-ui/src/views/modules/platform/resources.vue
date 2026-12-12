@@ -1,7 +1,7 @@
 <template>
     <main class="platform-console">
         <section class="platform-panel resource-head">
-            <p class="platform-muted">运行版本、回退所需文件与有效备份受保护。仅清理最终确认的具体资源。</p>
+            <p class="platform-muted">运行版本、上一回退版本、业务数据和备份受保护。</p>
             <el-button :loading="busy" @click="load">重新盘点</el-button>
         </section>
         <el-alert v-if="error" :title="error" type="warning" :closable="false" />
@@ -9,7 +9,7 @@
             <div class="resource-overview">
                 <div class="disk-summary">
                     <el-progress type="dashboard" :width="102" :stroke-width="9" :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />
-                    <div><span>磁盘可用</span><strong>{{ bytes(scan.availableBytes) }}</strong>
+                    <div><span>Docker 磁盘可用</span><strong>{{ bytes(scan.availableBytes) }}</strong>
                         <small>{{ diskUsed >= 90 ? '空间紧张，请优先检查' : diskUsed >= 80 ? '空间偏少，建议核对' : '磁盘空间充足' }}</small></div>
                 </div>
                 <div v-for="item in usage" :key="item.label" class="resource-stat">
@@ -20,7 +20,7 @@
         <section v-if="result" class="platform-panel" role="status">
             <h3>本次清理结果</h3>
             <p>成功 {{ result.counts.SUCCEEDED }} · 失败 {{ result.counts.FAILED }} · 跳过 {{ result.counts.SKIPPED }} · 待核对 {{ result.counts.UNKNOWN }}</p>
-            <p>可归属释放 {{ bytes(result.reportedBytes) }}<template v-if="result.diskChangeBytes != null"> · 清理前后磁盘可用空间净变化 {{ result.diskChangeBytes < 0 ? '减少 ' : '增加 ' }}{{ bytes(Math.abs(result.diskChangeBytes)) }}</template></p>
+            <p>可归属释放 {{ bytes(result.reportedBytes) }}<template v-if="result.diskChangeBytes != null"> · 清理前后Docker 磁盘可用空间净变化 {{ result.diskChangeBytes < 0 ? '减少 ' : '增加 ' }}{{ bytes(Math.abs(result.diskChangeBytes)) }}</template></p>
             <el-table :data="result.items" max-height="350">
                 <el-table-column prop="label" label="资源" />
                 <el-table-column label="结果"><template #default="{row}">{{ states[row.state] || (row.success ? '已清理' : '失败') }}{{ row.reason ? ' · ' + row.reason : '' }}</template></el-table-column>
@@ -29,17 +29,25 @@
         </section>
         <section v-if="scan" class="platform-panel">
             <el-tabs v-model="category">
-                <el-tab-pane v-for="(label, key) in categories" :key="key" :name="key" :label="label + ' ' + (scan.candidateCounts?.[key] ?? counts[key] ?? 0)" />
+                <el-tab-pane v-for="(label, key) in categories" :key="key" :name="key" :label="label + ' · 可选 ' + (scan.candidateCounts?.[key] ?? counts[key] ?? 0)" />
             </el-tabs>
-            <div v-if="category === 'cache'" class="cache-boundary">
-                <p>超过七天且可确认归属本项目的未共享构建记录才会列入清单。</p>
-                <details><summary>为什么还有不可选的缓存？</summary>
-                    <p>历次源码构建会留下 COPY 和上下文记录。Docker 不提供这些旧记录的项目归属，项目相同路径也可能被其他构建复用。新版构建会标记管理端 Vite 步骤，原有 Java 和依赖标记继续有效。</p>
-                </details>
-                <span v-for="(group, key) in scan.cacheProtection" :key="key">{{ cacheReasons[key] }} {{ group.count }} 条 · {{ bytes(group.bytes) }}</span>
+            <div v-if="category === 'cache' && scan.cacheTargetBytes" class="cache-target">
+                <div>
+                    <strong>项目私有构建缓存 {{ bytes(projectCache) }} · 建议保留 {{ bytes(scan.cacheTargetBytes) }}</strong>
+                    <p>{{ excess ? '超出建议值 ' + bytes(excess) + '，优先勾选最久未用的缓存。' : '当前未超过建议值。' }}只列出整组闲置满 7 天的记录，不会自动删除。</p>
+                </div>
+                <el-button v-if="suggested.length" :disabled="busy" @click="selectSuggested">勾选建议项 · {{ bytes(suggestedSize) }}</el-button>
             </div>
+            <details v-if="protectionRows.length" :key="category" :open="!rows.length" class="protected-resources">
+                <summary>为什么还有 {{ protectedCount }} {{ category === 'image' ? '个镜像' : '条缓存' }}不能清理？</summary>
+                <div v-for="group in protectionRows" :key="group.reason" class="protected-row">
+                    <span>{{ group.reason }}</span><span>{{ group.count }} 项</span><strong>{{ bytes(group.bytes) }}</strong>
+                    <span>{{ group.nextCheck ? '最早复查 ' + localTime(group.nextCheck) : group.note }}</span>
+                </div>
+                <small>{{ category === 'image' ? '镜像只估算独占层，实际释放空间取决于其他引用。' : '镜像与缓存可能共享同一份数据，不能直接相加。每组缓存包含关联的构建步骤。' }}</small>
+            </details>
             <div class="resource-selection">
-                <span>{{ categories[category] }} · 可选 {{ rows.length }} 项</span>
+                <span>{{ categories[category] }} · 可选 {{ rows.length }} {{ category === 'cache' ? '组' : '项' }} · 预计 {{ bytes(categorySize) }}</span>
                 <el-button :disabled="busy || !rows.length" @click="toggleAll">{{ categoryChecked ? '取消本分类选择' : '全选本分类' }}</el-button>
             </div>
             <el-table :data="visibleRows" empty-text="当前分类没有可安全清理的资源" @sort-change="chooseSort">
@@ -55,10 +63,11 @@
             <el-pagination v-if="rows.length > 12" v-model:current-page="page" :page-size="12" :total="rows.length" layout="total, prev, pager, next" />
             <el-collapse v-if="category === 'archive' && scan.history.length">
                 <el-collapse-item title="查看历史任务的归档保护">
-                    <el-table :data="scan.history.slice(0,20)">
+                    <el-table :data="scan.history">
                         <el-table-column prop="version" label="发行版本" width="110" />
                         <el-table-column label="镜像归档" width="130"><template #default="{row}">{{ bytes(row.imageArchiveBytes) }}</template></el-table-column>
                         <el-table-column prop="archiveProtection" label="保护原因" />
+                        <el-table-column label="到期复查"><template #default="{row}">{{ localTime(row.reviewAt) }}</template></el-table-column>
                     </el-table>
                 </el-collapse-item>
             </el-collapse>
@@ -69,7 +78,8 @@
             </div>
         </section>
         <el-dialog :model-value="!!details" title="资源详情" width="min(530px, 94vw)" @close="details = null">
-            <p>{{ details?.label }}</p><code class="resource-id">{{ details?.id }}</code>
+            <p>{{ details?.label }}</p>
+            <code v-for="id in details?.cacheIds || [details?.id]" :key="id" class="resource-id">{{ id }}</code>
             <p v-if="details?.protection">{{ details.protection }}</p><p>{{ details?.impact }}</p>
         </el-dialog>
         <el-dialog v-model="review" title="确认执行以下清理" width="min(730px, 94vw)" :close-on-click-modal="false"
@@ -80,7 +90,13 @@
             <el-table :data="selection" max-height="320">
                 <el-table-column label="项目" min-width="160"><template #default="{row}">{{ row.label }} · {{ row.id.slice(-8) }}</template></el-table-column>
                 <el-table-column label="大小" min-width="90"><template #default="{row}">{{ bytes(row.bytes) }}</template></el-table-column>
-                <el-table-column prop="impact" label="影响范围" min-width="215" />
+                <el-table-column label="影响范围" min-width="215">
+                    <template #default="{row}">{{ row.impact }}
+                        <details v-if="row.cacheIds"><summary>核对构建步骤编号</summary>
+                            <code v-for="id in row.cacheIds" :key="id" class="resource-id">{{ id }}</code>
+                        </details>
+                    </template>
+                </el-table-column>
             </el-table>
             <template #footer><el-button :disabled="busy" @click="review = false">返回修改</el-button><el-button type="danger" :loading="busy" @click="clean">确认清理</el-button></template>
         </el-dialog>
@@ -92,7 +108,19 @@ import {computed, onMounted, ref, watch} from 'vue';
 import isEqual from 'lodash/isEqual';
 import {platformRequest, bytes, diskUsageColor} from '@/utils/platform-console';
 const categories = {archive:'历史归档', image:'Docker 镜像', cache:'构建缓存', worker:'停止的升级容器'};
-const cacheReasons = {sharedOrInUse:'共享或使用中', dependencyMount:'项目依赖缓存保留', untaggedInput:'旧源码或文件复制记录，归属待确认', unknown:'其他无法确认归属的缓存', recentOrUnverified:'近期使用或时间不明', noReclaimableBytes:'无可回收空间'};
+const reasons = {
+    container: ['已有容器引用', '运行中及已停止的容器均保留'],
+    protected: ['安装与回退保护', '对应版本及任务见历史归档'],
+    recent: ['近期构建', '创建满 7 天后复查'],
+    external: ['仓库引用或标识不明', '无法确认独占使用'],
+    sharedOrInUse: ['共享或使用中', '避免影响其他构建'],
+    dependencyMount: ['依赖缓存', '保留已下载的依赖'],
+    linked: ['仍有关联步骤', '其他构建步骤需要使用'],
+    untaggedInput: ['源码或复制记录', '不能单凭文件名确认归属'],
+    recentOrUnverified: ['近期使用或时间不明', '同组所有步骤都要满 7 天'],
+    noReclaimableBytes: ['没有可释放空间', '无需清理'],
+    unknown: ['无法确认项目归属', '不操作其他项目的资源'],
+};
 const states = {SUCCEEDED:'已清理', FAILED:'失败', SKIPPED:'跳过', UNKNOWN:'待核对'};
 const executionBatch = 4;
 const scan = ref(null);
@@ -114,6 +142,41 @@ const rows = computed(() => (scan.value?.candidates || []).filter((row) => row.k
     const difference = sort.value.prop === 'label' ? left.label.localeCompare(right.label,'zh-CN') : left.bytes - right.bytes;
     return sort.value.order === 'ascending' ? difference : -difference;
 }));
+/** 统一使用管理员所在时区展示最早复查时间. */
+function localTime(value) {
+    return value ? new Date(value).toLocaleString('zh-CN', {hour12:false}) : '—';
+}
+const protectionRows = computed(() => {
+    const groups = category.value === 'cache' ? scan.value?.cacheProtection :
+        category.value === 'image' ? scan.value?.imageProtection : null;
+    return Object.entries(groups || {}).map(([key, group]) => {
+        const [reason, note] = reasons[key] || reasons.unknown;
+        return {...group, reason, note};
+    }).sort((a,b) => b.bytes - a.bytes);
+});
+const protectedCount = computed(() => protectionRows.value.reduce((total,item) => total + item.count, 0));
+const categorySize = computed(() => rows.value.reduce((total,item) => total + item.bytes, 0));
+const projectCache = computed(() => category.value === 'cache' ?
+    categorySize.value + (scan.value?.cacheProtection?.recentOrUnverified?.bytes || 0) : 0);
+const excess = computed(() => Math.max(0, projectCache.value - (scan.value?.cacheTargetBytes || 0)));
+const suggested = computed(() => {
+    if (!excess.value) return [];
+    let remaining = excess.value;
+    const oldest = [...rows.value].sort((a, b) => a.lastUsed.localeCompare(b.lastUsed));
+    return oldest.filter((row) => {
+        if (remaining <= 0) return false;
+        remaining -= row.bytes;
+        return true;
+    });
+});
+const suggestedSize = computed(() => suggested.value.reduce((total,item) => total + item.bytes, 0));
+/** 按建议容量替换缓存勾选项, 其他分类不变, 仍须核对并确认. */
+function selectSuggested() {
+    const next = new Set(picked.value);
+    for (const row of rows.value) next.delete(keyOf(row));
+    for (const row of suggested.value) next.add(keyOf(row));
+    picked.value = next;
+}
 const visibleRows = computed(() => rows.value.slice((page.value - 1) * 12, page.value * 12));
 const allChecked = computed(() => visibleRows.value.length > 0 && visibleRows.value.every((row) => picked.value.has(keyOf(row))));
 const someChecked = computed(() => visibleRows.value.some((row) => picked.value.has(keyOf(row))));
@@ -169,7 +232,14 @@ async function load() {
     error.value = '';
     scan.value = null;
     picked.value = new Set();
-    try { scan.value = await platformRequest('resource-preview'); page.value = 1; }
+    try {
+        const first = !result.value && !processed.value;
+        scan.value = await platformRequest('resource-preview');
+        if (first && !rows.value.length && scan.value.candidates.length) {
+            category.value = scan.value.candidates.reduce((a,b) => a.bytes >= b.bytes ? a : b).kind;
+        }
+        page.value = 1;
+    }
     catch (failure) { error.value = failure.message; }
     finally { busy.value = false; }
 }
@@ -186,10 +256,13 @@ async function clean() {
     result.value = null;
     let failureText = '';
     try {
-        for (let i = 0; i < confirmed.length; i += executionBatch) {
+        for (let i = 0; i < confirmed.length;) {
             if (i > 0 || current.expires <= Date.now() / 1000) current = await platformRequest('resource-preview');
             const eligible = new Map(current.candidates.map((row) => [keyOf(row), row]));
-            const batch = confirmed.slice(i, i + executionBatch);
+            // 每次只提交一组关联缓存, 避免慢操作阻塞其他批次.
+            const batch = confirmed.slice(i, i + (confirmed[i].kind === 'cache' ? 1 : executionBatch))
+                .filter(row => row.kind === confirmed[i].kind);
+            i += batch.length;
             const approved = batch.filter((row) => sameCandidate(row, eligible.get(keyOf(row))));
             for (const row of batch) {
                 if (!approved.includes(row)) items.push({label: row.label, state: 'SKIPPED', reason: '资源或保护条件已变化'});
@@ -197,7 +270,7 @@ async function clean() {
             if (approved.length) {
                 const {plan, expires} = current;
                 try {
-                    const reply = await platformRequest('resource-cleanup', {selected: approved.map(keyOf), plan, expires}, {timeout: 95000});
+                    const reply = await platformRequest('resource-cleanup', {selected: approved.map(keyOf), plan, expires}, {timeout: batch[0].kind === 'cache' ? 205000 : 95000});
                     items.push(...reply.items);
                     reportedBytes += reply.reportedBytes || 0;
                 } catch (failure) {
@@ -238,10 +311,16 @@ onMounted(load);
 
 .resource-head,.cleanup-footer,.resource-selection {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;}
 .resource-head h2 {margin:0;}
-.cache-boundary {padding:10px 0; color:var(--el-text-color-secondary);}
-.cache-boundary p {margin:0 0 8px;}
-.cache-boundary span,.cleanup-footer span {margin-right:12px;}
+.cache-target {display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    background:var(--el-color-primary-light-9); padding:14px 16px; border-radius:9px;}
+.cache-target p {margin:5px 0 0; line-height:1.6;}
+.protected-resources {margin:14px 0; color:var(--el-text-color-regular);}
+.protected-resources summary, .cache-target strong {color:var(--el-color-primary);}
+summary {cursor:pointer; padding:6px 0;}
+.protected-row {display:grid; grid-template-columns:2fr 1fr 1.25fr 3fr; gap:8px; padding:7px 0; font-variant-numeric:tabular-nums;}
+.protected-resources small {display:block; margin-top:8px; font-size:13px;}
+.cleanup-footer span {margin-right:12px;}
 .cleanup-footer {position:sticky; bottom:0; z-index:3; background:#fff; padding:10px 0; border-top:1px solid var(--el-border-color-lighter);}
 .cleanup-footer strong {margin-right:10px;}
-.resource-id {overflow-wrap:anywhere;}
+.resource-id {display:block; overflow-wrap:anywhere;}
 </style>

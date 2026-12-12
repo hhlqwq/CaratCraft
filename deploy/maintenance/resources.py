@@ -28,10 +28,24 @@ CACHE_MARKER = re.compile(
     r"|(admin-vite)\s+pnpm\s+run\s+build)"
     r"(?=[\s\"']*$)"
 )
-CACHE_MOUNT = re.compile(r"\bcaratcraft-(maven|pnpm)-dependencies-v1\b")
 CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
 ARCHIVE_DAYS = 3
 CACHE_DAYS = 7
+CACHE_TARGET_BYTES = 8 * 1024 ** 3
+LOCAL_SERVICES = {"platform-admin": "业务后端", "nginx": "管理端", "maintenance": "维护服务"}
+TEST_TAG = re.compile(r"caratcraft-(?:v014-(?:(?:http|platform)-(?:backend|ui)|wechat-backend|platform-maintenance):temp"
+                      r"|v015-pilot-(?:backend|ui):isolated)")
+LEGACY_JAVA = re.compile(r"mount / from exec /bin/sh -c mvn (?:-o )?-B -s /workspace/maven-settings\.xml "
+                         r"-Pdev -pl platform-admin,platform-api -am package -Dmaven\.test\.skip=true")
+JAVA_INPUTS = ["COPY deploy/maven-settings.xml /workspace/maven-settings.xml"] + [
+    f"COPY backend/platform-{part}/src/main platform-{part}/src/main"
+    for part in ("api", "admin", "biz", "common")
+]
+JAVA_OUTPUTS = (
+    "COPY deploy/HealthCheck.java /workspace/healthcheck/HealthCheck.java",
+    "mount / from exec /bin/sh -c javac -d /workspace/healthcheck /workspace/healthcheck/HealthCheck.java",
+)
+
 
 
 def file_size(path):
@@ -96,6 +110,73 @@ def backup_inventory():
     return {"history": history, "startupBackups": startup_backups()}
 
 
+def local_build(labels, tags):
+    """只认可本部署的完整构建标签或明确登记过的隔离镜像, 不凭版本或名称前缀认领."""
+    digest = labels.get(SOURCE_LABEL, "")
+    revision = labels.get("org.opencontainers.image.revision", "")
+    project = labels.get("com.docker.compose.project")
+    service = labels.get("com.docker.compose.service")
+    if (not tags and project == docker_api.PROJECT and service in LOCAL_SERVICES
+            and SOURCE_DIGEST.fullmatch(digest) and re.fullmatch(r"[0-9a-f]{40}", revision)):
+        return {"project": project, "service": service, "digest": digest, "revision": revision}
+    if (docker_api.PROJECT == "platform-wxshop" and not project and len(tags) == 1
+            and TEST_TAG.fullmatch(tags[0]) and digest == "workspace" and revision == "archive"
+            and labels.get(VERSION_LABEL) in ("0.1.3", "0.1.4")):
+        return {"tag": tags[0], "revision": revision, "digest": digest}
+    return None
+
+
+def protect(groups, reason, size, until=None):
+    """汇总被保护的资源, 时间已知时记录最早的下一次复查时间."""
+    bucket = groups.setdefault(reason, {"count": 0, "bytes": 0})
+    bucket["count"] += 1
+    bucket["bytes"] += size
+    if until:
+        value = until.astimezone(timezone.utc).isoformat()
+        bucket["nextCheck"] = min(bucket.get("nextCheck", value), value)
+
+
+def image_actions(images, protected, historic_images, installed):
+    """以镜像 ID 为准排除运行和回退引用, 区分旧发行与本机构建残留."""
+    actions, reasons = [], {}
+    now = datetime.now(timezone.utc)
+    for row in images:
+        tags = image_tags(row)
+        identifier = row.get("Id", "")
+        shared_size = row.get("SharedSize", -1)
+        size = max(0, row.get("Size", 0) - shared_size) if shared_size >= 0 else 0
+        release = historic_images.get(identifier)
+        labels = row.get("Labels") or {}
+        local = local_build(labels, tags)
+        if row.get("Containers") != 0:
+            protect(reasons, "container", size)
+        elif identifier in protected:
+            protect(reasons, "protected", size)
+        elif not IMAGE_ID.fullmatch(identifier) or row.get("RepoDigests"):
+            protect(reasons, "external", size)
+        elif release and matches_historic_image(row, release, labels):
+            actions.append({"kind": "image", "id": identifier, "release": release, "bytes": size,
+                            "label": release["version"] + " 历史发行镜像",
+                            "impact": "保留任务记录、数据库与上传备份。"})
+        elif len(tags) == 1 and ARCHIVE_TAG.fullmatch(tags[0]):
+            actions.append({"kind": "image", "id": identifier, "tag": tags[0], "bytes": size,
+                            "label": tags[0], "impact": "本地重用时需重新导入或构建。"})
+        elif local and installed and not release and type(row.get("Created")) is int and row["Created"] > 0:
+            created = datetime.fromtimestamp(row["Created"], timezone.utc)
+            until = created + timedelta(days=CACHE_DAYS)
+            if until > now:
+                protect(reasons, "recent", size, until)
+                continue
+            name = LOCAL_SERVICES.get(local.get("service"), "隔离验证")
+            actions.append({"kind": "image", "id": identifier, "build": local, "bytes": size,
+                            "label": f"{name} · {created.date()}",
+                            "protection": local.get("tag") or "已核对本项目、服务、源码摘要与提交标记",
+                            "impact": "闲置构建镜像，复用时需要重新构建。"})
+        else:
+            protect(reasons, "unknown", size)
+    return actions, reasons
+
+
 def snapshot():
     """按运行引用、回滚链、任务状态及项目归属生成当前清理候选."""
     disk_use = docker_api.request("/system/df")
@@ -136,6 +217,7 @@ def snapshot():
         package = folder / "package" / "images.tar"
         package_size = 0 if package.parent.is_symlink() else file_size(package)
         backup = backup_info(job, folder)
+        review_at = None
         if job["id"] == current_job:
             protection = "当前安装版本"
         elif job["id"] == rollback_job:
@@ -146,6 +228,7 @@ def snapshot():
             protection = "任务未确认结束或仍需保留恢复条件"
         elif datetime.fromisoformat(job["updatedAt"]) >= oldest:
             protection = "归档保留期内"
+            review_at = (datetime.fromisoformat(job["updatedAt"]) + timedelta(days=ARCHIVE_DAYS)).isoformat()
         else:
             protection = ""
         if protection:
@@ -162,28 +245,16 @@ def snapshot():
                         "updatedAt": job["updatedAt"], "imageArchiveBytes": package_size,
                         **backup,
                         "rollbackVersion": job.get("original", {}).get("version"),
-                        "archiveProtection": protection or ("可清理镜像归档" if package_size else "无镜像归档")})
+                        "reviewAt": review_at, "archiveProtection": protection or ("可清理镜像归档" if package_size else "无镜像归档")})
         if package_size and not protection:
             actions.append({"kind": "archive", "id": job["id"], "bytes": package_size,
                             "label": job["version"] + " 历史升级镜像包",
                             "impact": "仅移除镜像归档文件，保留任务记录、备份及运行镜像。"})
 
-    for row in disk_use.get("Images") or []:
-        tags = image_tags(row)
-        identifier = row.get("Id", "")
-        if (identifier in protected or not IMAGE_ID.fullmatch(identifier)
-                or row.get("Containers") != 0 or row.get("RepoDigests")):
-            continue
-        shared_size = row.get("SharedSize", -1)
-        reclaimable = max(0, row.get("Size", 0) - shared_size) if shared_size >= 0 else 0
-        release = historic_images.get(identifier)
-        if release and matches_historic_image(row, release, row.get("Labels") or {}):
-            actions.append({"kind": "image", "id": identifier, "release": release, "bytes": reclaimable,
-                            "label": release["version"] + " 历史发行镜像",
-                            "impact": "移除无容器引用的旧发行镜像，保留此次任务记录及数据库与上传备份。"})
-        elif len(tags) == 1 and ARCHIVE_TAG.fullmatch(tags[0]):
-            actions.append({"kind": "image", "id": identifier, "tag": tags[0], "bytes": reclaimable,
-                            "label": tags[0], "impact": "移除该验收镜像，本地重用时需重新导入或构建。"})
+    image_candidates, image_protection = image_actions(
+        disk_use.get("Images") or [], protected, historic_images,
+        bool(deployment_images(installed.get("deployment")) and current_job in jobs))
+    actions.extend(image_candidates)
 
     for row in containers:
         labels = row.get("Labels", {})
@@ -210,6 +281,8 @@ def snapshot():
         "imageCount": len(disk_use.get("Images") or []), "imageBytes": disk_use.get("LayersSize", 0),
         "containerCount": len(containers), "cacheCount": len(cache),
         "cacheBytes": sum(max(0, row.get("Size", 0)) for row in cache),
+        "imageProtection": image_protection,
+        "cacheTargetBytes": CACHE_TARGET_BYTES,
         "cacheEligible": len(cache_candidates),
         "cacheProtection": cache_protection,
         "diskBytes": usage.total, "availableBytes": usage.free,
@@ -277,45 +350,115 @@ def check_backup(payload):
         return {"valid": valid}
 
 
+def cache_parents(row):
+    """部分 Docker 版本返回带前导空格的 Parents 字段."""
+    return row.get("Parents") or row.get(" Parents") or ([row["Parent"]] if row.get("Parent") else [])
+
+
+def build_step(row):
+    """仅去除构建阶段序号, 保留完整命令和路径进行比对."""
+    return re.sub(r"^\[builder\s+\d+/\d+\] ", "", row.get("Description") or "")
+
+
+def legacy_java(row, by_id):
+    """核验旧版编译命令和连续五层输入, 单独命中 Maven 命令不足以确认归属."""
+    if not LEGACY_JAVA.fullmatch(build_step(row)) or docker_api.PROJECT != "platform-wxshop":
+        return False
+    for expected in JAVA_INPUTS:
+        links = cache_parents(row)
+        if len(links) != 1:
+            return False
+        row = by_id.get(links[0], {})
+        if row.get("Type") != "regular" or build_step(row) != expected:
+            return False
+    return True
+
+
+def cache_expiry(row):
+    """缺少可比较时间时不允许回收."""
+    try:
+        last = row.get("LastUsedAt") or row.get("CreatedAt")
+        used = datetime.fromisoformat(last.replace("Z", "+00:00"))
+        if used.tzinfo and used.year > 1970:
+            return used.astimezone(timezone.utc) + timedelta(days=CACHE_DAYS)
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        pass
+    return None
+
+
+def private_record(row):
+    """构建组的每一步都必须能通过同一组独占性检查."""
+    return (row.get("Type") == "regular" and row.get("Shared") is False
+            and row.get("InUse") is False and CACHE_ID.fullmatch(row.get("ID", "")))
+
+
+def cache_group(root, children, java):
+    """只合并线性的项目健康检查步骤, 遇到分支或未知引用时保护整组."""
+    group = [root]
+    while children.get(group[-1]["ID"]):
+        linked = children[group[-1]["ID"]]
+        if not java or len(linked) != 1 or len(group) > len(JAVA_OUTPUTS):
+            return None
+        child = linked[0]
+        if (not private_record(child) or len(cache_parents(child)) != 1
+                or build_step(child) != JAVA_OUTPUTS[len(group) - 1]):
+            return None
+        group.append(child)
+    return group
+
+
 def cache_actions(cache):
-    """只认固定构建命令的标记, 将不满足清理条件的缓存按原因汇总."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=CACHE_DAYS)
-    result = []
-    protected = {}
+    """识别可精确选择的私有构建组, 每个缓存只计入一个分类."""
+    now = datetime.now(timezone.utc)
+    by_id = {row["ID"]: row for row in cache if row.get("ID")}
+    children = {}
     for row in cache:
-        identifier = row.get("ID", "")
+        for parent in cache_parents(row):
+            children.setdefault(parent, []).append(row)
+    result, protected, grouped = [], {}, set()
+    for row in cache:
+        if not private_record(row):
+            continue
         description = row.get("Description") or ""
         match = CACHE_MARKER.search(description)
-        mount = CACHE_MOUNT.search(description)
-        size = max(0, row.get("Size") or 0)
-        last_use = row.get("LastUsedAt") or row.get("CreatedAt")
-        try:
-            expired = bool(last_use) and datetime.fromisoformat(last_use.replace("Z", "+00:00")) < cutoff
-        except (ValueError, TypeError):
-            expired = False
-        reason = None
+        if not match and not legacy_java(row, by_id):
+            continue
+        java = not match or bool(match[1])
+        group = cache_group(row, children, java)
+        if not group:
+            protect(protected, "linked", max(0, row.get("Size") or 0))
+            grouped.add(row["ID"])
+            continue
+        ids = [entry["ID"] for entry in reversed(group)]
+        grouped.update(ids)
+        size = sum(max(0, entry.get("Size") or 0) for entry in group)
+        dates = [cache_expiry(entry) for entry in group]
+        until = max(dates) if all(dates) else None
+        if not until or until > now or not size:
+            reason = "recentOrUnverified" if size else "noReclaimableBytes"
+            for entry in group:
+                protect(protected, reason, max(0, entry.get("Size") or 0), until)
+            continue
+        used = until - timedelta(days=CACHE_DAYS)
+        source = "后端" if java else "管理端"
+        result.append({"kind": "cache", "id": row["ID"], "cacheIds": ids, "bytes": size,
+                       "lastUsed": used.isoformat(),
+                       "label": f"{source}构建 · {used.date()}",
+                       "protection": "项目专用构建标记" if match else "旧版后端编译命令、Maven 配置及四个业务模块输入均匹配",
+                       "impact": f"仅回收本次构建的 {len(ids)} 条私有缓存，下次可能需要重新编译。"})
+    for row in cache:
+        if row.get("ID") in grouped:
+            continue
+        description = row.get("Description") or ""
         if row.get("Shared") is not False or row.get("InUse") is not False:
             reason = "sharedOrInUse"
-        elif row.get("Type") == "exec.cachemount" and (match or mount):
+        elif row.get("Type") == "exec.cachemount":
             reason = "dependencyMount"
-        elif not match or not CACHE_ID.fullmatch(identifier) or row.get("Type") != "regular":
-            if row.get("Type") == "source.local" or re.search(r"\bCOPY\b", description):
-                reason = "untaggedInput"
-            else:
-                reason = "unknown"
-        elif not expired:
-            reason = "recentOrUnverified"
-        elif not size:
-            reason = "noReclaimableBytes"
-        if reason:
-            bucket = protected.setdefault(reason, {"count": 0, "bytes": 0})
-            bucket["count"] += 1
-            bucket["bytes"] += size
-            continue
-        result.append({"kind": "cache", "id": identifier, "bytes": size,
-                       "label": ("Java" if match[1] else "管理端") + "构建缓存",
-                       "protection": "与项目构建命令完全匹配，未共享、未使用且已超过保留期",
-                       "impact": "只回收该项目构建步骤的未共享缓存；下次构建可能重算。"})
+        elif row.get("Type") == "source.local" or re.search(r"\bCOPY\b", description):
+            reason = "untaggedInput"
+        else:
+            reason = "unknown"
+        protect(protected, reason, max(0, row.get("Size") or 0))
     return result, protected
 
 
@@ -369,17 +512,28 @@ def cleanup(payload, secret):
                 elif row["kind"] == "image":
                     image = docker_api.request("/images/" + row["id"] + "/json")
                     labels = image.get("Config", {}).get("Labels") or {}
-                    unchanged = (matches_historic_image(image, row["release"], labels) if "release" in row
-                                 else image_tags(image) == [row["tag"]] and not image.get("RepoDigests"))
+                    if "build" in row:
+                        unchanged = not image.get("RepoDigests") and local_build(labels, image_tags(image)) == row["build"]
+                    elif "release" in row:
+                        unchanged = matches_historic_image(image, row["release"], labels)
+                    else:
+                        unchanged = image_tags(image) == [row["tag"]] and not image.get("RepoDigests")
                     if image["Id"] != row["id"] or not unchanged:
                         raise ValueError("镜像标签或发行归属已变化")
                     docker_api.run(["docker", "image", "rm", "--no-prune", row["id"]], timeout=20)
                 elif row["kind"] == "worker":
                     docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)
                 elif row["kind"] == "cache":
-                    released = docker_api.prune_build_cache(row["id"], CACHE_DAYS)
-                    if released is None:
-                        results.append({"label": row["label"], "state": "SKIPPED", "reason": "缓存不再满足清理条件"})
+                    # 从叶节点开始, 只提交签名清单中的精确 ID, 禁止全局清理或自动扩大范围.
+                    released = 0
+                    for identifier in row["cacheIds"]:
+                        amount = docker_api.prune_build_cache(identifier, CACHE_DAYS)
+                        if amount is None:
+                            results.append({"label": row["label"], "state": "SKIPPED",
+                                            "releasedBytes": released, "reason": "依赖或使用状态已变化，后续步骤已停止"})
+                            break
+                        released += amount
+                    if amount is None:
                         continue
                 results.append({"label": row["label"], "state": "SUCCEEDED", "success": True, "releasedBytes": released})
             except (OSError, RuntimeError, ValueError):

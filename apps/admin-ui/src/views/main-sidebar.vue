@@ -48,7 +48,9 @@
                     </el-sub-menu>
                 </template>
             </el-menu>
-            <footer v-if="releaseVersion" class="site-sidebar-version">{{ releaseVersion }}</footer>
+            <footer v-if="releaseVersion" class="site-sidebar-version">
+                <span :title="releaseVersion">{{ releaseVersion }}</span>
+            </footer>
         </div>
     </aside>
 </template>
@@ -163,9 +165,27 @@ export default {
     height: 100%;
 }
 .site-sidebar__menu {flex:1; min-height:0; overflow-y:auto;}
-.site-sidebar-version {flex:none; margin:0 14px; padding:12px 7px; border-top:1px solid rgba(255,255,255,.14);
-    color:inherit; font-size:12px; line-height:1.35; font-variant-numeric:tabular-nums; white-space:nowrap;}
-.site-sidebar--fold .site-sidebar-version {margin:0 3px; padding-inline:2px; text-align:center; font-size:10px;}
+.site-sidebar-version {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px 3px;
+    color: var(--studio-muted);
+    font-size: 13px;
+    line-height: 22px;
+    font-variant-numeric: tabular-nums;
+}
+.site-sidebar-version::before, .site-sidebar-version::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--studio-edge);
+}
+.site-sidebar-version span {max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
+.site-sidebar--fold .site-sidebar-version {padding-inline:2px; gap:0; font-size:12px;}
+.site-sidebar--fold .site-sidebar-version::before, .site-sidebar--fold .site-sidebar-version::after {display:none;}
 .todo-badge {
     margin-inline-start: auto;
     margin-inline-end: 14px;

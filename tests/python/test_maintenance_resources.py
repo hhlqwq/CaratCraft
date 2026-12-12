@@ -17,6 +17,69 @@ import upgrades
 class ResourceCleanupTests(unittest.TestCase):
     """验证预览、执行及受保护升级产物的保留条件."""
 
+    def test_old_build_needs_all_image_labels_and_no_references(self):
+        """镜像必须具有唯一项目归属, 回退、其他部署、未知标签和近期构建都保留."""
+        labels = {"com.docker.compose.project": resources.docker_api.PROJECT,
+                  "com.docker.compose.service": "nginx",
+                  resources.SOURCE_LABEL: "f" * 64, "org.opencontainers.image.revision": "a" * 40}
+        base = {"Id": "sha256:" + "a" * 64, "Labels": labels, "Created": 1,
+                "Containers": 0, "Size": 1024, "SharedSize": 512}
+        choices, _ = resources.image_actions([base], set(), {}, True)
+        self.assertEqual(choices[0]["bytes"], 512)
+        for changes in ({"Containers": 1}, {"RepoTags": ["not-this-project:old"]},
+                        {"RepoDigests": ["repo@other"]}, {"Created": int(resources.time.time())},
+                        {"Labels": dict(labels, **{"com.docker.compose.project": "other"})},
+                        {"Labels": {resources.SOURCE_LABEL: "f" * 64}}):
+            self.assertFalse(resources.image_actions([{**base, **changes}], set(), {}, True)[0])
+        self.assertFalse(resources.image_actions([base], {base["Id"]}, {}, True)[0])
+        self.assertFalse(resources.image_actions([base], set(), {}, False)[0])
+
+    def test_java_build_group_proves_inputs_and_protects_dependencies(self):
+        """旧编译记录核对父步骤及所有子步骤, 签名只覆盖逆序列出的精确缓存组."""
+        old = (datetime.now(timezone.utc) - timedelta(days=12)).isoformat()
+        steps = [*reversed(resources.JAVA_INPUTS),
+                 "mount / from exec /bin/sh -c mvn -o -B -s /workspace/maven-settings.xml "
+                 "-Pdev -pl platform-admin,platform-api -am package -Dmaven.test.skip=true",
+                 *resources.JAVA_OUTPUTS]
+        records = []
+        for index, step in enumerate(steps):
+            records.append({"ID": f"cache{index:010d}", "Type": "regular", "Description": step,
+                            " Parents": [records[-1]["ID"]] if index else [],
+                            "CreatedAt": old, "Shared": False, "InUse": False, "Size": 10})
+        actions, protected = resources.cache_actions(records)
+        self.assertEqual(actions[0]["cacheIds"], [r["ID"] for r in records[-3:][::-1]])
+        self.assertEqual(actions[0]["bytes"], 30)
+        self.assertEqual(protected["untaggedInput"]["count"], 5)
+        for index, change in [(0, {"Description": "COPY other /workspace"}), (6, {"InUse": True}),
+                              (7, {"Shared": True}), (6, {"LastUsedAt": datetime.now(timezone.utc).isoformat()}),
+                              (7, {"Description": "other"}), (5, {"Type": "exec.cachemount"})]:
+            with patch.dict(records[index], change):
+                self.assertFalse(resources.cache_actions(records)[0])
+        self.assertFalse(resources.cache_actions(records[5:])[0])
+        self.assertFalse(resources.cache_actions(records + [{**records[-1], "ID": "othercache001"}])[0])
+
+    def test_cache_cleanup_only_uses_confirmed_steps(self):
+        """模拟引擎拒绝子步骤后禁止继续, 复查签名变化时不触发任何操作."""
+        item = {"kind": "cache", "id": "cache00000001", "label": "后端",
+                "cacheIds": ["cache00000002", "cache00000001"]}
+        secret = b"test"
+        with (patch.object(upgrades, "task_lock"), patch.object(upgrades, "assert_idle"),
+              patch.object(resources, "snapshot", return_value={"candidates": [item]}),
+              patch.object(resources.shutil, "disk_usage"), patch.object(resources.docker_api, "prune_build_cache") as prune):
+            preview = resources.preview(secret)
+            form = {"plan": preview["plan"], "expires": preview["expires"], "selected": ["cache:" + item["id"]]}
+            prune.return_value = None
+            self.assertEqual(resources.cleanup(form, secret)["counts"]["SKIPPED"], 1)
+            prune.assert_called_once_with("cache00000002", 7)
+            prune.reset_mock()
+            prune.side_effect = [12, 42]
+            self.assertEqual(resources.cleanup(form, secret)["reportedBytes"], 54)
+            self.assertEqual([call.args[0] for call in prune.call_args_list], item["cacheIds"])
+            item["cacheIds"].reverse()
+            with self.assertRaises(ValueError):
+                resources.cleanup(form, secret)
+            self.assertEqual(prune.call_count, 2)
+
     def test_plan_keeps_backups_and_requires_current_candidates(self):
         """旧镜像归档可以清理, 最新两次的回滚材料和全部备份保持原样."""
         docker_state = {"Images": [], "BuildCache": [], "LayersSize": 0}
