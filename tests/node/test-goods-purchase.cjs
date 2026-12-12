@@ -70,6 +70,8 @@ function fixture(token = 'A') {
                 '../../config/api.js': api,
                 '../../services/pearl-catalog.js': {parameters: () => []},
                 '../../services/goods-sku.js': sku,
+                '../../components/product-photo/bundled.js': require('../../apps/miniapp/components/product-photo/bundled.js'),
+                '../../utils/asset-address.js': require('../../apps/miniapp/utils/asset-address.js'),
             })[name],
         Page: (definition) => {
             page = definition;
@@ -164,7 +166,7 @@ test('默认SKU唯一识别且单值规格自动选择', () => {
     page.data.productList = [{id: 5, goodsSpecificationIds: '', goodsNumber: 2}];
     page.setDefSpecInfo([]);
     assert.equal(page.data.selectedProduct.id, 5);
-    assert.equal(page.data.checkedSpecText, '默认规格');
+    assert.equal(page.data.checkedSpecText, '');
     page.data.productList.push({id: 6, goodsSpecificationIds: '', goodsNumber: 1});
     page.setDefSpecInfo([]);
     assert.equal(page.data.selectedProduct, null);
@@ -174,6 +176,22 @@ test('默认SKU唯一识别且单值规格自动选择', () => {
     );
     assert.equal(page.data.selectedProduct.id, 9);
     assert.equal(page.data.selectedStock, 0);
+});
+
+/** 无须再确认的唯一规格, 仍然使用当前数量并执行服务端库存核对. */
+test('唯一可售规格直接加购且保留所选数量', async () => {
+    const {page, calls} = fixture();
+    page.data.productList = [{id: 5, goodsSpecificationIds: '', goodsNumber: 2, retailPrice: '169.00'}];
+    page.setDefSpecInfo([]);
+    page.addNumber();
+    const adding = page.addToCart();
+    assert.equal(page.data.openAttr, false);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].data.productId, 5);
+    assert.equal(calls[0].data.number, 2);
+    calls[0].resolve({code: 0, data: {cartTotal: {goodsCount: 2}}});
+    await adding;
+    assert.equal(page.data.cartGoodsCount, 2);
 });
 
 /** 初次购买打开面板, 不完整、缺货、非整数或超上限数量不能进入请求. */

@@ -13,7 +13,8 @@
                 <label wx:if="{{standard}}"><radio color="#905722" value="RETURN" checked="{{intake.kind === 'RETURN'}}" />整单退货</label>
                 <label wx:if="{{standard}}"><radio color="#905722" value="EXCHANGE" checked="{{intake.kind === 'EXCHANGE'}}" />同款换货</label>
             </radio-group>
-            <input class="consumer-field care-field" placeholder="首饰名称" value="{{intake.subject}}" maxlength="100" data-form="intake" data-field="subject" bindinput="field" />
+            <view class="record-note">需要服务的首饰</view>
+            <input class="consumer-field care-field" placeholder="填写首饰名称" value="{{intake.subject}}" maxlength="100" data-form="intake" data-field="subject" bindinput="field" />
             <textarea class="consumer-field care-field" placeholder="描述问题或希望更改的款式" value="{{intake.problem}}" maxlength="500" data-form="intake" data-field="problem" bindinput="field" />
         </view>
         <view class="record-dock">

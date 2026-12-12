@@ -91,10 +91,17 @@ Page({
     onLoad(query) {
         const id = Number(query.id);
         const orderId = Number(query.orderId);
+        let subject = '';
+        try {
+            subject = decodeURIComponent(query.subject || '').trim().slice(0, 100);
+        } catch {
+            subject = '';
+        }
         this.setData({
             id: Number.isSafeInteger(id) && id > 0 ? id : 0,
             orderId: Number.isSafeInteger(orderId) && orderId > 0 ? orderId : 0,
             standard: query.standard === '1',
+            'intake.subject': orderId > 0 ? subject : '',
         });
     },
 

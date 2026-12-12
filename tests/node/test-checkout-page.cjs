@@ -89,27 +89,45 @@ function fixture() {
     };
 }
 
-/** 联系确认只读取本次授权手机号, 不新建订单或进入支付页. */
-test('普通商品联系确认需要明确授权且不需要地址', async () => {
+/** 联系确认只使用已同意的收货地址, 不新建订单或进入支付页. */
+test('普通商品联系确认复用收货地址且需要明确同意', async () => {
     const f = fixture();
     const reading = f.page.onShow();
     f.resolveCheckout(f.calls[0], '10.00', {
-        commerceMode: 'CONTACT', paymentAvailable: false, checkedAddress: {},
+        commerceMode: 'CONTACT', paymentAvailable: false, checkedAddress: {id: 12, telNumber: '13800000000'},
     });
     await reading;
-    f.page.inputContact({detail: {value: '13800000000'}});
     await f.page.submitOrder();
     assert.equal(f.calls.length, 1);
     f.page.allowContact({detail: {value: ['agree']}});
     const submitting = f.page.submitOrder();
     assert.equal(f.calls[1].url, 'intent');
-    assert.equal(f.calls[1].data.addressId, undefined);
-    assert.equal(f.calls[1].data.phone, '13800000000');
-    assert.equal(f.calls[1].data.consent, true);
+    assert.equal(f.calls[1].data.addressId, 12);
+    assert.equal(f.calls[1].data.checkout.phone, undefined);
+    assert.equal(f.calls[1].data.checkout.consent, true);
     f.calls[1].resolve({code: 0, data: {id: 55}});
     await submitting;
     assert.deepEqual(f.navigation, ['/pages/ucenter/purchaseIntents/index?id=55&submitted=1']);
-    assert.equal(f.page.data.contactPhone, '');
+    assert.equal(f.page.data.contactConsent, false);
+});
+
+/** 收件号码改变后, 上一位收件人的联系同意不能继续使用. */
+test('同一地址修改电话后需要重新确认联系', async () => {
+    const f = fixture();
+    const read = f.page.onShow();
+    f.resolveCheckout(f.calls[0], '10.00', {
+        commerceMode: 'CONTACT', checkedAddress: {id: 12, telNumber: '13800000000'},
+    });
+    await read;
+    f.page.allowContact({detail: {value: ['agree']}});
+    assert.equal(f.page.data.contactConsent, true);
+    const reload = f.page.getCheckoutInfo();
+    f.resolveCheckout(f.calls[1], '10.00', {
+        commerceMode: 'CONTACT', checkedAddress: {id: 12, telNumber: '13900000000'},
+    });
+    await reload;
+    assert.equal(f.page.data.contactConsent, false);
+    assert.equal(f.page.data.issue.target, 'contact-consent');
 });
 
 /** 加载和失败期间不允许以旧价或默认零元提交. */
@@ -207,7 +225,7 @@ test('定制购买分别处理商家未发布和顾客待确认，并保留报�
     f.page.setData({designSnapshotId: 88, checkoutId: 'accepted-quote'});
     const quote = {
         commerceMode: 'CONTACT',
-        checkedAddress: {},
+        checkedAddress: {id: 12, telNumber: '13800000000'},
         designSnapshotId: 88,
         designQuote: {formalQuoteVersion: 2},
     };
@@ -221,11 +239,6 @@ test('定制购买分别处理商家未发布和顾客待确认，并保留报�
     const published = f.page.getCheckoutInfo();
     f.resolveCheckout(f.calls[1], '99.00', {...quote, customPurchaseTerms: {version: 7}});
     await published;
-    assert.equal(f.page.data.issue.target, 'contact-phone');
-    f.page.inputContact({detail: {value: '12345678900'}});
-    await f.page.submitOrder();
-    assert.equal(f.calls.length, 2);
-    f.page.inputContact({detail: {value: '13800000000'}});
     assert.equal(f.page.data.issue.target, 'contact-consent');
     f.page.allowContact({detail: {value: ['agree']}});
     assert.equal(f.page.data.issue.target, 'customer-terms');
@@ -242,10 +255,10 @@ test('定制购买分别处理商家未发布和顾客待确认，并保留报�
     await f.page.submitOrder();
     assert.equal(f.calls.length, 4);
     assert.equal(f.calls[3].url, 'intent');
-    assert.equal(f.calls[3].data.checkoutId, 'accepted-quote');
-    assert.equal(f.calls[3].data.quoteVersion, 2);
-    assert.equal(f.calls[3].data.termsVersion, 8);
-    assert.equal(f.calls[3].data.expectedAmount, '99.00');
+    assert.equal(f.calls[3].data.checkout.checkoutId, 'accepted-quote');
+    assert.equal(f.calls[3].data.checkout.quoteVersion, 2);
+    assert.equal(f.calls[3].data.checkout.termsVersion, 8);
+    assert.equal(f.calls[3].data.checkout.expectedAmount, '99.00');
     f.calls[3].resolve({code: 0, data: {id: 56}});
     await submit;
     assert.deepEqual(f.navigation, ['/pages/ucenter/purchaseIntents/index?id=56&submitted=1']);

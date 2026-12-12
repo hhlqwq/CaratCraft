@@ -119,6 +119,10 @@ public class MallGoodsEntity implements Serializable {
     /** 主sku　product_id */
     private Integer primaryProductId;
 
+    /** 仅在商品管理列表标示定制款, 不写入商品表. */
+    @TableField(exist = false)
+    private Boolean customTemplate;
+
     /** 单位价格，单价 */
     private BigDecimal unitPrice;
 

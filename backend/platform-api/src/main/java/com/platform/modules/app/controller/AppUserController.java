@@ -8,6 +8,7 @@ import com.platform.modules.app.request.ApiUserBindMobileRequest;
 import com.platform.modules.app.request.ApiUserProfileRequest;
 import com.platform.modules.app.request.ApiUserSmsCodeRequest;
 import com.platform.modules.app.service.MobileVerificationService;
+import com.platform.modules.app.service.PurchaseContactPhoneService;
 import com.platform.modules.app.vo.LoginUserInfo;
 import com.platform.modules.mall.service.LegalDocumentService;
 import com.platform.modules.mall.service.MerchantCustomers;
@@ -42,6 +43,7 @@ public class AppUserController extends AppBaseController {
     private final MobileVerificationService verification;
     private final LegalDocumentService legalDocuments;
     private final MerchantCustomers customers;
+    private final PurchaseContactPhoneService phones;
 
     /** 注入本人资料、短信验证及当前协议检查, 不从客户端接收其他用户身份. */
     public AppUserController(
@@ -49,12 +51,14 @@ public class AppUserController extends AppBaseController {
             MobileVerificationSmsService sms,
             MobileVerificationService verification,
             LegalDocumentService legalDocuments,
-            MerchantCustomers customers) {
+            MerchantCustomers customers,
+            PurchaseContactPhoneService phones) {
         this.userService = userService;
         this.sms = sms;
         this.verification = verification;
         this.legalDocuments = legalDocuments;
         this.customers = customers;
+        this.phones = phones;
     }
 
     /** 发送短信验证码 */
@@ -162,7 +166,15 @@ public class AppUserController extends AppBaseController {
         if (!StringUtils.isNullOrEmpty(request.getAvatarUrl())) {
             update.set("HEAD_IMG_URL", request.getAvatarUrl().trim());
         }
-        if (request.getContactPhone() != null) {
+        // 确认保存时才使用本人的资料授权, 取消编辑不改变账号或联系方式.
+        if (request.getPhoneGrant() != null) {
+            if (request.getContactPhone() != null || request.getProfileKey() == null
+                    || !request.getProfileKey().startsWith("profile_")) {
+                return RestResponse.fail("请重新选择手机号");
+            }
+            String phone = phones.contactPhone(loginUser.getId(), request.getProfileKey(), request.getPhoneGrant());
+            update.set("PHONE", phone).set("PROFILE_CONTACT_PHONE", null);
+        } else if (request.getContactPhone() != null) {
             String phone = request.getContactPhone().trim();
             if (!phone.isEmpty() && !isValidMobile(phone)) return RestResponse.fail("请输入有效的手机号");
             update.set("PROFILE_CONTACT_PHONE", phone.isEmpty() ? null : phone);

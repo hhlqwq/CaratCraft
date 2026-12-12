@@ -1,13 +1,12 @@
 <view class="records payment-result">
-    <view class="record-hero"><text class="record-kicker">微信支付</text><text class="record-title">{{status === 'paid' ? '付款成功' : '支付结果待确认'}}</text><text class="record-subtitle">{{status === 'paid' ? '可在订单中查看后续安排。' : '网络延迟时先查询订单结果，确认未扣款后再尝试。'}}</text></view>
+    <view class="record-hero"><text class="record-kicker">微信支付</text><text class="record-title">{{status === 'paid' ? '付款成功' : '支付结果待确认'}}</text><text class="record-subtitle">{{status === 'paid' ? '可在订单中查看后续安排。' : '请先查询结果。仍未确认时，打开订单核对付款状态。'}}</text></view>
     <consumer-state wx:if="{{checking}}" kind="loading" title="正在查询支付结果" />
     <text wx:elif="{{error}}" class="record-note record-error">{{error}}</text>
     <view class="result-actions" wx:if="{{status !== 'paid'}}">
-        <button class="record-button primary" bindtap="updateSuccess" loading="{{checking}}" disabled="{{!orderId || checking || paying}}">查询支付结果</button>
-        <button class="record-button" bindtap="payOrder" loading="{{paying}}" disabled="{{!orderId || checking || paying}}">重新支付</button>
+        <button class="record-button primary" bindtap="updateSuccess" loading="{{checking}}" disabled="{{!orderId || checking}}">查询支付结果</button>
     </view>
     <view class="result-actions">
-        <navigator class="record-button {{status === 'paid' ? 'primary' : ''}}" url="/pages/ucenter/order/order" open-type="redirect">查看订单</navigator>
+        <navigator class="record-button {{status === 'paid' ? 'primary' : ''}}" url="{{orderId ? '/pages/ucenter/orderDetail/orderDetail?id=' + orderId : '/pages/ucenter/order/order'}}" open-type="redirect">查看订单</navigator>
         <navigator class="record-button" url="/pages/index/index" open-type="switchTab">返回商城</navigator>
     </view>
 </view>

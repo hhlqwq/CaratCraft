@@ -29,8 +29,7 @@ public class ShopCatalogAccess {
     /** 普通目录排除内部生成的定制款交易锚点, 定制款详情和款式列表各自可读. */
     public LambdaQueryWrapper<MallGoodsEntity> listing() {
         return published().notExists(
-                        "SELECT 1 FROM CC_CUSTOM_PRODUCT p WHERE p.goods_id=mall_goods.id AND"
-                            + " p.managed=1");
+                        "SELECT 1 FROM CC_CUSTOM_PRODUCT p WHERE p.goods_id=mall_goods.id");
     }
 
     /** 商品详情和独立定制入口共享生产样例边界. */

@@ -49,6 +49,9 @@ function fixture(file, dependencies = {}) {
                 );
                 return shared.module.exports;
             }
+            if (name.endsWith('/asset-address.js')) return require('../../apps/miniapp/utils/asset-address.js');
+            if (name.endsWith('/photo-kind.js')) return require('../../apps/miniapp/components/necklace-3d/photo-kind.js');
+            if (name.endsWith('/contact-phone.js') && !dependencies[name]) return {mask: (phone) => phone.slice(-4)};
             if (!(name in dependencies)) {
                 throw new Error('测试未提供依赖: ' + name);
             }
@@ -130,6 +133,40 @@ test('个人资料回调同时核对账号和页面代次', async () => {
     assert.equal(storage.userInfo.nickname, 'B');
 });
 
+/** 微信授权后取消资料编辑, 不应提前写入账号或在下一次编辑沿用凭据. */
+test('资料号码仅保存时提交，取消和离页清空临时选择', async () => {
+    const writes = [];
+    const {page} = fixture('pages/ucenter/index/index.js', {
+        '../../../utils/util.js': {request: async (url, data) => {
+            writes.push(data);
+            return {code: 0, data: {nickname: 'A'}};
+        }},
+        '../../../config/api.js': {},
+        '../../../services/recent-design.js': {},
+        '../../../services/contact-phone.js': {
+            exchange: async () => ({code: 0, data: {masked: '138****0000', grant: 'temporary'}}),
+        },
+    });
+    const event = {detail: {code: 'one-time'}};
+    page.openProfileEditor();
+    await page.authorizeProfilePhone(event);
+    assert.equal(page.data.phonePreview, '138****0000');
+    page.closeProfileEditor();
+    assert.equal(page.pendingPhone, null);
+    assert.equal(writes.length, 0);
+    page.openProfileEditor();
+    await page.authorizeProfilePhone(event);
+    page.saveProfile();
+    await new Promise(setImmediate);
+    assert.equal(writes.length, 1);
+    assert.match(writes[0].profileKey, /^profile_/);
+    assert.equal(writes[0].phoneGrant, 'temporary');
+    assert.equal(writes[0].contactPhone, undefined);
+    page.onHide();
+    assert.equal(page.pendingPhone, null);
+    assert.equal(page.data.phonePreview, '');
+});
+
 /** 常驻DIY在账号切换时清除私人输入, 同账号切页仍保留正在编辑的内容. */
 test('DIY账号切换清除草稿和身体输入但同账号保留编辑', () => {
     const {page, storage} = fixture('pages/designer/designer.js', {
@@ -166,7 +203,7 @@ test('商城游客首页只请求宣传和组合商品，切换品类保留珍�
     const {exported} = fixture('services/pearl-store.js', {
         '../utils/util.js': {request},
         './community.js': {present: (record) => record},
-        './home-photo.js': {homePhoto: (url) => url},
+        './home-photo.js': {...require('../../apps/miniapp/services/home-photo.js'), homePhoto: (url) => url},
         './home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
         '../config/api.js': {Storefront: 'storefront', IndexUrlBanner: 'banner', PearlCatalog: 'catalog', CommunityBase: 'community/'},
     });
@@ -184,7 +221,7 @@ test('商城精选只展示当前来源的真实商品且不会在下方重复',
     const {exported} = fixture('services/pearl-store.js', {
         '../utils/util.js': {},
         './community.js': {},
-        './home-photo.js': {homePhoto: (url) => url},
+        './home-photo.js': {...require('../../apps/miniapp/services/home-photo.js'), homePhoto: (url) => url},
         './home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
         '../config/api.js': {},
     });

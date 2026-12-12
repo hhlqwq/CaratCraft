@@ -44,7 +44,8 @@
         T.UPDATE_USER_ID,
         T.UPDATE_TIME,
         T.CREATE_USER_DEPT_ID,
-        T.REFERENCE_SAMPLE
+        T.REFERENCE_SAMPLE,
+        EXISTS(SELECT 1 FROM CC_CUSTOM_PRODUCT p WHERE p.goods_id=T.id) AS custom_template
         FROM mall_goods T
         WHERE T.IS_DELETE = 0
         <if test="params.businessOrgNos != null">
@@ -215,7 +216,7 @@
         <if test="publicWorkspace == true">
             and a.scope_org_no = #{workspaceOrgNo} and a.is_on_sale=1
             <if test="includeReferenceSamples != true">and a.reference_sample=0</if>
-            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=a.id and p.managed=1)
+            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=a.id)
         </if>
         <if test="isNew != null and isNew != ''">
             and a.is_new = #{isNew}
@@ -280,7 +281,7 @@
         <if test="publicWorkspace == true">
             and scope_org_no = #{workspaceOrgNo} and is_on_sale=1
             <if test="includeReferenceSamples != true">and reference_sample=0</if>
-            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=mall_goods.id and p.managed=1)
+            and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=mall_goods.id)
         </if>
         <if test="ordinaryCatalogOnly == true">
             and not exists (select 1 from CC_CUSTOM_PRODUCT p where p.goods_id=mall_goods.id and p.managed=1)

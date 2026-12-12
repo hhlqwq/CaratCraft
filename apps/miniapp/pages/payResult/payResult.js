@@ -1,9 +1,8 @@
 const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
-const pay = require('../../services/pay.js');
 
 Page({
-    data: {status: 'unknown', orderId: 0, checking: false, paying: false, error: ''},
+    data: {status: 'unknown', orderId: 0, checking: false, error: ''},
     /** 忽略路由中的成功标记, 只查询明确的本人订单. */
     onLoad(options = {}) {
         this._unloaded = false;
@@ -26,7 +25,6 @@ Page({
                 orderId: 0,
                 status: 'unknown',
                 checking: false,
-                paying: false,
                 error: '账号已切换, 请在本人订单中查看',
             });
         }
@@ -68,41 +66,6 @@ Page({
             .finally(() => {
                 if (current()) {
                     this.setData({checking: false});
-                }
-            });
-    },
-    /** 重新支付须由用户主动触发, 共用服务端预下单及查单, 不自动重放. */
-    payOrder() {
-        if (
-            !this.data.orderId ||
-            this.data.paying ||
-            this.data.checking ||
-            this.data.status === 'paid'
-        ) {
-            return Promise.resolve(false);
-        }
-        const token = wx.getStorageSync('token') || '';
-        const current = () => !this._unloaded && token === (wx.getStorageSync('token') || '');
-        this.setData({paying: true, error: ''});
-        return pay
-            .payOrder(this.data.orderId)
-            .then(() => {
-                if (current()) {
-                    this.setData({status: 'paid'});
-                }
-                return current();
-            })
-            .catch((error) => {
-                if (current()) {
-                    this.setData({
-                        error: error.message || error.errMsg || '支付未完成, 请在订单中核对',
-                    });
-                }
-                return false;
-            })
-            .finally(() => {
-                if (current()) {
-                    this.setData({paying: false});
                 }
             });
     },

@@ -91,9 +91,14 @@
                 prop="retailPrice"
                 header-align="center"
                 align="center"
-                label="零售价"
-                width="110"
-            ></el-table-column>
+                label="价格"
+                width="130"
+            >
+                <template #default="{row}">
+                    <small>{{ row.customTemplate ? '参考加工费' : '零售价' }}</small>
+                    <div>{{ row.retailPrice == null ? '未设置' : '¥' + row.retailPrice }}</div>
+                </template>
+            </el-table-column>
             <el-table-column prop="sellVolume" label="销量" width="80" align="right" />
             <el-table-column
                 prop="goodsNumber"

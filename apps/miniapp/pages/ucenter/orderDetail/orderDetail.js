@@ -68,6 +68,8 @@ Page({
                     orderInfo: res.data.orderInfo,
                     legalDocuments: res.data.legalDocuments || [],
                     orderGoods: res.data.orderGoods || [],
+                    careSubject: encodeURIComponent(res.data.orderGoods?.length === 1
+                        ? String(res.data.orderGoods[0].goodsName || '').slice(0, 100) : ''),
                     handleOption: res.data.handleOption || {},
                     customization: this.formatCustomization(res.data.customization),
                 });

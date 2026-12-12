@@ -12,14 +12,16 @@
         <view class="product-intro">
             <navigator wx:if="{{brand.name}}" class="studio-note" url="/pages/brandDetail/brandDetail?id={{brand.id}}">{{brand.name}}</navigator>
             <view class="studio-title">{{goods.name}}</view>
-            <view wx:if="{{purchaseMode === 'STANDARD'}}" class="product-price">¥{{goods.retailPrice}}</view>
+            <view wx:if="{{purchaseMode === 'STANDARD'}}" class="product-price">¥{{selectedProduct ? selectedProduct.retailPrice : goods.retailPrice}}</view>
             <view wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-note">设计后查看参考估价</view>
             <view wx:if="{{goods.goodsBrief}}" class="product-description">{{goods.goodsBrief}}</view>
         </view>
         <button wx:if="{{purchaseMode === 'STANDARD'}}" class="product-spec studio-row" bindtap="switchAttrPop">
-            <view><view class="product-label">{{variableSpecs ? '选择规格与数量' : '选择数量'}}</view>
-                <view wx:if="{{checkedSpecText}}" class="studio-note">{{checkedSpecText}}</view></view>
-            <view class="studio-arrow"></view>
+            <view class="product-options">
+                <text class="product-label">{{variableSpecs ? '规格与数量' : '购买数量'}}</text>
+                <text class="product-choice">{{selectedProduct ? (selectedStock ? (checkedSpecText ? checkedSpecText + ' · ' : '') + number + ' 件' : '暂时缺货') : '请选择规格'}}</text>
+            </view>
+            <text class="product-link">{{selectedProduct ? '更改' : '选择'}} ›</text>
         </button>
         <view class="product-section product-support">
             <view><view class="product-label">配送与售后</view>

@@ -21,7 +21,9 @@
 }
 .sign-in-card {margin-top:30px;}
 .sign-in-card .service-action {
-    margin-top: 20rpx;
+    margin-top: 22px;
+    font-size: 18px;
+    min-height: 50px;
 }
 .guest-entry {
     background: transparent;
@@ -29,6 +31,6 @@
     margin: 10px auto 0;
     padding: 17rpx;
     color: #5b3a2e;
-    font-size: 22px;
+    font-size: 16px;
     text-align: center;
 }

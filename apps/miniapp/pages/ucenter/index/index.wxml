@@ -87,13 +87,17 @@
         <input class="consumer-field" type="nickname" maxlength="32" value="{{profileForm.nickname}}"
                       bindinput="inputNickname" placeholder="请输入昵称" />
         <view class="studio-section-title">联系手机号（选填）</view>
-        <input class="consumer-field" type="number" maxlength="11" value="{{profileForm.contactPhone}}"
+        <view wx:if="{{phonePreview}}" class="studio-row">
+            <text>{{phonePreview}} · 保存后生效</text>
+            <button class="studio-link" bindtap="undoPhoneChoice" disabled="{{profileSaving || profilePhoneBusy}}">改为手填</button>
+        </view>
+        <input wx:else disabled="{{profileSaving || profilePhoneBusy}}" class="consumer-field" type="number" maxlength="11" value="{{profileForm.contactPhone}}"
                bindinput="inputContactPhone" placeholder="输入 11 位手机号" />
-        <button class="studio-secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeProfilePhone"
+        <button wx:if="{{!phonePreview}}" class="studio-secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeProfilePhone"
                 loading="{{profilePhoneBusy}}" disabled="{{profilePhoneBusy || profileSaving}}">使用微信手机号</button>
         <view wx:if="{{profilePhoneError}}" class="studio-note" role="alert">{{profilePhoneError}}</view>
         <view class="profile-actions">
-            <button class="studio-secondary" bindtap="closeProfileEditor" disabled="{{profileSaving}}">取消</button>
+            <button class="studio-secondary" bindtap="closeProfileEditor" disabled="{{profileSaving || profilePhoneBusy}}">取消</button>
             <button class="studio-primary" bindtap="saveProfile" loading="{{profileSaving}}" disabled="{{profilePhoneBusy}}">保存</button>
         </view>
     </view>

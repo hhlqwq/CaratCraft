@@ -41,7 +41,7 @@
             <consumer-state wx:if="{{refundError}}" kind="error" title="售后进度暂时无法显示" detail="{{refundError}}" action="重试" bind:action="getOrderDetail" />
             <text wx:if="{{refund.label}}" class="record-status">{{refund.label}}</text>
             <navigator wx:if="{{orderInfo.orderType !== 'S' && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301)}}"
-                class="record-line" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;standard={{customization ? '0' : '1'}}">实物退换、维修与改款 ›</navigator>
+                class="record-line" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;subject={{careSubject}}&amp;standard={{customization ? '0' : '1'}}">实物退换、维修与改款 ›</navigator>
             <view wx:if="{{!refundError && !loading && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 201 || orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301) && (!refund.status || refund.status === 'NONE')}}" class="record-field">
                 <input class="consumer-field" maxlength="200" placeholder="填写退款或退货理由" value="{{refundReason}}" bindinput="changeRefundReason" />
                 <button class="record-button" loading="{{refundSubmitting}}" disabled="{{refundSubmitting || writing || paying}}" bindtap="requestRefund">申请退换货或退款</button>

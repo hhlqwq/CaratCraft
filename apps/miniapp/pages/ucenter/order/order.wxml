@@ -7,10 +7,14 @@
         <navigator class="record-tab" open-type="redirect" url="/pages/ucenter/purchaseIntents/index">商家确认</navigator>
         <view class="record-tab active">正式订单</view>
     </view>
+    <view wx:if="{{stageLabel && !signInRequired}}" class="record-head">
+        <text class="record-section-title">{{stageLabel}}</text>
+        <button class="record-button inline" bindtap="showAllOrders">查看全部订单</button>
+    </view>
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看正式订单" action="使用微信登录" />
     <consumer-state wx:elif="{{loading && !orderList.length}}" kind="loading" title="正在读取订单" />
     <consumer-state wx:elif="{{error}}" kind="error" title="订单暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
-    <consumer-state wx:elif="{{!orderList.length}}" title="暂无正式订单" detail="已生成的订单会在这里显示。" />
+    <consumer-state wx:elif="{{!orderList.length}}" title="{{stageLabel ? '暂无' + stageLabel + '订单' : '暂无正式订单'}}" />
     <navigator wx:for="{{orderList}}" wx:key="id" class="order-record" url="../orderDetail/orderDetail?id={{item.id}}">
         <view class="record-head"><text class="record-number">{{item.orderSn}}</text><text class="record-status">{{item.orderStatusText}}</text></view>
         <view wx:for="{{item.goodsList}}" wx:key="id" wx:for-item="goods" class="record-item">

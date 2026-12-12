@@ -452,7 +452,7 @@ Page({
         if (this.data.purchaseMode !== 'STANDARD' || this.data.loading || this.data.goodsError || this.data.submitting) {
             return;
         }
-        if (!this.data.openAttr) {
+        if (!this.data.openAttr && (this.data.variableSpecs || this.data.productList.length !== 1)) {
             this.switchAttrPop();
             return;
         }

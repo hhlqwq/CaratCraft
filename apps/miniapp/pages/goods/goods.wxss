@@ -8,13 +8,16 @@
 .product-price {font-size:23px; line-height:1.2; color:#5b3a2e; font-weight:650; font-variant-numeric:tabular-nums;}
 .product-description {font-size:14px; line-height:1.6; color:#5b4336; overflow-wrap:anywhere; margin-top:9px;}
 .product-spec {width:100%; min-height:54px; padding:9px 13px; margin:0; border-radius:8px; background:#f2e7db; text-align:left;}
-.product-label {color:#40291f; font-weight:650; font-size:14px; line-height:1.4;}
+.product-options {display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; min-width:0;}
+.product-choice {font-size:16px; line-height:1.5; color:#5b3a2e; overflow-wrap:anywhere;}
+.product-link {flex:none; color:#814819; font-size:15px;}
+.product-label {color:#40291f; font-weight:650; font-size:16px; line-height:1.4;}
 .product-section {border-top:1px solid #e5d9ce; padding:16px 0; margin:0;}
 .product-section .studio-section-title {font-size:21px;}
 .product-copy {margin-top:10px;}
 .product-support {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;}
 .product-fact {display:grid; grid-template-columns:minmax(72px, 1fr) minmax(0, 2fr); gap:12px; padding:8px 0; border-bottom:1px solid #eee3d8; margin:0;}
-.product-fact text {overflow-wrap:anywhere; font-size:13px;}
+.product-fact text {overflow-wrap:anywhere; font-size:15px;}
 .product-fact text:first-child {color:#6f584a;}
 .product-editorial {display:block; margin-top:12px; overflow:hidden;}
 .product-video {width:100%; margin-top:12px; aspect-ratio:1.7;}
@@ -31,7 +34,7 @@
 .product-dock {gap:5px; padding-inline:10px;}
 .product-dock .studio-icon-tap {width:44px; flex:none;}
 .product-buy {flex:1; min-width:0; padding-inline:5px; white-space:nowrap;}
-.product-cart-count {position:absolute; top:0; right:0; min-width:15px; padding:1px 4px; border-radius:9px; background:#5b3a2e; color:white; font-size:10px; text-align:center;}
+.product-cart-count {position:absolute; top:0; right:0; min-width:15px; padding:1px 4px; border-radius:9px; background:#5b3a2e; color:white; font-size:13px; line-height:18px; text-align:center;}
 .cart-added {position:fixed; z-index:6; left:12px; right:12px; bottom:calc(68px + env(safe-area-inset-bottom)); padding:0 12px; background:#eee2d6; border-radius:8px;}
 .sku-sheet {padding-inline:16px;}
 .sku-heading,.sku-product,.sku-total,.sku-actions {flex:none;}

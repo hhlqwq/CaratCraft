@@ -8,4 +8,6 @@ public class ApiUserProfileRequest {
     private String nickname;
     private String avatarUrl;
     private String contactPhone;
+    private String profileKey;
+    private String phoneGrant;
 }
