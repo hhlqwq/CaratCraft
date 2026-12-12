@@ -1,3 +1,4 @@
+const baroqueReference = '/static/images/material-reference/baroque-w-carter.jpg';
 const derivedParts = new Set(['a2', 'a3', 'a4', 'a5', 'c2', 'cg']);
 const modelParts = new Set(['a1', 'c3']);
 const photographedCatalogParts = new Set([
@@ -13,6 +14,9 @@ const seedPartPhotos = {
 
 /** 仅修正原始预置编号与误用成品照片同时匹配的旧引用, 保留店铺图片. */
 function materialPartPhoto(code, url) {
+    if (code === 'client-baroque' && url === '/static/images/material-reference/parts/baroque.webp') {
+        return baroqueReference;
+    }
     if (!code?.startsWith('REF014-')) return url || '';
     const part = code.slice('REF014-'.length);
     const original = seedPartPhotos[part];
@@ -25,6 +29,7 @@ function materialPartPhoto(code, url) {
 
 /** 按随包素材的登记来源标注参考性质, 商家自己的上传图不作推断. */
 function materialPhotoKind(url) {
+    if (url === baroqueReference) return '实拍外形参考 · W.carter';
     const seed = /^\/static\/images\/material-previews\/([a-z0-9]+)\.(?:jpe?g|webp)$/.exec(url || '');
     if (seed) {
         if (modelParts.has(seed[1])) return '三维参考图';

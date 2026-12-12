@@ -10,6 +10,7 @@ param(
     [string]$MiniappNetwork,
     [string]$MiniappIp,
     [switch]$WatchMiniappNetwork,
+    [switch]$ManagedNetworkSession,
     [switch]$NoBuild
 )
 
@@ -139,6 +140,7 @@ function Get-DeveloperLan {
 
 # 仅向当前项目写入短效网卡快照, 不调用 Docker 或配置生成工具.
 function Watch-DeveloperNetwork {
+    param([switch]$Managed)
     $Directory = Join-Path $ProjectRoot 'deploy'
     $Output = Join-Path $Directory '.miniapp-host-network.json'
     foreach ($Path in @($Directory, $Output)) {
@@ -148,7 +150,24 @@ function Watch-DeveloperNetwork {
         }
     }
     Write-Host '正在识别开发电脑网卡。保持此窗口打开，超级管理员可在后台切换小程序调试地址。按 Ctrl+C 结束。'
+    $Until = [DateTimeOffset]::UtcNow.AddHours(12)
+    $Unavailable = 0
     while ($true) {
+        if ($Managed) {
+            if ([DateTimeOffset]::UtcNow -ge $Until) { break }
+            try {
+                $Result = Invoke-DockerMetadata -Arguments @('inspect', '--format',
+                    '{{.State.Running}} {{index .Config.Labels "com.docker.compose.project"}}', 'platform-nginx')
+                $Running = $Result.ExitCode -eq 0 -and $Result.Output -contains 'true platform-wxshop'
+            } catch { $Running = $false }
+            if (!$Running) {
+                $Unavailable++
+                if ($Unavailable -ge 3) { break }
+                Start-Sleep -Seconds 8
+                continue
+            }
+            $Unavailable = 0
+        }
         $Address = ''
         try { $Address = Get-DeveloperLan -Quiet } catch {}
         $Snapshot = @{address = $Address; observedAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
@@ -162,6 +181,24 @@ function Watch-DeveloperNetwork {
         }
         Start-Sleep -Seconds 8
     }
+}
+
+# 只在成功运行本地开发服务后开启检测, 不监听端口.
+function Start-DeveloperNetwork {
+    param($Values)
+    if ($Values['CARATCRAFT_ENV'] -cnotin @('local', 'lan')) { return }
+    $Snapshot = Join-Path $ProjectRoot 'deploy/.miniapp-host-network.json'
+    try {
+        if (Test-Path -LiteralPath $Snapshot) {
+            $Info = Get-Item -LiteralPath $Snapshot -Force
+            if ($Info.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
+            if ([DateTime]::UtcNow - $Info.LastWriteTimeUtc -le [TimeSpan]::FromSeconds(12)) { return }
+        }
+        $Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath +
+            '" -Action miniapp -WatchMiniappNetwork -ManagedNetworkSession'
+        $Executable = if ($PSVersionTable.PSEdition -eq 'Desktop') { 'powershell.exe' } else { 'pwsh.exe' }
+        Start-Process -FilePath (Join-Path $PSHOME $Executable) -ArgumentList $Arguments -WindowStyle Hidden
+    } catch { Write-Warning '暂未启动局域网识别，仍可在后台选用已配置地址。' }
 }
 
 # 全无数据才允许自动初始化, 已有配置和卷必须完整且归属正确.
@@ -807,7 +844,7 @@ if ($WatchMiniappNetwork) {
     if ($Action -ne 'miniapp' -or $MiniappNetwork -or $MiniappIp) {
         throw '-WatchMiniappNetwork 只可与 -Action miniapp 一起使用。'
     }
-    Watch-DeveloperNetwork
+    Watch-DeveloperNetwork -Managed:$ManagedNetworkSession
     return
 }
 
@@ -878,10 +915,12 @@ switch ($Action) {
     default {
         $Watch = [Diagnostics.Stopwatch]::StartNew()
         try {
-            Assert-HostResources -Values (Assert-StartupConfiguration)
+            $StartupValues = Assert-StartupConfiguration
+            Assert-HostResources -Values $StartupValues
             Set-StartRevisions
             Set-GitRevision
             Start-LocalEnvironment -RestartApps:($Action -eq 'restart')
+            Start-DeveloperNetwork $StartupValues
         } finally { Write-Host ('启动及验收耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
     }
 }

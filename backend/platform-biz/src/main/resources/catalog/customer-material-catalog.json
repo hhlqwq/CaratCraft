@@ -672,7 +672,7 @@
             "enabled": 0,
             "zIndex": 66,
             "materialParams": "{\"stockQuantity\":1,\"stockUnit\":\"颗\",\"candidateOnly\":true,\"variety\":\"巴洛克\",\"shape\":\"待实测\",\"luster\":\"极光\",\"blemish\":\"微瑕\"}",
-            "assetUrl": "/static/images/material-reference/parts/baroque.webp"
+            "assetUrl": "/static/images/material-reference/baroque-w-carter.jpg"
         },
         {
             "componentType": "clasp",

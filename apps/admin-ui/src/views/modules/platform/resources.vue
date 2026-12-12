@@ -31,6 +31,9 @@
             </el-tabs>
             <div v-if="category === 'cache'" class="cache-boundary">
                 <p>超过七天且可确认归属本项目的未共享构建记录才会列入清单。</p>
+                <details><summary>为什么还有不可选的缓存？</summary>
+                    <p>历次源码构建会留下 COPY 和上下文记录。Docker 不提供这些旧记录的项目归属，项目相同路径也可能被其他构建复用。新版构建会标记管理端 Vite 步骤，原有 Java 和依赖标记继续有效。</p>
+                </details>
                 <span v-for="(group, key) in scan.cacheProtection" :key="key">{{ cacheReasons[key] }} {{ group.count }} 条 · {{ bytes(group.bytes) }}</span>
             </div>
             <div class="resource-selection">
@@ -86,7 +89,7 @@ import {computed, onMounted, ref, watch} from 'vue';
 import isEqual from 'lodash/isEqual';
 import {platformRequest, bytes, diskUsageColor} from '@/utils/platform-console';
 const categories = {archive:'历史归档', image:'Docker 镜像', cache:'构建缓存', worker:'停止的升级容器'};
-const cacheReasons = {sharedOrInUse:'共享或使用中', dependencyMount:'项目依赖缓存保留', unknown:'无法确认归属', recentOrUnverified:'近期使用或时间不明', noReclaimableBytes:'无可回收空间'};
+const cacheReasons = {sharedOrInUse:'共享或使用中', dependencyMount:'项目依赖缓存保留', untaggedInput:'旧源码或文件复制记录，归属待确认', unknown:'其他无法确认归属的缓存', recentOrUnverified:'近期使用或时间不明', noReclaimableBytes:'无可回收空间'};
 const states = {SUCCEEDED:'已清理', FAILED:'失败', SKIPPED:'跳过', UNKNOWN:'待核对'};
 const executionBatch = 4;
 const scan = ref(null);

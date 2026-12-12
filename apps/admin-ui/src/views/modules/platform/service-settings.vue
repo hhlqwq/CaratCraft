@@ -10,7 +10,8 @@
                 description="当前只能查看。请由部署人员核对私密目录和独立根密钥，再返回保存。"
                 :closable="false" />
             <section class="platform-panel">
-                <div class="platform-section-heading"><h2>启动层</h2></div>
+                <details class="environment-advanced">
+                <summary>部署基础状态</summary>
                 <div class="platform-service-grid">
                     <div v-for="item in startup" :key="item.key" class="platform-service">
                         <span>{{ item.label }}</span>
@@ -20,6 +21,7 @@
                     </div>
                 </div>
                 <p class="platform-muted">数据库、Redis、会话、Docker 与发行签名由部署环境管理。</p>
+                </details>
             </section>
             <section class="platform-panel">
                 <el-tabs v-model="selected" @tab-change="fillForm">
@@ -35,8 +37,9 @@
                         <template v-if="state.appliedAt"> · 生效 {{ time(state.appliedAt) }}</template>
                     </p>
                     <p v-if="definition.note" class="platform-muted">{{ definition.note }}</p>
-                    <el-descriptions v-if="selected === 'miniapp' && data.miniappPhone" title="手机号授权诊断"
-                                     :column="1" size="small" border>
+                    <details v-if="selected === 'miniapp' && data.miniappPhone" class="environment-advanced">
+                    <summary>手机号授权诊断</summary>
+                    <el-descriptions :column="1" size="small" border>
                         <el-descriptions-item label="生效 AppID">{{ state.active.appid || '未设置' }}</el-descriptions-item>
                         <el-descriptions-item label="最近一次服务端核验">{{ phoneDiagnosis }}</el-descriptions-item>
                         <el-descriptions-item v-if="data.miniappPhone.time" label="时间与配置版本">
@@ -49,20 +52,26 @@
                         </el-descriptions-item>
                         <el-descriptions-item label="核对方式">确认开发者工具及真机属于生效 AppID，在微信公众平台核对主体认证、手机号能力、可用额度及隐私声明，再用真机授权。</el-descriptions-item>
                     </el-descriptions>
+                    </details>
                     <div v-if="selected === 'addresses'" class="environment-commands">
-                        <h3>同步小程序编译配置</h3>
-                        <p>地址写入后，在微信开发者工具中重新编译。体验版和正式版始终使用平台已生效的地址。</p>
-                        <p v-if="state.pending">有已保存、尚未生效的地址。此次同步仍取生效版本。</p>
-                        <p v-if="currentOrigin?.mode === 'local'">
-                            {{ hostNetwork?.address ? '本机网卡已识别为 ' + hostNetwork.address :
-                               hostNetwork ? '本机暂未识别到可用的局域网地址' : '暂未读取到本机网络检测结果' }}
+                        <h3>切换微信开发调试</h3>
+                        <p v-if="state.pending">有尚未生效的发布地址。调试切换继续使用当前生效的发布配置。</p>
+                        <p v-if="syncDirectory && currentOrigin?.mode === 'local'">
+                            {{ hostNetwork?.address ? '已找到电脑的局域网地址 ' + hostNetwork.address :
+                               '等待本机网络检测。可先使用模拟器。' }}
                         </p>
-                        <div v-if="canWriteLocally" class="environment-command-options">
-                            <el-button :disabled="!localTargets.local || busy || syncing"
-                                @click="switchDevelopment('local')">切换模拟器</el-button>
-                            <el-button :disabled="!localTargets.lan || busy || syncing"
-                                @click="switchDevelopment('lan')">切换局域网真机</el-button>
+                        <p v-if="!canWriteLocally">请在这台电脑的 localhost 管理后台使用支持目录授权的浏览器。</p>
+                        <div v-else class="development-targets">
+                            <button type="button" :disabled="!localTargets.local || busy || syncing" @click="switchDevelopment('local')">
+                                <strong>电脑模拟器</strong><span>开发者工具里查看</span>
+                            </button>
+                            <button type="button" :disabled="(!localTargets.lan && !!syncDirectory && hostNetwork !== null) || busy || syncing" @click="switchDevelopment('lan')">
+                                <strong>手机真机</strong><span>手机和电脑连接同一网络</span>
+                            </button>
                         </div>
+                        <p>{{ syncStatus }}。切换后在微信开发者工具重新编译。</p>
+                        <details class="environment-advanced">
+                        <summary>目录关联、下载和手动核对</summary>
                         <div class="environment-command-options">
                             <el-select v-model="syncMode" :disabled="syncing" aria-label="小程序开发地址">
                                 <el-option v-if="currentOrigin" :label="currentOrigin.mode === 'lan'
@@ -111,10 +120,28 @@
                             将下载的地址文件保存到 <code>deploy/private/miniapp-release-profile.json</code>。
                         </p>
                         </details>
-                        <p>手机调试须与部署电脑同网。微信体验版和正式版仍需配置各自的 HTTPS 合法域名并重新上传。</p>
+                        <p>体验版和正式版使用已发布的 HTTPS 地址。</p>
+                        </details>
                     </div>
                     <el-alert v-if="state.configurationIssues.length" type="warning" :closable="false"
                         :title="state.configurationIssues.join('；')" />
+                    <details v-if="selected === 'addresses'" class="environment-advanced">
+                        <summary>修改发布地址与备用开发地址</summary>
+                        <p>体验版和正式版的地址保存并确认生效后，还需重新编译上传并核对微信合法域名。</p>
+                        <el-form label-position="top" class="environment-form" @submit.prevent>
+                            <el-form-item v-for="field in definition.fields" :key="field.key" :label="field.label">
+                                <el-input v-model="form[field.key]" :disabled="busy" maxlength="512" />
+                                <small class="environment-active">生效值 {{ activeLabel(field) }}</small>
+                            </el-form-item>
+                        </el-form>
+                        <div class="studio-form-actions environment-actions">
+                            <el-button :disabled="!canExportAddresses || busy" @click="exportAddresses">下载生效地址</el-button>
+                            <el-button type="primary" :disabled="!data.encryptionReady || busy" @click="save">保存并校验</el-button>
+                            <el-button :disabled="!data.encryptionReady || !state.pending || !!state.configurationIssues.length || busy" @click="apply(false)">确认生效</el-button>
+                            <el-button v-if="state.rollbackAvailable" :disabled="!data.encryptionReady || busy" @click="apply(true)">回退上一版本</el-button>
+                        </div>
+                    </details>
+                    <template v-else>
                     <el-form label-position="top" class="environment-form" @submit.prevent>
                         <el-form-item v-for="field in definition.fields" :key="field.key" :label="field.label">
                             <el-switch v-if="field.toggle" v-model="form[field.key]" :disabled="busy" />
@@ -138,12 +165,11 @@
                         </el-form-item>
                     </el-form>
                     <div class="studio-form-actions environment-actions">
-                        <el-button v-if="selected === 'addresses'" :disabled="!canExportAddresses || busy"
-                            @click="exportAddresses">下载生效地址</el-button>
                         <el-button type="primary" :disabled="!data.encryptionReady || busy" @click="save">保存并校验</el-button>
                         <el-button :disabled="!data.encryptionReady || !state.pending || !!state.configurationIssues.length || busy" @click="apply(false)">确认生效</el-button>
                         <el-button v-if="state.rollbackAvailable" :disabled="!data.encryptionReady || busy" @click="apply(true)">回退上一版本</el-button>
                     </div>
+                    </template>
                 </template>
             </section>
         </template>
@@ -211,7 +237,7 @@ const startup = [
     {key: 'serviceEncryption', label: '私有配置加密'},
 ];
 const data = ref(null);
-const selected = ref('miniapp');
+const selected = ref(currentDevelopmentOrigin(window.location) ? 'addresses' : 'miniapp');
 const form = ref({});
 const filenames = ref({});
 const addressPlatform = ref(navigator.platform.startsWith('Win') ? 'windows' : 'unix');
@@ -249,12 +275,12 @@ const syncStatus = computed(() => {
 /** 用户主动切换调试目标, 复用已关联目录并同步编译文件. */
 function switchDevelopment(mode) {
     syncMode.value = mode;
-    return syncToProject();
+    return syncToProject(false, mode === 'lan');
 }
 
 /** 由浏览器在主动点击后请求目录写入权限, 不在服务端写宿主机. */
-async function syncToProject(changeDirectory = false) {
-    if ((!changeDirectory && !syncPreview.value) || syncing.value || !canWriteLocally) return;
+async function syncToProject(changeDirectory = false, freshLan = false) {
+    if (syncing.value || !canWriteLocally || !state.value?.active) return;
     syncing.value = true;
     try {
         let directory = changeDirectory ? null : syncDirectory.value;
@@ -271,6 +297,10 @@ async function syncToProject(changeDirectory = false) {
             await miniappDirectoryHandle(directory);
         } catch {
             ElMessage.warning('浏览器未保留目录关联，重新打开后需再次授权');
+        }
+        if (freshLan && currentOrigin?.mode === 'local' && !hostNetwork.value?.address) {
+            ElMessage.info('电脑暂未识别到当前网络地址，请稍后再试。可先切换模拟器。');
+            return;
         }
         const addresses = syncPreview.value;
         if (!addresses) {
@@ -560,4 +590,11 @@ onBeforeUnmount(() => window.clearInterval(hostNetworkTimer));
 .environment-command-options .el-select {
     width: 205px;
 }
+.development-targets {display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; max-width:540px;}
+.development-targets button {padding:14px 16px; min-height:65px; text-align:left; border-radius:8px; cursor:pointer;
+    border:1px solid var(--el-border-color); background:var(--el-fill-color-light); color:var(--el-text-color-primary);}
+.development-targets span {display:block; margin-top:5px; color:var(--el-text-color-secondary);}
+.development-targets button:disabled {opacity:.6; cursor:default;}
+.environment-advanced {margin:10px 0;}
+.environment-advanced summary {padding:8px 0; cursor:pointer; color:var(--el-color-primary); font-weight:600;}
 </style>

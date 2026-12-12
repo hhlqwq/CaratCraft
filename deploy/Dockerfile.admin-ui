@@ -15,7 +15,7 @@ COPY apps/miniapp/services/home-campaign.js apps/miniapp/services/home-photo.js 
 COPY apps/miniapp/utils/asset-address.js /miniapp/utils/
 COPY apps/miniapp/static/images/brand/home-content.js /miniapp/static/images/brand/
 COPY legal/ /legal/
-RUN pnpm run build
+RUN CARATCRAFT_BUILD_CACHE=admin-vite pnpm run build
 
 FROM m.daocloud.io/docker.io/library/nginx:1.27-alpine
 ARG BUILD_VERSION=0.1.0

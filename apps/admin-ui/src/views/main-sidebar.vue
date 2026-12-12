@@ -47,6 +47,7 @@
                     </el-sub-menu>
                 </template>
             </el-menu>
+            <footer v-if="releaseVersion" class="site-sidebar-version">{{ releaseVersion }}</footer>
         </div>
     </aside>
 </template>
@@ -73,6 +74,7 @@ export default {
         return {
             groups: workspaceGroups(JSON.parse(sessionStorage.getItem('menuList') || '[]')),
             summary: {},
+            releaseVersion: '',
             timer: null,
         };
     },
@@ -84,6 +86,7 @@ export default {
     },
     /** 仅在商家导航存在可办事项时持续更新服务端统计. */
     mounted() {
+        this.readReleaseVersion();
         if (this.groups.some((group) => group.pages.some((page) => todoKeys[page.name]))) {
             this.refreshTodos();
             this.timer = window.setInterval(this.refreshTodos, 30000);
@@ -98,6 +101,20 @@ export default {
         window.removeEventListener('caratcraft-dashboard-change', this.refreshTodos);
     },
     methods: {
+        /** 从实际运行的发行清单读取品牌版本. */
+        async readReleaseVersion() {
+            try {
+                const response = await fetch('/release.json', {cache: 'no-store'});
+                if (!response.ok) return;
+                const {version} = await response.json();
+                if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
+                    this.releaseVersion = 'v' + version;
+                }
+            } catch {
+                // 发行清单不可读时保留已有标题.
+            }
+        },
+
         /** 仅显示已授权的真实数字, 临时失败时保留上次成功值. */
         async refreshTodos() {
             if (document.hidden || !this.groups.some((group) =>
@@ -137,6 +154,10 @@ export default {
     flex-direction: column;
     height: 100%;
 }
+.site-sidebar__menu {flex:1; min-height:0; overflow-y:auto;}
+.site-sidebar-version {flex:none; margin:0 14px; padding:12px 7px; border-top:1px solid rgba(255,255,255,.14);
+    color:inherit; font-size:12px; line-height:1.35; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.site-sidebar--fold .site-sidebar-version {margin:0 3px; padding-inline:2px; text-align:center; font-size:10px;}
 .todo-badge {
     margin-inline-start: auto;
     margin-inline-end: 14px;

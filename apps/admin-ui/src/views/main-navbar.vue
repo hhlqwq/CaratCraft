@@ -11,7 +11,6 @@
                     :aria-label="brandLabel"
                     >{{ isPlatform ? 'C' : '珍' }}</router-link
                 >
-                <span v-if="releaseVersion && !sidebarFold" class="brand-version">{{ releaseVersion }}</span>
             </div>
         </div>
         <div class="site-navbar__body clearfix">
@@ -75,24 +74,10 @@ export default {
     data() {
         return {
             updatePassowrdVisible: false,
-            releaseVersion: '',
         };
     },
     components: {
         UpdatePassword,
-    },
-    /** 从实际运行的发行清单读取品牌版本. */
-    async mounted() {
-        try {
-            const response = await fetch('/release.json', {cache: 'no-store'});
-            if (!response.ok) return;
-            const {version} = await response.json();
-            if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
-                this.releaseVersion = 'v' + version;
-            }
-        } catch {
-            // 发行清单不可读时保留已有标题.
-        }
     },
     computed: {
         /** 平台身份沿用当前系统授权. */
@@ -158,7 +143,6 @@ export default {
 </script>
 
 <style scoped>
-.brand-version {margin-inline-start:8px; color:var(--studio-muted); font-size:11px; white-space:nowrap; font-variant-numeric:tabular-nums;}
 .platform-identity {
     display: inline-flex;
     align-items: center;

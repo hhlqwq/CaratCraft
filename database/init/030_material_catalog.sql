@@ -335,7 +335,7 @@ INSERT INTO CC_COMPONENT_STOCK(id,goods_id,component_type,option_code,stock)
 VALUES (193,1999105,'pearl','client-freshwater-orange-10-11',0);
 
 INSERT INTO CC_COMPONENT_OPTION(id,goods_id,component_type,option_code,name,asset_url,price_delta,material_params,z_index,enabled)
-VALUES (194,1999105,'pearl','client-baroque','巴洛克, 实物规格待录入','/static/images/material-reference/parts/baroque.webp',0,'{"stockQuantity":1,"stockUnit":"颗","candidateOnly":true,"variety":"巴洛克","shape":"待实测","luster":"极光","blemish":"微瑕"}',66,0);
+VALUES (194,1999105,'pearl','client-baroque','巴洛克, 实物规格待录入','/static/images/material-reference/baroque-w-carter.jpg',0,'{"stockQuantity":1,"stockUnit":"颗","candidateOnly":true,"variety":"巴洛克","shape":"待实测","luster":"极光","blemish":"微瑕"}',66,0);
 INSERT INTO CC_COMPONENT_STOCK(id,goods_id,component_type,option_code,stock)
 VALUES (194,1999105,'pearl','client-baroque',0);
 

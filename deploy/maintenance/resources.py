@@ -24,7 +24,8 @@ CACHE_MARKER = re.compile(
     r"\bCARATCRAFT_BUILD_CACHE=(?:(java)\s+mvn\s+-B\s+-s\s+/workspace/maven-settings\.xml"
     r"\s+-Pdev\s+-pl\s+platform-admin,platform-api\s+-am\s+package\s+-Dmaven\.test\.skip=true"
     r"|(admin)\s+pnpm\s+install\s+--store-dir=/pnpm/store\s+"
-    r"--registry=https://registry\.npmmirror\.com\s+--frozen-lockfile\s+--ignore-scripts)"
+    r"--registry=https://registry\.npmmirror\.com\s+--frozen-lockfile\s+--ignore-scripts"
+    r"|(admin-vite)\s+pnpm\s+run\s+build)"
     r"(?=[\s\"']*$)"
 )
 CACHE_MOUNT = re.compile(r"\bcaratcraft-(maven|pnpm)-dependencies-v1\b")
@@ -275,7 +276,10 @@ def cache_actions(cache):
         elif row.get("Type") == "exec.cachemount" and (match or mount):
             reason = "dependencyMount"
         elif not match or not CACHE_ID.fullmatch(identifier) or row.get("Type") != "regular":
-            reason = "unknown"
+            if row.get("Type") == "source.local" or re.search(r"\bCOPY\b", description):
+                reason = "untaggedInput"
+            else:
+                reason = "unknown"
         elif not expired:
             reason = "recentOrUnverified"
         elif not size:

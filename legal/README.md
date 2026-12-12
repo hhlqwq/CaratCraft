@@ -54,3 +54,5 @@ python tools/legal/check-copyright-distribution.py
 完整修改和验证记录见[项目维护文档](../docs/项目维护文档.md). 本材料不是对未知权利主张的零风险保证; 商家另外添加的商品摄影、字体、文案、商标和数据也须有自己的来源与授权.
 
 原底座 Apache 许可原文见 [UPSTREAM-LICENSE](UPSTREAM-LICENSE)。本目录集中维护发布许可、素材来源及原始版权声明。
+
+巴洛克候选材料使用仓库已有的海水巴洛克珍珠摄影作为外观参考, 保留原图及商家上传图片。摄影 W.carter。 [作品页面](https://commons.wikimedia.org/wiki/File:Silver_clasp_on_a_pearl_necklace_with_cultured_baroque_saltwater_pearls.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

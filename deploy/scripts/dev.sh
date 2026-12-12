@@ -151,6 +151,7 @@ detect_developer_lan() {
 watch_developer_network() (
     set -e
     local output="$ROOT_DIR/deploy/.miniapp-host-network.json" address temporary=''
+    local managed="${1:-false}" started="$(date +%s)" unavailable=0 ready
     if [[ -L "$ROOT_DIR/deploy" || -L "$output" ]]; then
         echo '本机网络快照路径异常，已停止。' >&2
         exit 1
@@ -160,6 +161,17 @@ watch_developer_network() (
     trap 'exit 0' INT TERM
     echo '正在识别开发电脑网卡。保持此窗口打开，超级管理员可在后台切换小程序调试地址。按 Ctrl+C 结束。'
     while true; do
+        if [[ "$managed" == true ]]; then
+            (( $(date +%s) - started < 43200 )) || break
+            ready="$(docker inspect --format '{{.State.Running}} {{index .Config.Labels "com.docker.compose.project"}}' platform-nginx 2>/dev/null || true)"
+            if [[ "$ready" != 'true platform-wxshop' ]]; then
+                unavailable=$((unavailable + 1))
+                (( unavailable < 3 )) || break
+                sleep 8
+                continue
+            fi
+            unavailable=0
+        fi
         address="$(detect_developer_lan 2>/dev/null || true)"
         if [[ ! "$address" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then address=''; fi
         temporary="$(mktemp "$output.XXXXXX")"
@@ -169,6 +181,18 @@ watch_developer_network() (
         sleep 8
     done
 )
+
+# 本地启动成功时开启短效快照, 浏览器首次关联目录后即可读取.
+start_developer_network() {
+    local snapshot="$ROOT_DIR/deploy/.miniapp-host-network.json" observed now
+    grep -Eq '^CARATCRAFT_ENV=(local|lan)[[:space:]]*$' "$ENV_FILE" || return 0
+    now="$(date +%s)"
+    if [[ -f "$snapshot" && ! -L "$snapshot" ]]; then
+        observed="$(sed -n 's/.*"observedAt":[[:space:]]*\([0-9]\{1,12\}\).*/\1/p' "$snapshot" | head -n 1)"
+        if [[ -n "$observed" ]] && (( now >= observed && now - observed <= 12 )); then return 0; fi
+    fi
+    nohup bash "$ROOT_DIR/deploy/scripts/dev.sh" miniapp --watch-network-session </dev/null >/dev/null 2>&1 &
+}
 
 # 仅完全没有本项目卷和容器时允许首次初始化, 部分状态停止并保留现场.
 prepare_local_start() {
@@ -644,6 +668,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --no-build) NO_BUILD="true" ;;
         --watch-network) [[ "$ACTION" == miniapp ]] || exit 1; WATCH_MINIAPP_NETWORK=true ;;
+        --watch-network-session) [[ "$ACTION" == miniapp ]] || exit 1; WATCH_MINIAPP_NETWORK=true; MANAGED_NETWORK=true ;;
         --lan) [[ "$ACTION" == miniapp ]] || exit 1; MINIAPP_NETWORK=lan ;;
         --loopback) [[ "$ACTION" == miniapp ]] || exit 1; MINIAPP_NETWORK=loopback ;;
         --ip) [[ "$ACTION" == miniapp ]] || exit 1; shift; MINIAPP_NETWORK=lan; MINIAPP_IP="${1:?请提供局域网 IPv4}" ;;
@@ -657,7 +682,7 @@ done
 
 if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
     [[ -z "${MINIAPP_NETWORK:-}" ]] || { echo '--watch-network 需单独使用。'; exit 1; }
-    watch_developer_network
+    watch_developer_network "${MANAGED_NETWORK:-false}"
     exit
 fi
 
@@ -732,5 +757,6 @@ case "$ACTION" in
         set_start_revisions
         set_git_revision
         start_local_environment
+        start_developer_network
         ;;
 esac
