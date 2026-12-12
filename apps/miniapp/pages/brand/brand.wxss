@@ -1,1 +1,3 @@
 @import "../../styles/catalog-shelf.wxss";
+
+.editorial-link {min-height:66px; padding:9px 0; border-bottom:1px solid #e9ddd1;}

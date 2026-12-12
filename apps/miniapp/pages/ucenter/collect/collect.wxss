@@ -6,3 +6,8 @@
 .favorite-product .studio-photo {height: 43vw; max-height: 238px; border-radius: 8px;}
 .favorite-product .studio-price {margin-top: 4px;}
 .favorite-empty {display: grid; justify-items: center; gap: 16px; padding: 60px 0;}
+
+.favorite-product {width:100%; color:#40291f;}
+.favorite-product .studio-caption {display:block; font-size:16px; line-height:1.45;}
+.favorite-meta {display:flex; justify-content:space-between; align-items:center;}
+.favorite-heart {display:grid; place-items:center; min-height:44px; width:44px; margin:0; padding:0; background:transparent;}

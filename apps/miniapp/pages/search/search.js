@@ -197,7 +197,7 @@ Page(
         },
         /** 响应键盘确认并执行当前关键词搜索. */
         onKeywordConfirm(event) {
-            this.getSearchResult(event.detail.value);
+            this.getSearchResult(event.detail?.value ?? this.data.keyword);
         },
     })
 );

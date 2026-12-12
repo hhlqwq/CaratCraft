@@ -2,9 +2,10 @@
     <view class="record-hero"><text class="record-title">确认支付</text><text class="record-subtitle">核对订单金额，通过微信支付。</text></view>
     <consumer-state wx:if="{{loading}}" kind="loading" title="正在核对订单" />
     <consumer-state wx:elif="{{error}}" kind="error" title="暂时无法读取订单" detail="{{error}}" action="重试" bind:action="loadOrder" />
-    <view wx:else class="record-card">
-        <view class="record-line"><text>订单金额</text><text class="record-money">¥{{actualPrice}}</text></view>
-        <view class="record-line"><text>支付方式</text><text>微信支付</text></view>
+    <view wx:else class="payment-amount">
+        <text class="record-subtitle">本次支付</text>
+        <text class="record-money">¥{{actualPrice}}</text>
+        <text class="record-subtitle">微信支付</text>
         <text wx:if="{{!payable}}" class="record-note">当前订单不可支付，可到订单详情查看原因。</text>
     </view>
     <view class="record-dock"><button class="record-button primary" bindtap="startPay" loading="{{paying}}" disabled="{{loading || paying || !payable || !!error}}">确认支付</button></view>

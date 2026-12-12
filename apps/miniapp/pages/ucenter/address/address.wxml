@@ -4,13 +4,15 @@
     <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取地址" />
     <consumer-state wx:elif="{{loadError}}" kind="error" title="地址暂时无法显示" detail="{{loadError}}" action="重试" bind:action="getAddressList" />
     <consumer-state wx:elif="{{!addressList.length}}" title="暂无收货地址" detail="可在下方添加首个地址。" />
-    <view wx:for="{{addressList}}" wx:key="id" class="record-card">
-        <view class="record-head"><text class="record-section-title">{{item.userName}}</text><text wx:if="{{item.isDefault}}" class="record-status">默认</text></view>
-        <text class="record-subtitle">{{item.telNumber}}</text>
-        <text class="record-subtitle">{{item.fullRegion}} {{item.detailInfo}}</text>
-        <view class="record-actions">
-            <button class="record-button inline record-error" data-address-id="{{item.id}}" disabled="{{deleting}}" bindtap="deleteAddress">删除</button>
-            <button class="record-button inline" disabled="{{deleting}}" data-address-id="{{item.id}}" bindtap="addressAddOrUpdate">编辑地址</button>
+    <view wx:for="{{addressList}}" wx:key="id" class="stored-address">
+        <view class="stored-address-main">
+            <view class="record-head"><text class="record-section-title">{{item.userName}} · {{item.telNumber}}</text>
+                <text wx:if="{{item.isDefault}}" class="record-status">默认地址</text></view>
+            <text class="record-subtitle">{{item.fullRegion}} {{item.detailInfo}}</text>
+        </view>
+        <view class="stored-address-actions">
+            <button class="archive-link" data-address-id="{{item.id}}" disabled="{{deleting}}" bindtap="addressAddOrUpdate">编辑地址</button>
+            <button class="archive-link address-delete" data-address-id="{{item.id}}" disabled="{{deleting}}" bindtap="deleteAddress">删除</button>
         </view>
     </view>
     <view wx:if="{{signedIn}}" class="record-dock"><button class="record-button primary" bindtap="addressAddOrUpdate" data-address-id="0">添加收货地址</button></view>

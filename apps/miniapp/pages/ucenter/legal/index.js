@@ -79,6 +79,13 @@ Page({
             }
         }
     },
+    /** 从目录直接定位展示中的公开条款. */
+    openDocument(event) {
+        const kind = event.currentTarget.dataset.kind;
+        if (this.data.documents.some((doc) => doc.kind === kind)) {
+            wx.pageScrollTo({selector:'#document-' + kind, offsetTop:-12, duration:150});
+        }
+    },
     /** 确认组件只传递本次主动勾选的两个当前版本. */
     consentChanged(event) {
         this.setData({acceptance: event.detail});

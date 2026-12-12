@@ -4,25 +4,26 @@
     <consumer-state wx:elif="{{loading && !designList.length}}" kind="loading" title="正在读取设计" />
     <consumer-state wx:elif="{{loadError}}" kind="error" title="设计暂时无法显示" detail="{{loadError}}" action="重试" bind:action="loadDesigns" />
     <consumer-state wx:elif="{{!designList.length}}" title="暂无已保存设计" detail="可从 DIY 首页开始设计。" />
-    <view wx:for="{{designList}}" wx:key="id" class="record-card">
-        <view class="preview" style="position:relative;overflow:hidden">
+    <view wx:for="{{designList}}" wx:key="id" class="design-jewel">
+        <view class="design-image">
             <product-photo wx:if="{{item.previewPng}}" class="record-cover" snapshot="{{item.previewPng}}" />
             <view wx:else class="record-note">此版本没有保存三维预览</view>
         </view>
-        <view class="content">
-            <view class="record-section-title">设计 #{{item.id}}</view>
-            <view class="record-note">{{item.submitted ? '当前版本已提交' : item.statusText}} · {{item.createTime}}</view>
+        <view class="design-jewel-content">
+            <view class="record-head"><view class="record-section-title">{{item.title}}</view>
+                <view class="record-status">{{item.submitted ? '已提交' : item.statusText}}</view></view>
+            <view class="record-subtitle">{{item.createTime}}</view>
             <navigator wx:if="{{item.request}}" class="record-line" url="/pages/ucenter/customRequests/index?id={{item.request.id}}">
                 查看定制申请 #{{item.request.id}}{{!item.submitted ? ' · 当前草稿有新版本' : ''}}
             </navigator>
             <view wx:if="{{item.sizing}}" class="record-note">{{item.sizing.estimatedFinishedLengthMm ? '预计成品 ' + item.sizing.estimatedFinishedLengthMm + ' mm' : item.sizing.targetLengthMm ? '目标长度 ' + item.sizing.targetLengthMm + ' mm' : '待确认成品长度'}}</view>
-            <view wx:if="{{item.sizing}}" class="record-note">{{item.sizing.notice}}</view>
+            <view wx:if="{{item.sizing.notice}}" class="record-note">{{item.sizing.notice}}</view>
             <view class="record-money">{{item.priceText}}</view>
             <view class="record-actions">
                 <button wx:if="{{item.canContinue}}" class="record-button" size="mini" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
                 <button wx:if="{{item.canContinue}}" class="record-button primary" size="mini"
                     data-goods-id="{{item.goodsId}}" data-snapshot-id="{{item.id}}"
-                    bindtap="continueDesign">继续定制</button>
+                    bindtap="continueDesign">继续搭配</button>
                 <button wx:if="{{item.canPay}}" class="record-button" size="mini"
                     loading="{{payingSnapshotId === item.id}}" disabled="{{payingSnapshotId > 0}}"
                     data-goods-id="{{item.goodsId}}" data-snapshot-id="{{item.id}}"
@@ -32,5 +33,5 @@
             </view>
         </view>
     </view>
-    <button wx:if="{{designList.length < total}}" loading="{{loading}}" bindtap="loadMore">加载更多</button>
+    <button class="record-button design-more" wx:if="{{designList.length < total}}" loading="{{loading}}" bindtap="loadMore">加载更多</button>
 </view>

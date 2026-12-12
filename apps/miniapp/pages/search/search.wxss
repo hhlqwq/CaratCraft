@@ -1,6 +1,10 @@
 @import "../../styles/catalog-shelf.wxss";
-.search-bar {display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:6px; margin:0 0 12px;}
-.search-bar input {min-width:0;}
-.search-bar .record-button {padding:5px 9px;}
+.search-bar {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; margin-bottom:20px;}
+.search-field {position:relative; min-width:0;}
+.search-field input {border:0; background:#f0e3d8; border-radius:28px; padding-inline:15px 45px; min-height:49px; font-size:16px;}
+.search-clear {position:absolute; top:0; right:3px; width:44px; min-height:48px; padding:0; margin:0; background:none; color:#76533c; font-size:21px;}
+.search-submit {min-width:76px; min-height:49px; font-size:16px;}
+.search-cues {padding:8px 0 17px;}
 .search-cues .record-head {align-items:center;}
-.suggestion {width:100%; justify-content:flex-start; border-radius:0; border-bottom:1px solid #ede1d6; background:transparent;}
+.search-cues .record-region button {font-size:15px; min-height:44px; border-radius:22px;}
+.suggestion {width:100%; min-height:44px; justify-content:flex-start; font-size:15px; border-radius:0; border-bottom:1px solid #ede1d6; background:transparent;}

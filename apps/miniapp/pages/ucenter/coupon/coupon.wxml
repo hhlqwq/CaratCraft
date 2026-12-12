@@ -4,11 +4,13 @@
     <consumer-state wx:elif="{{readLoading && !couponList.length}}" kind="loading" title="正在读取优惠券" />
     <consumer-state wx:elif="{{readError}}" kind="error" title="优惠券暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
     <consumer-state wx:elif="{{!couponList.length}}" title="暂无优惠券" />
-    <view wx:for="{{couponList}}" wx:key="id" class="record-card">
-        <view class="record-head"><text class="record-section-title">{{item.name}}</text>
-            <text class="record-status">{{item.couponStatus == 1 ? '可使用' : item.couponStatus == 2 ? '已使用' : item.couponStatus == 3 ? '已过期' : '待核对'}}</text>
+    <view wx:for="{{couponList}}" wx:key="id" class="coupon-ticket">
+        <view class="coupon-ticket-value"><text>减</text><text class="coupon-amount">¥{{item.typeMoney}}</text></view>
+        <view class="coupon-ticket-copy">
+            <view class="record-head"><text class="record-section-title">{{item.name}}</text></view>
+            <view class="record-subtitle">满 ¥{{item.minGoodsAmount}} 可用</view>
+            <view class="record-note">有效期至 {{item.useEndDate}}</view>
+            <view class="record-status">{{item.couponStatus == 1 ? '可使用' : item.couponStatus == 2 ? '已使用' : item.couponStatus == 3 ? '已过期' : '待核对'}}</view>
         </view>
-        <view class="record-line"><text>满 ¥{{item.minGoodsAmount}} 可用</text><text class="record-money">减 ¥{{item.typeMoney}}</text></view>
-        <text class="record-note">有效期至 {{item.useEndDate}}</text>
     </view>
 </view>

@@ -40,6 +40,7 @@ Page({
                     const submitted = item.request?.snapshotVersion === item.version;
                     return {
                         id: item.id,
+                        title: configuration.designName || '定制项链',
                         goodsId: item.goodsId,
                         version: item.version,
                         sizing: sizing,

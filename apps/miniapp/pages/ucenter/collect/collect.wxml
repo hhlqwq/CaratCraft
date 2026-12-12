@@ -4,12 +4,19 @@
     <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取收藏" />
     <consumer-state wx:elif="{{loadError}}" kind="error" title="收藏暂不可读取" detail="{{loadError}}" action="重新加载" bindaction="getCollectList" />
     <view wx:elif="{{collectList.length}}" class="studio-grid favorites-grid">
-        <button class="favorite-product" bindtap="openGoods" wx:for="{{collectList}}" wx:key="id" data-index="{{index}}"
-                bindtouchstart="touchStart" bindtouchend="touchEnd">
-            <product-photo class="studio-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" mode="aspectFit" />
-            <view class="studio-caption">{{item.name}}</view>
-            <view class="studio-price">¥{{item.retailPrice}}</view>
-        </button>
+        <view class="favorite-item" wx:for="{{collectList}}" wx:key="id">
+            <button class="favorite-product" bindtap="openGoods" data-index="{{index}}" disabled="{{changing}}">
+                <product-photo class="studio-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" mode="aspectFit" />
+                <text class="studio-caption">{{item.name}}</text>
+            </button>
+            <view class="favorite-meta">
+                <text class="studio-price">¥{{item.retailPrice}}</text>
+                <button class="favorite-heart" aria-label="{{'取消收藏 ' + item.name}}" data-index="{{index}}"
+                    bindtap="removeCollect" disabled="{{changing}}">
+                    <image class="studio-heart" src="/static/images/studio-icons/heart-active.svg" mode="aspectFit" />
+                </button>
+            </view>
+        </view>
     </view>
     <view wx:else class="favorite-empty">
         <image class="studio-heart" src="/static/images/studio-icons/heart.svg" aria-hidden="true" />

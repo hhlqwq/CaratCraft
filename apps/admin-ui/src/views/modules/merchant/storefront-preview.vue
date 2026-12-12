@@ -51,15 +51,15 @@
                             <b>全部来源</b><span>海水珍珠</span><span>淡水珍珠</span>
                             <small v-if="shelf.link">{{ shelf.link }} ›</small>
                         </div>
-                        <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY'}">
+                        <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY', 'shop-banner': page === 'SHOP'}">
                             <img :src="shelf.banner.photo" alt="" />
                             <div class="banner-copy">
-                                <h3>{{ shelf.banner.title }}<br v-if="page === 'DIY' && shelf.banner.secondLine" />{{ shelf.banner.secondLine }}</h3>
+                                <h3>{{ shelf.banner.title }}<br v-if="shelf.banner.secondLine" />{{ shelf.banner.secondLine }}</h3>
                                 <small v-if="page === 'SHOP'">{{ shelf.banner.subtitle }}</small>
                                 <span>{{ shelf.banner.label }} ›</span>
                             </div>
                         </div>
-                        <div v-else-if="shelf.items?.length" class="cards" :class="shelf.style">
+                        <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
                                 <div class="thumb" :class="{cover: item.cover}">
@@ -317,13 +317,17 @@ onBeforeUnmount(() => {
 .content section, .promotion { margin-top: 15px; }
 .content h3 { font-size: 20px; }
 .shelf-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-.origin { display:flex; align-items:center; gap:9px; min-height:28px; margin-bottom:6px; color: #71584a; font-size: 11px; }
-.origin b { color: #603915; border-bottom: 1px solid #ae8052; }
+.origin {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; min-height:34px; margin-bottom:8px;
+    padding:3px; background:#f1e6da; border-radius:24px; font-size:14px; color:#71584a; text-align:center; align-items:center;}
+.origin small {display:none;}
+.origin b {display:grid; place-items:center; min-height:29px; border-radius:22px; color:#fffaf4; background:#674532;}
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
 .cards.shop-tiles, .cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .thumb { display: grid; place-items: center; height: 27cqw; border-radius: 7px; overflow: hidden; background: #eedfd0; font-size: 11px; }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
 .thumb.cover img { object-fit: cover; }
+.cards.single-feature {grid-template-columns:minmax(0,1fr);}
+.cards.single-feature .thumb {height:60cqw;}
 .diy-tiles .thumb { height: 30cqw; }
 .shop-tiles .thumb, .products .thumb, .inspiration .thumb { height: 44cqw; }
 .inspiration .lead { grid-column: 1 / -1; display:flex; flex-direction:column; background:#f0e2d4; border-radius: 9px; overflow: hidden; }
@@ -340,6 +344,11 @@ onBeforeUnmount(() => {
 .banner { border-radius: 9px; min-height: 116px; }
 .banner-copy { width: 56%; padding: 12px; }
 .diy-banner .banner-copy { width: 44%; }
+.shop-banner {display:grid; grid-template-columns:1fr; border-radius:15px; padding:0;}
+.shop-banner > img {position:static; display:block; height:38cqw; min-height:115px; object-fit:cover;}
+.shop-banner .banner-copy {width:auto; padding:14px 16px;}
+.shop-banner .banner-copy small {font-size:14px;}
+.shop-banner .banner-copy span {font-size:15px; line-height:1.4;}
 .banner-copy span { display: block; font-size: 11px; margin-top: 7px; color: #724526; }
 .promotion img { display: block; width: 100%; height: 61cqw; object-fit: contain; background: #f0e7de; border-radius: 7px; }
 .promotion-photos { position: relative; }

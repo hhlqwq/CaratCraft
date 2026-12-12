@@ -3,7 +3,7 @@
     <consumer-state wx:if="{{loading && !brandList.length}}" kind="loading" title="正在读取品牌" />
     <consumer-state wx:elif="{{error}}" kind="error" title="品牌暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
     <consumer-state wx:elif="{{!brandList.length}}" title="暂无品牌" />
-    <navigator wx:for="{{brandList}}" wx:key="id" class="record-card record-item" url="../brandDetail/brandDetail?id={{item.id}}">
+    <navigator wx:for="{{brandList}}" wx:key="id" class="record-item editorial-link" url="../brandDetail/brandDetail?id={{item.id}}">
         <product-photo class="record-thumb" src="{{item.appListPicUrl}}" />
         <view><text class="record-item-title">{{item.name}}</text><text wx:if="{{item.floorPrice != null}}" class="record-item-meta">¥{{item.floorPrice}} 起</text></view>
     </navigator>

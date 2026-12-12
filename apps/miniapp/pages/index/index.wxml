@@ -4,8 +4,10 @@
                        class="brand-photo {{compact ? 'shop-tile' : 'shop-tile shop-tile-wide'}}"
                        src="{{item.photo || item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" mode="{{item.photo ? 'aspectFill' : 'aspectFit'}}" />
         <view wx:else class="brand-photo shop-tile shop-tile-wide brand-empty">商品图待上传</view>
-        <text class="brand-caption">{{item.name}}</text>
-        <text wx:if="{{item.retailPrice != null}}" class="shop-price">¥{{item.retailPrice}}</text>
+        <view class="shop-jewel-copy">
+            <text class="brand-caption">{{item.name}}</text>
+            <text wx:if="{{item.retailPrice != null}}" class="shop-price">¥{{item.retailPrice}}</text>
+        </view>
     </navigator>
 </template>
 
@@ -24,14 +26,14 @@
         <view id="jewelry-catalog" class="brand-section shop-shelf">
             <view class="brand-section-head shop-shelf-heading">
                 <view class="brand-section-title">{{type || source || !showcase.length ? '在售成品' : '精选设计'}}</view>
+                <button wx:if="{{type}}" data-field="type" data-id="" class="brand-link shop-all-link" bindtap="selectFilter">所有品类 <view class="brand-arrow"></view></button>
+                <button wx:elif="{{!source && visibleGoods.length}}" class="brand-link shop-all-link" bindtap="browseAll">看全部 <view class="brand-arrow"></view></button>
             </view>
             <view class="shop-filters">
                 <view class="shop-origin-switch" role="group" aria-label="珍珠来源">
                     <button wx:for="{{sources}}" wx:key="id" class="{{item.id === source ? 'shop-origin-current' : ''}}"
                             data-field="source" data-id="{{item.id}}" bindtap="selectFilter" aria-label="{{item.name}}">{{item.id ? (item.id === 'SEAWATER' ? '海水珍珠' : '淡水珍珠') : '全部来源'}}</button>
                 </view>
-                <button wx:if="{{type}}" data-field="type" data-id="" class="brand-link" bindtap="selectFilter">查看全部品类 <view class="brand-arrow"></view></button>
-                <button wx:elif="{{!source && visibleGoods.length}}" class="brand-link" bindtap="browseAll">查看全部 <view class="brand-arrow"></view></button>
             </view>
             <view wx:if="{{showcase.length}}" class="brand-card-grid shop-showcase {{showcase.length === 1 ? 'shop-one-feature' : ''}}">
                 <block wx:for="{{showcase}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>
@@ -48,15 +50,15 @@
             </view>
         </view>
 
-        <view wx:if="{{!type && !source && shopBanner}}" class="shop-diy-banner brand-section"
-              data-action="{{shopBanner.action}}" data-id="{{shopBanner.id}}" bindtap="bannerAction">
+        <button wx:if="{{!type && !source && shopBanner}}" class="shop-diy-banner brand-section"
+                data-action="{{shopBanner.action}}" data-id="{{shopBanner.id}}" bindtap="bannerAction">
+            <image class="shop-diy-photo" src="{{shopBanner.photo}}" mode="aspectFill" aria-hidden="true" />
             <view class="shop-diy-copy">
-                <view class="brand-section-title">{{shopBanner.title}}{{shopBanner.secondLine}}</view>
-                <view class="brand-muted">{{shopBanner.subtitle}}</view>
-                <view class="brand-action">{{shopBanner.label}} <view class="brand-arrow"></view></view>
+                <view class="brand-section-title">{{shopBanner.title}}<text wx:if="{{shopBanner.secondLine}}">{{shopBanner.secondLine}}</text></view>
+                <view wx:if="{{shopBanner.subtitle}}" class="brand-muted">{{shopBanner.subtitle}}</view>
+                <view class="shop-diy-action">{{shopBanner.label}} <view class="brand-arrow"></view></view>
             </view>
-            <image src="{{shopBanner.photo}}" mode="aspectFill" aria-hidden="true" />
-        </view>
+        </button>
 
         <view wx:if="{{!type && !source && inspiration.length}}" class="brand-section">
             <view class="brand-section-head">
@@ -70,7 +72,7 @@
                 </navigator>
             </view>
         </view>
-        <view id="shop-all" wx:if="{{!type && !source}}" class="{{visibleGoods.length ? 'brand-section' : 'shop-filtered'}}">
+        <view id="shop-all" wx:if="{{!type && !source}}" class="{{visibleGoods.length ? 'brand-section' : ''}}">
             <view wx:if="{{!type && visibleGoods.length}}" class="brand-section-head">
                 <view class="brand-section-title">{{showcase.length ? '更多成品' : '在售成品'}}</view>
                 <navigator class="brand-link" url="/pages/search/search">搜索全店 <view class="brand-arrow"></view></navigator>

@@ -7,10 +7,14 @@
         <view wx:else class="coupon-choices">
             <button wx:for="{{couponList}}" wx:key="user_coupon_id" class="coupon-choice" disabled="{{item.enabled !== 1}}"
                     data-item="{{item}}" bindtap="tapCoupon">
-                <view><view class="studio-caption">{{item.name}}</view>
-                    <view class="studio-note">满 ¥{{item.minGoodsAmount}} 可用 · 有效至 {{item.useEndDate}}</view>
-                    <view wx:if="{{item.enabled !== 1}}" class="studio-note">当前结算不可用</view></view>
-                <view class="studio-price">省 ¥{{item.typeMoney}}</view>
+                <view class="coupon-ticket-value"><text>省</text><text class="coupon-amount">¥{{item.typeMoney}}</text></view>
+                <view class="coupon-ticket-copy">
+                    <view class="studio-caption">{{item.name}}</view>
+                    <view class="studio-note">满 ¥{{item.minGoodsAmount}} 可用</view>
+                    <view class="studio-note">有效至 {{item.useEndDate}}</view>
+                    <view wx:if="{{item.enabled !== 1}}" class="studio-note">当前结算不可用</view>
+                </view>
+                <view wx:if="{{item.enabled === 1}}" class="studio-arrow" aria-hidden="true"></view>
             </button>
         </view>
         <view class="studio-dock"><button class="studio-secondary" bindtap="noUseCoupon">不使用优惠券</button></view>

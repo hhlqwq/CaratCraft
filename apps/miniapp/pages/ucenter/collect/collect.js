@@ -89,81 +89,68 @@ Page({
         }
         const goodsId = item.valueId;
 
-        //触摸时间距离页面打开的毫秒数
-        const touchTime = this.data.touch_end - this.data.touch_start;
-        //如果按下时间大于350为长按
-        if (touchTime > 350) {
-            const generation = ++this.generation;
-            this.setData({changing: true});
-            wx.showModal({
-                title: '',
-                content: '确定删除收藏吗？',
-                success: async (res) => {
+        wx.navigateTo({url:'/pages/goods/goods?id=' + goodsId});
+    },
+
+    /** 通过可见的爱心按钮取消收藏, 沿用确认和会话防重检查. */
+    removeCollect(event) {
+        if (!this.contextCurrent() || this.data.loading || this.data.loadError || this.data.changing) return;
+        const goodsId = this.data.collectList[event.currentTarget.dataset.index]?.valueId;
+        if (!goodsId) return;
+        const generation = ++this.generation;
+        this.setData({changing: true});
+        wx.showModal({
+            title: '',
+            content: '确定删除收藏吗？',
+            success: async (res) => {
+                if (!this.contextCurrent(generation)) {
+                    return;
+                }
+                if (!res.confirm) {
+                    this.setData({changing: false});
+                    return;
+                }
+                try {
+                    const response = await util.request(
+                        api.CollectAddOrDelete,
+                        {typeId: 0, valueId: goodsId},
+                        'POST',
+                        'application/json'
+                    );
                     if (!this.contextCurrent(generation)) {
                         return;
                     }
-                    if (!res.confirm) {
-                        this.setData({changing: false});
-                        return;
+                    if (
+                        response.code !== 0 ||
+                        !response.data ||
+                        !['add', 'delete'].includes(response.data.type)
+                    ) {
+                        throw new Error('收藏结果未确认');
                     }
-                    try {
-                        const response = await util.request(
-                            api.CollectAddOrDelete,
-                            {typeId: 0, valueId: goodsId},
-                            'POST',
-                            'application/json'
-                        );
-                        if (!this.contextCurrent(generation)) {
-                            return;
-                        }
-                        if (
-                            response.code !== 0 ||
-                            !response.data ||
-                            !['add', 'delete'].includes(response.data.type)
-                        ) {
-                            throw new Error('收藏结果未确认');
-                        }
-                        wx.showToast({
-                            title:
-                                response.data.type === 'delete'
-                                    ? '已取消收藏'
-                                    : '已收藏, 请核对列表',
-                            icon: 'none',
-                        });
-                    } catch (error) {
-                        if (this.contextCurrent(generation)) {
-                            util.showErrorToast('操作结果未确认, 请重新核对收藏');
-                        }
-                    } finally {
-                        if (this.contextCurrent(generation)) {
-                            this.setData({changing: false});
-                            this.getCollectList();
-                        }
+                    wx.showToast({
+                        title:
+                            response.data.type === 'delete'
+                                ? '已取消收藏'
+                                : '已收藏, 请核对列表',
+                        icon: 'none',
+                    });
+                } catch (error) {
+                    if (this.contextCurrent(generation)) {
+                        util.showErrorToast('操作结果未确认, 请重新核对收藏');
                     }
-                },
-                fail: () => {
+                } finally {
                     if (this.contextCurrent(generation)) {
                         this.setData({changing: false});
-                        util.showErrorToast('无法打开确认框, 请重试');
+                        this.getCollectList();
                     }
-                },
-            });
-        } else {
-            wx.navigateTo({
-                url: '/pages/goods/goods?id=' + goodsId,
-            });
-        }
-    },
-    /** 记录按下时间以识别长按操作. */
-    touchStart(e) {
-        this.setData({
-            touch_start: e.timeStamp,
-        });
-    },
-    /** 记录松开时间以区分详情导航与收藏操作. */
-    touchEnd(e) {
-        this.setData({
-            touch_end: e.timeStamp,
+                }
+            },
+            fail: () => {
+                if (this.contextCurrent(generation)) {
+                    this.setData({changing: false});
+                    util.showErrorToast('无法打开确认框, 请重试');
+                }
+            },
         });
     },
 });

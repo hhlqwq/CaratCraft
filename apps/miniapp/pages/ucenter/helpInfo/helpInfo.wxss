@@ -1,1 +1,3 @@
 @import "../../../styles/consumer-records.wxss";
+
+@import "../../../styles/account-archive.wxss";

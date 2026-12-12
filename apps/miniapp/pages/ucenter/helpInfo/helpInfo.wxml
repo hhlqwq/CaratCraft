@@ -1,8 +1,8 @@
 <view class="records">
-    <view class="record-hero"><text class="record-title">帮助说明</text><text class="record-subtitle"></text></view>
+    <view class="record-hero"><text class="record-title">帮助说明</text></view>
     <consumer-state wx:if="{{readLoading}}" kind="loading" title="正在读取帮助内容" />
     <consumer-state wx:elif="{{readError}}" kind="error" title="帮助暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
     <consumer-state wx:elif="{{!helpList.length}}" title="暂无帮助内容" detail="你可以直接咨询店铺。" />
-    <view wx:for="{{helpList}}" wx:key="index" class="record-card"><text class="record-section-title">{{item.question}}</text><text selectable class="record-read">{{item.answer}}</text></view>
-    <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
+    <view wx:for="{{helpList}}" wx:key="index" class="archive-article"><text class="record-section-title">{{item.question}}</text><text selectable class="record-read">{{item.answer}}</text></view>
+    <view class="record-actions"><merchant-contact inline="{{true}}" row="{{true}}" /></view>
 </view>

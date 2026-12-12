@@ -3,10 +3,10 @@
     <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取地址" />
     <consumer-state wx:elif="{{loadError}}" kind="error" title="地址暂时无法显示" detail="{{loadError}}" action="重试" bind:action="getAddressDetail" />
     <consumer-state wx:elif="{{saveUncertain}}" kind="notice" title="保存结果待核对" detail="返回地址列表确认是否已保存。" action="返回地址列表" bind:action="cancelAddress" />
-    <view wx:else class="record-card">
+    <view wx:else class="address-form">
         <view class="record-field"><text class="record-field-label">收货人</text><input class="consumer-field" bindinput="bindinputName" maxlength="50" placeholder="输入收货人姓名" value="{{address.userName}}" /></view>
         <view class="record-field"><text class="record-field-label">手机号</text><input class="consumer-field" bindinput="bindinputMobile" value="{{address.telNumber}}" maxlength="11" type="number" placeholder="输入 11 位号码" /></view>
-        <view class="record-field"><text class="record-field-label">所在地区</text><button class="record-button" bindtap="chooseRegion">{{address.fullRegion || '选择省、市和区县'}}</button></view>
+        <view class="record-field"><text class="record-field-label">所在地区</text><button class="address-region" bindtap="chooseRegion"><text>{{address.fullRegion || '选择省、市和区县'}}</text><view class="studio-arrow"></view></button></view>
         <view class="record-field"><text class="record-field-label">详细地址</text><textarea class="consumer-field address-detail" bindinput="bindinputAddress" maxlength="120" value="{{address.detailInfo}}" placeholder="街道、楼盘和门牌号" auto-height /></view>
         <view class="record-line"><text>设为默认地址</text><switch color="#905722" checked="{{address.isDefault == 1}}" bindchange="bindIsDefault" /></view>
         <text wx:if="{{formError}}" class="record-note record-error" role="alert">{{formError}}</text>

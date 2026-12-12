@@ -1,3 +1,6 @@
 @import "../../styles/consumer-records.wxss";
 .record-tabs button {background:transparent; border-radius:0;}
 .record-photos {display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;}
+
+.review-entry {padding:14px 0 16px; border-bottom:1px solid #e9ddd1;}
+.review-entry .record-read {font-size:16px;}

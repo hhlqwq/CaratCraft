@@ -1,4 +1,4 @@
 :host {display: block; min-width: 0;}
 .product-photo, .photo-status {display: flex; width: 100%; height: 100%; margin: 0; box-sizing: border-box;}
-.photo-status {align-items: center; justify-content: center; padding: 8rpx; border: 0; color: #655b60; background: #f4efeb; font-size: 22rpx; line-height: 1.35; text-align: center;}
+.photo-status {align-items: center; justify-content: center; padding: 8rpx; border: 0; color: #655b60; background: #f4efeb; font-size: 14px; line-height: 1.4; text-align: center;}
 .photo-status::after {border: 0;}

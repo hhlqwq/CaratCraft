@@ -1,8 +1,8 @@
 <consumer-state wx:if="{{!signedIn}}" kind="login" title="登录后填写意见反馈" action="使用微信登录" />
-<view wx:else class="service-form">
+<view wx:else class="service-form feedback-page">
     <view class="service-title">意见反馈</view>
     <view class="service-description">反馈仅向商家处理人员可见。</view>
-    <view class="service-card">
+    <view class="feedback-fields">
         <view class="service-field">
             <text class="service-label">反馈类型 *</text>
             <view class="feedback-types">
@@ -25,5 +25,5 @@
                    bindinput="mobileInput" placeholder="希望收到回复时填写" placeholder-class="service-placeholder" />
         </view>
     </view>
-    <button class="service-action" bindtap="submitFeedback" disabled="{{actionBusy}}" loading="{{actionBusy}}">提交反馈</button>
+    <view class="feedback-submit"><button class="service-action" bindtap="submitFeedback" disabled="{{actionBusy}}" loading="{{actionBusy}}">提交反馈</button></view>
 </view>

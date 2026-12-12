@@ -1,34 +1,14 @@
 @import "../../../styles/service-form.wxss";
-.feedback-types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12rpx;
-}
-.feedback-type {
-    margin: 0;
-    padding: 0 19rpx;
-    color: #45534b;
-    background: #f8f6f0;
-    border: 1rpx solid #d9d5ca;
-    border-radius: 10rpx;
-    font-size: 24rpx;
-    line-height: 60rpx;
-}
-.feedback-type-selected {
-    color: #244436;
-    background: #e8efe8;
-    border-color: #6b8976;
-    font-weight: 600;
-}
-.service-textarea {
-    display: block;
-    height: 232rpx;
-    padding: 18rpx 20rpx;
-    line-height: 1.5;
-}
-.feedback-count {
-    margin-top: 8rpx;
-    color: #67746a;
-    font-size: 22rpx;
-    text-align: right;
-}
+
+.feedback-page {padding-bottom:calc(86px + env(safe-area-inset-bottom));}
+.feedback-types {display:flex; flex-wrap:wrap; gap:8px;}
+.feedback-type {min-height:44px; margin:0; padding:0 15px; border-radius:22px; color:#5b3a2e;
+    background:#f0e5d9; font-size:15px;}
+.feedback-type-selected {background:#5b3a2e; color:#fffaf4;}
+.feedback-fields .service-label {font-size:16px;}
+.feedback-fields .service-input,.feedback-fields .service-textarea {background:#fffaf4; font-size:16px;}
+.service-textarea {display:block; height:128px; padding:12px; line-height:1.55;}
+.feedback-count {margin-top:7px; color:#6f584a; font-size:14px; text-align:right;}
+.feedback-submit {position:fixed; z-index:3; left:0; right:0; bottom:0; background:#fffaf4;
+    padding:9px 16px calc(9px + env(safe-area-inset-bottom)); border-top:1px solid #e9ddd1;}
+.feedback-submit .service-action {margin:0;}

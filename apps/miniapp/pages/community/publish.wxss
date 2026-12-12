@@ -1,109 +1,28 @@
 @import "../../styles/studio.wxss";
 
-@import 'index.wxss';
-.publish-form {
-    margin-top: 28rpx;
-    padding: 24rpx;
-    background: #fff;
-    border-radius: 20rpx;
-}
-.form-field {
-    padding: 22rpx 0;
-    font-size: 28rpx;
-    border-bottom: 1rpx solid #eee9df;
-    overflow-wrap: anywhere;
-}
-.title-input {
-    height: 100rpx;
-    font-size: 29rpx;
-    border-bottom: 1rpx solid #eee9df;
-}
-.content-input {
-    width: 100%;
-    min-height: 320rpx;
-    padding: 24rpx 0;
-    box-sizing: border-box;
-    font-size: 28rpx;
-    line-height: 1.8;
-}
-.design-select {
-    padding: 22rpx 0;
-}
-.design-select checkbox-group {
-    margin-top: 20rpx;
-}
-.upload-image {
-    width: 30%;
-}
-.upload-image image {
-    width: 100%;
-}
-.upload-image button {
-    font-size: 22rpx;
-}
-.add-image {
-    margin-top: 22rpx;
-    font-size: 27rpx;
-}
-.submit-post {
-    margin-top: 28rpx;
-    background: #315c4b;
-    color: #fff;
-}
-
-.design-choice {
-    align-items: center;
-    background: #fff;
-    border: 1rpx solid #e6e0e8;
-    border-radius: 12rpx;
-    color: #292337;
-    display: flex;
-    font-size: 27rpx;
-    gap: 14rpx;
-    line-height: 1.5;
-    margin: 12rpx 0;
-    padding: 12rpx;
-    text-align: left;
-}
-
-.design-choice::after {
-    border: 0;
-}
-
-.design-choice.selected {
-    background: #eaf0ea;
-    border-color: #587563;
-}
-.design-state {
-    margin-left: auto;
-    flex: none;
-    color: #294d3e;
-    font-size: 24rpx;
-}
-
-.design-choice image {
-    border-radius: 8rpx;
-    flex: none;
-    height: 80rpx;
-    width: 80rpx;
-}
-
-.design-choice text {
-    display: block;
-}
-
-.design-cover-label {
-    margin: 20rpx 0 12rpx;
-    color: #294d3e;
-    font-weight: 600;
-}
-.design-cover {
-    margin-bottom: 20rpx;
-}
-
-.design-choices {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:9px;}
-.design-choices .design-choice {position:relative; display:block; width:100%; min-width:0; margin:0; padding:6px; text-align:left; background:#fffaf4; line-height:1.4;}
-.design-choices .design-choice .design-thumb {display:block; width:100%; height:29vw; max-height:148px; border-radius:6px; overflow:hidden; background:#f1e7dd;}
-.design-choices .design-choice .design-thumb-empty {display:grid; place-items:center; color:#6f584a; font-size:12px;}
-.design-entry-text {display:grid; gap:3px; padding:6px 2px;}
-.design-choices .design-state {position:absolute; right:8px; top:8px; padding:2px 7px; border-radius:9px; background:#5b3a2e; color:#fffaf4;}
+.publish-page {padding:22px 16px calc(86px + env(safe-area-inset-bottom));}
+.publish-heading {margin-bottom:16px;}
+.publish-heading > text {font:700 29px/1.25 "Songti SC",STSong,serif; color:#40291f;}
+.publish-heading > view,.publish-note {color:#6f584a; font-size:14px; line-height:1.55; margin-top:6px;}
+.publish-kind {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px;
+    min-height:48px; border-radius:10px; color:#5b3a2e; font-size:16px; background:#f1e7dc;}
+.publish-label {display:block; font-size:16px; color:#40291f; font-weight:650; margin:13px 0 7px;}
+.design-select {margin:16px 0;}
+.design-choices {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+.design-choice {position:relative; display:block; padding:0; min-width:0; width:100%; margin:0;
+    color:#40291f; background:#fffaf4; text-align:left; border-radius:11px; overflow:hidden;}
+.design-choice.selected {box-shadow:inset 0 0 0 2px #9d6737; background:#f2e3d2;}
+.design-thumb {display:block; width:100%; height:clamp(90px,35vw,176px); background:#f1e6da;}
+.design-thumb-empty {display:grid; place-items:center; font-size:14px; color:#6f584a;}
+.design-entry-text {display:grid; gap:4px; padding:9px; white-space:normal; font-size:15px;}
+.design-state {position:absolute; right:8px; top:8px; padding:3px 7px; border-radius:11px; color:#fffaf4; background:#5b3a2e;}
+.design-cover {margin:13px 0; border-radius:12px; overflow:hidden;}
+.design-cover-label {padding:10px; color:#5b3a2e; font-weight:650; background:#f1e4d6;}
+.story-fields .consumer-field {width:100%; font-size:16px;}
+.content-input {min-height:104px;}
+.post-images {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0;}
+.upload-image image {display:block; width:100%; height:28vw; border-radius:8px;}
+.upload-image button,.add-image {min-height:44px; background:#efe3d8; color:#5b3a2e;}
+.add-image {width:100%; margin:9px 0;}
+.moderation-note {margin-top:9px; color:#90452d;}
+.publish-actions .studio-primary {width:100%;}

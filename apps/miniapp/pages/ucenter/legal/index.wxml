@@ -3,8 +3,11 @@
     <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取协议" />
     <consumer-state wx:elif="{{error}}" kind="error" title="协议暂时无法显示" detail="{{error}}" action="重试" bind:action="load" />
     <consumer-state wx:elif="{{!documents.length}}" title="暂未发布协议正文" detail="如需了解有关约定，可向商家咨询。" />
-    <view wx:for="{{documents}}" wx:key="kind" class="record-card">
-        <text class="record-section-title">{{item.title}}</text><text class="record-number">版本 {{item.version}} · {{item.published_at}}</text>
+    <view wx:if="{{!historical && documents.length > 1}}" class="agreement-index" aria-label="协议目录">
+        <button wx:for="{{documents}}" wx:key="kind" class="archive-link" data-kind="{{item.kind}}" bindtap="openDocument">{{item.title}} ›</button>
+    </view>
+    <view wx:for="{{documents}}" wx:key="kind" id="document-{{item.kind}}" class="archive-article">
+        <text class="record-section-title agreement-title">{{item.title}}</text><text class="record-number">版本 {{item.version}} · {{item.published_at}}</text>
         <text selectable class="record-read">{{item.content}}</text>
     </view>
     <view wx:if="{{token && !historical && documents.length && !error && !loading}}" class="record-card">

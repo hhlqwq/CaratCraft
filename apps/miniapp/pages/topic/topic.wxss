@@ -1,1 +1,5 @@
 @import "../../styles/catalog-shelf.wxss";
+
+.editorial-entry {display:block; margin:12px 0 24px; padding-bottom:14px; border-bottom:1px solid #e9ddd1;}
+.editorial-copy {padding:5px 0;}
+.editorial-copy .record-section-title {font-size:20px;}

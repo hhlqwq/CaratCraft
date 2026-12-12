@@ -1,13 +1,13 @@
-<view class="records">
+<view class="records care-page {{!id && orderId && !signInRequired ? 'has-dock' : ''}}">
     <view class="record-hero"><text class="record-title">{{id ? '服务详情' : orderId ? '申请售后服务' : '维修与改款'}}</text><text class="record-subtitle">查看商家方案、费用和寄收进度。</text></view>
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看服务记录" action="使用微信登录" />
     <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取服务记录" />
     <consumer-state wx:elif="{{error && !detail}}" kind="error" title="服务记录暂时无法显示" detail="{{error}}" action="重试" bind:action="load" />
     <block wx:elif="{{!id && orderId}}">
-        <view class="record-card">
-            <view class="record-section-title">申请售后服务</view>
-            <view class="record-note">关联订单 #{{orderId}}</view>
-            <radio-group bindchange="choose" class="record-actions">
+        <view class="care-intake">
+            <view class="record-section-title">请选择需要的服务</view>
+            <view class="record-subtitle">订单 #{{orderId}}</view>
+            <radio-group bindchange="choose" class="care-kinds">
                 <label><radio color="#905722" value="REPAIR" checked="{{intake.kind === 'REPAIR'}}" />维修</label>
                 <label><radio color="#905722" value="RESTYLE" checked="{{intake.kind === 'RESTYLE'}}" />改款</label>
                 <label wx:if="{{standard}}"><radio color="#905722" value="RETURN" checked="{{intake.kind === 'RETURN'}}" />整单退货</label>
@@ -15,24 +15,25 @@
             </radio-group>
             <input class="consumer-field care-field" placeholder="首饰名称" value="{{intake.subject}}" maxlength="100" data-form="intake" data-field="subject" bindinput="field" />
             <textarea class="consumer-field care-field" placeholder="描述问题或希望更改的款式" value="{{intake.problem}}" maxlength="500" data-form="intake" data-field="problem" bindinput="field" />
+        </view>
+        <view class="record-dock">
             <button class="record-button primary" disabled="{{acting || !intake.subject || !intake.problem}}" bindtap="submitIntake">申请服务</button>
         </view>
     </block>
     <block wx:elif="{{!id}}">
-        <view class="record-card record-subtitle">本店首饰可从已发货的订单申请维修或改款。非本店首饰请联系商家登记。</view>
+        <view class="care-guidance record-subtitle">本店首饰可从已发货的订单申请维修或改款。非本店首饰请联系商家登记。</view>
         <consumer-state wx:if="{{!rows.length}}" title="暂无服务记录" detail="购买的首饰符合服务条件时，可从订单详情发起申请。" />
-        <view wx:for="{{rows}}" wx:key="id" class="record-card record-head" data-id="{{item.id}}" bindtap="open">
+        <button wx:for="{{rows}}" wx:key="id" class="care-list-row" data-id="{{item.id}}" bindtap="open">
             <view><view class="record-section-title">{{item.subject}}</view><view class="record-note">{{item.kindText}} · #{{item.id}}</view></view>
-            <view class="record-note">{{item.label}}</view>
-        </view>
+            <view class="record-status">{{item.label}}</view>
+        </button>
         <button class="record-button inline" wx:if="{{rows.length < total}}" size="mini" bindtap="more">加载更多</button>
     </block>
     <block wx:elif="{{detail}}">
         <text wx:if="{{error}}" class="record-note record-error">{{error}}</text>
-        <view class="record-card">
-            <view class="record-note">{{detail.kindText}} · {{detail.label}}</view>
-            <view class="record-section-title">{{detail.subject}}</view>
-            <view>{{detail.problem}}</view>
+        <view class="care-detail-intro">
+            <view class="record-head"><view class="record-section-title">{{detail.subject}}</view><view class="record-status">{{detail.label}}</view></view>
+            <view class="record-subtitle">{{detail.kindText}}</view><view class="care-description">{{detail.problem}}</view>
             <button class="record-button inline" wx:if="{{detail.canCopyDesign}}" size="mini" bindtap="copyDesign" disabled="{{acting}}">复制原设计改款</button>
         </view>
         <view wx:if="{{detail.status === 'AWAIT_RETURN'}}" class="record-card">

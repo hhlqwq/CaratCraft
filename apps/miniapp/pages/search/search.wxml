@@ -2,23 +2,25 @@
 <view class="records">
     <view class="record-hero"><text class="record-title">寻找首饰</text></view>
     <view class="search-bar">
-        <input class="consumer-field" value="{{keyword}}" confirm-type="search" bindinput="inputChange" bindfocus="inputFocus"
-            bindconfirm="onKeywordConfirm" placeholder="{{defaultKeyword.keyword || '输入商品或款式名称'}}" />
-        <button wx:if="{{keyword}}" class="record-button inline" bindtap="clearKeyword">清空</button>
-        <button class="record-button inline" bindtap="closeSearch">返回</button>
+        <view class="search-field">
+            <input class="consumer-field" value="{{keyword}}" confirm-type="search" bindinput="inputChange" bindfocus="inputFocus"
+                bindconfirm="onKeywordConfirm" placeholder="{{defaultKeyword.keyword || '输入商品或款式名称'}}" />
+            <button wx:if="{{keyword}}" class="search-clear" bindtap="clearKeyword" aria-label="清除关键词">×</button>
+        </view>
+        <button class="record-button primary search-submit" bindtap="onKeywordConfirm">搜索</button>
     </view>
     <consumer-state wx:if="{{readError}}" kind="error" title="搜索暂时不可用" detail="{{readError}}" action="重试" bind:action="retryRead" />
     <consumer-state wx:elif="{{readLoading && !goodsList.length}}" kind="loading" title="正在搜索" />
     <block wx:if="{{!searchStatus}}">
-        <view wx:if="{{!keyword && historyKeyword.length}}" class="record-card search-cues">
+        <view wx:if="{{!keyword && historyKeyword.length}}" class="search-cues">
             <view class="record-head"><text class="record-section-title">搜索历史</text><button class="record-button inline" bindtap="clearHistory">清除</button></view>
             <view class="record-region"><button wx:for="{{historyKeyword}}" wx:key="*this" data-keyword="{{item}}" bindtap="onKeywordTap">{{item}}</button></view>
         </view>
-        <view wx:if="{{!keyword && hotKeyword.length}}" class="record-card search-cues">
+        <view wx:if="{{!keyword && hotKeyword.length}}" class="search-cues">
             <text class="record-section-title">热门搜索</text>
             <view class="record-region"><button wx:for="{{hotKeyword}}" wx:key="keyword" data-keyword="{{item.keyword}}" bindtap="onKeywordTap">{{item.keyword}}</button></view>
         </view>
-        <view wx:if="{{keyword && helpKeyword.length}}" class="record-card search-cues">
+        <view wx:if="{{keyword && helpKeyword.length}}" class="search-cues">
             <text class="record-section-title">搜索建议</text>
             <button wx:for="{{helpKeyword}}" wx:key="*this" class="suggestion" bindtap="onKeywordTap" data-keyword="{{item}}">{{item}}</button>
         </view>

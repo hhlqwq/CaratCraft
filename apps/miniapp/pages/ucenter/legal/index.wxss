@@ -1,1 +1,6 @@
 @import "../../../styles/consumer-records.wxss";
+
+@import "../../../styles/account-archive.wxss";
+.agreement-index {display:flex; flex-wrap:wrap; gap:5px 12px; margin-bottom:12px; padding:4px 12px; border-radius:10px; background:#f2e7dc;}
+.agreement-title {font-size:21px;}
+.archive-article .record-number {display:block; margin:2px 0 11px;}

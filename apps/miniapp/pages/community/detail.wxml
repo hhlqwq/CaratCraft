@@ -12,16 +12,19 @@
                 <product-photo src="{{item}}" mode="aspectFit" data-url="{{item}}" bindtap="preview" />
             </swiper-item>
         </swiper>
-        <button wx:if="{{post.publicGroups.length}}" class="studio-secondary work-preview-entry" bindtap="toggle3d">查看三维作品</button>
         <view class="work-copy">
+            <view class="work-title">{{post.title}}</view>
             <view class="work-byline studio-row">
-                <view class="studio-group"><image class="work-avatar" src="{{post.avatar}}" mode="aspectFill" />
+                <view class="studio-group">
+                    <image class="work-avatar" src="{{post.avatar}}" mode="aspectFill" />
                     <view><view class="studio-caption">{{post.author}}</view><view class="studio-note">{{post.publishedDate}}</view></view>
                 </view>
                 <button wx:if="{{owned}}" class="studio-link" bindtap="manage">管理</button>
             </view>
-            <view class="work-title">{{post.title}}</view>
-            <view class="work-description" wx:if="{{post.content}}">{{post.content}}</view>
+            <view wx:if="{{post.content}}" class="work-description">{{post.content}}</view>
+            <button wx:if="{{post.publicGroups.length}}" class="work-preview-entry" bindtap="toggle3d">
+                <text>查看三维作品</text><view class="studio-arrow" aria-hidden="true"></view>
+            </button>
             <view class="work-detail">
                 <text>设计来源</text>
                 <text>{{post.canRecreate ? '可按作品设计' : (post.official ? '首饰搭配' : '作品分享')}}</text>
@@ -33,11 +36,11 @@
             <view class="work-interactions">
                 <button class="studio-secondary" bindtap="favorite" disabled="{{busy}}">
                     <image class="studio-heart" mode="aspectFit" src="{{favorite ? '/static/images/studio-icons/heart-active.svg' : '/static/images/studio-icons/heart.svg'}}" />
-                    {{favorite ? '已收藏' : '收藏'}} {{post.favoriteCount || 0}}
+                    {{favorite ? '已收藏' : '收藏'}}{{post.favoriteCount > 0 ? ' ' + post.favoriteCount : ''}}
                 </button>
                 <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy}}" aria-pressed="{{liked}}">
                     <image class="studio-heart" mode="aspectFit" src="/static/images/studio-icons/like.svg" />
-                    {{liked ? '已赞' : '点赞'}} {{post.likes || 0}}
+                    {{liked ? '已赞' : '点赞'}}{{post.likes > 0 ? ' ' + post.likes : ''}}
                 </button>
             </view>
         </view>

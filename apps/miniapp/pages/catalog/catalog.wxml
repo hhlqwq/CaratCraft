@@ -41,6 +41,34 @@
             <product-photo wx:else class="promotion-image" src="{{item.imageUrl}}" mode="aspectFill" label="{{item.name}}" />
         </swiper-item>
     </swiper>
+    <view class="catalog-selection">
+        <view class="collection-heading"><text>{{featured ? '更多成品' : '珍珠成品'}}</text><navigator class="catalog-find" url="/pages/search/search">搜索首饰 ›</navigator></view>
+        <view class="filters">
+            <view class="filter-row source-row">
+                <button wx:for="{{sources}}" wx:key="id" class="chip {{source === item.id ? 'selected' : ''}}"
+                        data-field="source" data-id="{{item.id}}" bindtap="selectFilter">{{item.name}}</button>
+            </view>
+            <view class="filter-row">
+                <button wx:for="{{types}}" wx:key="id" class="chip {{type === item.id ? 'selected' : ''}}"
+                        data-field="type" data-id="{{item.id}}" bindtap="selectFilter">{{item.name}}</button>
+            </view>
+        </view>
+    </view>
+    <view class="product-grid">
+        <navigator wx:for="{{visibleGoods}}" wx:key="id" class="product-card" url="/pages/goods/goods?id={{item.id}}">
+            <product-photo wx:if="{{item.listPicUrl || item.primaryPicUrl}}" class="product-image"
+                    src="{{item.listPicUrl || item.primaryPicUrl}}" mode="aspectFit" />
+            <view wx:else class="product-image image-pending">待上传图片</view>
+            <view class="product-copy">
+                <text class="product-name">{{item.name}}</text>
+                <text class="price">¥ {{item.retailPrice}}</text>
+            </view>
+        </navigator>
+    </view>
+    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取商品" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="商品暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
+    <view wx:elif="{{!goods.length}}" class="status">当前分类暂无在售商品</view>
+    <button wx:elif="{{hasMore}}" class="more" bindtap="loadMore">加载更多</button>
     <view class="home-inspiration" wx:if="{{isStoreHome && visibleRecommendations.length}}">
         <view class="home-inspiration-title"><text>店铺精选</text></view>
         <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="home-inspiration-strip">
@@ -72,33 +100,6 @@
             <text>浏览搭配灵感</text><text class="path-arrow">›</text>
         </navigator>
     </view>
-    <view class="collection-heading"><text>{{featured ? '更多成品' : '珍珠成品'}}</text></view>
-    <view class="filters">
-        <view class="filter-row source-row">
-            <button wx:for="{{sources}}" wx:key="id" class="chip {{source === item.id ? 'selected' : ''}}"
-                    data-field="source" data-id="{{item.id}}" bindtap="selectFilter">{{item.name}}</button>
-        </view>
-        <view class="filter-row">
-            <button wx:for="{{types}}" wx:key="id" class="chip {{type === item.id ? 'selected' : ''}}"
-                    data-field="type" data-id="{{item.id}}" bindtap="selectFilter">{{item.name}}</button>
-        </view>
-    </view>
-    <view class="product-grid">
-        <navigator wx:for="{{visibleGoods}}" wx:key="id" class="product-card" url="/pages/goods/goods?id={{item.id}}">
-            <product-photo wx:if="{{item.listPicUrl || item.primaryPicUrl}}" class="product-image"
-                    src="{{item.listPicUrl || item.primaryPicUrl}}" mode="aspectFit" />
-            <view wx:else class="product-image image-pending">待上传图片</view>
-            <view class="product-copy">
-                <text class="product-name">{{item.name}}</text>
-                <text wx:if="{{item.goodsBrief}}" class="product-description">{{item.goodsBrief}}</text>
-                <text class="price">¥ {{item.retailPrice}}</text>
-            </view>
-        </navigator>
-    </view>
-    <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取商品" />
-    <consumer-state wx:elif="{{error}}" kind="error" title="商品暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
-    <view wx:elif="{{!goods.length}}" class="status">当前分类暂无在售商品</view>
-    <button wx:elif="{{hasMore}}" class="more" bindtap="loadMore">加载更多</button>
     <view class="home-inspiration" wx:if="{{isStoreHome && inspiration.length}}">
         <view class="home-inspiration-title">
             <text>店铺灵感</text>

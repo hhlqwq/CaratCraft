@@ -316,7 +316,7 @@ page {
 .shop-feature-copy text {
     color: #5b3a2e;
     display: block;
-    font-size: 22rpx;
+    font-size: 15px;
     line-height: 1.4;
 }
 
@@ -330,7 +330,7 @@ page {
 }
 .catalog-page .intro {position: sticky; top: 0; z-index: 5; background: #fffdfa;}
 .shop-cart {display: flex; align-items: center; min-height: 44px; color: #5b3a2e; font-weight: 600; white-space: nowrap;}
-.shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #5b3a2e; color: #fffdfa; font-size: 18rpx;}
+.shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #5b3a2e; color: #fffdfa; font-size: 13px;}
 
 .catalog-page .intro {gap: 12rpx; padding: 0 0 8rpx; margin-bottom: 12rpx;}
 .catalog-utilities {flex: 0 0 auto; gap: 16rpx;}
@@ -343,3 +343,9 @@ page {
 .shop-feature-copy {padding: 20rpx 24rpx;}
 .shop-feature-copy .feature-name {font-size: 33rpx; margin: 4rpx 0;}
 .product-name {display: block; min-height: 2.8em; white-space: normal; overflow-wrap: anywhere;}
+
+.catalog-selection {padding-top:10px; margin-bottom:12px;}
+.collection-heading {display:flex; justify-content:space-between; align-items:center; gap:10px;}
+.catalog-find {display:flex; align-items:center; min-height:44px; color:#795235; font-size:15px;}
+.catalog-selection .chip {min-height:44px; font-size:15px;}
+.product-copy .price {font-size:17px;}

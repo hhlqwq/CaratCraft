@@ -3,10 +3,10 @@
     <consumer-state wx:if="{{loading && !topicList.length}}" kind="loading" title="正在读取专题" />
     <consumer-state wx:elif="{{error}}" kind="error" title="专题暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
     <consumer-state wx:elif="{{!topicList.length}}" title="暂无专题" />
-    <navigator wx:for="{{topicList}}" wx:key="id" class="record-card" url="../topicDetail/topicDetail?id={{item.id}}">
+    <navigator wx:for="{{topicList}}" wx:key="id" class="editorial-entry" url="../topicDetail/topicDetail?id={{item.id}}">
         <product-photo wx:if="{{item.scenePicUrl}}" class="shelf-banner" src="{{item.scenePicUrl}}" label="{{item.title}}" />
-        <text class="record-section-title">{{item.title}}</text><text class="record-subtitle">{{item.subtitle}}</text>
-        <text wx:if="{{item.priceInfo != null}}" class="record-note">¥{{item.priceInfo}} 起</text>
+        <view class="editorial-copy"><text class="record-section-title">{{item.title}}</text><text class="record-subtitle">{{item.subtitle}}</text>
+        <text wx:if="{{item.priceInfo != null}}" class="record-note">¥{{item.priceInfo}} 起</text></view>
     </navigator>
     <view wx:if="{{showPage}}" class="record-actions">
         <button class="record-button" bindtap="prevPage" disabled="{{loading || page <= 1}}">上一页</button>

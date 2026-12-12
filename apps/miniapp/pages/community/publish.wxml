@@ -1,9 +1,10 @@
-<view class="community-page"><view class="page-title">记录一份灵感</view><view class="community-note">只发布本人有权公开的图片与内容, 请勿填写地址、电话等隐私信息。审核通过后将公开内容及你的头像与昵称。</view>
-    <view class="publish-form"><picker range="{{kinds}}" value="{{kindIndex}}" bindchange="kind" disabled="{{saving}}"><view class="form-field">分享类型: {{kinds[kindIndex]}} ›</view></picker>
-    <input class="title-input" maxlength="60" placeholder="给分享起个标题 (最多60字)" value="{{title}}" data-field="title" bindinput="input" disabled="{{saving}}" />
-    <textarea class="content-input" maxlength="2000" placeholder="聊聊设计思路、成品感受或改进建议…" value="{{content}}" data-field="content" bindinput="input" disabled="{{saving}}" />
-    <view class="community-note">{{content.length}} / 2000</view>
-    <view wx:if="{{kindIndex === 0}}" class="design-select"><view class="post-title">附上我的设计</view>
+<view class="community-page publish-page">
+    <view class="publish-heading"><text>分享作品</text><view>审核通过后，作品会和你的头像、昵称一起公开。</view></view>
+    <view class="publish-form">
+        <picker range="{{kinds}}" value="{{kindIndex}}" bindchange="kind" disabled="{{saving}}">
+            <view class="publish-kind"><text>分享类型</text><text>{{kinds[kindIndex]}} ›</text></view>
+        </picker>
+    <view wx:if="{{kindIndex === 0}}" class="design-select"><view class="publish-label">选择要分享的设计</view>
         <consumer-state wx:if="{{loadingDesigns}}" kind="loading" title="正在读取我的设计" />
         <consumer-state wx:elif="{{designError}}" kind="error" title="设计暂时无法显示" detail="{{designError}}" action="重试" bind:action="loadDesigns" />
         <consumer-state wx:elif="{{!designs.length}}" title="暂无可分享的设计" detail="先在 DIY 保存一份设计，再回来分享。" />
@@ -13,7 +14,7 @@
                 <product-photo class="design-thumb" wx:if="{{item.snapshotThumb || item.cover}}"
                     snapshot="{{item.snapshotThumb}}" src="{{item.cover}}" label="{{item.label}}" mode="aspectFit" />
                 <view wx:else class="design-thumb design-thumb-empty">这份设计尚无封面</view>
-                <view class="design-entry-text"><text>{{item.label}}</text><text class="community-note">{{item.updateTime}}</text></view>
+                <view class="design-entry-text"><text>{{item.label}}</text><text class="publish-note">{{item.updateTime}}</text></view>
                 <text class="design-state" wx:if="{{selectedDesignId === item.key}}">已选</text>
             </button>
         </view>
@@ -24,9 +25,21 @@
                          option-ids="{{coverScene.publicOptionIds}}" groups="{{coverScene.publicGroups}}"
                          spacing-mm="{{coverScene.spacingMm}}" offset-mm="{{coverScene.offsetMm}}" />
         </view>
-        <checkbox-group bindchange="consent"><label class="community-note"><checkbox value="yes" checked="{{consent}}" disabled="{{saving || loadingDesigns || !selectedDesignId}}" />我同意公开所选设计的材料名称、顺序及尺寸副本, 不包含私人刻字和订单。</label></checkbox-group>
+        <checkbox-group bindchange="consent"><label class="publish-note"><checkbox value="yes" checked="{{consent}}" disabled="{{saving || loadingDesigns || !selectedDesignId}}" />我同意公开所选设计的材料名称、顺序及尺寸。私人刻字和订单资料会保持私密。</label></checkbox-group>
     </view>
     <view wx:if="{{kindIndex !== 0}}" class="post-images"><view class="upload-image" wx:for="{{images}}" wx:key="id"><image src="{{item.previewUrl}}" mode="aspectFill" /><button size="mini" data-id="{{item.id}}" bindtap="removeImage" disabled="{{uploading || saving}}">移除</button></view></view>
     <button wx:if="{{kindIndex !== 0}}" class="add-image" bindtap="chooseImages" disabled="{{uploading || saving || images.length >= 6}}">{{uploading ? uploadProgress : '添加图片 (' + images.length + '/6)'}} </button>
-    <view wx:if="{{error}}" class="moderation-note">{{error}}</view><button class="submit-post" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading}}">提交审核</button></view>
+        <view class="story-fields">
+            <text class="publish-label">作品标题</text>
+            <input class="consumer-field" maxlength="60" placeholder="给作品取个名字" value="{{title}}" data-field="title" bindinput="input" disabled="{{saving}}" />
+            <text class="publish-label">搭配心得</text>
+            <textarea class="consumer-field content-input" maxlength="2000" placeholder="分享设计灵感或佩戴感受"
+                value="{{content}}" data-field="content" bindinput="input" disabled="{{saving}}" />
+            <view class="publish-note">{{content.length}} / 2000 · 请勿填写地址或电话。</view>
+        </view>
+        <view wx:if="{{error}}" class="moderation-note">{{error}}</view>
+    </view>
+    <view class="studio-dock publish-actions">
+        <button class="studio-primary" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading}}">提交审核</button>
+    </view>
 </view>

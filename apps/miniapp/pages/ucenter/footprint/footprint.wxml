@@ -1,14 +1,17 @@
 <view class="records">
-    <view class="record-hero"><text class="record-title">浏览记录</text><text class="record-subtitle">按日期回看浏览过的首饰，长按可以移除记录。</text></view>
+    <view class="record-hero"><text class="record-title">浏览记录</text><text class="record-subtitle">按日期回看浏览过的首饰。</text></view>
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看浏览记录" action="使用微信登录" />
     <consumer-state wx:elif="{{loading && !records.length}}" kind="loading" title="正在读取浏览记录" />
     <consumer-state wx:elif="{{error}}" kind="error" title="浏览记录暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
     <consumer-state wx:elif="{{!records.length}}" title="暂无浏览记录" detail="浏览过的珠宝会在这里显示。" />
-    <view wx:for="{{footprintGroups}}" wx:key="date" class="record-card">
-        <text class="record-section-title">{{item.date}}</text>
-        <view wx:for="{{item.items}}" wx:for-item="row" wx:key="id" class="record-item" data-id="{{row.id}}" bindtap="openItem" catchlongpress="deleteItem">
-            <product-photo class="record-thumb" src="{{row.listPicUrl}}" />
-            <view><text class="record-item-title">{{row.name}}</text><text wx:if="{{row.goodsBrief}}" class="record-item-meta">{{row.goodsBrief}}</text><text class="record-money">¥{{row.retailPrice}}</text></view>
+    <view wx:for="{{footprintGroups}}" wx:key="date" class="archive-section">
+        <text class="archive-date">{{item.date}}</text>
+        <view wx:for="{{item.items}}" wx:for-item="row" wx:key="id" class="footprint-item">
+            <button class="archive-product" data-id="{{row.id}}" bindtap="openItem" disabled="{{actionBusy}}">
+                <product-photo class="archive-image" src="{{row.listPicUrl}}" label="{{row.name}}" />
+                <view><text class="archive-name">{{row.name}}</text><text class="record-money">¥{{row.retailPrice}}</text></view>
+            </button>
+            <button class="archive-link" data-id="{{row.id}}" bindtap="deleteItem" disabled="{{actionBusy}}" aria-label="{{'移除 ' + row.name + ' 的浏览记录'}}">移除记录</button>
         </view>
     </view>
 </view>

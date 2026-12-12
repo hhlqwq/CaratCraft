@@ -1,120 +1,24 @@
 @import "../../styles/studio.wxss";
 
-page {
-    background: #fffdfa;
-}
-
-.work-page {
-    padding: 18rpx 36rpx calc(156rpx + env(safe-area-inset-bottom));
-}
-
-.work-photos {
-    background: #ede9e4;
-    border-radius: 9rpx;
-    height: min(96vw, 51vh);
-    overflow: hidden;
-}
-
-.work-photos product-photo {
-    height: 100%;
-    width: 100%;
-}
-
-.work-copy {
-    padding: 23rpx 0 12rpx;
-}
-
-.work-origin,
-.work-description,
-.work-detail text,
-.design-line,
-.state {
-    color: #655b60;
-    font-size: 25rpx;
-    line-height: 1.6;
-}
-
-.work-title {
-    color: #272123;
-    font-size: 46rpx;
-    font-weight: 690;
-    line-height: 1.22;
-    margin: 8rpx 0 14rpx;
-}
-
-.work-description {
-    white-space: pre-wrap;
-    margin-bottom: 22rpx;
-}
-
-.work-detail {
-    border-top: 1rpx solid #e7e0df;
-    display: grid;
-    gap: 12rpx;
-    grid-template-columns: 124rpx 1fr;
-    padding: 12rpx 0;
-}
-
-.work-detail text:last-child {
-    color: #272123;
-    font-weight: 600;
-}
-
-.work-interactions {
-    display: flex;
-    gap: 20rpx;
-}
-
-.work-interactions button {
-    background: #fffdfa;
-    color: #5b3a2e;
-    flex: none;
-    line-height: 44px;
-    margin: 0;
-    min-height: 44px;
-    padding: 0 12rpx;
-}
-
-.work-interactions .remove-work {
-    color: #96372f;
-}
-
-.public-design {
-    border-top: 1rpx solid #e7e0df;
-    padding-top: 18rpx;
-}
-
-.design-line {
-    border-bottom: 1rpx solid #e7e0df;
-    padding: 7rpx 0;
-}
-
-.work-action {
-    background: #fffdfa;
-    border-top: 1rpx solid #e7e0df;
-    bottom: 0;
-    left: 0;
-    padding: 14rpx 30rpx calc(16rpx + env(safe-area-inset-bottom));
-    position: fixed;
-    width: 100%;
-    z-index: 4;
-}
-
-.work-action button {
-    background: #5b3a2e;
-    border-radius: 10rpx;
-    color: #fff;
-    font-weight: 650;
-    line-height: 44px;
-}
-
-.work-avatar {width:34px; height:34px; border-radius:50%; background:#eee3d7;}
-.work-byline {margin-bottom:12px;}
-.work-interactions {gap:8px; flex-wrap:wrap; margin:8px 0;}
-.work-interactions .studio-secondary {min-width:92px; border:1px solid #e7dbcf;}
+.work-page {padding:0 18px calc(82px + env(safe-area-inset-bottom));}
+.work-photos {margin-inline:-18px; height:clamp(200px,98vw,455px); overflow:hidden; background:#f0e4d8;}
+.work-photos product-photo {display:block; height:100%; width:100%;}
+.work-copy {padding:22px 0 14px;}
+.work-title {color:#40291f; font:700 clamp(27px,7vw,36px)/1.25 "Songti SC",STSong,serif; margin:0 0 11px;}
+.work-byline {margin-bottom:15px;}
+.work-byline .studio-caption {margin:0;}
+.work-avatar {width:36px; height:36px; border-radius:50%; background:#eee3d7;}
+.work-description {color:#5b4336; font-size:16px; line-height:1.65; white-space:pre-wrap; margin-bottom:12px;}
+.work-preview-entry {width:100%; min-height:46px; padding:7px 13px; display:flex; align-items:center; justify-content:space-between;
+    color:#5b3a2e; background:#f2e7dc; border-radius:10px; margin:10px 0 14px; font-size:16px;}
+.work-detail {display:grid; grid-template-columns:minmax(72px,24%) minmax(0,1fr); gap:10px; font-size:14px; line-height:1.5; padding:5px 0; color:#6f584a;}
+.work-detail text:last-child {color:#40291f;}
+.work-interactions {display:flex; flex-wrap:wrap; gap:12px; margin-top:12px;}
+.work-interactions .studio-secondary {min-width:105px; border-color:#e6d8ca;}
 .work-interactions .work-reacted {background:#f2e2d0; color:#905722;}
-.work-action button {width:100%; border-radius:24px; line-height:1.35; min-height:44px;}
-.public-preview-only {padding-top:10px;}
+.public-design {padding-top:16px; border-top:1px solid #e9ddd1;}
+.design-line {padding:9px 0; min-height:48px;}
 .design-line > view {min-width:0; overflow-wrap:anywhere;}
-.work-preview-entry {margin:10px 0 0;}
-.work-part-photo {width:45px; height:45px; border-radius:7px; overflow:hidden; background:#f4e9dc; flex:none;}
+.work-part-photo {width:54px; height:54px; border-radius:7px; overflow:hidden; background:#f4e9dc; flex:none;}
+.work-action button {width:100%; min-height:46px; border-radius:24px; color:white; background:#5b3a2e;}
+.public-preview-only {padding-top:10px;}
