@@ -1,5 +1,6 @@
 const TRACK_STEPS = 512;
 const SIZE_FIELDS = {pearl: 'diameterMm', chain: 'lengthMm', clasp: 'spanMm', accessory: 'spanMm'};
+let trackSamples;
 
 /** 从已有视觉版本提取真实三轴尺寸、颜色和光泽, 工艺尺寸仍来自材料参数. */
 function appearance(visual) {
@@ -75,8 +76,8 @@ function readMaterials(optionIds, groups) {
     });
 }
 
-/** 构造连续中心线, 以等弧长定位全部材料和尾扣. */
-function createTrack(length) {
+/** 采样与实际长度无关的闭合中心线, 由同一运行环境的所有作品复用. */
+function sampleTrack() {
     const points = [];
     const distances = [0];
     for (let index = 0; index <= TRACK_STEPS; index++) {
@@ -89,6 +90,13 @@ function createTrack(length) {
         }
         points.push(point);
     }
+    return {points, distances};
+}
+
+/** 按成品长度缩放同一中心线, 以等弧长定位材料和尾扣. */
+function createTrack(length) {
+    if (!trackSamples) trackSamples = sampleTrack();
+    const {points, distances} = trackSamples;
     const scale = length / distances[TRACK_STEPS];
 
     /** 在同一条闭合曲线上插值, 支持跨尾扣中心的区间. */
@@ -105,7 +113,13 @@ function createTrack(length) {
             }
         }
         const fraction = (target - distances[low]) / (distances[high] - distances[low]);
-        return points[low].map((value, axis) => (value + fraction * (points[high][axis] - value)) * scale);
+        const from = points[low];
+        const to = points[high];
+        return [
+            (from[0] + fraction * (to[0] - from[0])) * scale,
+            (from[1] + fraction * (to[1] - from[1])) * scale,
+            0,
+        ];
     };
 }
 
@@ -185,21 +199,23 @@ function connect(parts, at, item, start, end, step, through = false) {
     if (end - start < 0.01) return;
     const count = Math.max(1, Math.ceil((end - start) / step));
     const stride = (end - start) / count;
+    const mesh = through ? 'thread' : chainMesh(item);
+    const material = item && !/棉线/.test(item.chainStyle || '') ? 1 : 3;
+    const tint = metalTint(item?.metal);
+    let from = at(start);
     for (let index = 0; index < count; index++) {
-        const from = at(start + index * stride);
         const to = at(start + (index + 1) * stride);
         const dx = to[0] - from[0];
         const dy = to[1] - from[1];
         const span = Math.hypot(dx, dy);
-        const mesh = through ? 'thread' : chainMesh(item);
         const radius = mesh === 'thread' ? (span + Math.min(0.12, span / 4)) / 2 : span / 1.65;
         const thickness = mesh === 'thread' && radius > 0
             ? Math.min(1, (through ? 0.13 : (item?.wireDiameter || 0.6) / 2) / (radius * 0.18)) : 1;
         const part = {
             index: item ? item.index : -1,
             mesh,
-            material: item && !/棉线/.test(item.chainStyle || '') ? 1 : 3,
-            tint: metalTint(item?.metal),
+            material,
+            tint: tint.slice(),
             point: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2],
             rotation: Math.atan2(dy, dx),
             twist: mesh === 'chain' || mesh === 'cartier' ? (index % 2 ? 0.82 : -0.32) : 0,
@@ -210,6 +226,7 @@ function connect(parts, at, item, start, end, step, through = false) {
             extent: span / 2,
         };
         parts.push(!through && item ? display(part, item, true) : part);
+        from = to;
     }
 }
 
