@@ -35,6 +35,8 @@ import java.util.List;
 public class GoodsAggregateDTO {
 
     private MallGoodsEntity goods;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String purchaseMode;
     private List<AttributeItem> attributes = new ArrayList<>();
     private List<GalleryItem> gallery = new ArrayList<>();
     private List<SpecGroup> specs = new ArrayList<>();

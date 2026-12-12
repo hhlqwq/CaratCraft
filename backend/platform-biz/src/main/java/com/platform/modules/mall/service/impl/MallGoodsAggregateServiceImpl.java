@@ -74,6 +74,7 @@ public class MallGoodsAggregateServiceImpl implements MallGoodsAggregateService 
     private final MallProductService mallProductService;
     private final MallAttributeService mallAttributeService;
     private final MallSpecificationService mallSpecificationService;
+    private final com.platform.modules.custom.service.FormalCustomization customization;
 
     /** 查询商品聚合及同一标准下的规格和SKU. */
     @Override
@@ -85,6 +86,7 @@ public class MallGoodsAggregateServiceImpl implements MallGoodsAggregateService 
 
         GoodsAggregateDTO dto = new GoodsAggregateDTO();
         dto.setGoods(goods);
+        dto.setPurchaseMode(customization.isTemplate(goodsId) ? "CUSTOM" : "STANDARD");
 
         List<MallGoodsAttributeEntity> attributeEntities =
                 mallGoodsAttributeService.list(

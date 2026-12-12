@@ -4,14 +4,9 @@
             <el-button @click="returnToList">返回列表</el-button>
             <div>
                 <el-button :aria-expanded="advanced" @click="toggleAdvanced">{{ advanced ? '收起更多设置' : '更多设置' }}</el-button>
-                <el-button :disabled="loading" @click="previewOpen = true">预览小程序商品详情</el-button>
+                <el-button :disabled="loading" :aria-expanded="previewOpen" @click="previewOpen = !previewOpen">{{ previewOpen ? '收起手机预览' : '打开手机预览' }}</el-button>
             </div>
         </div>
-        <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="min(478px, 94vw)" append-to-body>
-            <goods-mobile-preview v-if="previewOpen" :form="form" :specs="getValidSpecs()"
-                :brand="brandOptions.find((item) => item.id === form.goods.brandId)?.name || ''"
-                :attributes="attributeOptions" />
-        </el-dialog>
         <el-alert
             v-if="loadError || optionsError"
             :title="loadError || optionsError"
@@ -20,21 +15,25 @@
         >
             <el-button :disabled="loading || optionsLoading" @click="retryLoad">重新加载</el-button>
         </el-alert>
+        <div class="product-workspace" :class="{'with-preview': previewOpen && !loading && !loadError}">
+        <div class="product-fields">
         <el-tabs
             v-loading="loading"
             :inert="saving || loading"
             v-model="activeTab"
             type="border-card"
         >
-            <el-tab-pane label="基础信息" name="base">
+            <el-tab-pane label="图片与商品内容" name="base">
                 <el-alert
-                    v-if="!disabled && form.goods.isOnSale !== 1"
+                    v-if="!disabled && !isTemplate && form.goods.isOnSale !== 1"
                     title="草稿可暂缺主图和珍珠参数。上架前须补齐本店实拍主图、珍珠来源、成品品类和有效规格。定制模板请在 DIY 定制管理中编辑。"
                     type="info"
                     :closable="false"
                     class="mb10"
                 />
                 <el-form :model="form.goods" :rules="dataRule" ref="dataForm" label-position="top">
+                    <div class="product-basics">
+                        <div class="product-identity">
                     <el-row :gutter="20">
                         <el-col :xs="24" :sm="12" :lg="8">
                             <el-form-item label="商品名称" prop="name">
@@ -91,7 +90,7 @@
                                 ></el-input>
                             </el-form-item>
                         </el-col>
-                        <el-col :xs="24" :sm="12" :lg="8">
+                        <el-col v-if="!isTemplate" :xs="24" :sm="12" :lg="8">
                             <el-form-item label="库存" prop="goodsNumber">
                                 <el-input-number
                                     v-model="form.goods.goodsNumber"
@@ -102,7 +101,7 @@
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :lg="8">
-                            <el-form-item label="零售价格" prop="retailPrice">
+                            <el-form-item :label="isTemplate ? '加工参考价（元）' : '零售价格（元）'" prop="retailPrice">
                                 <money-input
                                     v-model="form.goods.retailPrice"
                                     :disabled="disabled"
@@ -110,10 +109,11 @@
 
                                     controls-position="right"
                                 ></money-input>
+                                <span v-if="isTemplate" class="editor-help">材料按实际搭配计价，顾客以正式报价为准。</span>
                             </el-form-item>
                         </el-col>
                     </el-row>
-                    <el-row v-show="advanced" :gutter="20">
+                    <el-row v-if="!isTemplate" v-show="advanced" :gutter="20">
                         <el-col :xs="24" :sm="12" :lg="8">
                             <el-form-item label="市场价" prop="marketPrice">
                                 <money-input
@@ -142,6 +142,8 @@
                             </el-form-item>
                         </el-col>
                     </el-row>
+                        </div>
+                        <div class="product-media">
                     <el-row :gutter="20">
                         <el-col :span="12">
                             <el-form-item label="实物主图" prop="primaryPicUrl">
@@ -162,6 +164,8 @@
                             </el-form-item>
                         </el-col>
                     </el-row>
+                        </div>
+                    </div>
                     <el-form-item label="商品简介" prop="goodsBrief">
                         <el-input
                             v-model="form.goods.goodsBrief"
@@ -565,7 +569,7 @@
                             ></el-input-number>
                         </template>
                     </el-table-column>
-                    <el-table-column label="零售价" width="240" align="center">
+                    <el-table-column v-if="!isTemplate" label="零售价" width="180" align="center">
                         <template #default="scope">
                             <money-input
                                 v-model="scope.row.retailPrice"
@@ -576,7 +580,7 @@
                             ></money-input>
                         </template>
                     </el-table-column>
-                    <el-table-column label="市场价" width="240" align="center">
+                    <el-table-column v-if="!isTemplate" label="市场价" width="180" align="center">
                         <template #default="scope">
                             <money-input
                                 v-model="scope.row.marketPrice"
@@ -606,8 +610,18 @@
                 "
                 :loading="saving"
                 @click="dataFormSubmit"
-                >{{ form.goods.isOnSale === 1 ? '保存修改' : '保存草稿' }}</el-button
+                >{{ isTemplate ? '保存模板资料' : form.goods.isOnSale === 1 ? '保存修改' : '保存草稿' }}</el-button
             >
+        </div>
+        </div>
+        <aside v-if="previewOpen && !loading && !loadError" class="product-preview-pane" aria-label="商品手机预览">
+            <div class="product-preview-heading">
+                <strong>小程序实时预览</strong><span>{{ isTemplate ? '定制模板' : '在售成品页面' }}</span>
+            </div>
+            <goods-mobile-preview :key="form.goods.id || 'draft'" :form="form" :specs="getValidSpecs()"
+                :brand="brandOptions.find((item) => item.id === form.goods.brandId)?.name || ''"
+                :attributes="attributeOptions" />
+        </aside>
         </div>
     </section>
 </template>
@@ -620,7 +634,7 @@ export default {
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
-            previewOpen: false,
+            previewOpen: window.matchMedia('(min-width:1180px)').matches,
             advanced: false,
             draggedGalleryIndex: null,
             disabled: false,
@@ -656,7 +670,7 @@ export default {
             dataRule: {
                 name: [{required: true, message: '商品名称不能为空', trigger: 'blur'}],
                 categoryId: [{required: true, message: '商品分类不能为空', trigger: 'change'}],
-                retailPrice: [{required: true, message: '零售价格不能为空', trigger: 'blur'}],
+                retailPrice: [{required: true, message: '请填写金额', trigger: 'blur'}],
             },
         };
     },
@@ -685,6 +699,12 @@ export default {
     beforeUnmount() {
         window.removeEventListener('beforeunload', this.warnBeforeUnload);
         this._editorVersion = (this._editorVersion || 0) + 1;
+    },
+    computed: {
+        /** 后台按实际定制关系识别, 未发布模板也不显示零售价. */
+        isTemplate() {
+            return this.form.purchaseMode === 'CUSTOM';
+        },
     },
     methods: {
         /** 只在读入初始值后比较实际表单, 加载失败时不误报脏数据. */
@@ -1370,7 +1390,23 @@ export default {
 .product-editor-actions {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 20px;
+    margin-bottom:14px;
+}
+.product-workspace {min-width:0; display:grid; gap:22px;}
+.product-fields {min-width:0;}
+.product-basics {display:grid; gap:16px; align-items:start;}
+.product-media :deep(.el-form-item) {margin-bottom:12px;}
+.product-preview-heading {display:flex; justify-content:space-between; gap:8px; align-items:center; margin:0 0 10px;}
+.product-preview-heading span,.editor-help {font-size:13px; color:var(--el-text-color-secondary);}
+@media (min-width:1180px) {
+    .product-workspace.with-preview {grid-template-columns:minmax(0,1fr) minmax(325px,382px); align-items:start;}
+    .product-preview-pane {position:sticky; top:12px; min-width:0;}
+}
+@media (min-width:1500px) {
+    .product-basics {grid-template-columns:minmax(0,1fr) minmax(210px,38%);}
+}
+@media (max-width:1179px) {
+    .product-preview-pane {grid-row:1; width:min(100%,420px); margin:auto;}
 }
 .dialog-footer {
     position: sticky;
