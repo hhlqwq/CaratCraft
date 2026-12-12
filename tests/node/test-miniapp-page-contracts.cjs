@@ -88,8 +88,13 @@ for (const page of app.pages) {
         const definition = definitionFor(page);
         const template = fs.readFileSync(path.join(root, page + '.wxml'), 'utf8');
         for (const match of template.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+            const precedingTag = template.slice(template.lastIndexOf('<', match.index), match.index);
+            // WXML 模板的 data 属性可以省略对象外层花括号.
+            const objectData = /^<template\b[^<>]*\sdata\s*=\s*["']\s*$/.test(precedingTag)
+                && /^\s*(?:\.\.\.|[\w$]+\s*:)/.test(match[1]);
+            const expression = objectData ? '{' + match[1] + '}' : match[1];
             assert.doesNotThrow(
-                () => new vm.Script('(' + match[1] + ')'),
+                () => new vm.Script('(' + expression + ')'),
                 '绑定表达式语法无效: ' + match[1]
             );
         }

@@ -30,7 +30,7 @@ function fixture() {
         select: () => pick,
         coverFrame: () => ({width: 1, height: 1, pixels: Uint8Array.of(10, 11, 12, 255)}),
     };
-    const canvas = {requestAnimationFrame: () => 0, cancelAnimationFrame() {}};
+    const canvas = {getContext() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}};
     let token = 0;
     vm.runInNewContext(fs.readFileSync(path.join(directory, 'index.js'), 'utf8'), {
         require: (name) =>
@@ -39,6 +39,7 @@ function fixture() {
             definition = value;
         },
         wx: {
+            nextTick: (callback) => callback(),
             getWindowInfo: () => ({pixelRatio: 2}),
             env: {USER_DATA_PATH: '/wx'},
             getFileSystemManager() {
@@ -54,7 +55,7 @@ function fixture() {
     });
     const instance = {
         ...definition.methods,
-        data: {},
+        data: {...definition.data},
         properties: {
             captureEnabled: true,
             optionIds: [8, 8],
@@ -63,10 +64,13 @@ function fixture() {
             ],
             selected: -1,
         },
-        setData() {},
+        setData(delta, callback) {
+            Object.assign(this.data, delta);
+            callback?.();
+        },
         triggerEvent: (name, detail) => events.push({name, detail}),
         createSelectorQuery: () => ({
-            select: () => ({fields() {}, boundingClientRect() {}}),
+            select: () => ({node() {}, boundingClientRect() {}}),
             exec: (callback) => queries.push(callback),
         }),
     };
@@ -75,7 +79,8 @@ function fixture() {
 
     /** 模拟原生画布及其真实显示矩形. */
     function accept(at) {
-        queries[at]([{node: canvas, left: 20, top: 20, width: 320, height: 300}]);
+        assert.ok(queries[at], '组件应在视图更新后查询画布节点');
+        queries[at]([{node: canvas}, {left: 20, top: 20, width: 320, height: 300}]);
     }
 
     /** 触发一个没有自然返回的原生异步步骤. */
