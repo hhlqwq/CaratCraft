@@ -62,15 +62,15 @@
                         <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'design-shelf':page === 'DIY'}, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
-                                <div class="thumb" :class="{cover: item.cover || (shelf.style === 'inspiration' && index > 0)}">
+                                <div class="thumb" :class="{cover: item.cover && !['inspiration', 'shop-tiles', 'products'].includes(shelf.style)}">
                                     <img v-if="item.photo" :src="item.photo" :alt="item.name" />
                                     <span v-else>图片待上传</span>
                                 </div>
                                 <div class="caption">
                                     <span>{{ item.name }}</span>
                                     <small v-if="shelf.style === 'inspiration'">{{ item.author }} · {{ item.date }}</small>
-                                    <small v-if="item.note && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
-                                    <span v-if="shelf.style === 'inspiration'" class="preview-like">查看搭配 ›　点赞 {{ item.likes || 0 }}</span>
+                                    <small v-if="item.note && shelf.style !== 'diy-tiles' && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
+                                    <span v-if="shelf.style === 'inspiration'" class="preview-like">查看搭配 ›　点赞{{ item.likes > 0 ? ' ' + item.likes : '' }}</span>
                                     <strong v-if="item.price != null">¥{{ item.price }}</strong>
                                 </div>
                             </article>
@@ -301,6 +301,7 @@ onBeforeUnmount(() => {
 .hero-centered .hero-copy {text-align:center;}
 .inspiration-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #fbf1e6ee, #fbf1e684 36%, transparent 71%); }
 .hero-copy, .banner-copy { position: relative; z-index: 1; padding: 16px 18px; }
+.hero-copy {max-width:calc(55% + 36px);}
 .hero-copy > div { font-size: clamp(20px, 5.7cqw, 33px); line-height: 1.15; }
 .tall .hero-copy > div, .inspiration-hero .hero-copy > div { font-size: clamp(24px, 6.5cqw, 38px); }
 .hero-copy small, .banner-copy small { display: block; font-size: 14px; margin: 8px 0; color: #5b4235; }
@@ -331,11 +332,12 @@ onBeforeUnmount(() => {
 .thumb.cover img { object-fit: cover; }
 .cards.single-feature {grid-template-columns:minmax(0,1fr);}
 .cards.single-feature .thumb {height:60cqw;}
-.diy-tiles .thumb { height: 30cqw; }
+.diy-tiles .thumb { height: min(44cqw, 244px); }
+.diy-tiles article:nth-child(3) .thumb {height:32cqw;}
 .shop-tiles .thumb, .products .thumb, .inspiration .thumb { height: 44cqw; }
-.inspiration .lead { grid-column: 1 / -1; display:flex; flex-direction:column; background:#f0e2d4; border-radius: 9px; overflow: hidden; }
-.inspiration .lead .thumb { height: 52cqw; border-radius: 0; }
-.inspiration .lead .caption { padding: 8px; font-size: 16px; }
+.inspiration .lead { grid-column: 1 / -1; display:grid; grid-template-columns:46% minmax(0,1fr); gap:13px; align-items:center; }
+.inspiration .lead .thumb { height:clamp(156px,45cqw,260px); }
+.inspiration .lead .caption { padding:0; font-size:18px; }
 .caption { display: grid; gap: 3px; padding: 4px 0; font-size: 14px; color: #503223; }
 .caption small { color: #715d50; }
 .inspiration .caption small {

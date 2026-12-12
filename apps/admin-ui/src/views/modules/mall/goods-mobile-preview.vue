@@ -111,6 +111,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {ElCarousel, ElCarouselItem} from 'element-plus';
 import {sanitizeHtml} from '@/components/rich-text-editor/index.vue';
 import pearlCatalog from 'storefront:pearl-catalog';
+import photo from 'storefront:photo';
 import sku from 'storefront:goods-sku';
 import address from 'storefront:asset-address';
 
@@ -131,7 +132,7 @@ const liveMessage = computed(() => !isPublished.value ? '发布后可查看公�
     : publicLoading.value ? '正在读取公开内容。' : '当前入口暂时无法取得这项公开内容。');
 const photos = computed(() => {
     const gallery = props.form.gallery.map(({imgUrl}) => imgUrl).filter(Boolean);
-    return (gallery.length ? gallery : [goods.value.primaryPicUrl || goods.value.listPicUrl].filter(Boolean)).map(asset);
+    return (gallery.length ? gallery : [goods.value.primaryPicUrl || goods.value.listPicUrl].filter(Boolean)).map((url) => asset(photo.homePhoto(url, window.location.origin)));
 });
 const facts = computed(() => pearlCatalog.parameters(goods.value).concat(props.form.attributes
     .filter((row) => row.value)

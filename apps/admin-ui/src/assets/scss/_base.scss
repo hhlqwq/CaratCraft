@@ -593,6 +593,18 @@ body,
 }
 
 .studio-content {
+    // 保留浅色标签底色, 使用深色文字区分业务状态.
+    .el-tag.el-tag--light {
+        font-size: 14px;
+        min-height: 26px;
+        line-height: 1.3;
+        font-weight: 500;
+        &.el-tag--success {--el-tag-text-color: #236344;}
+        &.el-tag--warning {--el-tag-text-color: #80500c;}
+        &.el-tag--info {--el-tag-text-color: #495764;}
+        &.el-tag--danger {--el-tag-text-color: #a1322c;}
+        &.el-tag--primary {--el-tag-text-color: #235b52;}
+    }
     .el-card {
         border-color: var(--studio-edge);
         border-radius: 8px;
