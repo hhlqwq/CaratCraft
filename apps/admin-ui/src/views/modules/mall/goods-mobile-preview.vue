@@ -83,8 +83,8 @@
             </div>
         </div>
         <footer class="preview-dock" aria-label="仅预览购买栏">
-            <img src="/static/images/studio-icons/heart.svg" alt="收藏" />
-            <img src="/static/images/studio-icons/shop.png" alt="购物车" />
+            <img :src="'/static/images/studio-icons/heart.svg'" alt="收藏" />
+            <img :src="'/static/images/studio-icons/shop.png'" alt="购物车" />
             <template v-if="custom"><span class="primary">定制这款</span></template>
             <template v-else><span>加入购物车</span><span class="primary">立即购买</span></template>
         </footer>
