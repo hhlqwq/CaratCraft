@@ -10,7 +10,7 @@
     background: #fffaf4;
     color: #5b3a2e;
     border: 1rpx solid #ded0c3;
-    font-size: 24rpx;
+    font-size:14px;
 }
 .contact-entry::after,
 .close::after,
@@ -51,7 +51,7 @@
     flex-shrink: 0;
     margin: 0;
     padding: 0;
-    font-size: 24rpx;
+    font-size:14px;
     min-height: 44px;
     line-height: 1.35;
     background: #f2e7dc;
@@ -88,7 +88,7 @@
     flex-direction: column;
     align-items: center;
     padding: 24rpx 0;
-    font-size: 23rpx;
+    font-size:14px;
     line-height: 1.8;
     color: #777066;
 }
@@ -134,7 +134,7 @@
     border: 0;
     background: transparent;
     color: #51362a;
-    font-size: 12px;
+    font-size:14px;
     line-height: 1.32;
 }
 .contact-entry-icon {width: 24px; height: 24px;}

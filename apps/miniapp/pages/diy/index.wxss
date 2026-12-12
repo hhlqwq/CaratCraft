@@ -13,18 +13,22 @@
 .diy-rail {grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 8px 6px; background: #f8f0e7; border-bottom: 1px solid #f0e3d7;}
 .diy-contact {border-left: 1px solid #e8dacd;}
 .diy-template {margin: 0; padding: 0; background: transparent; text-align: left; line-height: inherit;}
-.diy-template-photo {height: 30vw; max-height: 210px; background: #eedfd0;}
+.template-shelf {grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px;}
+.single-template {grid-template-columns:minmax(0,1fr);}
+.single-template .diy-template,.template-shelf .diy-template:nth-child(3) {display:grid; grid-template-columns:46% minmax(0,1fr); gap:15px; align-items:center; grid-column:1 / -1;}
+.template-shelf .diy-template:nth-child(3) .diy-template-photo {height:32vw;}
+.diy-template-photo {height: 39vw; max-height: 210px; background: #eedfd0;}
 .diy-inspiration {
     position: relative;
     display: grid;
-    grid-template-columns: 44% minmax(0, 1fr);
+    grid-template-columns: 53% minmax(0, 1fr);
     min-height: 126px;
     overflow: hidden;
     align-items: stretch;
     background: #efe1d4;
     border-radius: 10px;
 }
-.diy-inspiration-copy {display: flex; justify-content: center; flex-direction: column; padding: 13px; z-index: 1;}
+.diy-inspiration-copy {display: flex; justify-content: center; flex-direction: column; padding: 13px; z-index: 1; background:linear-gradient(90deg,#fff7ef 0%,#fff7efe6 74%,transparent);}
 .diy-inspiration-copy .brand-section-title {font-size: 21px;}
 .diy-inspiration image {display: block; position: absolute; inset: 0; width: 100%; height: 100%;}
 .diy-guide-mask {position: fixed; z-index: 1000; inset: 0; background: #36221466; display: flex; align-items: flex-end;}
@@ -41,5 +45,5 @@
 .diy-rail .brand-rail-item {min-height: 53px;}
 .diy-home .brand-section {margin-top: 14px;}
 .diy-home .brand-section-head {min-height: 37px; margin-bottom: 7px;}
-.diy-photo-note {display: block; color: #715d50; margin-top: 2px; font-size: 11px; line-height: 1.35;}
+.diy-photo-note {display: block; color: #715d50; margin-top: 2px; font-size: 14px; line-height: 1.35;}
 .diy-template .brand-caption {font-size: 15px; line-height: 1.4; font-weight: 600;}

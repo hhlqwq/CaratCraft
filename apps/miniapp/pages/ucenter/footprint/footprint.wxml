@@ -4,11 +4,12 @@
     <consumer-state wx:elif="{{loading && !records.length}}" kind="loading" title="正在读取浏览记录" />
     <consumer-state wx:elif="{{error}}" kind="error" title="浏览记录暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
     <consumer-state wx:elif="{{!records.length}}" title="暂无浏览记录" detail="浏览过的珠宝会在这里显示。" />
+    <navigator wx:if="{{!loading && !signInRequired && !error && !records.length}}" class="record-button" url="/pages/index/index" open-type="switchTab">逛逛商城</navigator>
     <view wx:for="{{footprintGroups}}" wx:key="date" class="archive-section">
         <text class="archive-date">{{item.date}}</text>
         <view wx:for="{{item.items}}" wx:for-item="row" wx:key="id" class="footprint-item">
             <button class="archive-product" data-id="{{row.id}}" bindtap="openItem" disabled="{{actionBusy}}">
-                <product-photo class="archive-image" src="{{row.listPicUrl}}" label="{{row.name}}" />
+                <product-photo thumbnail="{{true}}" class="archive-image" src="{{row.listPicUrl}}" label="{{row.name}}" />
                 <view><text class="archive-name">{{row.name}}</text><text class="record-money">¥{{row.retailPrice}}</text></view>
             </button>
             <button class="archive-link" data-id="{{row.id}}" bindtap="deleteItem" disabled="{{actionBusy}}" aria-label="{{'移除 ' + row.name + ' 的浏览记录'}}">移除记录</button>

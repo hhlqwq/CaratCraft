@@ -15,9 +15,9 @@
     line-height:1.18;
     overflow-wrap:break-word;
 }
-.studio-title {font-size:32px;}
-.studio-section-title {font-size:23px;}
-.studio-note,.studio-note text {color:#6f584a; font-size:13px; line-height:1.55;}
+.studio-title {font-size:26px;}
+.studio-section-title {font-size:20px;}
+.studio-note,.studio-note text {color:#6f584a; font-size:14px; line-height:1.55;}
 .studio-status {padding:18px 0; color:#6f584a; font-size:14px; line-height:1.55;}
 .studio-status button {margin:4px 0 0;}
 .studio-primary, .studio-secondary, .studio-link {
@@ -43,13 +43,13 @@
 .studio-arrow {width:7px; height:7px; margin:0 3px; border-top:1px solid currentColor; border-right:1px solid currentColor; transform:rotate(45deg); flex:none;}
 .studio-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; row-gap:18px;}
 .studio-photo {display:block; width:100%; height:52vw; overflow:hidden; border-radius:3px; background:#f0ece6;}
-.studio-photo-empty {display:flex; align-items:center; justify-content:center; color:#6f584a; font-size:13px;}
+.studio-photo-empty {display:flex; align-items:center; justify-content:center; color:#6f584a; font-size:14px;}
 .studio-caption {font-size:14px; font-weight:570; color:#40291f; line-height:1.35; margin-top:8px;}
 .studio-navline {min-height:44px; border-bottom:1px solid #e2dad2; color:#40291f; line-height:1.4; font-size:15px;}
 .studio-price {color:#40291f; font-weight:650; font-variant-numeric:tabular-nums;}
-.studio-tag {color:#2f5947; font-size:13px; font-weight:600;}
+.studio-tag {color:#2f5947; font-size:14px; font-weight:600;}
 .studio-warning {padding:11px 13px; color:#803b2b; background:#f2e8de; border-left:2px solid #a45e40; font-size:14px; line-height:1.45;}
-.studio-quiet {margin:12px 0; color:#6f584a; font-size:13px;}
+.studio-quiet {margin:12px 0; color:#6f584a; font-size:14px;}
 .studio-icon {width:20px; height:20px; display:block; flex:none;}
 .studio-icon-tap {display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0; margin:0; background:transparent; position:relative;}
 .studio-heart {display:block; flex:none; width:21px; height:21px;}

@@ -3,7 +3,7 @@ page {
     background:#f9f5ef;
     color:#40291f;
     font-family:"PingFang SC","Microsoft YaHei",sans-serif;
-    font-size:28rpx;
+    font-size:15px;
     line-height:1.5;
 }
 view,image,text,navigator,button,input,textarea,scroll-view {box-sizing:border-box;}

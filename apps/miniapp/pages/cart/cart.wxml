@@ -14,7 +14,7 @@
                 bindtap="checkedItem" data-item-index="{{index}}" disabled="{{saving}}"
                 aria-pressed="{{isEditCart ? item.editChecked : item.checked}}"
                 aria-label="{{(isEditCart ? item.editChecked : item.checked) ? '取消选择' : '选择商品'}}"><view /></button>
-            <product-photo class="bag-photo" src="{{item.listPicUrl || ''}}" label="{{item.goodsName}}" mode="aspectFit" />
+            <product-photo thumbnail="{{true}}" class="bag-photo" src="{{item.listPicUrl || ''}}" label="{{item.goodsName}}" mode="aspectFit" />
             <view class="bag-info">
                 <view class="studio-caption">{{item.goodsName}}</view>
                 <view wx:if="{{item.goodsSpecifitionNameValue}}" class="studio-note">{{item.goodsSpecifitionNameValue}}</view>

@@ -4,7 +4,7 @@
     <block wx:elif="{{orderInfo.id}}">
         <view class="record-hero">
             <text class="record-title">{{orderInfo.orderStatusText || '订单详情'}}</text>
-            <text class="record-subtitle">订单 {{orderInfo.orderSn}} · {{orderInfo.addTime}}</text>
+            <text class="record-subtitle">订单 {{orderInfo.orderSn}}<text wx:if="{{orderInfo.addTime}}"> · {{orderInfo.addTime}}</text></text>
         </view>
         <view class="record-card">
             <text class="record-section-title">商品</text>
@@ -12,8 +12,8 @@
                 <product-photo class="record-thumb" src="{{item.listPicUrl}}" />
                 <view>
                     <text class="record-item-title">{{item.goodsName}}</text>
-                    <text class="record-item-meta">{{item.goodsSpecifitionNameValue || ''}} · 数量 {{item.number}}</text>
-                    <text class="record-money">单价 ¥{{item.retailPrice}}</text>
+                    <text class="record-item-meta">{{item.goodsSpecifitionNameValue ? item.goodsSpecifitionNameValue + ' · ' : ''}}数量 {{item.number}}</text>
+                    <text wx:if="{{item.retailPrice != null && item.retailPrice !== ''}}" class="record-money">单价 ¥{{item.retailPrice}}</text>
                     <button wx:if="{{handleOption.comment && item.reviewed === false}}" class="record-button inline" data-goods-id="{{item.goodsId}}" bindtap="openReview">评价商品</button>
                 </view>
             </view>
@@ -32,9 +32,9 @@
         </view>
         <view class="order-section">
             <text class="record-section-title">费用明细</text>
-            <view class="record-line"><text>商品小计</text><text>¥{{orderInfo.goodsPrice}}</text></view>
-            <view class="record-line"><text>运费</text><text>¥{{orderInfo.freightPrice}}</text></view>
-            <view class="record-line"><text>{{orderInfo.payStatus === 2 ? '实付金额' : '订单金额'}}</text><text class="record-money">¥{{orderInfo.actualPrice}}</text></view>
+            <view class="record-line"><text>商品小计</text><text>{{orderInfo.goodsPrice != null && orderInfo.goodsPrice !== '' ? '¥' + orderInfo.goodsPrice : '未记录'}}</text></view>
+            <view class="record-line"><text>运费</text><text>{{orderInfo.freightPrice != null && orderInfo.freightPrice !== '' ? '¥' + orderInfo.freightPrice : '未记录'}}</text></view>
+            <view class="record-line"><text>{{orderInfo.payStatus === 2 ? '实付金额' : '订单金额'}}</text><text class="record-money">{{orderInfo.actualPrice != null && orderInfo.actualPrice !== '' ? '¥' + orderInfo.actualPrice : '未记录'}}</text></view>
         </view>
         <view class="record-card">
             <text class="record-section-title">售后与咨询</text>

@@ -19,7 +19,7 @@
 }
 .brand-section-title {
     font-family: "Songti SC", STSong, serif;
-    font-size: 25px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: .02em;
     color: #40291f;
@@ -53,7 +53,7 @@
     padding: 0;
     background: transparent;
     color: #765033;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     white-space: nowrap;
 }
@@ -74,14 +74,14 @@
     background: transparent;
     color: #51362a;
     line-height: 1.32;
-    font-size: 12px;
+    font-size: 14px;
     white-space: nowrap;
 }
 .brand-rail-item + .brand-rail-item {border-left: 1px solid #e8dacd;}
 .brand-photo {display: block; overflow: hidden; border-radius: 9px; background: #f0e7de;}
-.brand-caption {display: block; margin-top: 6px; color: #40291f; font-weight: 600; font-size: 13px; line-height: 1.45;}
+.brand-caption {display: block; margin-top: 6px; color: #40291f; font-weight: 600; font-size: 14px; line-height: 1.45;}
 .brand-card-link {min-width: 0; display: block;}
 .brand-card-grid {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
 .brand-arrow {width: 6px; height: 6px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg); flex: none;}
-.brand-muted {color: #6f584a; font-size: 13px; line-height: 1.5;}
-.brand-empty {display: flex; align-items: center; justify-content: center; color: #6f584a; font-size: 12px; text-align: center;}
+.brand-muted {color: #6f584a; font-size: 14px; line-height: 1.5;}
+.brand-empty {display: flex; align-items: center; justify-content: center; color: #6f584a; font-size: 14px; text-align: center;}

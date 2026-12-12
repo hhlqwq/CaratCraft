@@ -32,7 +32,7 @@
             </view>
             <block wx:else>
                 <view wx:for="{{checkedGoodsList}}" wx:key="productId" class="checkout-item">
-                    <product-photo class="checkout-thumb" src="{{item.listPicUrl}}" mode="aspectFit" label="{{item.goodsName}}" />
+                    <product-photo thumbnail="{{true}}" class="checkout-thumb" src="{{item.listPicUrl}}" mode="aspectFit" label="{{item.goodsName}}" />
                     <view class="checkout-item-copy">
                         <text class="checkout-item-title">{{item.goodsName}}</text>
                         <text wx:if="{{item.goodsSpecifitionNameValue}}" class="checkout-muted">{{item.goodsSpecifitionNameValue}}</text>

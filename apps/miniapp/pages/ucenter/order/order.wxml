@@ -1,11 +1,11 @@
 <view class="records orders-archive">
     <view class="record-hero">
-        <text class="record-title">我的交易</text>
+        <text class="record-title">购买记录</text>
         <text class="record-subtitle">查看已生成的订单、付款及收货进度。</text>
     </view>
     <view class="record-tabs">
-        <navigator class="record-tab" open-type="redirect" url="/pages/ucenter/purchaseIntents/index">商家确认</navigator>
-        <view class="record-tab active">正式订单</view>
+        <navigator class="record-tab" open-type="redirect" url="/pages/ucenter/purchaseIntents/index">联系进度</navigator>
+        <view class="record-tab active">我的订单</view>
     </view>
     <view wx:if="{{stageLabel && !signInRequired}}" class="record-head">
         <text class="record-section-title">{{stageLabel}}</text>

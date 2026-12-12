@@ -27,7 +27,7 @@ page {
     border-radius: 14rpx;
     color: #655b60;
     flex: 1;
-    font-size: 25rpx;
+    font-size:14px;
     padding: 15rpx 22rpx;
 }
 
@@ -61,7 +61,7 @@ page {
     border-radius: 12rpx;
     color: #655b60;
     flex: 1;
-    font-size: 25rpx;
+    font-size:14px;
     line-height: 66rpx;
     margin: 0;
     min-width: 0;
@@ -110,7 +110,7 @@ page {
     background: #eeeae1;
     color: #655b60;
     display: flex;
-    font-size: 24rpx;
+    font-size:14px;
     justify-content: center;
 }
 
@@ -130,7 +130,7 @@ page {
 .product-description,
 .status {
     color: #655b60;
-    font-size: 23rpx;
+    font-size:14px;
 }
 
 .product-description {
@@ -155,14 +155,14 @@ page {
     background: #f1e6d8;
     border-radius: 12rpx;
     color: #5b3a2e;
-    font-size: 25rpx;
+    font-size:14px;
     margin-top: 20rpx;
 }
 
 .store-intro {
     padding: 12rpx 0;
     color: #52645a;
-    font-size: 25rpx;
+    font-size:14px;
     line-height: 1.65;
 }
 
@@ -228,7 +228,7 @@ page {
 .home-inspiration-title navigator {
     color: #655b60;
     font-weight: 400;
-    font-size: 24rpx;
+    font-size:14px;
 }
 .home-inspiration-strip {
     white-space: nowrap;
@@ -238,7 +238,7 @@ page {
     flex-direction: column;
     width: 250rpx;
     margin-right: 16rpx;
-    font-size: 24rpx;
+    font-size:14px;
 }
 .home-inspiration-strip product-photo {
     display: block;
@@ -337,7 +337,7 @@ page {
 .catalog-utilities .search {min-height: 44px; display: flex; align-items: center; box-sizing: border-box;}
 .filter-row {flex-wrap: wrap; gap: 8rpx;}
 .chip {flex: 0 0 auto; min-height: 44px; line-height: 44px; white-space: nowrap; padding: 0 14rpx;}
-.source-row .chip {line-height: 44px; font-size: 25rpx;}
+.source-row .chip {line-height: 44px; font-size:14px;}
 .shop-feature {grid-template-columns: minmax(0, 1fr);}
 .shop-feature product-photo {grid-row: 1; height: 338rpx;}
 .shop-feature-copy {padding: 20rpx 24rpx;}

@@ -14,6 +14,6 @@ module.exports = {
         {"photo":"/static/images/brand/design-parts-banner.jpg","title":"你的专属珠宝","subtitle":"用喜欢的珍珠和配件，搭一条自己的项链。","action":"diy","label":"开始设计"}
     ],
     "INSPIRATION": [
-        {"photo":"/static/images/brand/inspiration-wear.jpg","title":"珍珠的","secondLine":"日常美学","subtitle":"看见不同戴法，再做自己的搭配。","action":"explore","label":"探索灵感"}
+        {"photo":"/static/images/brand/inspiration-wear.jpg","title":"珍珠的","secondLine":"日常美学","subtitle":"挑一款喜欢的戴法","action":"explore","label":"探索灵感"}
     ]
 };

@@ -4,6 +4,7 @@
     <consumer-state wx:elif="{{loading && !designList.length}}" kind="loading" title="正在读取设计" />
     <consumer-state wx:elif="{{loadError}}" kind="error" title="设计暂时无法显示" detail="{{loadError}}" action="重试" bind:action="loadDesigns" />
     <consumer-state wx:elif="{{!designList.length}}" title="暂无已保存设计" detail="可从 DIY 首页开始设计。" />
+    <navigator wx:if="{{signedIn && !loading && !loadError && !designList.length}}" class="record-button primary" open-type="switchTab" url="/pages/diy/index">开始搭配</navigator>
     <view wx:for="{{designList}}" wx:key="id" class="design-jewel">
         <view class="design-image">
             <product-photo wx:if="{{item.previewPng}}" class="record-cover" snapshot="{{item.previewPng}}" />
@@ -16,7 +17,7 @@
             <navigator wx:if="{{item.request}}" class="record-line" url="/pages/ucenter/customRequests/index?id={{item.request.id}}">
                 查看定制申请 #{{item.request.id}}{{!item.submitted ? ' · 当前草稿有新版本' : ''}}
             </navigator>
-            <view wx:if="{{item.sizing}}" class="record-note">{{item.sizing.estimatedFinishedLengthMm ? '预计成品 ' + item.sizing.estimatedFinishedLengthMm + ' mm' : item.sizing.targetLengthMm ? '目标长度 ' + item.sizing.targetLengthMm + ' mm' : '待确认成品长度'}}</view>
+            <view wx:if="{{item.sizing}}" class="record-note">{{item.lengthLabel}}</view>
             <view wx:if="{{item.sizing.notice}}" class="record-note">{{item.sizing.notice}}</view>
             <view class="record-money">{{item.priceText}}</view>
             <view class="record-actions">

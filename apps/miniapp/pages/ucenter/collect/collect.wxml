@@ -6,7 +6,7 @@
     <view wx:elif="{{collectList.length}}" class="studio-grid favorites-grid">
         <view class="favorite-item" wx:for="{{collectList}}" wx:key="id">
             <button class="favorite-product" bindtap="openGoods" data-index="{{index}}" disabled="{{changing}}">
-                <product-photo class="studio-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" mode="aspectFit" />
+                <product-photo thumbnail="{{true}}" class="studio-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" mode="aspectFit" />
                 <text class="studio-caption">{{item.name}}</text>
             </button>
             <view class="favorite-meta">

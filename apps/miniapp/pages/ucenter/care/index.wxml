@@ -22,8 +22,12 @@
         </view>
     </block>
     <block wx:elif="{{!id}}">
-        <view class="care-guidance record-subtitle">本店首饰可从已发货的订单申请维修或改款。非本店首饰请联系商家登记。</view>
-        <consumer-state wx:if="{{!rows.length}}" title="暂无服务记录" detail="购买的首饰符合服务条件时，可从订单详情发起申请。" />
+        <view class="care-guidance record-subtitle">本店首饰请从已发货的订单申请。其他首饰请联系商家登记。</view>
+        <view class="record-actions">
+            <navigator class="record-button primary" url="/pages/ucenter/order/order">选择订单申请</navigator>
+            <merchant-contact inline="{{true}}" />
+        </view>
+        <consumer-state wx:if="{{!rows.length}}" title="暂无服务记录" />
         <button wx:for="{{rows}}" wx:key="id" class="care-list-row" data-id="{{item.id}}" bindtap="open">
             <view><view class="record-section-title">{{item.subject}}</view><view class="record-note">{{item.kindText}} · #{{item.id}}</view></view>
             <view class="record-status">{{item.label}}</view>

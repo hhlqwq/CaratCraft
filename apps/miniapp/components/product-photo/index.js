@@ -1,14 +1,16 @@
+const {homePhoto} = require('../../services/home-photo.js');
 const bundled = require('./bundled.js');
 const api = require('../../config/api.js');
 const {currentAssetAddress} = require('../../utils/asset-address.js');
 
 /** 只替换已登记的参考图, 保留商家地址及上传图. */
-function candidates(value) {
+function candidates(value, thumbnail) {
     const path = typeof value === 'string' ? currentAssetAddress(value.trim(), api.ApiOrigin) : '';
     if (!path) return [];
     const jpeg = bundled.jpegPath(path, api.ApiOrigin);
     if (jpeg) {
-        return [jpeg, api.ApiOrigin + jpeg, jpeg.replace(/\.jpg$/, '.webp')];
+        const editorial = thumbnail ? homePhoto(jpeg, api.ApiOrigin) : jpeg;
+        return [...new Set([editorial, jpeg, api.ApiOrigin + jpeg, jpeg.replace(/\.jpg$/, '.webp')])];
     }
     if (/^\/static\/images\/(?:material-reference\/parts|material-previews|reference-jewelry|brand)\/[a-z\d-]+\.(?:jpe?g|webp|png)$/i.test(path)) {
         return [path, api.ApiOrigin + path];
@@ -29,6 +31,7 @@ Component({
     properties: {
         src: String,
         snapshot: String,
+        thumbnail: Boolean,
         mode: {type: String, value: 'aspectFit'},
         label: {type: String, value: '商品图片'},
     },
@@ -42,7 +45,7 @@ Component({
     },
     observers: {
         /** 私有设计图转成本地文件供 image 解码, 商品图沿用同源回退. */
-        'src, snapshot'(value, snapshot) {
+        'src, snapshot, thumbnail'(value, snapshot) {
             this.loadImage(value, snapshot);
         },
     },
@@ -51,7 +54,7 @@ Component({
         loadImage(value, snapshot) {
             const generation = this.generation = (this.generation || 0) + 1;
             this.removePreview();
-            this.sources = candidates(value);
+            this.sources = candidates(value, this.data.thumbnail);
             this.imageCategory = snapshot ? 'private-preview' : category(this.sources[0] || '');
             this.index = 0;
             this.setData({current: this.sources[0] || '', failed: false});

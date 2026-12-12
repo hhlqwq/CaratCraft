@@ -2,6 +2,14 @@ const util = require('../../../utils/util.js');
 const api = require('../../../config/api.js');
 
 /** 我的设计页面 / My designs page. */
+/** 只换算快照的展示单位, 不改动原始毫米值. */
+function lengthLabel(sizing) {
+    const finished = Number(sizing?.estimatedFinishedLengthMm);
+    const mm = finished > 0 ? finished : Number(sizing?.targetLengthMm);
+    if (!Number.isFinite(mm) || mm <= 0) return '待确认成品长度';
+    return (finished > 0 ? '预计成品 ' : '目标长度 ') + Number((mm / 10).toFixed(2)) + ' cm';
+}
+
 Page({
     data: {
         designList: [],
@@ -43,7 +51,8 @@ Page({
                         title: configuration.designName || '定制项链',
                         goodsId: item.goodsId,
                         version: item.version,
-                        sizing: sizing,
+                        sizing,
+                        lengthLabel: lengthLabel(sizing),
                         previewPng: configuration.previewThumbnailPng || '',
                         hasPreview: Boolean(configuration.previewPng),
                         request: item.request,

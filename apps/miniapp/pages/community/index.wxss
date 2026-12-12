@@ -2,15 +2,16 @@
 
 .inspiration-nav {display: flex; padding: 0 14px; gap: 5px; justify-content: space-between; background: #f9f5ef;}
 .inspiration-nav button {
-    min-height: 44px; margin: 0; padding: 0 4px; border-radius: 0; background: transparent; color: #71584a; font-size: 13px;
+    min-height: 44px; margin: 0; padding: 0 4px; border-radius: 0; background: transparent; color: #71584a; font-size: 14px;
 }
 .inspiration-nav .active {color: #603915; font-weight: 650; box-shadow: inset 0 -2px #9d6a3c;}
-.inspiration-mast {position: relative; height: clamp(190px, 57vw, 315px); overflow: hidden; background: #ebddcf;}
+.inspiration-mast {position: relative; min-height:clamp(204px, 57vw, 315px); padding-bottom:12px; overflow: hidden; background: #ebddcf;}
 .inspiration-mast-photo {position: absolute; width: 100%; height: 100%; inset: 0;}
+.inspiration-mast-photo.wear-focus {transform:scale(1.24); transform-origin:100% 56%;}
 .inspiration-mast::after {content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #fbf1e6ee 0%, #fbf1e684 36%, transparent 71%);}
-.inspiration-mast-copy {position: relative; padding: 26px 0 0 19px; z-index: 1;}
+.inspiration-mast-copy {position: relative; padding: 16px 0 0 16px; max-width:56%; z-index: 1;}
 .inspiration-mast-copy view:not(.brand-arrow) {font: 700 clamp(24px,7vw,34px)/1.18 "Songti SC",STSong,serif; color: #4b2e20;}
-.inspiration-mast-copy text {display: block; font-size: 12px; color: #6c4a38; margin: 10px 0;}
+.inspiration-mast-copy text {display: block; font-size: 14px; color: #6c4a38; margin: 10px 0;}
 .inspiration-grid {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px 9px;}
 .inspiration-item {min-width: 0;}
 .inspiration-photo {height: 44vw; max-height: 255px; background: #eee0d4;}
@@ -23,6 +24,7 @@
 .inspiration-lead .inspiration-copy {padding: 10px; display: flex; justify-content: center; flex-direction: column;}
 .inspiration-lead .brand-caption {font-family: "Songti SC",STSong,serif; font-size: 21px;}
 .inspiration-remove {color: #873c2b;}
+.empty-inspiration {display:flex; width:fit-content; margin:0 auto;}
 .inspiration-footer {padding: 18px 0; display: flex; justify-content: center;}
 
 .inspiration-byline {display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:5px;}
@@ -31,7 +33,7 @@
 .inspiration-like-icon {width:30rpx; height:30rpx; margin-inline-end:8rpx; vertical-align:middle;}
 .inspiration-wear-intro {display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:10px; background:#f1e5da; padding:10px 14px; margin:10px 14px 3px; border-radius:9px;}
 .inspiration-wear-intro image {width:100%; height:110px; border-radius:6px;}
-.inspiration-wear-intro text {font-size:12px; color:#6f584a;}
+.inspiration-wear-intro text {font-size:14px; color:#6f584a;}
 
 .inspiration-card .brand-caption {font-size:16px;}
 .inspiration-card-actions {display:flex; gap:16px; padding-inline:8px;}

@@ -10,7 +10,7 @@
         <view><view class="brand-section-title">成品佩戴</view><text>看珍珠在不同领口和场合的搭配。</text></view>
     </view>
     <view wx:if="{{!mine && !favorites && !kind}}" class="inspiration-mast">
-        <image class="inspiration-mast-photo" src="{{hero.photo}}" mode="aspectFill" aria-hidden="true" />
+        <image class="inspiration-mast-photo {{hero.photo === '/static/images/brand/inspiration-wear.jpg' ? 'wear-focus' : ''}}" src="{{hero.photo}}" mode="aspectFill" aria-hidden="true" />
         <view class="inspiration-mast-copy">
             <view>{{hero.title}}</view><view wx:if="{{hero.secondLine}}">{{hero.secondLine}}</view>
             <text>{{hero.subtitle}}</text>
@@ -26,6 +26,8 @@
             </view>
             <consumer-state wx:if="{{error}}" kind="error" title="灵感暂时无法显示" detail="{{error}}" action="重试" bind:action="retry" />
             <consumer-state wx:elif="{{!loading && !records.length}}" title="{{mine ? '还没有分享' : favorites ? '还没有收藏作品' : '这一类作品暂未发布'}}" />
+            <navigator wx:if="{{!loading && !error && !records.length && !mine}}" class="brand-action empty-inspiration"
+                       open-type="switchTab" url="/pages/diy/index">去看看定制款式</navigator>
             <view class="inspiration-grid">
                 <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.images.length ? 'inspiration-lead' : ''}}"
                       data-id="{{item.id}}" bindtap="open">

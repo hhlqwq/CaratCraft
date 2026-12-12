@@ -10,13 +10,15 @@ async function recentDesign(draftOnly = false) {
     const row = draftOnly ? records.find((item) => item.status === 'DRAFT') : records[0];
     if (!row) return null;
     let previewPng = '';
+    let title = '';
     try {
         const configuration = JSON.parse(row.configurationJson || '{}');
+        title = configuration?.designName || row.goodsName || '';
         previewPng = configuration?.previewThumbnailPng || configuration?.previewPng || '';
     } catch {
         // 旧稿封面暂缺时仍保留本人记录的入口.
     }
-    return {id: row.id, status: row.status, previewPng};
+    return {id: row.id, status: row.status, title, previewPng};
 }
 
 module.exports = {recentDesign};

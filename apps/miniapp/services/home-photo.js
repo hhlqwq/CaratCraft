@@ -10,7 +10,7 @@ function referenceName(value, origin) {
     return /^\/static\/images\/reference-jewelry\/([a-z-]+)\.(?:jpg|webp)$/.exec(path)?.[1];
 }
 
-/** 只在首页替换原始参考照片的取景, 商家重新上传的实拍沿用原地址. */
+/** 仅为首页和缩略图替换原始参考照片的取景, 商家重新上传的实拍沿用原地址. */
 function homePhoto(cover, origin) {
     const url = typeof cover === 'string' ? cover : '';
     const name = referenceName(url, origin);

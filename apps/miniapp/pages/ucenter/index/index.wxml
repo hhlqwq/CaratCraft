@@ -17,14 +17,14 @@
         <navigator url="/pages/ucenter/collect/collect"><image src="/static/images/studio-icons/heart.svg" mode="aspectFit" />我的收藏</navigator>
     </view>
     <block wx:if="{{signedIn}}">
-        <view class="account-design">
+        <view class="account-design" wx:if="{{!latestDesign || latestDesign.status === 'DRAFT'}}">
             <navigator wx:if="{{latestDesign}}" class="studio-row account-resume"
                        url="{{latestDesign.status === 'DRAFT' ? '/pages/designer/designer?snapshotId=' + latestDesign.id : '/pages/ucenter/design/design'}}">
                 <view class="studio-group">
                     <product-photo wx:if="{{latestDesign.previewPng}}" class="account-preview" snapshot="{{latestDesign.previewPng}}" label="本人作品" />
                     <view>
-                        <view class="studio-caption">{{latestDesign.status === 'DRAFT' ? '继续最近的草稿' : '查看最新设计'}}</view>
-                        <view class="studio-note">我的设计</view>
+                        <view class="studio-caption">继续上次的设计</view>
+                        <view wx:if="{{latestDesign.title}}" class="studio-note">{{latestDesign.title}}</view>
                     </view>
                 </view>
                 <view class="studio-arrow"></view>
@@ -40,11 +40,11 @@
         </view>
 
         <view class="account-activity">
-            <view class="studio-section-title">我的交易</view>
+            <view class="studio-section-title">购买与定制</view>
             <view class="account-paths">
                 <navigator url="/pages/ucenter/customRequests/index">
                     <image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />
-                    <view>定制与报价<text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认</text></view>
+                    <view>定制与报价</view><text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份报价待确认</text>
                 </navigator>
                 <navigator url="{{commerceMode === 'ONLINE' ? '/pages/ucenter/order/order' : '/pages/ucenter/purchaseIntents/index'}}">
                     <image src="/static/images/studio-icons/shop.png" mode="aspectFit" />

@@ -21,13 +21,11 @@
     </block>
     <block wx:elif="{{detail}}">
         <view class="record-hero"><text class="record-title">{{detail.goodsName || '定制项链'}}</text>
-            <view class="record-head"><text class="record-number">申请 #{{detail.request.id}}</text><text class="record-status">{{detail.request.statusText}}</text></view>
+            <view class="record-head"><text class="record-number">申请 #{{detail.request.id}}<text wx:if="{{detail.request.designRevision}}"> · 设计第 {{detail.request.designRevision}} 版</text></text><text class="record-status">{{detail.request.statusText}}</text></view>
         </view>
         <view class="design-record-hero">
             <view wx:if="{{submitted && detail.request.status === 'SUBMITTED'}}" class="record-kicker">设计已提交</view>
             <product-photo wx:if="{{detail.design.previewPng}}" class="record-cover" snapshot="{{detail.design.previewPng}}" />
-            <view wx:else class="record-note">这个提交版本没有保存三维预览</view>
-            <view class="record-note">已提交设计第 {{detail.request.designRevision}} 版</view>
             <view wx:if="{{detail.request.status === 'SUBMITTED'}}" class="record-note">商家将确认制作可行性并提供正式报价。</view>
         </view>
         <view wx:if="{{submitted && detail.request.status === 'SUBMITTED'}}" class="record-actions">
@@ -66,7 +64,7 @@
             </view>
             <view wx:elif="{{detail.request.status === 'QUOTED'}}" class="record-dock">
                 <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请商家重新报价</button>
-                <button class="record-button primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价并继续</button>
+                <button class="record-button primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价，去购买</button>
             </view>
             <view wx:else class="record-dock">
                 <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>

@@ -7,8 +7,8 @@
 
 .custom-records .record-dock .primary {flex:1.4;}
 .custom-records .custom-list-row {border:0; padding:12px 0; border-radius:0; background:none;}
-.design-record-hero {padding-bottom:18px;}
-.design-record-hero .record-cover {height:clamp(190px,65vw,340px); margin-top:0;}
+.design-record-hero {padding-bottom:2px;}
+.design-record-hero .record-cover {height:clamp(190px,52vw,280px); margin-top:0;}
 
 .quote-paper {padding:16px 18px 6px; background:linear-gradient(120deg,#f8ecdd,#fffaf4); border-radius:16px;}
 .quote-total {font-size:26px; font-weight:600; color:#753f1a; font-variant-numeric:tabular-nums;}

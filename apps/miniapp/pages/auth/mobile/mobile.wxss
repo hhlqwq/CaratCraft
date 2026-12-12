@@ -13,13 +13,13 @@
     background: #fffdf9;
     border: 1rpx solid #abb9ad;
     border-radius: 10rpx;
-    font-size: 25rpx;
+    font-size:14px;
     line-height: 86rpx;
 }
 .send-code[disabled] { color: #67746a; background: #edece5; }
 .mobile-form-error {
     margin-top: 20rpx;
     color: #923730;
-    font-size: 25rpx;
+    font-size:14px;
     line-height: 1.5;
 }

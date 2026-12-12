@@ -18,7 +18,7 @@ function loadComponent() {
     const removed = [];
     vm.runInNewContext(fs.readFileSync(path.join(base, 'index.js'), 'utf8'), {
         Component(value) { definition = value; },
-        require(name) { return name.endsWith('/asset-address.js') ? require(path.join(miniapp, 'utils/asset-address.js')) : name === './bundled.js' ? bundled : {ApiOrigin: 'https://example.test'}; },
+        require(name) { if (name.endsWith("/home-photo.js")) return {homePhoto}; return name.endsWith('/asset-address.js') ? require(path.join(miniapp, 'utils/asset-address.js')) : name === './bundled.js' ? bundled : {ApiOrigin: 'https://example.test'}; },
         wx: {
             env: {USER_DATA_PATH: 'wxfile://usr'},
             getFileSystemManager() {
@@ -70,6 +70,13 @@ test('同源参考图回退，上传照片仍使用原地址，且旧图的错�
 test('首页裁片只用于准确对应的参考照片', () => {
     const origin = 'https://example.test';
     const original = '/static/images/reference-jewelry/full-strand.webp';
+    const {component} = loadComponent();
+    component.data.thumbnail = true;
+    component.data.src = original;
+    component.retry();
+    assert.equal(component.data.current, '/static/images/brand/editorial-full-strand.jpg');
+    component.onError({currentTarget: {dataset: {source: component.data.current}}});
+    assert.equal(component.data.current, original.replace('.webp', '.jpg'));
     const editorial = homePhoto(origin + original, origin);
     assert.equal(editorial, '/static/images/brand/editorial-full-strand.jpg');
     assert.ok(fs.existsSync(path.join(miniapp, editorial.slice(1))));
