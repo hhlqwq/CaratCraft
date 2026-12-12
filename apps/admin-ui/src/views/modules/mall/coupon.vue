@@ -48,37 +48,14 @@
                     >
                 </template>
             </el-table-column>
-            <el-table-column prop="minAmount" header-align="center" align="center" label="最小金额">
+            <el-table-column label="金额范围" min-width="112">
+                <template #default="{row}">{{ row.minAmount ?? '—' }} 至 {{ row.maxAmount ?? '—' }}</template>
             </el-table-column>
-            <el-table-column prop="maxAmount" header-align="center" align="center" label="最大金额">
-            </el-table-column>
-            <el-table-column
-                prop="sendStartDate"
-                header-align="center"
-                align="center"
-                label="开始发送日期"
-            >
-            </el-table-column>
-            <el-table-column
-                prop="sendEndDate"
-                header-align="center"
-                align="center"
-                label="结束发送日期"
-            >
-            </el-table-column>
-            <el-table-column
-                prop="useStartDate"
-                header-align="center"
-                align="center"
-                label="开始使用日期"
-            >
-            </el-table-column>
-            <el-table-column
-                prop="useEndDate"
-                header-align="center"
-                align="center"
-                label="结束使用日期"
-            >
+            <el-table-column label="发放与使用时间" min-width="240">
+                <template #default="{row}">
+                    <div>发放 {{ row.sendStartDate || '—' }} 至 {{ row.sendEndDate || '—' }}</div>
+                    <div>使用 {{ row.useStartDate || '—' }} 至 {{ row.useEndDate || '—' }}</div>
+                </template>
             </el-table-column>
             <el-table-column
                 prop="minGoodsAmount"

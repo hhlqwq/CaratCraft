@@ -55,18 +55,11 @@
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="getDataList(1)" />
             <el-table-column v-if="!reminders.active" type="selection" header-align="center" align="center" width="50">
             </el-table-column>
-            <el-table-column
-                width="200"
-                prop="nickname"
-                header-align="center"
-                align="center"
-                label="顾客昵称"
-            >
-            </el-table-column>
-            <el-table-column label="顾客类型" min-width="116">
-                <template #default="{row}">{{ row.memberTier || '普通顾客' }}</template>
-            </el-table-column>
-            <el-table-column prop="mobile" header-align="center" align="center" label="手机号">
+            <el-table-column label="顾客及联系方式" min-width="176">
+                <template #default="{row}">
+                    <div>{{ row.nickname }} · {{ row.memberTier || '普通顾客' }}</div>
+                    <div>{{ row.mobile }}</div>
+                </template>
             </el-table-column>
             <el-table-column prop="feedType" header-align="center" align="center" label="反馈类型">
                 <template #default="scope">
@@ -78,7 +71,7 @@
                 prop="content"
                 header-align="center"
                 align="center"
-                label="详细内容"
+                label="详细内容" min-width="168"
             >
             </el-table-column>
             <el-table-column prop="status" header-align="center" align="center" label="状态">

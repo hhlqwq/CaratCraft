@@ -27,11 +27,15 @@ function fixture() {
         source
             .match(/<script>([\s\S]*?)<\/script>/)[1]
             .replace(/^import WorkOrderExecution .+;$/m, 'const WorkOrderExecution = {};')
+            .replace(/^import .*;$/gm, '')
             .replace('export default', 'module.exports ='),
-        {module: box}
+        {module: box, InlineReminderToolbar: {}, InlineReminderColumn: {}, notifyDashboardChange() {}}
     );
     const component = box.exports;
     const page = component.data();
+    page.$route = {query: {}};
+    // 普通列表按实际分页参数加载, 不发起员工待办请求.
+    page.reminders = {read: (page, limit, query) => query({page, limit})};
     Object.entries(component.methods).forEach(([key, method]) => {
         page[key] = method.bind(page);
     });

@@ -48,7 +48,7 @@
                             <small v-if="shelf.link && shelf.title !== '精选设计'">{{ shelf.link }} ›</small>
                         </header>
                         <div v-if="page === 'SHOP' && ['精选设计','在售成品'].includes(shelf.title)" class="origin">
-                            <b>全部来源</b><span>海水珍珠</span><span>淡水珍珠</span>
+                            <b>全部来源</b><span>淡水珍珠</span><span>海水珍珠</span>
                             <small v-if="shelf.link">{{ shelf.link }} ›</small>
                         </div>
                         <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY', 'shop-banner': page === 'SHOP'}">
@@ -59,7 +59,7 @@
                                 <span>{{ shelf.banner.label }} ›</span>
                             </div>
                         </div>
-                        <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
+                        <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'design-shelf':page === 'DIY'}, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
                                 <div class="thumb" :class="{cover: item.cover || (shelf.style === 'inspiration' && index > 0)}">
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
 .preview-pane { min-width: 0; min-height: 0; max-height: var(--storefront-preview-height, none); display: flex; flex-direction: column; }
 .preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .preview-heading .el-select { max-width: 140px; }
-.preview-status { font-size: 12px; color: #86532f; }
+.preview-status { font-size: 14px; color: #86532f; }
 .phone { flex:1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4d7cb; border-radius: 23px; background: #f9f5ef; color: #3f281b; container-type: inline-size; }
 .screen { flex:1; min-height:0; height:clamp(230px,calc(199cqw - 54px),670px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .phone-tabs { flex: none; }
@@ -303,15 +303,15 @@ onBeforeUnmount(() => {
 .hero-copy, .banner-copy { position: relative; z-index: 1; padding: 16px 18px; }
 .hero-copy > div { font-size: clamp(20px, 5.7cqw, 33px); line-height: 1.15; }
 .tall .hero-copy > div, .inspiration-hero .hero-copy > div { font-size: clamp(24px, 6.5cqw, 38px); }
-.hero-copy small, .banner-copy small { display: block; font-size: 12px; margin: 8px 0; color: #5b4235; }
-.pill { display: inline-block; padding: 7px 14px; border-radius: 22px; background: #5b3a2e; color: #fffaf4; font-size: 12px; }
+.hero-copy small, .banner-copy small { display: block; font-size: 14px; margin: 8px 0; color: #5b4235; }
+.pill { display: inline-block; padding: 7px 14px; border-radius: 22px; background: #5b3a2e; color: #fffaf4; font-size: 14px; }
 .pill.secondary { background: #f8f0e7; color: #60402e; border: 1px solid #d5bfae; }
 .dots { position: absolute; z-index: 2; left: 50%; bottom: 0; display: flex; transform: translateX(-50%); }
 .dots button { width: 32px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; }
 .dots i { display: inline-block; width: 5px; height: 5px; border-radius: 5px; background: #b79880; }
 .dots [aria-pressed=true] i { width: 15px; background: #67442f; }
 .design-actions { display: grid; grid-template-columns: 1.55fr 1fr; gap: 8px; padding: 4px 13px; text-align: center; background: #f8f0e7; }
-.category-rail { display: grid; text-align: center; padding: 7px 8px; border-bottom: 1px solid #eee2d5; font-size: 12px; color: #71584a; }
+.category-rail { display: grid; text-align: center; padding: 7px 8px; border-bottom: 1px solid #eee2d5; font-size: 14px; color: #71584a; }
 .category-rail img { display: block; margin: 0 auto 4px; width: 30px; height: 30px; object-fit: contain; }
 .text-rail { grid-template-columns: repeat(4, 1fr); padding: 12px 8px; }
 .text-rail span:first-child { color: #603915; text-decoration: underline; text-underline-offset: 5px; font-weight: 700; }
@@ -320,11 +320,12 @@ onBeforeUnmount(() => {
 .content h3 { font-size: 20px; }
 .shelf-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
 .origin {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; min-height:34px; margin-bottom:8px;
-    padding:3px; background:#f1e6da; border-radius:24px; font-size:14px; color:#71584a; text-align:center; align-items:center;}
+    border-bottom:1px solid #e7dbce; font-size:14px; color:#71584a; text-align:center; align-items:center;}
 .origin small {display:none;}
-.origin b {display:grid; place-items:center; min-height:29px; border-radius:22px; color:#fffaf4; background:#674532;}
+.origin b {display:grid; place-items:center; min-height:44px; color:#673917; box-shadow:inset 0 -2px #986234;}
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
-.cards.shop-tiles, .cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.design-shelf article:only-child,.design-shelf article:nth-child(3) {grid-column:1/-1; display:grid; grid-template-columns:46% 1fr; align-items:center; gap:15px;}
+.cards.design-shelf, .cards.shop-tiles, .cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .thumb { display: grid; place-items: center; height: 27cqw; border-radius: 7px; overflow: hidden; background: #eedfd0; font-size: 11px; }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
 .thumb.cover img { object-fit: cover; }
@@ -335,7 +336,7 @@ onBeforeUnmount(() => {
 .inspiration .lead { grid-column: 1 / -1; display:flex; flex-direction:column; background:#f0e2d4; border-radius: 9px; overflow: hidden; }
 .inspiration .lead .thumb { height: 52cqw; border-radius: 0; }
 .inspiration .lead .caption { padding: 8px; font-size: 16px; }
-.caption { display: grid; gap: 3px; padding: 4px 0; font-size: 12px; color: #503223; }
+.caption { display: grid; gap: 3px; padding: 4px 0; font-size: 14px; color: #503223; }
 .caption small { color: #715d50; }
 .inspiration .caption small {
     display: -webkit-box;

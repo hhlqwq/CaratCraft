@@ -66,21 +66,17 @@
         </el-alert>
         <el-table v-loading="loading" :data="dataList" border style="width: 100%">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="getDataList(1)" />
-            <el-table-column
-                prop="orderSn"
-                header-align="center"
-                align="center"
-                label="订单编号"
-                min-width="180"
-            ></el-table-column>
-            <el-table-column
-                prop="userNickname"
-                header-align="center"
-                align="center"
-                label="用户昵称"
-                width="120"
-            ></el-table-column>
-            <el-table-column label="商品与服务" min-width="195">
+            <el-table-column label="订单与时间" min-width="172">
+                <template #default="{row}">
+                    <div>{{ row.orderSn }}</div><small>{{ row.addTime }}</small>
+                </template>
+            </el-table-column>
+            <el-table-column label="顾客" min-width="122">
+                <template #default="{row}">
+                    <div>{{ row.userNickname }}</div><small>{{ row.mobile }}</small>
+                </template>
+            </el-table-column>
+            <el-table-column label="商品与服务" min-width="174">
                 <template #default="{row}">
                     <div class="order-product">
                         <el-image
@@ -96,52 +92,23 @@
                 </template>
             </el-table-column>
             <el-table-column
-                prop="mobile"
-                header-align="center"
-                align="center"
-                label="手机号"
-                width="130"
-            ></el-table-column>
-            <el-table-column
                 prop="actualPrice"
                 header-align="center"
                 align="center"
                 label="实付金额"
-                width="100"
+                width="94"
             ></el-table-column>
-            <el-table-column header-align="center" align="center" label="订单状态" width="100">
-                <template #default="scope">
-                    <el-tag size="small" :type="orderStatusType(scope.row.orderStatus)"
-                        >{{ orderStatusText(scope.row.orderStatus) }}
-                    </el-tag>
+            <el-table-column label="订单进度" min-width="142">
+                <template #default="{row}">
+                    <el-tag size="small" :type="orderStatusType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
+                    <div><small>{{ payStatusText(row.payStatus) }} · {{ shippingStatusText(row.shippingStatus) }}</small></div>
                 </template>
             </el-table-column>
-            <el-table-column header-align="center" align="center" label="支付状态" width="100">
-                <template #default="scope">
-                    <el-tag size="small" :type="payStatusType(scope.row.payStatus)"
-                        >{{ payStatusText(scope.row.payStatus) }}
-                    </el-tag>
-                </template>
-            </el-table-column>
-            <el-table-column header-align="center" align="center" label="发货状态" width="100">
-                <template #default="scope">
-                    <el-tag size="small" :type="shippingStatusType(scope.row.shippingStatus)">
-                        {{ shippingStatusText(scope.row.shippingStatus) }}
-                    </el-tag>
-                </template>
-            </el-table-column>
-            <el-table-column
-                prop="addTime"
-                header-align="center"
-                align="center"
-                label="下单时间"
-                min-width="160"
-            ></el-table-column>
             <el-table-column
                 fixed="right"
                 header-align="center"
                 align="center"
-                width="220"
+                width="128"
                 label="操作"
             >
                 <template #default="scope">

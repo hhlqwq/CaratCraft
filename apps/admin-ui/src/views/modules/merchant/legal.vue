@@ -17,6 +17,7 @@
         <p>
             最新修订 {{ head.revision }} · 当前发布版本 {{ head.published_version || '尚未发布' }}
         </p>
+        <div class="legal-columns">
         <el-form label-position="top" @submit.prevent="save">
             <el-form-item label="标题"
                 ><el-input
@@ -48,10 +49,12 @@
                 >发布已保存草稿</el-button
             >
         </el-form>
-        <el-table :data="versions" class="history">
+        <section class="versions">
+        <h3>历史版本</h3>
+        <el-table :data="versions" class="history" max-height="420">
             <el-table-column prop="version" label="版本" width="80" /><el-table-column
                 label="状态"
-                width="120"
+                width="84"
             >
                 <template #default="{row}">{{
                     row.status === 'PUBLISHED' ? '已发布' : '草稿'
@@ -61,12 +64,14 @@
                 prop="published_at"
                 label="发布时间"
             />
-            <el-table-column label="核对正文" width="100"
+            <el-table-column label="核对正文" width="86"
                 ><template #default="scope"
                     ><el-button link @click="preview = scope.row">查看</el-button></template
                 ></el-table-column
             >
         </el-table>
+        </section>
+        </div>
         <el-dialog v-model="previewVisible" title="版本正文" width="min(760px, 94vw)"
             ><h3>{{ preview && preview.title }}</h3>
             <pre>{{ preview && preview.content }}</pre>
@@ -211,7 +216,14 @@ export default {
 </script>
 <style scoped>
 .legal-admin {
-    max-width: 1000px;
+    max-width: 1510px;
+}
+.legal-columns {display:grid; gap:22px; grid-template-columns:minmax(0,1.2fr) minmax(428px,1fr);}
+.versions {min-width:0;}
+.versions h3 {font-size:16px; margin:0 0 10px;}
+.legal-admin > .el-select {width:200px; margin-right:12px;}
+@media(max-width:1120px) {
+    .legal-columns {grid-template-columns:1fr;}
 }
 .el-alert,
 .el-select,

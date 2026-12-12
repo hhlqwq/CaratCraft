@@ -26,15 +26,19 @@
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
         <el-table v-loading="loading" :data="workOrders" border style="width: 100%">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="loadWorkOrders(1)" />
-            <el-table-column prop="workOrderNo" label="工单号" min-width="150"></el-table-column>
-            <el-table-column prop="orderId" label="订单 ID" width="100"></el-table-column>
-            <el-table-column prop="snapshotId" label="设计快照 ID" width="120"></el-table-column>
+            <el-table-column label="工单与订单" min-width="180">
+                <template #default="{row}">
+                    <strong>{{ row.workOrderNo }}</strong>
+                    <div>订单 #{{ row.orderId }} · 设计 #{{ row.snapshotId }}</div>
+                    <small>{{ row.createTime }}</small>
+                </template>
+            </el-table-column>
             <el-table-column label="状态" width="120">
                 <template #default="scope">
                     <el-tag>{{ statusText(scope.row.status) }}</el-tag>
                 </template>
             </el-table-column>
-            <el-table-column label="制作内容" min-width="280">
+            <el-table-column label="制作内容" min-width="265">
                 <template #default="scope">
                     <div
                         v-for="(line, index) in craftSummary(scope.row)"
@@ -44,7 +48,7 @@
                         {{ line }}
                     </div>
                     <details v-if="arrangementLines(scope.row).length">
-                        <summary>查看冻结排列顺序</summary>
+                        <summary>查看下单时的排列</summary>
                         <div
                             v-for="(line, index) in arrangementLines(scope.row)"
                             :key="index"
@@ -53,21 +57,12 @@
                             {{ line }}
                         </div>
                     </details>
+                    <div v-else class="work-preview">
+                        <img v-for="layer in previewLayers(scope.row)" :key="layer.optionId"
+                             :src="layer.assetUrl" alt="设计图层" />
+                    </div>
                 </template>
             </el-table-column>
-            <el-table-column label="设计预览" min-width="130"
-                ><template #default="scope">
-                    <span v-if="arrangementLines(scope.row).length">逐项顺序见制作内容</span>
-                    <div v-else class="work-preview">
-                        <img
-                            v-for="layer in previewLayers(scope.row)"
-                            :key="layer.optionId"
-                            :src="layer.assetUrl"
-                            alt="设计图层"
-                        />
-                    </div> </template
-            ></el-table-column>
-            <el-table-column prop="createTime" label="创建时间" min-width="160"></el-table-column>
             <el-table-column fixed="right" label="操作" width="238">
                 <template #default="scope">
                     <el-button link type="primary" @click="showExecution(scope.row)"

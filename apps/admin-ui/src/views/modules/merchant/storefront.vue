@@ -1,5 +1,5 @@
 <template>
-    <section v-loading="loading">
+    <section v-loading="loading" :class="{'landing-open': loaded && tab === 'landing'}">
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <el-tabs v-if="loaded" v-model="tab" @tab-change="visit">
             <el-tab-pane label="店铺与首页" name="landing" class="landing-workbench">
@@ -940,7 +940,7 @@ onMounted(load);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(270px, 382px);
     gap: clamp(16px, 2.4vw, 30px);
-    margin-top: 14px;
+    margin-top: 8px;
 }
 .landing-editor {
     min-width:0;
@@ -950,9 +950,14 @@ onMounted(load);
 }
 .landing-scroll {min-height:0; padding:8px 14px 18px 0;}
 .landing-sections {padding:0 0 9px;}
-@media (min-width: 1041px) {
+@media (min-width: 1041px) and (min-height: 610px) {
+    .landing-open,.landing-open > .el-tabs,.landing-workbench {height:100%; min-height:0;}
+    .landing-open > .el-tabs,.landing-workbench {display:flex; flex-direction:column;}
+    .landing-open > .el-tabs :deep(> .el-tabs__content) {flex:1; min-height:0;}
     .landing-layout {
-        height:max(375px,calc(100dvh - 187px));
+        flex:1;
+        min-height:0;
+        grid-template-columns:minmax(0,1fr) minmax(265px,min(36%,382px));
         grid-template-rows:minmax(0,1fr);
         --storefront-preview-height:100%;
     }

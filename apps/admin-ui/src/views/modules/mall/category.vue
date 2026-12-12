@@ -18,7 +18,11 @@
             </el-form-item>
         </el-form>
         <el-table :data="dataList" border row-key="id" style="width: 100%">
-            <el-table-column prop="name" header-align="center" width="200" label="分类名称">
+            <el-table-column prop="name" header-align="center" min-width="180" label="分类名称">
+                <template #default="{row}">
+                    <span>{{ row.name }}</span>
+                    <small v-if="row.frontName && row.frontName !== row.name"> · {{ row.frontName }}</small>
+                </template>
             </el-table-column>
             <el-table-column
                 prop="parentName"
@@ -26,6 +30,7 @@
                 align="center"
                 label="上级分类"
             >
+                <template #default="{row}">{{ row.parentName || (row.parentId || row.level === 'L2' ? '二级' : '一级') }}</template>
             </el-table-column>
             <el-table-column
                 width="118"
@@ -45,9 +50,6 @@
                         复制链接
                     </el-button>
                 </template>
-            </el-table-column>
-            <el-table-column prop="level" header-align="center" align="center" label="级别">
-                <template #default="{row}">{{ row.parentId || row.level === 'L2' ? '二级' : '一级' }}</template>
             </el-table-column>
             <el-table-column prop="sortOrder" header-align="center" align="center" label="排序">
             </el-table-column>
@@ -78,8 +80,6 @@
                         :src="scope.row.iconUrl"
                     />
                 </template>
-            </el-table-column>
-            <el-table-column prop="frontName" header-align="center" align="center" label="简介">
             </el-table-column>
             <el-table-column
                 fixed="right"

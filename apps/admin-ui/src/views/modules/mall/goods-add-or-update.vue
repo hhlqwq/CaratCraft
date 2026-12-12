@@ -1410,14 +1410,24 @@ export default {
 .product-media :deep(.el-form-item) {margin-bottom:12px;}
 .product-preview-heading {display:flex; justify-content:space-between; gap:8px; align-items:center; margin:0 0 10px;}
 .product-preview-heading span,.editor-help {font-size:13px; color:var(--el-text-color-secondary);}
+@media (min-width:1041px) and (min-height:610px) {
+    .product-editor,.product-fields,.product-preview-pane {display:flex; flex-direction:column; height:100%; min-height:0;}
+    .product-editor-actions,.dialog-footer {flex:none;}
+    .product-workspace {flex:1; min-height:0; grid-template-rows:minmax(0,1fr);}
+    .product-fields :deep(.el-tabs) {display:flex; flex-direction:column; min-height:0; flex:1;}
+    .product-fields :deep(.el-tabs__content) {flex:1; min-height:0; overflow:auto;}
+    .product-preview-pane :deep(.phone-preview) {flex:1; min-height:0; height:auto;}
+    .product-workspace.with-preview {grid-template-columns:minmax(0,1fr) minmax(280px,34%);}
+    .product-editor .dialog-footer {position:static; padding:10px 0 0;}
+}
 @media (min-width:1180px) {
-    .product-workspace.with-preview {grid-template-columns:minmax(0,1fr) minmax(325px,382px); align-items:start;}
-    .product-preview-pane {position:sticky; top:12px; min-width:0;}
+    .product-workspace.with-preview {grid-template-columns:minmax(0,1fr) minmax(312px, min(35%,382px)); align-items:start;}
+    .product-preview-pane {min-width:0;}
 }
 @media (min-width:1500px) {
     .product-basics {grid-template-columns:minmax(0,1fr) minmax(210px,38%);}
 }
-@media (max-width:1179px) {
+@media (max-width:1040px), (max-height:609px) and (max-width:1179px) {
     .product-preview-pane {grid-row:1; width:min(100%,420px); margin:auto;}
 }
 .dialog-footer {

@@ -25,7 +25,7 @@
             <el-table-column label="作品" width="102"><template #default="{row}">#{{ row.id }}
                 <el-tag v-if="row.status === 'PENDING'" type="warning" size="small">待处理</el-tag></template>
             </el-table-column>
-            <el-table-column label="分享内容" min-width="300"
+            <el-table-column label="分享内容" min-width="270"
                 ><template #default="scope">
                     <div class="post-title">{{ scope.row.title }}</div>
                     <div class="post-content">{{ scope.row.content }}</div>
@@ -54,11 +54,13 @@
                         <span>{{ row.authorNickname || '未设置昵称' }}</span></div>
                 </template>
             </el-table-column>
-            <el-table-column label="类型" width="110"
-                ><template #default="scope">{{ kinds[scope.row.kind] }}</template></el-table-column
-            >
-            <el-table-column prop="createTime" label="提交时间" min-width="160" />
-            <el-table-column prop="moderationReason" label="审核说明" min-width="150" />
+            <el-table-column label="类型与审核" min-width="155">
+                <template #default="{row}">
+                    <div>{{ kinds[row.kind] }}</div>
+                    <small>{{ row.createTime }}</small>
+                    <div v-if="row.moderationReason">{{ row.moderationReason }}</div>
+                </template>
+            </el-table-column>
             <el-table-column label="操作" width="190" fixed="right"
                 ><template #default="scope">
                     <template
@@ -376,11 +378,11 @@ export default {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 12px 0;
+    margin: 6px 0;
 }
 .images .el-image {
-    width: 88px;
-    height: 88px;
+    width: 60px;
+    height: 60px;
     border-radius: 8px;
 }
 details {

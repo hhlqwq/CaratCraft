@@ -57,7 +57,7 @@
             @selection-change="selected = $event"
         >
             <el-table-column v-if="isAuth('mall:goods:update')" type="selection" width="45" />
-            <el-table-column label="商品" min-width="270">
+            <el-table-column label="商品" min-width="235">
                 <template #default="{row}">
                     <div class="catalog-product">
                         <el-image v-if="row.primaryPicUrl || row.listPicUrl" class="product-thumb"
@@ -92,21 +92,19 @@
                 header-align="center"
                 align="center"
                 label="价格"
-                width="130"
+                width="108"
             >
                 <template #default="{row}">
                     <small>{{ row.customTemplate ? '参考加工费' : '零售价' }}</small>
                     <div>{{ row.retailPrice == null ? '未设置' : '¥' + row.retailPrice }}</div>
                 </template>
             </el-table-column>
-            <el-table-column prop="sellVolume" label="销量" width="80" align="right" />
-            <el-table-column
-                prop="goodsNumber"
-                header-align="center"
-                align="center"
-                label="库存"
-                width="90"
-            ></el-table-column>
+            <el-table-column label="库存与销量" width="112">
+                <template #default="{row}">
+                    <div>库存 {{ row.goodsNumber ?? '—' }}</div>
+                    <small>销量 {{ row.sellVolume ?? '—' }}</small>
+                </template>
+            </el-table-column>
             <el-table-column
                 prop="isOnSale"
                 header-align="center"

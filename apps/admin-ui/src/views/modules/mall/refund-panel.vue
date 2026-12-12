@@ -45,13 +45,13 @@
         </el-alert>
         <el-table v-loading="loading" :data="rows" empty-text="当前条件下没有退款申请">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="load(1)" />
-            <el-table-column prop="order_sn" label="订单号" min-width="180" />
-            <el-table-column label="申请金额" min-width="110"
+            <el-table-column prop="order_sn" label="订单号" min-width="155" />
+            <el-table-column label="申请金额" min-width="96"
                 ><template #default="scope"
                     >¥{{ (scope.row.amount_fen / 100).toFixed(2) }}</template
                 ></el-table-column
             >
-            <el-table-column prop="reason" label="申请理由" min-width="180" />
+            <el-table-column prop="reason" label="申请理由" min-width="125" />
             <el-table-column label="处理状态" min-width="130"
                 ><template #default="{row}">
                     <el-tag :type="statusColor(row.status)" effect="light">{{
@@ -59,19 +59,13 @@
                     }}</el-tag>
                 </template></el-table-column
             >
-            <el-table-column label="审核结论" min-width="110">
+            <el-table-column label="审核与执行" min-width="160">
                 <template #default="{row}">
-                    {{
-                        row.review_result === 'APPROVE'
-                            ? '通过'
-                            : row.review_result === 'REJECT'
-                              ? '拒绝'
-                              : '待审核'
-                    }}
+                    <div>{{ row.review_result === 'APPROVE' ? '通过' : row.review_result === 'REJECT' ? '拒绝' : '待审核' }}</div>
+                    <div v-if="row.review_note">审核 · {{ row.review_note }}</div>
+                    <div v-if="row.decision_note">执行 · {{ row.decision_note }}</div>
                 </template>
             </el-table-column>
-            <el-table-column prop="review_note" label="审核记录" min-width="150" />
-            <el-table-column prop="decision_note" label="执行说明" min-width="180" />
             <el-table-column label="操作" min-width="160"
                 ><template #default="scope">
                     <el-button

@@ -23,11 +23,11 @@
         <el-table :data="rows" row-key="id" v-loading="loading" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
                   @row-click="(row) => viewRequest(row.id)">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="filter" />
-            <el-table-column label="作品与申请编号" min-width="215">
+            <el-table-column label="作品与申请编号" min-width="192">
                 <template #default="{row}">
                     <button type="button" class="request-thumb-link" @click.stop="viewRequest(row.id)">
                         <img v-if="row.previewThumbnailPng" :src="'data:image/png;base64,' + row.previewThumbnailPng" alt="" loading="lazy" />
-                        <span>{{ row.goodsName || '定制项链' }}<small>#{{ row.id }}</small></span>
+                        <span>{{ row.goodsName || '定制项链' }}<small>#{{ row.id }} · 设计第 {{ row.designRevision }} 版</small></span>
                     </button>
                 </template>
             </el-table-column>
@@ -36,9 +36,10 @@
                     <small v-if="isAuth('custom:request:review')" class="request-phone">{{ row.contactMasked || '未留联系号码' }}</small>
                 </template>
             </el-table-column>
-            <el-table-column prop="submittedAt" label="提交时间" min-width="158" />
-            <el-table-column label="参考估价" min-width="105">
-                <template #default="{row}">{{ row.referenceEstimate == null ? '未保存' : '¥' + row.referenceEstimate }}</template>
+            <el-table-column prop="submittedAt" label="提交时间" width="130" />
+            <el-table-column label="报价与估价" min-width="140">
+                <template #default="{row}"><div>{{ row.quoteVersion ? '¥' + row.quoteAmount + ' · 第 ' + row.quoteVersion + ' 版' : '尚未报价' }}</div>
+                    <small>参考估价 {{ row.referenceEstimate == null ? '未保存' : '¥' + row.referenceEstimate }}</small></template>
             </el-table-column>
             <el-table-column label="处理状态" min-width="135">
                 <template #default="{row}">
@@ -46,22 +47,12 @@
                     <el-tag :type="tones[row.status] || 'info'" effect="light">
                         {{ row.hasIntent ? '已提交购买需求' : row.quoteExpired && ['QUOTED','ACCEPTED'].includes(row.status) ? '报价已过期' : states[row.status] || '待核对' }}
                     </el-tag>
+                    <div v-if="row.orderId">订单 #{{ row.orderId }}</div>
                 </template>
             </el-table-column>
-            <el-table-column label="提交设计" min-width="115">
-                <template #default="{row}">第 {{ row.designRevision }} 版</template>
-            </el-table-column>
-            <el-table-column label="正式报价" min-width="115">
+            <el-table-column label="操作" width="90" fixed="right">
                 <template #default="{row}">
-                    {{ row.quoteVersion ? '¥' + row.quoteAmount + ' · 第 ' + row.quoteVersion + ' 版' : '尚未报价' }}
-                </template>
-            </el-table-column>
-            <el-table-column label="已建订单" min-width="115">
-                <template #default="{row}">{{ row.orderId || '—' }}</template>
-            </el-table-column>
-            <el-table-column label="操作" width="150" fixed="right">
-                <template #default="{row}">
-                    <el-button link type="primary" @click.stop="viewRequest(row.id)">查看</el-button>
+                    <el-button link type="primary" @click.stop="viewRequest(row.id)">查看详情</el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -688,7 +679,13 @@ function materialSize(row) {
 .detail-artwork {position:sticky; top:10px; min-width:0;}
 .detail-artwork h2,.detail-artwork p {margin:0 0 8px;}
 .detail-length {display:flex; gap:8px 16px; flex-wrap:wrap; margin:10px 0 16px; color:var(--el-text-color-secondary);}
-.detail-business {display:flex; flex-direction:column; min-width:0; height:max(390px, calc(100dvh - 175px));}
+.detail-business {display:flex; flex-direction:column; min-width:0; min-height:0;}
+@media (min-width:1041px) and (min-height:610px) {
+    .requests-page,.request-detail {height:100%;}
+    .request-detail {display:flex; flex-direction:column;}
+    .detail-layout {flex:1; min-height:0; grid-template-rows:minmax(0,1fr); align-items:stretch;}
+    .detail-artwork {position:static; overflow:auto;}
+}
 .detail-business :deep(.el-tabs) {flex:1; min-height:0; display:flex; flex-direction:column;}
 .detail-business :deep(.el-tabs__content) {flex:1; min-height:0; overflow-y:auto; padding:0 10px 16px 0;}
 .request-thumb-link {border:0; background:transparent; color:inherit; display:flex; align-items:center; gap:8px; padding:0; text-align:left; cursor:pointer;}

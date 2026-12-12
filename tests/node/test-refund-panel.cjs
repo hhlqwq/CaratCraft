@@ -26,11 +26,15 @@ function fixture() {
     vm.runInNewContext(
         source
             .match(/<script>([\s\S]*?)<\/script>/)[1]
+            .replace(/^import .*;$/gm, '')
             .replace('export default', 'module.exports ='),
-        {module: box}
+        {module: box, InlineReminderToolbar: {}, InlineReminderColumn: {}, notifyDashboardChange() {}}
     );
     const component = box.exports;
     const page = component.data();
+    page.$route = {query: {}};
+    // 普通列表按实际分页参数加载, 不发起员工待办请求.
+    page.reminders = {read: (page, limit, query) => query({page, limit})};
     for (const [name, method] of Object.entries(component.methods)) {
         page[name] = method.bind(page);
     }

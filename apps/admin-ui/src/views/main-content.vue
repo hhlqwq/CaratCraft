@@ -40,7 +40,7 @@ export default {
 <style scoped>
 .studio-content {
     min-width: 0;
-    padding: 14px 20px 20px;
+    padding: 12px 16px 14px;
 }
 .studio-content .el-breadcrumb {
     margin-bottom: 9px;
@@ -61,7 +61,7 @@ export default {
 .studio-page-title {
     margin: 0;
     color: var(--studio-text);
-    font-size: clamp(23px, 2vw, 29px);
+    font-size: clamp(21px, 1.7vw, 26px);
     font-weight: 650;
 }
 .studio-content :deep(> .el-card) {
@@ -73,5 +73,22 @@ export default {
 }
 .studio-workbench-frame :deep(.el-card__body) {
     padding: 0;
+}
+/* 常用双栏编辑页由外层分配剩余高度, 标题和工具条换行时不挤出保存区. */
+.studio-content :deep(> .el-card > .el-card__body) {padding:16px;}
+.studio-content :deep(.studio-workbench-frame > .el-card__body) {padding:0;}
+@media (min-width: 1041px) and (min-height: 610px) {
+    .studio-content:has(.product-editor, .request-detail, .landing-open) {
+        height:calc(100dvh - 60px);
+        box-sizing:border-box;
+        display:flex;
+        flex-direction:column;
+    }
+    .studio-content :deep(> .el-card:has(.product-editor, .request-detail, .landing-open)) {
+        flex:1; min-height:0; overflow:auto;
+    }
+    .studio-content :deep(> .el-card > .el-card__body:has(.product-editor, .request-detail, .landing-open)) {
+        height:100%; box-sizing:border-box;
+    }
 }
 </style>

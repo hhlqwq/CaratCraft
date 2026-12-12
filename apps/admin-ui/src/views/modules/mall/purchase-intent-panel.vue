@@ -19,7 +19,7 @@
                 <template #default="{row}"><el-tag :type="row.status === 'PENDING' ? 'warning' : 'info'">{{ statusNames[row.status] }}</el-tag></template>
             </el-table-column>
             <el-table-column prop="createdAt" label="提交时间" min-width="172" />
-            <el-table-column v-if="canRead" label="操作" width="148">
+            <el-table-column v-if="canRead" label="操作" width="90">
                 <template #default="{row}">
                     <el-button link type="primary" @click.stop="open(row.id)">查看</el-button>
                 </template>

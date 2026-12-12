@@ -64,18 +64,9 @@
                 header-align="center"
                 align="center"
                 label="评论时间"
-                width="260"
+                width="150"
             >
-                <template #default="scope">
-                    <el-date-picker
-                        v-model="scope.row.addTime"
-                        type="datetime"
-                        disabled
-                        value-format="timestamp"
-                        placeholder="评论时间"
-                    >
-                    </el-date-picker>
-                </template>
+                <template #default="{row}">{{ formatTime(row.addTime) }}</template>
             </el-table-column>
             <el-table-column
                 fixed="right"
@@ -162,6 +153,12 @@ export default {
         this.getDataList();
     },
     methods: {
+        /** 只读展示历史时间戳与服务端已格式化的时间. */
+        formatTime(value) {
+            if (!value) return '—';
+            if (!/^\d{10}(\d{3})?$/.test(String(value))) return value;
+            return new Date(Number(value) * (String(value).length === 10 ? 1000 : 1)).toLocaleString('zh-CN', {hour12: false});
+        },
         /** 按当前筛选和分页条件读取业务列表. */
         getDataList(page) {
             if (page) {

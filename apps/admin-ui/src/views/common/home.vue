@@ -218,7 +218,7 @@ export default {
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
 }
 h1 {
     margin: 0;
@@ -256,13 +256,13 @@ h1 {
     gap: 10px;
 }
 .task-group + .task-group {
-    margin-top: 18px;
-    padding-top: 16px;
+    margin-top: 12px;
+    padding-top: 10px;
     border-top: 1px solid var(--studio-edge);
 }
 .task-group h3 {
     color: var(--studio-muted);
-    font-size: 13px;
+    font-size: 14px;
     margin: 0 0 8px;
 }
 .task-card {
@@ -318,7 +318,7 @@ h1 {
         grid-template-columns: minmax(0, 1fr);
     }
 }
-.workbench-contact {display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; margin:16px 0;}
+.workbench-contact {display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; margin:12px 0; padding:12px 18px; background:var(--studio-surface); border-radius:8px;}
 .workbench-contact h2 {font-size:16px; margin:0;}
 .workbench-contact a {color:var(--el-text-color-regular);}
 </style>

@@ -15,8 +15,8 @@ vm.runInNewContext(
     script.replace(/^import .*;$/gm, '').replace('export default', 'module.exports ='),
     {
         module: moduleBox,
-        h: (tag, props) => ({tag, props}),
-        DOMPurify: {sanitize: () => '已清洗详情'},
+        GoodsMobilePreview: {},
+        window: {matchMedia: () => ({matches: true})},
     }
 );
 const component = moduleBox.exports;
@@ -199,15 +199,21 @@ test('非法及只读表单不提交', async () => {
     assert.equal(calls.length, 0);
 });
 
-/** 预览调用Vue3渲染函数并继续经过清洗入口, 不依赖已移除的Vue2实例方法. */
-test('商品详情预览使用Vue3公开接口', () => {
+// 手机预览使用独立组件, 核对当前表单的详情经过地址处理和清洗后展示.
+test('商品详情预览清洗当前表单内容并绑定清洗结果', () => {
     const {editor} = fixture();
-    let preview;
-    editor.$alert = (content) => {
-        preview = content;
-    };
-    editor.openDetail();
-    assert.equal(preview.tag, 'div');
-    assert.equal(preview.props.innerHTML, '已清洗详情');
-    assert.equal(preview.props.domProps, undefined);
+    const preview = fs.readFileSync(path.join(path.dirname(file), 'goods-mobile-preview.vue'), 'utf8');
+    const source = preview.match(/^const detailHtml = .*;$/m)[0];
+    const raw = '<p>珍珠</p>';
+    editor.form.goods.goodsDesc = raw;
+    const html = vm.runInNewContext(source + '\ndetailHtml', {
+        goods: {value: editor.form.goods},
+        window: {location: {origin: 'https://example.test'}},
+        computed: (read) => read(),
+        address: {currentImageSources: (value, origin) => origin + value},
+        sanitizeHtml: (value) => '已清洗' + value,
+    });
+    assert.equal(html, '已清洗https://example.test' + raw);
+    assert.match(preview, /v-html="detailHtml"/);
+    assert.doesNotMatch(preview, /v-html="[^"]*goodsDesc/);
 });

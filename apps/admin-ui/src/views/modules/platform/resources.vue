@@ -1,6 +1,6 @@
 <template>
     <main class="platform-console">
-        <section class="platform-panel resource-head">
+        <section class="resource-head">
             <p class="platform-muted">运行版本、上一回退版本、业务数据和备份受保护。</p>
             <el-button :loading="busy" @click="load">重新盘点</el-button>
         </section>
@@ -8,7 +8,7 @@
         <section v-if="scan" class="platform-panel">
             <div class="resource-overview">
                 <div class="disk-summary">
-                    <el-progress type="dashboard" :width="102" :stroke-width="9" :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />
+                    <el-progress type="dashboard" :width="82" :stroke-width="9" :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />
                     <div><span>Docker 磁盘可用</span><strong>{{ bytes(scan.availableBytes) }}</strong>
                         <small>{{ diskUsed >= 90 ? '空间紧张，请优先检查' : diskUsed >= 80 ? '空间偏少，建议核对' : '磁盘空间充足' }}</small></div>
                 </div>
@@ -301,11 +301,12 @@ watch(category, () => { page.value = 1; });
 onMounted(load);
 </script>
 <style scoped>
-.resource-overview {display:grid; grid-template-columns:minmax(240px,1.6fr) repeat(4,minmax(126px,1fr)); gap:18px; align-items:center;}
+.resource-overview {display:grid; grid-template-columns:minmax(240px,1.6fr) repeat(4,minmax(126px,1fr)); gap:12px; align-items:center;}
 .disk-summary {display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--el-color-primary-light-9); border-radius:14px;}
 .resource-overview strong,.resource-overview small {display:block;}
 .resource-overview strong {font-size:22px; font-variant-numeric:tabular-nums; margin:5px 0; color:var(--el-text-color-primary);}
 .resource-overview small {font-size:13px; color:var(--el-text-color-secondary);}
+.resource-head p {margin:0;}
 .resource-selection {margin:10px 0;}
 @media(max-width:1180px) {.resource-overview {grid-template-columns:repeat(2,minmax(0,1fr));} .disk-summary {grid-column:1/-1;}}
 
