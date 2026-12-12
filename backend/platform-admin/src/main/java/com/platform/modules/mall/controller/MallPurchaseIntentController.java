@@ -29,14 +29,12 @@ public class MallPurchaseIntentController {
     @RequiresPermissions("mall:order:list")
     public RestResponse<?> list(@RequestParam(required = false) String status,
             @RequestParam(defaultValue = "false") boolean pending,
+            @RequestParam(defaultValue = "ALL") String reminders,
             @RequestParam(defaultValue = "1") int page) {
         var scope = authority.scope("mall:order:list");
-        String staff = null;
-        if (pending && "PENDING".equals(status)) {
-            scope = scope.intersect(authority.scope("mall:order:info")).intersect(authority.scope("mall:order:save"));
-            staff = ShiroUtils.getUserEntity().getUserId();
-        }
-        return RestResponse.ok(intents.list(null, scope, status, page, staff));
+        var contacts = scope.intersect(authority.scope("mall:order:info")).intersect(authority.scope("mall:order:save"));
+        return RestResponse.ok(intents.list(null, scope, status, page, ShiroUtils.getUserEntity().getUserId(),
+                contacts, pending && "PENDING".equals(status) ? "PENDING" : reminders));
     }
 
     /** 具备订单详情授权的岗位可访问顾客主动提供的联系信息. */

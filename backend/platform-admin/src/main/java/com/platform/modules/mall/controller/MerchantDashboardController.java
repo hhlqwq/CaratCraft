@@ -196,9 +196,7 @@ public class MerchantDashboardController {
         var arguments = new ArrayList<Object>();
         String filter = scope.andWhere(organization, arguments);
         String criteria = switch (key) {
-            case "customReview" -> "reminder.kind='CUSTOM_REVIEW' AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
-            case "customQuote" -> "reminder.kind='CUSTOM' AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
-            case "customOverlap" -> "reminder.kind IN ('CUSTOM','CUSTOM_REVIEW') AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
+            case "customReview", "customQuote", "customOverlap" -> "reminder.kind IN ('CUSTOM','CUSTOM_REVIEW') AND reminder.target_id=r.id AND reminder.business_revision=r.revision";
             case "communityReview" -> "reminder.kind='COMMUNITY' AND reminder.target_id=p.id AND reminder.business_revision=p.version";
             case "careReview" -> "reminder.kind='CARE_PROCESS' AND reminder.target_id=a.id AND reminder.business_revision=a.revision";
             case "careShipping" -> "reminder.kind='CARE_DISPATCH' AND reminder.target_id=a.id AND reminder.business_revision=a.revision";

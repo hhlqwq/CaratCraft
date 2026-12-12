@@ -44,10 +44,7 @@ const props = defineProps({compact: Boolean, routeName: {type: String, default: 
 const emit = defineEmits(['changed']);
 const expanded = ref(!props.compact);
 const definitions = [
-    {id:'CUSTOM_REVIEW', label:'待审核定制', route:'custom-requests', perms:['custom:request:list','custom:request:review']},
-    {id:'CUSTOM', label:'待报价定制', route:'custom-requests', perms:['custom:request:list','custom:request:quote']},
     {id:'COMMUNITY', label:'作品审核', route:'community-posts', perms:['community:post:list','community:post:moderate']},
-    {id:'CONTACT', label:'购买需求', route:'mall-order', perms:['mall:order:list','mall:order:info','mall:order:save']},
     {id:'CARE_PROCESS', label:'待处理实物售后', route:'mall-aftercare', todo:'process', perms:['mall:care:list','mall:care:process']},
     {id:'CARE_DISPATCH', label:'待寄出售后', route:'mall-aftercare', todo:'dispatch', perms:['mall:care:list','mall:care:ship']},
     {id:'STOCK', label:'库存预警', route:'custom-component-stock', todo:'stockOut', perms:['custom:stock:list','custom:stock:update']},

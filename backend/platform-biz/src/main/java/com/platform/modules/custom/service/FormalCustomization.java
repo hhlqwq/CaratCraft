@@ -62,7 +62,9 @@ public class FormalCustomization {
             BigDecimal quoteAmount,
             String previewThumbnailPng,
             String contactMasked,
-            String contactSource) {}
+            String contactSource,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String reminder) {}
 
     /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
     public record Request(
@@ -253,13 +255,14 @@ public class FormalCustomization {
 
     /** 工作室队列按授权机构分页及状态筛选. */
     public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size) {
-        return queue(scope, state, page, size, null, null);
+        return queue(scope, state, page, size, null, "ALL", new OrgActionScope(false, List.of()),
+                new OrgActionScope(false, List.of()));
     }
 
     /** 待办入口只隐藏本员工忽略的当前版本, 普通列表保留原业务记录. */
     public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size,
-            String staff, OrgActionScope contactScope) {
-        if (page < 1
+            String staff, String reminders, OrgActionScope reviewScope, OrgActionScope quoteScope) {
+        if (!List.of("ALL", "PENDING", "IGNORED").contains(reminders) || page < 1
                 || page > 10000
                 || size < 1
                 || size > 100
@@ -283,11 +286,10 @@ public class FormalCustomization {
             where += " AND r.status=?";
             args.add(state);
         }
-        if (staff != null) {
-            where += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
-                    + " AND m.kind=? AND m.target_id=r.id AND m.business_revision=r.revision)";
+        if (!"ALL".equals(reminders)) {
+            where += " AND " + reminderEligibility(reviewScope, quoteScope, args)
+                    + ("PENDING".equals(reminders) ? " AND NOT " : " AND ") + ignoredReminder();
             args.add(staff);
-            args.add("TO_QUOTE".equals(state) ? "CUSTOM" : "CUSTOM_REVIEW");
         }
         Long total =
                 jdbc.queryForObject(
@@ -296,13 +298,61 @@ public class FormalCustomization {
                         args.toArray());
         args.add(size);
         args.add((page - 1) * size);
+        String reminderProjection = staff == null ? "0" : ignoredReminder();
+        if (staff != null) args.addFirst(staff);
         var records =
                 jdbc.query(
-                        REQUEST_SUMMARIES + where + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
-                        (row, index) -> summary(row, true,
-                                contactScope != null && contactScope.permits(row.getString("scope_org_no"))),
+                        REQUEST_SUMMARIES.replace("SELECT r.*,", "SELECT r.*," + reminderProjection + " AS reminder_ignored,")
+                                + where + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
+                        (row, index) -> {
+                            String status = row.getString("status");
+                            String org = row.getString("scope_org_no");
+                            boolean eligible = ("SUBMITTED".equals(status) && reviewScope.permits(org))
+                                    || (List.of("SUBMITTED", "DECLINED").contains(status) && quoteScope.permits(org));
+                            return summary(row, true, reviewScope.permits(org),
+                                    eligible ? (row.getBoolean("reminder_ignored") ? "IGNORED" : "PENDING") : null);
+                        },
                         args.toArray());
         return Map.of("records", records, "total", total == null ? 0 : total);
+    }
+
+    /** 两种经授权的定制动作共用一次提醒, 历史忽略对同一修订继续有效. */
+    private static String ignoredReminder() {
+        return "EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
+                + " AND m.kind IN ('CUSTOM','CUSTOM_REVIEW') AND m.target_id=r.id AND m.business_revision=r.revision)";
+    }
+
+    /** 工作室权限分别与审核和报价状态组合, 参数只由已授权机构生成. */
+    private static String reminderEligibility(OrgActionScope review, OrgActionScope quote, List<Object> args) {
+        return "((r.status='SUBMITTED'" + review.andWhere("r.scope_org_no", args)
+                + ") OR (r.status IN ('SUBMITTED','DECLINED')" + quote.andWhere("r.scope_org_no", args) + "))";
+    }
+
+    /** 只更新当前员工已看到的修订, 审核和报价入口共享忽略与恢复. */
+    public int changeReminders(String staff, OrgActionScope review, OrgActionScope quote,
+            Map<Long, Integer> targets, boolean ignore) {
+        int updated = 0;
+        for (var target : new java.util.TreeMap<>(targets).entrySet()) {
+            var args = new ArrayList<Object>();
+            args.add(target.getKey());
+            args.add(target.getValue());
+            args.add(staff);
+            var rows = jdbc.queryForList("SELECT r.id FROM CC_CUSTOM_REQUEST r WHERE r.id=? AND r.revision=?"
+                    + (ignore ? " AND NOT " : " AND ") + ignoredReminder()
+                    + " AND " + reminderEligibility(review, quote, args) + " FOR UPDATE", Long.class, args.toArray());
+            if (rows.isEmpty()) continue;
+            if (ignore) {
+                jdbc.update("""
+                        INSERT INTO CC_STAFF_REMINDER_IGNORE(staff_id,kind,target_id,business_revision) VALUES(?,'CUSTOM',?,?)
+                        ON DUPLICATE KEY UPDATE business_revision=?
+                        """, staff, target.getKey(), target.getValue(), target.getValue());
+            } else {
+                jdbc.update("DELETE FROM CC_STAFF_REMINDER_IGNORE WHERE staff_id=? AND kind IN ('CUSTOM','CUSTOM_REVIEW')"
+                        + " AND target_id=? AND business_revision=?", staff, target.getKey(), target.getValue());
+            }
+            updated++;
+        }
+        return updated;
     }
 
     /** 顾客只能读取自己提交的副本, 包含正式报价的历史版本. */
@@ -606,6 +656,12 @@ public class FormalCustomization {
 
     /** 商家列表仅为处理岗位返回掩码, 商品模板名称不替代自由搭配. */
     private static Summary summary(java.sql.ResultSet row, boolean staff, boolean listContacts) throws java.sql.SQLException {
+        return summary(row, staff, listContacts, null);
+    }
+
+    /** 仅商家列表按岗位计算当前修订的员工提醒. */
+    private static Summary summary(java.sql.ResultSet row, boolean staff, boolean listContacts, String reminder)
+            throws java.sql.SQLException {
         String estimate = row.getString("reference_estimate");
         String thumbnail = row.getString("thumbnail");
         String name = row.getString("design_name");
@@ -616,7 +672,7 @@ public class FormalCustomization {
                 row.getBigDecimal("quote_amount"),
                 thumbnail != null && thumbnail.length() <= 174764 && !"null".equals(thumbnail) ? thumbnail : null,
                 listContacts ? row.getString("contact_masked") : null,
-                listContacts ? row.getString("contact_source") : null);
+                listContacts ? row.getString("contact_source") : null, reminder);
     }
 
     /** 根据当前实际珍珠搭配命名默认作品, 不采信模板题名. */

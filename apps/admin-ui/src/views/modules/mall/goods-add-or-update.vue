@@ -1,5 +1,5 @@
 <template>
-    <section>
+    <section class="product-editor">
         <div class="product-editor-actions">
             <el-button @click="returnToList">返回列表</el-button>
             <div>
@@ -7,7 +7,7 @@
                 <el-button :disabled="loading" @click="previewOpen = true">预览小程序商品详情</el-button>
             </div>
         </div>
-        <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="min(420px, 94vw)" append-to-body>
+        <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="min(478px, 94vw)" append-to-body>
             <goods-mobile-preview v-if="previewOpen" :form="form" :specs="getValidSpecs()"
                 :brand="brandOptions.find((item) => item.id === form.goods.brandId)?.name || ''"
                 :attributes="attributeOptions" />
@@ -34,7 +34,7 @@
                     :closable="false"
                     class="mb10"
                 />
-                <el-form :model="form.goods" :rules="dataRule" ref="dataForm" label-width="120px">
+                <el-form :model="form.goods" :rules="dataRule" ref="dataForm" label-position="top">
                     <el-row :gutter="20">
                         <el-col :xs="24" :sm="12" :lg="8">
                             <el-form-item label="商品名称" prop="name">
@@ -113,7 +113,7 @@
                             </el-form-item>
                         </el-col>
                     </el-row>
-                    <el-row :gutter="20">
+                    <el-row v-show="advanced" :gutter="20">
                         <el-col :xs="24" :sm="12" :lg="8">
                             <el-form-item label="市场价" prop="marketPrice">
                                 <money-input
@@ -1366,6 +1366,7 @@ export default {
 </script>
 
 <style scoped>
+.product-editor :deep(.el-form-item__label) {font-weight:600;}
 .product-editor-actions {
     display: flex;
     justify-content: space-between;

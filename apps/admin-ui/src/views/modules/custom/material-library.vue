@@ -56,7 +56,7 @@
                         <el-image
                             v-if="row.displayPhoto"
                             :src="row.displayPhoto"
-                            fit="cover"
+                            fit="contain"
                             :preview-src-list="[row.displayPhoto]"
                             preview-teleported
                         />

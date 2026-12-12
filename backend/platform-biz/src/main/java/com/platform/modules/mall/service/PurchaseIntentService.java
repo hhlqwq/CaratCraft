@@ -198,12 +198,13 @@ public class PurchaseIntentService {
 
     /** 按本人或操作授权范围分页, 列表省略联系方式和作品图片. */
     public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page) {
-        return list(userId, scope, status, page, null);
+        return list(userId, scope, status, page, null, null, "ALL");
     }
 
-    /** 待联系队列排除当前员工已忽略的同版本提醒. */
-    public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page, String staff) {
-        if (page < 1 || page > 1000) throw new IllegalArgumentException("页码无效");
+    /** 商家在需求原表按当前修订筛选提醒, 顾客不会收到员工提醒字段. */
+    public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page, String staff,
+            OrgActionScope contactScope, String reminders) {
+        if (!Set.of("ALL", "PENDING", "IGNORED").contains(reminders) || page < 1 || page > 1000) throw new IllegalArgumentException("页码无效");
         var args = new ArrayList<Object>();
         String where = boundary(userId, scope, args);
         if (status != null && !status.isBlank()) {
@@ -213,14 +214,25 @@ public class PurchaseIntentService {
             where += " AND status=?";
             args.add(status);
         }
-        if (staff != null && "PENDING".equals(status)) {
-            where += " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
-                    + " AND m.kind='CONTACT' AND m.target_id=i.id AND m.business_revision=i.revision)";
+        String ignored = "EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
+                + " AND m.kind='CONTACT' AND m.target_id=i.id AND m.business_revision=i.revision)";
+        if (staff != null && !"ALL".equals(reminders)) {
+            where += " AND i.status='PENDING'" + contactScope.andWhere("i.scope_org_no", args)
+                    + ("PENDING".equals(reminders) ? " AND NOT " : " AND ") + ignored;
             args.add(staff);
         }
         args.add((page - 1) * 20);
-        return jdbc.queryForList("SELECT " + SUMMARY + " FROM CC_PURCHASE_INTENT i WHERE 1=1"
-                + where + " ORDER BY id DESC LIMIT 20 OFFSET ?", args.toArray());
+        if (staff == null) {
+            return jdbc.queryForList("SELECT " + SUMMARY + " FROM CC_PURCHASE_INTENT i WHERE 1=1"
+                    + where + " ORDER BY id DESC LIMIT 20 OFFSET ?", args.toArray());
+        }
+        var projectionArgs = new ArrayList<Object>();
+        String projection = ",CASE WHEN i.status='PENDING'" + contactScope.andWhere("i.scope_org_no", projectionArgs)
+                + " THEN IF(" + ignored + ",'IGNORED','PENDING') END AS reminder";
+        projectionArgs.add(staff);
+        projectionArgs.addAll(args);
+        return jdbc.queryForList("SELECT " + SUMMARY + projection + " FROM CC_PURCHASE_INTENT i WHERE 1=1"
+                + where + " ORDER BY id DESC LIMIT 20 OFFSET ?", projectionArgs.toArray());
     }
 
     /** 顾客撤回时本人范围与商家操作权限分别校验. */

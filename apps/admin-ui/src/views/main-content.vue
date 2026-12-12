@@ -17,7 +17,7 @@
             :title="$route.meta.title"
         />
         <el-card v-else shadow="never" :class="{'studio-workbench-frame': $route.name === 'home'}">
-            <workspace-reminders v-if="$route.name !== 'home' && !$route.query.id && !$route.query.workId &&
+            <workspace-reminders v-if="!['home', 'custom-requests'].includes($route.name) && !$route.query.id && !$route.query.workId &&
                 !$route.query.orderId && !$route.query.feedbackId && !$route.query.intentId"
                 :key="$route.name" :route-name="String($route.name)" compact @changed="reminderRevision++" />
             <router-view v-slot="{Component}">

@@ -122,6 +122,7 @@ public class MerchantCustomers {
                                 + from
                                 + " ORDER BY c.user_id DESC,c.scope_org_no LIMIT ? OFFSET ?",
                         args.toArray());
+        records.forEach(MerchantCustomers::normalizeTags);
         return Map.of(
                 "records",
                 records,
@@ -131,6 +132,44 @@ public class MerchantCustomers {
                 page,
                 "size",
                 size);
+    }
+
+    /** 返回统一标签数组, 历史内容无法按标签使用时原样保留供商家查看. */
+    private static void normalizeTags(Map<String, Object> record) {
+        Object stored = record.get("tags");
+        record.put("tags", List.of());
+        if (stored == null) return;
+        String raw = stored instanceof String value ? value
+                : stored instanceof byte[] bytes ? new String(bytes, java.nio.charset.StandardCharsets.UTF_8)
+                : JsonContract.write(stored);
+        try {
+            var root = JsonContract.read(raw, com.fasterxml.jackson.databind.JsonNode.class);
+            if (root == null || root.isNull()) return;
+            if (root.isTextual()) {
+                String label = root.asText().trim();
+                if (!label.isEmpty() && label.length() <= 20) record.put("tags", List.of(label));
+                else if (!label.isEmpty()) record.put("legacyTags", raw);
+                return;
+            }
+            if (root.isArray()) {
+                var names = new ArrayList<String>();
+                boolean needsReview = false;
+                for (var label : root) {
+                    if (label.isTextual() && !label.asText().isBlank()
+                            && label.asText().trim().length() <= 20 && names.size() < 12) {
+                        names.add(label.asText().trim());
+                    } else {
+                        needsReview = true;
+                    }
+                }
+                record.put("tags", names.stream().distinct().toList());
+                if (needsReview) record.put("legacyTags", raw);
+                return;
+            }
+        } catch (IllegalArgumentException invalidJson) {
+            // 保留无法解析的历史内容, 避免详情失效或静默覆盖.
+        }
+        record.put("legacyTags", raw);
     }
 
     /** 详情从已核对的真实客户关系读取; 交易及退款分别接受独立动作范围. */
@@ -155,6 +194,7 @@ public class MerchantCustomers {
                                 .formatted(MOBILE, REGISTERED_AT),
                         org,
                         id);
+        normalizeTags(detail);
         detail.put("organization", org);
         if (orders.permits(org)) {
             detail.put(
@@ -240,6 +280,17 @@ public class MerchantCustomers {
         }
         String tags =
                 JsonContract.write(form.tags().stream().map(String::trim).distinct().toList());
+        if (form.version() > 0) {
+            var stored = jdbc.queryForList("SELECT tags FROM CC_CUSTOMER_PROFILE WHERE user_id=? AND scope_org_no=?",
+                    id, form.organization()).stream().findFirst().orElse(null);
+            if (stored != null) {
+                normalizeTags(stored);
+                if (stored.containsKey("legacyTags") && stored.get("tags").equals(
+                        form.tags().stream().map(String::trim).distinct().toList())) {
+                    tags = (String) stored.get("legacyTags");
+                }
+            }
+        }
         if (form.version() == 0) {
             jdbc.update(
                     "INSERT INTO CC_CUSTOMER_PROFILE(scope_org_no,user_id,version) VALUES (?,?,0)"

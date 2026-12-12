@@ -6,6 +6,11 @@
             <router-link :to="{name: 'merchant-legal', query: {kind: 'CUSTOM_PURCHASE'}}">前往定制购买须知</router-link>
         </el-alert>
         <div class="request-toolbar">
+            <el-radio-group v-if="canManageReminders" v-model="reminderMode" aria-label="定制申请提醒" @change="changeReminderMode">
+                <el-radio-button value="ALL">全部申请</el-radio-button>
+                <el-radio-button value="PENDING">待办申请</el-radio-button>
+                <el-radio-button value="IGNORED">已忽略</el-radio-button>
+            </el-radio-group>
             <el-select
                 v-model="status"
                 placeholder="全部处理状态"
@@ -16,11 +21,16 @@
                 <el-option label="待商家报价" value="TO_QUOTE" />
                 <el-option v-for="(name, key) in states" :key="key" :label="name" :value="key" />
             </el-select>
-            <el-button @click="refreshRequests">刷新申请</el-button>
+            <el-button v-if="selectedRows.length" :disabled="reminderBusy" @click="changeReminders(selectedRows)">
+                {{ reminderMode === 'IGNORED' ? '恢复所选提醒' : '忽略所选提醒' }}
+            </el-button>
+            <el-button v-else-if="reminderMode === 'PENDING' && total" :disabled="reminderBusy" @click="ignoreQueue">忽略全部待办</el-button>
+            <el-button v-else text @click="refreshRequests">刷新</el-button>
         </div>
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
-        <el-table :data="rows" v-loading="loading" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
+        <el-table :data="rows" row-key="id" v-loading="loading || reminderBusy" @selection-change="selectedRows = $event" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
                   @row-click="(row) => viewRequest(row.id)">
+            <el-table-column v-if="reminderMode !== 'ALL'" type="selection" width="48" />
             <el-table-column label="作品与申请编号" min-width="215">
                 <template #default="{row}">
                     <button type="button" class="request-thumb-link" @click.stop="viewRequest(row.id)">
@@ -40,6 +50,7 @@
             </el-table-column>
             <el-table-column label="处理状态" min-width="135">
                 <template #default="{row}">
+                    <span v-if="row.reminder === 'PENDING'" class="request-dot" title="待办提醒"></span>
                     <el-tag :type="tones[row.status] || 'info'" effect="light">
                         {{ states[row.status] || '待核对' }}
                     </el-tag>
@@ -56,9 +67,12 @@
             <el-table-column label="已建订单" min-width="115">
                 <template #default="{row}">{{ row.orderId || '—' }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="118">
+            <el-table-column label="操作" width="150" fixed="right">
                 <template #default="{row}">
-                    <el-button link type="primary" @click.stop="viewRequest(row.id)">查看申请</el-button>
+                    <el-button link type="primary" @click.stop="viewRequest(row.id)">查看</el-button>
+                    <el-button v-if="row.reminder" link :disabled="reminderBusy" @click.stop="changeReminders([row])">
+                        {{ row.reminder === 'IGNORED' ? '恢复提醒' : '忽略提醒' }}
+                    </el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -90,22 +104,22 @@
                         <div v-if="detail.estimate.sizing?.wearingClearanceMm != null">佩戴余量 <b>{{ detail.estimate.sizing.wearingClearanceMm / 10 }} cm</b></div>
                         <div v-if="detail.estimate.sizing?.wireCutLengthMm">钢丝用量 <b>{{ detail.estimate.sizing.wireCutLengthMm }} mm</b></div>
                     </div>
-                </aside>
-                <div class="detail-business">
-                    <header class="contact-summary">
+                    <section class="contact-summary">
                         <div><span>顾客</span> <strong>{{ detail.customerName || '未设置昵称' }}</strong></div>
                         <div v-if="detail.canViewContact"><span>联系号码</span> <strong>{{ fullPhone || detail.contactMasked || '未留联系号码' }}</strong>
-                            <small v-if="detail.contactMasked">{{ {MANUAL:'顾客填写', WECHAT:'微信核验'}[detail.contactSource] || '历史号码' }}</small>
+                            <small v-if="detail.contactMasked">{{ {MANUAL:'顾客填写', WECHAT:'微信核验', ACCOUNT:'账号联系方式'}[detail.contactSource] || '历史号码' }}</small>
                             <el-button v-if="detail.contactMasked && !fullPhone && isAuth('custom:request:review')" text @click="showPhone">查看号码</el-button>
                         </div>
                         <router-link v-if="isAuth('mall:customer:list')" :to="{name:'mall-customers', query:{customerId: detail.request.userId, org: detail.request.organization}}">客户档案</router-link>
                         <div v-if="detail.design.notes" class="customer-notes"><span>顾客备注</span> {{ detail.design.notes }}</div>
-                    </header>
+                    </section>
+                </aside>
+                <div class="detail-business">
                     <el-alert v-if="detail.design.assessment" title="顾客申请工艺评估" type="warning" :closable="false" />
                     <el-alert v-if="!detail.estimate.checkoutReady" :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'" type="warning" :closable="false" />
                     <el-tabs v-model="tab">
                         <el-tab-pane label="材料与工艺" name="materials">
-                            <el-table :data="detail.estimate.components || []" max-height="34vh">
+                            <el-table :data="detail.estimate.components || []" >
                                 <el-table-column label="材料" min-width="180">
                                     <template #default="{row}"><div class="material-cell">
                                         <el-image v-if="row.assetUrl" :src="row.assetUrl" fit="contain" />
@@ -162,7 +176,7 @@
                         </el-tab-pane>
                         <el-tab-pane v-if="mayQuote" label="制作报价" name="quote">
                             <el-form label-position="top" :disabled="saving">
-                                <el-table :data="form.items" max-height="31vh">
+                                <el-table :data="form.items" >
                                     <el-table-column label="材料" min-width="145">
                                         <template #default="{row}"><div class="material-cell">
                                             <el-image v-if="row.assetUrl" :src="row.assetUrl" fit="contain" />{{ row.name }}
@@ -279,6 +293,11 @@ import RequestJewelPreview from './request-jewel-preview.vue';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
+
+const reminderMode = ref('ALL');
+const reminderBusy = ref(false);
+const selectedRows = ref([]);
+const canManageReminders = computed(() => isAuth('custom:request:review') || isAuth('custom:request:quote'));
 
 const states = {
     SUBMITTED: '待审核',
@@ -405,7 +424,7 @@ async function load() {
     try {
         const result = await request('', 'get', {
             params: {page: page.value, status: status.value || undefined,
-                pending: Boolean(route.query.todo && status.value === route.query.todo)},
+                reminders: reminderMode.value},
         });
         if (sequence === listSequence) {
             rows.value = result.records;
@@ -525,11 +544,73 @@ async function publish() {
     await update('quote', {...fields, items}, '正式报价已发布');
 }
 
-/** 工作台待办跳转后采用对应的申请状态筛选. */
+/** 工作台、列表筛选和忽略操作使用同一组申请记录. */
 function loadRoute() {
-    const next = route.query.todo;
-    status.value = next === 'TO_QUOTE' || Object.hasOwn(states, next) ? next : '';
+    reminderMode.value = route.query.todo ? 'PENDING' : 'ALL';
+    status.value = '';
     filter();
+}
+
+/** 切换提醒队列时清空旧的业务状态筛选. */
+function changeReminderMode() {
+    status.value = '';
+    selectedRows.value = [];
+    filter();
+}
+
+/** 修改指定记录的当前提醒, 并刷新本列表、侧栏及工作台. */
+async function changeReminders(items, ignore = items[0]?.reminder === 'PENDING') {
+    if (reminderBusy.value || !items.length) return;
+    reminderBusy.value = true;
+    let changed = 0;
+    try {
+        for (let offset = 0; offset < items.length; offset += 30) {
+            const targets = Object.fromEntries(items.slice(offset, offset + 30).map(({id, revision}) => [id, revision]));
+            const result = await request('/reminders', 'post', {data:{targets, ignore}});
+            changed += result.updated;
+        }
+        if (changed === items.length) ElMessage.success(ignore ? '提醒已忽略' : '提醒已恢复');
+        else ElMessage.warning('部分申请已更新，已按当前状态刷新');
+    } catch (failure) {
+        ElMessage.error(failure.response?.data?.msg || failure.message);
+    } finally {
+        reminderBusy.value = false;
+        selectedRows.value = [];
+        if (changed) notifyDashboardChange();
+        await load();
+        if (page.value > 1 && rows.value.length === 0 && !listError.value) {
+            page.value = Math.max(1, Math.ceil(total.value / 20));
+            await load();
+        }
+    }
+}
+
+/** 按顾客状态及修订取得快照, 确认时只处理已经列出的待办. */
+async function ignoreQueue() {
+    if (reminderBusy.value) return;
+    reminderBusy.value = true;
+    const candidates = new Map();
+    try {
+        let remaining = null;
+        for (let current = 1; remaining === null || remaining > 0; current++) {
+            const result = await request('', 'get', {params: {
+                page:current, size:100, status:status.value || undefined, reminders:'PENDING',
+            }});
+            if (!result.records.length) break;
+            if (remaining === null) remaining = result.total;
+            remaining -= result.records.length;
+            for (const row of result.records) candidates.set(row.id, row);
+        }
+        if (candidates.size) await ElMessageBox.confirm(
+            '忽略当前筛选下的 ' + candidates.size + ' 条待办？这只取消你的提醒，申请仍会保留。',
+            '忽略待办', {confirmButtonText:'忽略', cancelButtonText:'返回'});
+    } catch (failure) {
+        if (failure !== 'cancel' && failure !== 'close') ElMessage.error(failure.response?.data?.msg || failure.message);
+        return;
+    } finally {
+        reminderBusy.value = false;
+    }
+    if (candidates.size) await changeReminders([...candidates.values()], true);
 }
 
 /** 沿用协议读取权限, 向有资格的商家显示真正缺失的发布配置. */
@@ -615,7 +696,9 @@ function materialSize(row) {
 }
 .request-toolbar {
     margin-bottom: 14px;
+    flex-wrap: wrap;
 }
+.request-dot {display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--el-color-danger); margin-right:6px;}
 .request-toolbar .el-select {
     width: 170px;
 }
@@ -671,13 +754,13 @@ function materialSize(row) {
     color: var(--el-text-color-secondary);
 }
 .detail-route-heading {display:flex; align-items:center; gap:12px; padding:0 0 12px;}
-.detail-layout {display:grid; grid-template-columns:minmax(260px, 42%) minmax(0,1fr); gap:22px; align-items:start;}
+.detail-layout {display:grid; grid-template-columns:minmax(258px, 33%) minmax(0,1fr); gap:22px; align-items:start;}
 .detail-artwork {position:sticky; top:10px; min-width:0;}
 .detail-artwork h2,.detail-artwork p {margin:0 0 8px;}
-.detail-length {display:flex; gap:16px; margin-top:10px; color:var(--el-text-color-secondary);}
-.detail-business {display:flex; flex-direction:column; min-width:0; max-height:calc(100vh - 195px);}
-.detail-business :deep(.el-tabs) {min-height:0; display:flex; flex-direction:column;}
-.detail-business :deep(.el-tabs__content) {min-height:0; overflow-y:auto;}
+.detail-length {display:flex; gap:8px 16px; flex-wrap:wrap; margin:10px 0 16px; color:var(--el-text-color-secondary);}
+.detail-business {display:flex; flex-direction:column; min-width:0; height:max(390px, calc(100dvh - 175px));}
+.detail-business :deep(.el-tabs) {flex:1; min-height:0; display:flex; flex-direction:column;}
+.detail-business :deep(.el-tabs__content) {flex:1; min-height:0; overflow-y:auto; padding:0 10px 16px 0;}
 .request-thumb-link {border:0; background:transparent; color:inherit; display:flex; align-items:center; gap:8px; padding:0; text-align:left; cursor:pointer;}
 .request-thumb-link img {width:48px; height:48px; object-fit:contain; border-radius:5px; background:#f3ece4;}
 .request-thumb-link small,.request-phone {display:block; color:var(--el-text-color-secondary);}
@@ -689,6 +772,6 @@ function materialSize(row) {
 .material-cell .el-image {width:35px; height:35px; flex:none; border-radius:4px; background:#f2eee8;}
 .material-cell small {display:block;}
 .detail-business :deep(.el-tabs__header) {position:sticky; top:0; z-index:3; background:white;}
-.quote-footer {position:sticky; bottom:0; z-index:2; background:white; padding:10px 0;}
-@media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;} .detail-business {max-height:none;}}
+.quote-footer {flex:none; background:white; padding:12px 0;}
+@media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;} .detail-business {height:auto;}}
 </style>

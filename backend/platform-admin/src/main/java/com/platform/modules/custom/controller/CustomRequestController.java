@@ -37,16 +37,32 @@ public class CustomRequestController {
     public RestResponse<Map<String, Object>> list(
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "false") boolean pending,
+            @RequestParam(defaultValue = "ALL") String reminders,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         var read = authority.scope(LIST);
-        var review = authority.scope(REVIEW);
-        String staff = null;
-        if (pending && ("SUBMITTED".equals(status) || "TO_QUOTE".equals(status))) {
-            read = read.intersect("TO_QUOTE".equals(status) ? authority.scope(QUOTE) : review);
-            staff = ShiroUtils.getUserEntity().getUserId();
+        var review = read.intersect(authority.scope(REVIEW));
+        var quote = read.intersect(authority.scope(QUOTE));
+        return RestResponse.ok(requests.queue(read, status, page, size, ShiroUtils.getUserEntity().getUserId(),
+                pending ? "PENDING" : reminders, review, quote));
+    }
+
+    /** 忽略和恢复按申请及看到的修订号提交. */
+    public record ReminderChange(Map<Long, Integer> targets, boolean ignore) {}
+
+    /** 修改本人待办, 不修改顾客申请、工艺意见或报价. */
+    @PostMapping("/reminders")
+    @RequiresPermissions(LIST)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public RestResponse<Map<String, Integer>> reminders(@RequestBody ReminderChange form) {
+        if (form == null || form.targets() == null || form.targets().isEmpty() || form.targets().size() > 30
+                || form.targets().entrySet().stream().anyMatch(entry -> entry.getKey() == null
+                        || entry.getKey() <= 0 || entry.getValue() == null || entry.getValue() <= 0)) {
+            throw new IllegalArgumentException("请选择当前列表中的申请");
         }
-        return RestResponse.ok(requests.queue(read, status, page, size, staff, review));
+        var read = authority.scope(LIST);
+        return RestResponse.ok(Map.of("updated", requests.changeReminders(ShiroUtils.getUserEntity().getUserId(),
+                read.intersect(authority.scope(REVIEW)), read.intersect(authority.scope(QUOTE)), form.targets(), form.ignore())));
     }
 
     /** 读取顾客明确提交的设计和正式报价修订. */

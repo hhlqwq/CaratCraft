@@ -36,7 +36,7 @@
                     </div>
                 </div>
                 <div v-if="page === 'DIY'" class="design-actions">
-                    <span class="pill">开始设计 ›</span><span class="pill secondary">我的草稿 ›</span>
+                    <span class="pill">选款开始搭配 ›</span><span class="pill secondary">自由搭配</span>
                 </div>
                 <div v-if="rail.length" class="category-rail" :style="{gridTemplateColumns: 'repeat(' + rail.length + ', minmax(0, 1fr))'}">
                     <div v-for="[label, path] in rail" :key="label"><img :src="path" alt="" /><span>{{ label }}</span></div>
@@ -45,11 +45,12 @@
                     <section v-for="shelf in shelves" :key="shelf.title">
                         <header v-if="shelf.title" class="shelf-title">
                             <h3>{{ shelf.title }}</h3>
-                            <div v-if="shelf.style === 'shop-tiles' && shelf.title !== '灵感穿搭'" class="origin">
-                                <b>全部</b><span>淡水</span><span>海水</span>
-                            </div>
-                            <small v-if="shelf.link">{{ shelf.link }} ›</small>
+                            <small v-if="shelf.link && shelf.title !== '精选设计'">{{ shelf.link }} ›</small>
                         </header>
+                        <div v-if="page === 'SHOP' && ['精选设计','在售成品'].includes(shelf.title)" class="origin">
+                            <b>全部来源</b><span>海水珍珠</span><span>淡水珍珠</span>
+                            <small v-if="shelf.link">{{ shelf.link }} ›</small>
+                        </div>
                         <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY'}">
                             <img :src="shelf.banner.photo" alt="" />
                             <div class="banner-copy">
@@ -186,7 +187,7 @@ function selectFrame(index) {
     manualUntil = Date.now() + 8000;
 }
 const rail = computed(() => {
-    if (props.page === 'DIY') return [['精选模板', 'gem'], ['自由搭配', 'beads'], ['尺寸参考', 'ruler'], ['专属咨询', 'headset']]
+    if (props.page === 'DIY') return [['我的草稿', 'drafts'], ['尺寸参考', 'ruler'], ['专属咨询', 'headset']]
         .map(([label, icon]) => [label, iconPath(icon)]);
     if (props.page !== 'SHOP') return [];
     return [['全部', iconPath('shop')], ...[['项链', 'necklace'], ['耳饰', 'earrings'], ['手链', 'bracelet'], ['戒指', 'ring']]
@@ -275,8 +276,8 @@ onBeforeUnmount(() => {
 .preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .preview-heading .el-select { max-width: 140px; }
 .preview-status { font-size: 12px; color: #86532f; }
-.phone { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4d7cb; border-radius: 23px; background: #f9f5ef; color: #3f281b; container-type: inline-size; }
-.screen { min-height: 0; height: clamp(220px, min(calc(199cqw - 54px), calc(100dvh - 275px)), 626px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.phone { flex:1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4d7cb; border-radius: 23px; background: #f9f5ef; color: #3f281b; container-type: inline-size; }
+.screen { flex:1; min-height:0; height:clamp(230px,calc(199cqw - 54px),670px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .phone-tabs { flex: none; }
 .phone h3, .brand-header strong, .hero-copy > div { margin: 0; font-family: 'Songti SC', STSong, serif; font-weight: 700; }
 .brand-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 11px 13px; background: #fbf6ef; }
@@ -307,7 +308,7 @@ onBeforeUnmount(() => {
 .dots button { width: 32px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; }
 .dots i { display: inline-block; width: 5px; height: 5px; border-radius: 5px; background: #b79880; }
 .dots [aria-pressed=true] i { width: 15px; background: #67442f; }
-.design-actions { display: grid; grid-template-columns: 1.05fr 1fr; gap: 8px; padding: 4px 13px; text-align: center; background: #f8f0e7; }
+.design-actions { display: grid; grid-template-columns: 1.55fr 1fr; gap: 8px; padding: 4px 13px; text-align: center; background: #f8f0e7; }
 .category-rail { display: grid; text-align: center; padding: 7px 8px; border-bottom: 1px solid #eee2d5; font-size: 12px; color: #71584a; }
 .category-rail img { display: block; margin: 0 auto 4px; width: 30px; height: 30px; object-fit: contain; }
 .text-rail { grid-template-columns: repeat(4, 1fr); padding: 12px 8px; }
@@ -316,17 +317,17 @@ onBeforeUnmount(() => {
 .content section, .promotion { margin-top: 15px; }
 .content h3 { font-size: 20px; }
 .shelf-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-.origin { display: flex; gap: 6px; color: #71584a; font-size: 11px; }
+.origin { display:flex; align-items:center; gap:9px; min-height:28px; margin-bottom:6px; color: #71584a; font-size: 11px; }
 .origin b { color: #603915; border-bottom: 1px solid #ae8052; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
-.cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards.shop-tiles, .cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .thumb { display: grid; place-items: center; height: 27cqw; border-radius: 7px; overflow: hidden; background: #eedfd0; font-size: 11px; }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
 .thumb.cover img { object-fit: cover; }
-.diy-tiles .thumb { height: 25cqw; }
-.products .thumb, .inspiration .thumb { height: 44cqw; }
-.inspiration .lead { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; background: #f0e2d4; border-radius: 9px; overflow: hidden; }
-.inspiration .lead .thumb { height: 40cqw; border-radius: 0; }
+.diy-tiles .thumb { height: 30cqw; }
+.shop-tiles .thumb, .products .thumb, .inspiration .thumb { height: 44cqw; }
+.inspiration .lead { grid-column: 1 / -1; display:flex; flex-direction:column; background:#f0e2d4; border-radius: 9px; overflow: hidden; }
+.inspiration .lead .thumb { height: 52cqw; border-radius: 0; }
 .inspiration .lead .caption { padding: 8px; font-size: 16px; }
 .caption { display: grid; gap: 3px; padding: 4px 0; font-size: 12px; color: #503223; }
 .caption small { color: #715d50; }

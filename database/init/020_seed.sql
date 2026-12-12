@@ -443,7 +443,7 @@ VALUES ('1','admin','平台超级管理员',0,0,'PLATFORM_ADMIN',1,CURRENT_TIMES
 
 INSERT INTO `mall_ad` (`id`, `ad_position_id`, `media_type`, `name`, `link`, `image_url`, `content`, `end_time`, `enabled`) VALUES (9000,1,1,'克拉匠造珠宝设计','/pages/designer/designer','/static/images/demo/product-pearl-necklace-diy.webp','项目演示, 商家正式发布前请替换.',NULL,1);
 
-INSERT INTO `mall_category` (`id`, `name`, `keywords`, `front_desc`, `parent_id`, `sort_order`, `show_index`, `is_show`, `banner_url`, `icon_url`, `img_url`, `wap_banner_url`, `level`, `type`, `front_name`) VALUES (1999000,'珠宝成品演示','演示,珠宝,定制','商家维护的珠宝成品与 DIY 演示数据。',0,50,0,1,'',NULL,NULL,NULL,NULL,0,NULL);
+INSERT INTO `mall_category` (`id`, `name`, `keywords`, `front_desc`, `parent_id`, `sort_order`, `show_index`, `is_show`, `banner_url`, `icon_url`, `img_url`, `wap_banner_url`, `level`, `type`, `front_name`) VALUES (1999000,'珍珠首饰','珠宝,珍珠','珍珠首饰分类。',0,50,0,1,'',NULL,NULL,NULL,NULL,0,NULL);
 INSERT INTO `mall_category` (`id`, `name`, `keywords`, `front_desc`, `parent_id`, `sort_order`, `show_index`, `is_show`, `banner_url`, `icon_url`, `img_url`, `wap_banner_url`, `level`, `type`, `front_name`) VALUES (1999001,'项链与耳饰','演示,项链,耳饰,DIY','项链、耳钉和耳环成品及定制商品。',1999000,1,1,1,'','','/static/images/demo/product-pearl-necklace-diy.webp',NULL,NULL,0,'项链与耳饰');
 
 INSERT INTO `mall_channel` (`id`, `name`, `url`, `icon_url`, `sort_order`) VALUES (1999000,'珠宝定制','/pages/designer/designer','',1);

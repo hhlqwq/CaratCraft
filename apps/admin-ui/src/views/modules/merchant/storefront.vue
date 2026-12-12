@@ -2,7 +2,7 @@
     <section v-loading="loading">
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <el-tabs v-if="loaded" v-model="tab" @tab-change="visit">
-            <el-tab-pane label="店铺与首页" name="landing">
+            <el-tab-pane label="店铺与首页" name="landing" class="landing-workbench">
                 <header class="landing-toolbar">
                     <div>
                         <strong>{{ landing.revision ? '已发布版本 ' + landing.revision : '使用内置首页' }}</strong>
@@ -19,6 +19,7 @@
                         <el-radio-group v-model="homeTab" class="landing-sections" aria-label="首页配置分区">
                             <el-radio-button v-for="(label, key) in homeTabs" :key="key" :value="key">{{ label }}</el-radio-button>
                         </el-radio-group>
+                        <div class="landing-scroll">
                         <el-form label-position="top" :disabled="!canEdit || editingBusy">
                             <template v-if="homeTab === 'BRAND'">
                                 <el-form-item label="店铺显示名称"><el-input v-model.trim="landing.name" maxlength="36" placeholder="珍会玩" /></el-form-item>
@@ -144,6 +145,7 @@
                         <el-button type="primary" :disabled="!canApplyCampaign || editingBusy" @click="applyCampaign">应用到首页草稿</el-button>
                     </div>
                         </section>
+                        </div>
                     </div>
                     <storefront-preview v-model:page="previewPage" :landing="livePreview" :defaults="previewDefaults"
                                         :focus="campaignVisible ? campaignMode : ''" :frame-index="campaignIndex" />
@@ -936,36 +938,27 @@ onMounted(load);
 .landing-actions .el-button + .el-button { margin: 0; }
 .landing-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 350px);
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 382px);
     gap: clamp(16px, 2.4vw, 30px);
     margin-top: 14px;
 }
 .landing-editor {
-    min-width: 0;
-    padding-inline-end: 14px;
-    border-inline-end: 1px solid var(--el-border-color-lighter);
+    min-width:0;
+    min-height:0;
+    display:grid;
+    grid-template-rows:auto minmax(0,1fr);
 }
-@media (min-width: 1041px) and (min-height: 650px) {
+.landing-scroll {min-height:0; padding:8px 14px 18px 0;}
+.landing-sections {padding:0 0 9px;}
+@media (min-width: 1041px) {
     .landing-layout {
-        height: max(380px, calc(100dvh - 235px));
-        grid-template-rows: minmax(0, 1fr);
-        --storefront-preview-height: 100%;
+        height:max(375px,calc(100dvh - 187px));
+        grid-template-rows:minmax(0,1fr);
+        --storefront-preview-height:100%;
     }
-    .landing-editor {
-        min-height: 0;
-        overflow: auto;
-        overscroll-behavior: contain;
-    }
-    .landing-sections {
-        position: sticky;
-        top: 0;
-        z-index: 4;
-        width: 100%;
-        padding: 4px 0 10px;
-        background: var(--el-bg-color);
-    }
+    .landing-scroll {overflow:auto; overscroll-behavior:contain;}
+    .landing-toolbar {position:sticky; top:0; z-index:4; background:var(--el-bg-color);}
 }
-.landing-sections { margin-bottom: 20px; }
 .editor-heading { margin: 20px 0 10px; }
 .editor-heading:first-child { margin-top: 0; }
 .slide-card {

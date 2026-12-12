@@ -48,7 +48,7 @@
                     <div v-if="detailHtml" class="editorial" v-html="detailHtml"></div>
                 </section>
                 <section>
-                    <h4>评价{{ published ? ' ' + (published.comment?.count || 0) : '' }}</h4>
+                    <h4>评价{{ published?.comment?.count > 0 ? ' · ' + published.comment.count : '' }}</h4>
                     <template v-if="published?.comment?.count && published.comment.data">
                         <div class="preview-fact"><strong>{{ published.comment.data.nickname }}</strong><small>{{ published.comment.data.addTime }}</small></div>
                         <p>{{ published.comment.data.content }}</p>
@@ -59,7 +59,7 @@
                     <p v-else>{{ published ? '这件首饰还没有评价。' : liveMessage }}</p>
                 </section>
                 <section>
-                    <h4>商品问答{{ questions ? ' ' + (questions.total || 0) : '' }}</h4>
+                    <h4>商品问答{{ questions?.total > 0 ? ' · ' + questions.total : '' }}</h4>
                     <div v-for="item in questions?.records || []" :key="item.id" class="preview-answer">
                         <strong>{{ item.question }}</strong><p>商家回复 · {{ item.answer }}</p>
                     </div>
@@ -172,7 +172,7 @@ onMounted(async () => {
     await Promise.all([
         publicData('goods/detail', '?id=' + id, 'POST').then((data) => {published.value = data;}),
         publicData('goods/questions', '?goodsId=' + id + '&page=1').then((data) => {questions.value = data;}),
-        publicData('goods/related', '?id=' + id, 'POST').then((data) => {related.value = data?.goodsList || [];}),
+        publicData('goods/related', '?id=' + id, 'POST').then((data) => {related.value = (data?.goodsList || []).filter((row) => Number(row.id) !== id);}),
     ]);
     publicLoading.value = false;
 });

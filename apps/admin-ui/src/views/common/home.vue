@@ -13,15 +13,6 @@
         </header>
         <server-monitor v-if="monitorVisible" />
         <template v-else>
-            <section v-if="summary.commerceMode === 'CONTACT' && summary.contactPending != null" class="contact-overview">
-                <h2>商家联系确认</h2>
-                <div class="task-grid">
-                    <router-link class="task-card" :to="{name:'mall-order', query:{todo:'contactPending'}}">待联系 <strong>{{ summary.contactPending }}</strong></router-link>
-                    <router-link class="task-card" :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONTACTED'}}">待确认 <strong>{{ summary.contactInProgress }}</strong></router-link>
-                    <router-link class="task-card" :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONFIRMED'}}">已确认 <strong>{{ summary.contactConfirmed }}</strong></router-link>
-                </div>
-            </section>
-            <merchant-insights v-if="$router.hasRoute('mall-merchant-insights')" compact />
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
             <div
                 v-else-if="taskCards.length || shortcuts.length"
@@ -67,6 +58,12 @@
                 <span>联系中 <strong>{{ summary.contactInProgress }}</strong></span>
                 <span>已确认需求 <strong>{{ summary.contactConfirmed }}</strong></span>
             </div>
+            <section v-if="summary.commerceMode === 'CONTACT' && summary.contactPending != null" class="workbench-contact">
+                <h2>购买需求进度</h2>
+                <router-link :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONTACTED'}}">待确认 <strong>{{ summary.contactInProgress }}</strong></router-link>
+                <router-link :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONFIRMED'}}">已确认 <strong>{{ summary.contactConfirmed }}</strong></router-link>
+            </section>
+            <merchant-insights v-if="$router.hasRoute('mall-merchant-insights')" compact />
             <workspace-reminders />
         </template>
     </div>
@@ -96,18 +93,7 @@ export default {
                     todo: 'stockOut',
                 },
                 {key: 'diy', label: '定制配置', route: 'custom-configuration'},
-                {
-                    key: 'customReview',
-                    label: '待审核定制',
-                    route: 'custom-requests',
-                    todo: 'SUBMITTED',
-                },
-                {
-                    key: 'customQuote',
-                    label: '待报价定制',
-                    route: 'custom-requests',
-                    todo: 'TO_QUOTE',
-                },
+                {key:'customTasks', label:'待处理定制', route:'custom-requests', todo:'requests'},
                 {
                     key: 'workReview',
                     label: '待处理工单',
@@ -245,7 +231,11 @@ export default {
             this.loading = true;
             this.error = '';
             try {
-                this.summary = await loadDashboardSummary();
+                const summary = await loadDashboardSummary();
+                this.summary = {...summary};
+                if (typeof summary.customReview === 'number' || typeof summary.customQuote === 'number') {
+                    this.summary.customTasks = (summary.customReview || 0) + (summary.customQuote || 0) - (summary.customOverlap || 0);
+                }
             } catch (error) {
                 this.summary = {};
                 this.error = error.message || '业务待办读取失败';
@@ -373,4 +363,7 @@ h1 {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+.workbench-contact {display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; margin:16px 0;}
+.workbench-contact h2 {font-size:16px; margin:0;}
+.workbench-contact a {color:var(--el-text-color-regular);}
 </style>

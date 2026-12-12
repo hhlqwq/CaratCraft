@@ -15,21 +15,22 @@
             >
         </el-form>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
-        <el-table v-loading="loading" :data="rows">
+        <el-table v-loading="loading" :data="rows" table-layout="fixed">
             <el-table-column prop="name" label="客户昵称" min-width="160" />
             <el-table-column prop="maskedPhone" label="手机号" width="144" />
-            <el-table-column prop="tierName" label="会员等级" width="150" />
-            <el-table-column label="客户标签" min-width="200">
+            <el-table-column prop="tierName" label="会员等级" width="122" />
+            <el-table-column label="客户标签" min-width="170">
                 <template #default="{row}">
-                    <el-tag v-for="tag in tagsOf(row.tags)" :key="tag" class="customer-tag">{{
+                    <el-tag v-for="tag in row.tags" :key="tag" class="customer-tag">{{
                         tag
                     }}</el-tag>
+                    <span v-if="row.legacyTags" class="customer-tag-note">有历史标签</span>
                 </template>
             </el-table-column>
-            <el-table-column prop="registeredAt" label="账号注册时间" min-width="180">
+            <el-table-column prop="registeredAt" label="注册时间" width="182">
                 <template #default="{row}">{{ row.registeredAt || '未知' }}</template>
             </el-table-column>
-            <el-table-column v-if="isAuth('mall:customer:info')" label="操作" width="100">
+            <el-table-column v-if="isAuth('mall:customer:info')" label="操作" width="85" fixed="right">
                 <template #default="{row}"
                     ><el-button size="small" @click="open(row)">详情</el-button></template
                 >
@@ -59,6 +60,10 @@
                         </el-select>
                     </el-form-item>
                     <el-form-item label="内部标签">
+                        <details v-if="detail.legacyTags" class="customer-legacy-tags">
+                            <summary>查看历史标签原文</summary>
+                            <p>{{ detail.legacyTags }}</p>
+                        </details>
                         <el-select
                             v-model="detail.tags"
                             multiple
@@ -208,11 +213,6 @@ const couponId = ref(null);
 const issuing = ref(false);
 const couponReady = computed(() => detail.value?.tierId && isAuth('mall:customer:coupon:issue'));
 
-/** 标签直接按服务端已存值展示, 旧空值作为空集合. */
-function tagsOf(value) {
-    return Array.isArray(value) ? value : value ? JSON.parse(value) : [];
-}
-
 /** 新筛选回到首页, 分页保持上次已提交条件. */
 function search() {
     appliedKeyword = keyword.value;
@@ -274,7 +274,7 @@ async function open(row) {
         if (data?.code !== 0) {
             throw new Error(data?.msg || '客户详情读取失败');
         }
-        detail.value = {...data.data, tags: tagsOf(data.data.tags)};
+        detail.value = {...data.data, tags: Array.isArray(data.data.tags) ? data.data.tags : []};
         if (isAuth('mall:customer:update')) {
             const lookup = await http({
                 url: '/mall/customers/available-tiers',
@@ -424,4 +424,6 @@ onUnmounted(() => {
     width: min(68%, 280px);
     margin-right: 10px;
 }
+.customer-legacy-tags {width:100%; margin-bottom:8px; overflow-wrap:anywhere;}
+.customer-tag-note {color:var(--el-text-color-secondary); margin:0 4px; font-size:12px;}
 </style>
