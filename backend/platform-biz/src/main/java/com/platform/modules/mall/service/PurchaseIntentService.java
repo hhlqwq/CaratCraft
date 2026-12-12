@@ -68,11 +68,24 @@ public class PurchaseIntentService {
     /** 保存由服务器判定的联系号码来源, 沿用原有重试指纹. */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> submit(WxUserEntity user, Submit form, ContactPhone.Source source) {
+        return submit(user, form, source, null);
+    }
+
+    /** 用选中的本人收货资料生成联系需求, 保留提交时的收货人及地址. */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> submitWithAddress(WxUserEntity user, Submit form, int addressId) {
+        if (addressId <= 0) throw new IllegalArgumentException("请选择收货地址");
+        return submit(user, form, ContactPhone.Source.ADDRESS, addressId);
+    }
+
+    /** 共用冻结、幂等和交易校验, 不改变在线订单流程. */
+    private Map<String, Object> submit(WxUserEntity user, Submit form, ContactPhone.Source source, Integer addressId) {
         if (form == null || form.requestKey() == null || !form.requestKey().matches("[A-Za-z0-9_-]{16,80}")
                 || form.items() == null || form.items().isEmpty() || form.items().size() > 100
                 || form.expectedAmount() == null || form.expectedAmount().signum() <= 0
-                || !form.consent() || form.phone() == null || !form.phone().matches("1[3-9][0-9]{9}")) {
-            throw new IllegalArgumentException("请核对商品和金额，并授权商家使用本次填写的手机号联系");
+                || !form.consent() || (addressId == null
+                        && (form.phone() == null || !form.phone().matches("1[3-9][0-9]{9}")))) {
+            throw new IllegalArgumentException("请核对商品和金额，并同意商家联系本次购买");
         }
         if (!Set.of("buy", "cart").contains(Objects.toString(form.type(), ""))) {
             throw new IllegalArgumentException("购买方式无效");
@@ -89,6 +102,10 @@ public class PurchaseIntentService {
         }
         var fingerprint = (com.fasterxml.jackson.databind.node.ObjectNode) JsonContract.object(JsonContract.write(form));
         fingerprint.remove("requestKey");
+        if (addressId != null) {
+            fingerprint.remove("phone");
+            fingerprint.put("addressId", addressId);
+        }
         String digest = DigestUtils.sha256Hex(JsonContract.write(fingerprint));
         var prior = jdbc.queryForList("SELECT id,request_digest,scope_org_no FROM CC_PURCHASE_INTENT"
                 + " WHERE user_id=? AND request_key=?", user.getId(), key);
@@ -101,7 +118,8 @@ public class PurchaseIntentService {
         }
         if (!settings.contactCommerce()) throw new IllegalArgumentException("店铺经营模式已变更，请返回结算");
         legal.requireAccepted(user.getId());
-        var checkout = carts.checkoutForContact(user, form.type(), form.checkoutId());
+        var checkout = addressId == null ? carts.checkoutForContact(user, form.type(), form.checkoutId())
+                : carts.checkoutForContact(user, form.type(), form.checkoutId(), addressId);
         if (checkout.getCode() != 0 || checkout.getData() == null) throw new IllegalArgumentException(checkout.getMsg());
         var data = checkout.getData();
         BigDecimal amount = number(data.get("actualPrice"));
@@ -117,6 +135,17 @@ public class PurchaseIntentService {
         snapshot.put("products", products);
         snapshot.put("subtotal", data.get("goodsTotalPrice"));
         snapshot.put("freight", data.get("freightPrice"));
+        String phone = form.phone();
+        if (addressId != null) {
+            if (!(data.get("checkedAddress") instanceof com.platform.modules.mall.entity.MallAddressEntity address)
+                    || !addressId.equals(address.getId()) || address.getUserName() == null || address.getUserName().isBlank()
+                    || address.getDetailInfo() == null || address.getDetailInfo().isBlank()) {
+                throw new IllegalArgumentException("请核对收货人和地址");
+            }
+            phone = new ContactPhone(address.getTelNumber(), ContactPhone.Source.ADDRESS).number();
+            snapshot.put("shippingAddress", Map.of("name", address.getUserName(),
+                    "region", address.getFullRegion(), "detail", address.getDetailInfo(), "phone", phone));
+        }
         if (design != null) {
             var quote = customization.contactQuote(design, user.getId());
             verifyQuote(quote, form.quoteVersion(), amount);
@@ -129,6 +158,7 @@ public class PurchaseIntentService {
             snapshot.put("termsVersion", legal.requireCustomPurchaseVersion(form.termsVersion()));
         }
         String title = products.getFirst().name() + (products.size() > 1 ? " 等" + products.size() + "款" : "");
+        String contactNumber = phone;
         var generated = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             var statement = connection.prepareStatement("""
@@ -142,7 +172,7 @@ public class PurchaseIntentService {
             statement.setString(4, digest);
             statement.setObject(5, design);
             statement.setObject(6, design);
-            statement.setString(7, form.phone());
+            statement.setString(7, contactNumber);
             statement.setString(8, title);
             statement.setBigDecimal(9, amount);
             statement.setString(10, JsonContract.write(snapshot));

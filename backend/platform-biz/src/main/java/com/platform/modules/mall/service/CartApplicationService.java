@@ -454,7 +454,13 @@ public class CartApplicationService {
         return checkout(user, null, type, checkoutId, null, false);
     }
 
-    /** 共用计价, 仅在线订单读取实际收货地址. */
+    /** 联系确认复用本人收货地址, 不启用在线订单的优惠券核销. */
+    public RestResponse<Map<String, Object>> checkoutForContact(
+            WxUserEntity user, String type, String checkoutId, Integer addressId) {
+        return checkout(user, null, type, checkoutId, addressId, true);
+    }
+
+    /** 两种经营模式共用计价及地址归属检查. */
     private RestResponse<Map<String, Object>> checkout(WxUserEntity loginUser, Integer couponId,
             String type, String checkoutId, Integer addressId, boolean deliveryAddress) {
         if (!"cart".equals(type) && !"buy".equals(type)) {
@@ -470,7 +476,9 @@ public class CartApplicationService {
         if (null == addressEntities || addressEntities.isEmpty()) {
             resultObj.put("checkedAddress", new MallAddressEntity());
         } else {
-            resultObj.put("checkedAddress", addressEntities.get(0));
+            resultObj.put("checkedAddress", addressEntities.stream()
+                    .filter(address -> Integer.valueOf(1).equals(address.getIsDefault()))
+                    .findFirst().orElse(addressEntities.getFirst()));
         }
         // 两种购买入口最终共用计价校验, 不信任购物车快照中的旧价格.
         List<MallCartEntity> checkedGoodsList = new ArrayList<>();

@@ -61,6 +61,9 @@ public class WxUserEntity implements Serializable {
     /** 手机号 */
     private String phone;
 
+    /** 顾客自行登记的账号联系号码, 不用于身份核验. */
+    private String profileContactPhone;
+
     /** 微信昵称 */
     private String nickname;
 

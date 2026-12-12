@@ -50,7 +50,7 @@ public class AppPurchaseIntentController {
 
     /** 结算内容与已经核验的手机号凭据分开读取. */
     public record ContactSubmission(PurchaseIntentService.Submit checkout, String phoneGrant,
-            boolean reuseDesignContact, String manualPhone) {}
+            boolean reuseDesignContact, String manualPhone, Integer addressId) {}
 
     /** 对微信号码返回掩码, 不接受手动填写的号码. */
     @PostMapping("/contact-phone")
@@ -68,6 +68,7 @@ public class AppPurchaseIntentController {
             throw new IllegalArgumentException("请授权商家就本次需求联系你");
         }
         var checkout = form.checkout();
+        if (form.addressId() != null) return RestResponse.ok(intents.submitWithAddress(user, checkout, form.addressId()));
         ContactPhone phone;
         if (form.reuseDesignContact() && checkout.designId() != null && checkout.quoteVersion() != null) {
             phone = customization.purchaseContact(checkout.designId(), user.getId(), checkout.quoteVersion());
@@ -86,7 +87,9 @@ public class AppPurchaseIntentController {
     public RestResponse<?> designContact(@LoginUser WxUserEntity user, @RequestParam long designId,
             @RequestParam int quoteVersion) {
         ContactPhone phone = customization.purchaseContact(designId, user.getId(), quoteVersion);
-        return RestResponse.ok(java.util.Map.of("masked", phone == null ? "" : PurchaseContactPhoneService.mask(phone.number())));
+        return RestResponse.ok(java.util.Map.of(
+                "masked", phone == null ? "" : PurchaseContactPhoneService.mask(phone.number()),
+                "phone", phone == null ? "" : phone.number()));
     }
 
     /** 分页返回本人提交记录. */

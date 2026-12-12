@@ -16,6 +16,10 @@
             <view class="record-head"><text class="record-section-title">联系安排</text><text class="record-status">{{detail.label}}</text></view>
             <text wx:if="{{detail.status === 'PENDING'}}" class="record-subtitle">请留意商家来电，双方核对后再安排购买。</text>
             <view wx:if="{{detail.phone}}" class="trade-fact"><text>联系号码</text><text>{{detail.phone}}</text></view>
+            <block wx:if="{{detail.snapshot.shippingAddress}}">
+                <view class="trade-fact"><text>收货人</text><text>{{detail.snapshot.shippingAddress.name}}</text></view>
+                <view class="trade-fact"><text>收货地址</text><text>{{detail.snapshot.shippingAddress.region}} {{detail.snapshot.shippingAddress.detail}}</text></view>
+            </block>
             <view wx:if="{{detail.updatedAt}}" class="trade-fact"><text>最近更新</text><text>{{detail.updatedAt}}</text></view>
             <view class="trade-fact"><text>付款状态</text><text>本次提交未收款</text></view>
         </view>

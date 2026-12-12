@@ -162,6 +162,11 @@ public class AppUserController extends AppBaseController {
         if (!StringUtils.isNullOrEmpty(request.getAvatarUrl())) {
             update.set("HEAD_IMG_URL", request.getAvatarUrl().trim());
         }
+        if (request.getContactPhone() != null) {
+            String phone = request.getContactPhone().trim();
+            if (!phone.isEmpty() && !isValidMobile(phone)) return RestResponse.fail("请输入有效的手机号");
+            update.set("PROFILE_CONTACT_PHONE", phone.isEmpty() ? null : phone);
+        }
         // 只写本次明确编辑的字段, 不回写旧手机号、积分或平台身份.
         userService.update(null, update);
         return RestResponse.ok(LoginUserInfo.from(userService.getById(loginUser.getId())));

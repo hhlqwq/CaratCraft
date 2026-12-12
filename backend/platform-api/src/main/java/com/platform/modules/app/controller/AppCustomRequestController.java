@@ -4,7 +4,9 @@ import com.platform.annotation.LoginUser;
 import com.platform.common.utils.RestResponse;
 import com.platform.modules.custom.service.FormalCustomization;
 import com.platform.modules.app.service.PurchaseContactPhoneService;
+import com.platform.modules.mall.service.ContactPhone;
 import com.platform.modules.wx.entity.WxUserEntity;
+import com.platform.modules.wx.service.WxUserService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,10 +27,12 @@ import java.util.Map;
 public class AppCustomRequestController {
     private final FormalCustomization requests;
     private final PurchaseContactPhoneService phones;
+    private final WxUserService users;
 
     /** 顾客主动提交所选草稿. */
     public record Submission(long snapshotId, Long sourcePostId, Long snapshotVersion, boolean assessment,
-            String requestKey, String phoneGrant, boolean contactConsent, String manualPhone) {}
+            String requestKey, String phoneGrant, boolean contactConsent, String manualPhone,
+            boolean useAccountPhone) {}
 
     /** 查看本人最近的定制申请. */
     @GetMapping
@@ -43,9 +47,13 @@ public class AppCustomRequestController {
         if (!body.contactConsent() || body.requestKey() == null || !body.requestKey().matches("design_[A-Za-z0-9_-]{9,73}")) {
             throw new IllegalArgumentException("请补充手机号，并同意商家联系本次定制");
         }
+        ContactPhone phone = body.useAccountPhone()
+                ? ContactPhone.fromAccount(users.getById(user.getId()))
+                : phones.resolve(user.getId(), body.requestKey(), body.phoneGrant(), body.manualPhone());
+        if (phone == null) throw new IllegalArgumentException("账号没有可用手机号，请补充本次联系方式");
         return RestResponse.ok(
                 requests.submit(body.snapshotId(), user.getId(), body.sourcePostId(), body.snapshotVersion(),
-                        body.assessment(), phones.resolve(user.getId(), body.requestKey(), body.phoneGrant(), body.manualPhone())));
+                        body.assessment(), phone));
     }
 
     /** 查看本人申请、报价和处理记录. */

@@ -1,120 +1,96 @@
-<view class="studio-page checkout-page">
+<view class="checkout-page">
     <consumer-state wx:if="{{readLoading}}" kind="loading" title="正在核对商品和费用" />
-    <view wx:elif="{{readError}}" class="studio-status" role="alert">
-        <consumer-state kind="error" title="暂时无法核对购买信息" detail="{{checkoutFailure || readError}}" action="重试" bind:action="retryRead" />
-        <navigator wx:if="{{designSnapshotId}}" class="studio-link" open-type="navigateBack">返回定制申请</navigator>
-    </view>
+    <consumer-state wx:elif="{{readError}}" kind="error" title="暂时无法核对购买信息"
+        detail="{{checkoutFailure || readError}}" action="重试" bind:action="retryRead" />
     <block wx:elif="{{checkoutReady || createdOrderId || submittedIntentId}}">
-        <view class="studio-title">{{submittedIntentId ? '购买需求已提交' : commerceMode === 'CONTACT' ? '核对购买需求' : '确认订单'}}</view>
-        <view wx:if="{{submittedIntentId}}" class="studio-note">需求 #{{submittedIntentId}} · 等待商家联系</view>
-        <view wx:elif="{{commerceMode === 'CONTACT'}}" class="studio-note">本次无需付款，商家会在你提交后联系。</view>
+        <view class="checkout-heading">{{submittedIntentId ? '购买需求已提交' : '确认购买'}}</view>
+        <view class="checkout-outcome">{{submittedIntentId ? '请留意商家来电。' : commerceMode === 'CONTACT' ? '提交后由商家联系你，暂不付款。' : '确认信息后使用微信付款。'}}</view>
 
-        <view wx:if="{{designQuote}}" class="checkout-summary studio-group">
-            <product-photo wx:if="{{designQuote.previewPng}}" class="checkout-thumb"
-                           snapshot="{{designQuote.previewPng}}" label="已提交的作品预览" />
-            <view wx:else class="checkout-thumb checkout-no-photo">无保存预览</view>
-            <view class="checkout-description">
-                <view class="studio-tag">已确认报价 · 第 {{designQuote.formalQuoteVersion}} 版</view>
-                <view class="studio-caption">{{designQuote.goodsName || (checkedGoodsList.length && checkedGoodsList[0].goodsName) || '定制项链'}}</view>
-                <view class="studio-note" wx:if="{{designQuote.finishedCm}}">预计成品 {{designQuote.finishedCm}} cm</view>
+        <button wx:if="{{!createdOrderId && !submittedIntentId}}" id="shipping-address"
+            class="checkout-recipient" bindtap="{{checkedAddress.id ? 'selectAddress' : 'addAddress'}}">
+            <view class="recipient-copy">
+                <text class="checkout-section-title">收货信息</text>
+                <block wx:if="{{checkedAddress.id}}">
+                    <text class="recipient-name">{{checkedAddress.userName}}　{{checkedAddress.telNumber}}</text>
+                    <text class="checkout-muted">{{checkedAddress.fullRegion}} {{checkedAddress.detailInfo}}</text>
+                </block>
+                <text wx:else class="checkout-muted">填写收货人、电话和地址</text>
             </view>
-        </view>
-        <view wx:else class="checkout-section">
-            <view class="checkout-label checkout-heading">所选首饰</view>
-            <view wx:for="{{checkedGoodsList}}" wx:key="productId" class="studio-row studio-navline checkout-product">
-                <product-photo class="checkout-thumb" src="{{item.listPicUrl}}" mode="aspectFit" label="{{item.goodsName}}" />
-                <view class="checkout-description">
-                    <view class="studio-caption">{{item.goodsName}}</view>
-                    <view class="studio-note">{{item.goodsSpecifitionNameValue || ''}} × {{item.number}}</view>
-                </view>
-                <text class="studio-price">¥{{item.retailPrice}}</text>
-            </view>
-        </view>
-        <block wx:if="{{commerceMode === 'ONLINE' && !createdOrderId}}">
-            <button wx:if="{{checkedAddress.id}}" class="studio-row studio-navline checkout-select" bindtap="selectAddress">
-                <view>
-                    <view>{{checkedAddress.userName}} {{checkedAddress.telNumber}}</view>
-                    <view class="studio-note">{{checkedAddress.fullRegion}}{{checkedAddress.detailInfo}}</view>
-                </view>
-                <view class="studio-arrow"></view>
-            </button>
-            <button wx:else id="shipping-address" class="studio-row studio-navline checkout-select" bindtap="addAddress">
-                添加收货地址 <view class="studio-arrow"></view>
-            </button>
-            <button wx:if="{{!designQuote}}" class="studio-row studio-navline checkout-select" bindtap="tapCoupon">
-                <view>优惠券</view><view class="studio-note">{{couponDesc}}</view>
-            </button>
-        </block>
+            <text class="checkout-link">{{checkedAddress.id ? '更换' : '添加地址'}} ›</text>
+        </button>
 
-        <view wx:if="{{issue && (issue.target === 'merchant-terms' || issue.target === 'merchant-payment')}}"
-              id="{{issue.target}}" class="checkout-section" role="alert">
-            <view class="studio-warning">{{issue.message}}</view>
-            <view class="studio-group checkout-merchant-actions">
-                <merchant-contact inline="{{true}}" row="{{true}}" />
-                <button class="studio-link" bindtap="getCheckoutInfo">配置完成后刷新</button>
+        <view class="checkout-lines">
+            <text class="checkout-section-title">{{designQuote ? '定制作品' : '所选首饰'}}</text>
+            <view wx:if="{{designQuote}}" class="checkout-item">
+                <product-photo wx:if="{{designQuote.previewPng}}" class="checkout-thumb" snapshot="{{designQuote.previewPng}}" label="作品预览" />
+                <view class="checkout-item-copy">
+                    <text class="checkout-item-title">{{designQuote.goodsName || checkedGoodsList[0].goodsName || '定制项链'}}</text>
+                    <text class="checkout-muted">正式报价 · 第 {{designQuote.formalQuoteVersion}} 版</text>
+                    <text wx:if="{{designQuote.finishedCm}}" class="checkout-muted">成品约 {{designQuote.finishedCm}} cm</text>
+                </view>
+                <text class="checkout-money">¥{{actualPrice}}</text>
             </view>
+            <block wx:else>
+                <view wx:for="{{checkedGoodsList}}" wx:key="productId" class="checkout-item">
+                    <product-photo class="checkout-thumb" src="{{item.listPicUrl}}" mode="aspectFit" label="{{item.goodsName}}" />
+                    <view class="checkout-item-copy">
+                        <text class="checkout-item-title">{{item.goodsName}}</text>
+                        <text wx:if="{{item.goodsSpecifitionNameValue}}" class="checkout-muted">{{item.goodsSpecifitionNameValue}}</text>
+                        <text class="checkout-muted">单价 ¥{{item.retailPrice}} × {{item.number}} 件</text>
+                    </view>
+                    <text class="checkout-money">¥{{item.linePrice}}</text>
+                </view>
+            </block>
+            <button wx:if="{{commerceMode === 'ONLINE' && !createdOrderId && !designQuote}}" class="checkout-row checkout-control"
+                bindtap="tapCoupon"><text>优惠券</text><text class="checkout-link">{{couponDesc}} ›</text></button>
+            <view wx:if="{{designQuote}}" class="checkout-row checkout-control">
+                <button class="checkout-link" bindtap="toggleMaterials">{{showMaterials ? '收起报价明细' : '查看报价明细'}}</button>
+            </view>
+            <block wx:if="{{showMaterials && designQuote}}">
+                <view wx:for="{{designQuote.components}}" wx:key="optionId" class="checkout-row">
+                    <text>{{item.name}} × {{item.quantity}}{{item.unit}}</text><text>¥{{item.linePrice}}</text>
+                </view>
+                <view class="checkout-row"><text>制作</text><text>¥{{designQuote.labor}}</text></view>
+                <view wx:if="{{designQuote.extra > 0}}" class="checkout-row"><text>特别费用</text><text>¥{{designQuote.extra}}</text></view>
+                <view wx:if="{{designQuote.discount > 0}}" class="checkout-row"><text>优惠</text><text>−¥{{designQuote.discount}}</text></view>
+            </block>
+            <view class="checkout-row"><text>运费</text><text>¥{{designQuote ? designQuote.freight : freightPrice}}</text></view>
+            <view wx:if="{{!designQuote && couponPrice > 0}}" class="checkout-row"><text>优惠</text><text>−¥{{couponPrice}}</text></view>
         </view>
-        <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId && (!issue || issue.target !== 'merchant-terms')}}"
-              class="checkout-section">
-            <view id="contact-phone" class="studio-row"><text class="checkout-label">联系手机号</text><text class="studio-note">仅用于本次需求</text></view>
-            <button wx:if="{{savedDesignPhone && !contactPhone}}" class="studio-secondary" bindtap="reuseContact"
-                    disabled="{{actionBusy}}">使用定制时授权的 {{savedDesignPhone}}</button>
-            <view class="studio-row checkout-phone-choice">
-                <text wx:if="{{contactPhone}}">{{contactPhone}}</text>
-                <button class="studio-secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeContact"
-                        disabled="{{actionBusy}}">{{phoneGrant ? '重新授权' : '授权微信手机号'}}</button>
-            </view>
-            <view wx:if="{{phoneError}}" class="checkout-hint" role="status">{{phoneError}}</view>
-            <view wx:elif="{{attempted && issue && issue.target === 'contact-phone'}}" class="checkout-hint">{{issue.message}}</view>
-            <checkbox-group id="contact-consent" bindchange="allowContact">
+
+        <view wx:if="{{issue && (issue.target === 'merchant-terms' || issue.target === 'merchant-payment')}}" id="{{issue.target}}" class="checkout-alert" role="alert">
+            <text>{{issue.message}}</text>
+            <merchant-contact inline="{{true}}" row="{{true}}" />
+            <button class="checkout-link" bindtap="getCheckoutInfo">配置完成后刷新</button>
+        </view>
+        <view wx:if="{{!createdOrderId && !submittedIntentId && checkedAddress.id}}" class="checkout-consents">
+            <checkbox-group wx:if="{{commerceMode === 'CONTACT'}}" id="contact-consent" bindchange="allowContact">
                 <label class="checkout-agree">
-                    <checkbox value="agree" checked="{{contactConsent}}" disabled="{{actionBusy || !contactPhone}}" color="#5b3a2e" />
-                    <text>同意商家就本次需求联系我</text>
+                    <checkbox value="agree" checked="{{contactConsent}}" disabled="{{actionBusy}}" color="#5b3a2e" />
+                    <text>同意商家使用收货电话联系我</text>
                 </label>
             </checkbox-group>
-            <view wx:if="{{attempted && issue && issue.target === 'contact-consent'}}" class="checkout-hint">{{issue.message}}</view>
-        </view>
-        <view wx:if="{{designQuote && customTerms && !createdOrderId && !submittedIntentId}}"
-              id="customer-terms" class="checkout-section">
-            <view class="studio-row">
-                <view class="checkout-label">定制购买须知</view>
-                <navigator class="studio-link" url="/pages/ucenter/legal/index?kind=CUSTOM_PURCHASE&amp;version={{customTerms.version}}">阅读第 {{customTerms.version}} 版</navigator>
-            </view>
-            <checkbox-group bindchange="acceptCustomTerms">
-                <label class="checkout-agree">
-                    <checkbox value="agree" checked="{{customTermsVersion === customTerms.version}}"
-                              disabled="{{actionBusy}}" color="#5b3a2e" />
-                    <text>我已阅读并同意定制购买须知</text>
-                </label>
-            </checkbox-group>
-            <view wx:if="{{attempted && issue && issue.target === 'customer-terms'}}" class="checkout-hint">{{issue.message}}</view>
-        </view>
-        <view wx:if="{{commerceMode === 'CONTACT' && !submittedIntentId}}" class="checkout-next studio-note">
-            提交后在「我的交易 → 联系商家」查看状态，收货资料在正式履约时提供。
-        </view>
-
-        <view class="checkout-section checkout-breakdown">
-            <view class="checkout-label checkout-heading">费用明细</view>
-            <view wx:if="{{!designQuote}}" class="studio-row"><text>商品合计</text><text>¥{{goodsTotalPrice}}</text></view>
-            <view wx:if="{{designQuote}}" class="studio-row"><text>材料</text><text>¥{{designQuote.materialSubtotal}}</text></view>
-            <view wx:if="{{designQuote}}" class="studio-row"><text>制作</text><text>¥{{designQuote.labor}}</text></view>
-            <view wx:if="{{designQuote && designQuote.extra > 0}}" class="studio-row"><text>特别费用</text><text>¥{{designQuote.extra}}</text></view>
-            <view class="studio-row"><text>运费</text><text>¥{{designQuote ? designQuote.freight : freightPrice}}</text></view>
-            <view wx:if="{{(designQuote && designQuote.discount > 0) || couponPrice > 0}}" class="studio-row"><text>优惠</text><text>−¥{{designQuote ? designQuote.discount : couponPrice}}</text></view>
-            <button wx:if="{{designQuote}}" class="studio-link" bindtap="toggleMaterials">{{showMaterials ? '收起材料清单' : '查看材料清单'}}</button>
-            <view wx:if="{{showMaterials && designQuote}}" wx:for="{{designQuote.components}}" wx:key="optionId" class="studio-row">
-                <text>{{item.name}} × {{item.quantity}}{{item.unit}}</text><text>¥{{item.linePrice}}</text>
+            <view wx:if="{{designQuote && customTerms}}" id="customer-terms">
+                <checkbox-group bindchange="acceptCustomTerms">
+                    <label class="checkout-agree">
+                        <checkbox value="agree" checked="{{customTermsVersion === customTerms.version}}" disabled="{{actionBusy}}" color="#5b3a2e" />
+                        <text>已阅读并同意定制购买须知</text>
+                    </label>
+                </checkbox-group>
+                <navigator class="checkout-link checkout-terms" url="/pages/ucenter/legal/index?kind=CUSTOM_PURCHASE&amp;version={{customTerms.version}}">查看购买须知 ›</navigator>
             </view>
         </view>
-        <view wx:if="{{submissionFailure}}" class="studio-warning" role="alert">
-            {{submissionFailure}}<button class="studio-link" bindtap="getCheckoutInfo">重新核对结算</button>
+        <view wx:if="{{attempted && issue && issue.target !== 'merchant-terms' && issue.target !== 'merchant-payment'}}"
+            class="checkout-alert" role="alert">{{issue.message}}</view>
+        <view wx:if="{{submissionFailure}}" class="checkout-alert" role="alert">
+            {{submissionFailure}}<button class="checkout-link" bindtap="getCheckoutInfo">重新核对</button>
         </view>
-        <view class="checkout-footer studio-row">
-            <view><view class="studio-note">{{commerceMode === 'CONTACT' ? (designQuote ? '正式报价 · 未收款' : '核对金额 · 未收款') : '应付金额'}}</view>
-                <view class="studio-price checkout-total">¥{{actualPrice}}</view></view>
-            <button wx:if="{{submittedIntentId}}" class="studio-primary" bindtap="showContactResult">查看购买需求</button>
+        <view class="checkout-footer">
+            <view class="checkout-total-block"><text>{{commerceMode === 'CONTACT' ? '合计 · 暂不付款' : '应付金额'}}</text>
+                <text class="checkout-total">¥{{actualPrice}}</text></view>
+            <button wx:if="{{submittedIntentId}}" class="studio-primary" bindtap="showContactResult">查看购买记录</button>
             <button wx:else class="studio-primary" bindtap="submitOrder" loading="{{actionBusy}}" disabled="{{actionBusy}}">
-                {{createdOrderId ? '继续付款' : commerceMode === 'CONTACT' ? '提交购买需求' : '去付款'}}
+                {{createdOrderId ? '继续付款' : !checkedAddress.id ? '添加收货信息' : commerceMode === 'CONTACT' ? '提交给商家' : '确认并支付'}}
             </button>
         </view>
     </block>

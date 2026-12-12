@@ -695,6 +695,7 @@ CREATE TABLE `WX_USER` (
     `MA_OPENID` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
     `OPENID` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
     `PHONE` char(32) DEFAULT NULL COMMENT '手机号',
+    `PROFILE_CONTACT_PHONE` varchar(11) DEFAULT NULL COMMENT '本人填写的账号联系手机号',
     `NICKNAME` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '微信昵称',
     `SEX` tinyint DEFAULT NULL COMMENT '性别(0-未知、1-男、2-女)',
     `CITY` varchar(32) DEFAULT NULL COMMENT '城市',

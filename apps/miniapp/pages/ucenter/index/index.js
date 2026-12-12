@@ -1,6 +1,7 @@
 const util = require('../../../utils/util.js');
 const api = require('../../../config/api.js');
 const {recentDesign} = require('../../../services/recent-design.js');
+const contact = require('../../../services/contact-phone.js');
 const app = getApp();
 const DEFAULT_AVATAR = '/static/images/logo.png';
 
@@ -99,7 +100,7 @@ Page({
     /** 离页使资料回调失效, 隐藏编辑层中的本地头像和昵称. */
     onHide() {
         this.profileVersion = (this.profileVersion || 0) + 1;
-        this.setData({profileVisible: false, profileSaving: false, profileForm: {}});
+        this.setData({profileVisible: false, profileSaving: false, profilePhoneBusy: false, profileForm: {}});
     },
 
     /** 卸载后不再接收个人资料请求结果. */
@@ -219,17 +220,20 @@ Page({
     // 打开资料编辑层 / Opens the profile editor.
     openProfileEditor() {
         const userInfo = this.normalizeUserInfo(app.globalData.userInfo || {});
+        this.originalContactPhone = userInfo.contactPhone || userInfo.phone || '';
         this.setData({
             profileVisible: true,
             profileForm: {
                 nickname: userInfo.nickname || '',
                 avatarUrl: userInfo.avatar || DEFAULT_AVATAR,
+                contactPhone: this.originalContactPhone,
             },
+            profilePhoneError: '',
         });
     },
     // 关闭资料编辑层 / Closes the profile editor.
     closeProfileEditor() {
-        if (!this.data.profileSaving) {
+        if (!this.data.profileSaving && !this.data.profilePhoneBusy) {
             this.setData({profileVisible: false});
         }
     },
@@ -244,13 +248,51 @@ Page({
     inputNickname(event) {
         this.setData({'profileForm.nickname': event.detail.value});
     },
+    /** 账号联系号码可留空, 只保存本次修改的有效号码. */
+    inputContactPhone(event) {
+        this.setData({'profileForm.contactPhone': String(event.detail.value || '').replace(/\D/g, '').slice(0, 11),
+            profilePhoneError: ''});
+    },
+    /** 使用用户主动授权的微信号码更新账号, 保留当前页未保存的昵称和头像. */
+    async authorizeProfilePhone(event) {
+        if (this.data.profileSaving || this.data.profilePhoneBusy || !this.data.profileVisible) return;
+        const code = event.detail?.code;
+        if (!code) {
+            this.setData({profilePhoneError: contact.callbackIssue(event.detail, 'profile')});
+            return;
+        }
+        const token = wx.getStorageSync('token');
+        const version = this.profileVersion;
+        const current = () => this.isCurrentProfileRequest(token, version);
+        this.setData({profilePhoneBusy: true, profilePhoneError: ''});
+        try {
+            const response = await util.request(api.AuthWechatPhone, {code}, 'POST', 'application/json');
+            if (!current()) return;
+            if (response.code !== 0) throw new Error(response.msg || '微信暂未提供号码，可手动填写');
+            const refreshed = await util.request(api.UserProfile, {}, 'POST', undefined, true);
+            if (!current()) return;
+            if (refreshed.code !== 0) throw new Error('号码已保存，请重新打开资料核对');
+            this.applyUserInfo(refreshed.data);
+            this.originalContactPhone = refreshed.data.contactPhone || refreshed.data.phone || '';
+            this.setData({'profileForm.contactPhone': this.originalContactPhone});
+        } catch (error) {
+            if (current()) this.setData({profilePhoneError: error.message});
+        } finally {
+            if (current()) this.setData({profilePhoneBusy: false});
+        }
+    },
     // 保存昵称和头像 / Saves nickname and avatar.
     saveProfile() {
-        if (this.data.profileSaving || !this.data.profileVisible) return;
+        if (this.data.profileSaving || this.data.profilePhoneBusy || !this.data.profileVisible) return;
         const token = wx.getStorageSync('token') || '';
         const version = this.profileVersion;
         const current = () => this.isCurrentProfileRequest(token, version);
         const nickname = (this.data.profileForm.nickname || '').trim();
+        const contactPhone = this.data.profileForm.contactPhone || '';
+        if (contactPhone && !/^1[3-9]\d{9}$/.test(contactPhone)) {
+            this.setData({profilePhoneError: '请输入有效的 11 位手机号'});
+            return;
+        }
         if (!nickname || nickname.length > 32) {
             wx.showToast({title: '昵称应为1到32个字符', icon: 'none'});
             return;
@@ -266,6 +308,7 @@ Page({
                     {
                         nickname: nickname,
                         avatarUrl: avatarUrl,
+                        ...(contactPhone !== this.originalContactPhone ? {contactPhone} : {}),
                     },
                     'POST',
                     'application/json'

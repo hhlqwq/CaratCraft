@@ -2,7 +2,6 @@ const util = require('../../../utils/util.js');
 const api = require('../../../config/api.js');
 const {withPageReads, readPage} = require('../../../services/page-read.js');
 const {performPageAction} = require('../../../services/page-action.js');
-const contact = require('../../../services/contact-phone.js');
 const app = getApp();
 
 /** 同时决定底栏提示和提交资格, 与服务端的手机号和须知检查保持一致. */
@@ -14,13 +13,12 @@ function checkoutIssue(data) {
     if (data.commerceMode === 'ONLINE' && data.paymentAvailable === false) {
         return {target: 'merchant-payment', message: '店铺选择了在线支付，但微信支付尚未就绪。请联系商家。'};
     }
-    if (data.commerceMode === 'CONTACT') {
-        if (!data.phoneGrant && !data.manualContactPhone && !(data.reuseDesignContact && data.savedDesignPhone)) {
-            return {target: 'contact-phone', message: '请补充手机号，供商家联系本次需求。'};
-        }
-        if (!data.contactConsent) return {target: 'contact-consent', message: '请先同意商家就本次需求联系你。'};
-    } else if (!data.checkedAddress.id) {
-        return {target: 'shipping-address', message: '请选择收货地址。'};
+    if (!data.checkedAddress.id) return {target: 'shipping-address', message: '请选择收货信息。'};
+    if (data.commerceMode === 'CONTACT' && !/^1[3-9]\d{9}$/.test(data.checkedAddress.telNumber || '')) {
+        return {target: 'shipping-address', message: '收货电话不完整，请修改或换一个地址。'};
+    }
+    if (data.commerceMode === 'CONTACT' && !data.contactConsent) {
+        return {target: 'contact-consent', message: '请同意商家使用收货电话联系你。'};
     }
     if (data.designQuote && data.customTermsVersion !== data.customTerms.version) {
         return {target: 'customer-terms', message: '请阅读并同意当前版本的定制购买须知。'};
@@ -52,13 +50,6 @@ Page(
             checkoutReady: false,
             createdOrderId: null,
             commerceMode: '',
-            contactPhone: '',
-            phoneGrant: '',
-            manualContactPhone: '',
-            phoneError: '',
-            savedDesignPhone: '',
-            savedContactQuoteVersion: null,
-            reuseDesignContact: false,
             attempted: false,
             contactConsent: false,
             submittedIntentId: null,
@@ -81,6 +72,9 @@ Page(
                 requestKey:
                     'checkout_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12),
             });
+            wx.removeStorageSync('addressId');
+            this._addressContact = '';
+            this._designPhoneRead = null;
             app.globalData.userCoupon = 'NO_USE_COUPON';
             app.globalData.selectedCoupon = {};
         },
@@ -94,13 +88,7 @@ Page(
             this.setData({
                 addressId: Number.isSafeInteger(selected) && selected > 0 ? selected : 0,
             });
-            const pending = this.submitAfterContact;
-            this.submitAfterContact = null;
             await this.getCheckoutInfo();
-            if (pending?.requestKey === this.data.requestKey && pending.amount === String(this.data.actualPrice) &&
-                pending.quoteVersion === (this.data.designQuote?.formalQuoteVersion ?? null) && this.data.manualContactPhone) {
-                this.submitContact();
-            }
         },
         /** 只接受本次服务端结算结果, 加载与失败时立即废弃旧价格. */
         getCheckoutInfo() {
@@ -149,19 +137,15 @@ Page(
                         ? {...data.customPurchaseTerms, version: Number(data.customPurchaseTerms.version)}
                         : null;
                     const quoteVersion = Number(data.designQuote?.formalQuoteVersion) || null;
-                    const sameSavedContact = snapshot && data.commerceMode === 'CONTACT'
-                        && snapshot === this.data.designSnapshotId
-                        && quoteVersion === this.data.savedContactQuoteVersion;
-                    const clearedContact = !sameSavedContact && this.data.reuseDesignContact
-                        ? {reuseDesignContact: false, contactPhone: '', contactConsent: false}
-                        : {};
+                    const addressContact = data.checkedAddress.id + ':' + (data.checkedAddress.telNumber || '');
+                    const contactConsent = addressContact === this._addressContact && this.data.contactConsent;
+                    this._addressContact = addressContact;
                     this.setData({
-                        ...clearedContact,
-                        savedDesignPhone: sameSavedContact ? this.data.savedDesignPhone : '',
-                        savedContactQuoteVersion: sameSavedContact ? quoteVersion : null,
+                        contactConsent,
                         checkedGoodsList: data.checkedGoodsList.map((item) => ({
                             ...item,
                             goodsName: item.goodsName || data.designQuote?.goodsName || (snapshot ? '定制项链' : '商品'),
+                            linePrice: (Math.round(Number(item.retailPrice) * 100) * Number(item.number) / 100).toFixed(2),
                         })),
                         commerceMode: data.commerceMode || 'ONLINE',
                         paymentAvailable: data.paymentAvailable !== false,
@@ -188,37 +172,25 @@ Page(
                         checkoutReady: true,
                     });
                     this.refreshCheckoutIssue();
-                    if (snapshot && data.commerceMode === 'CONTACT') this.readDesignContact(snapshot, quoteVersion);
+                    this._designPhoneRead = snapshot && !data.checkedAddress.id
+                        ? this.readDesignContact(snapshot, quoteVersion) : null;
                 },
                 (error) => this.setData({checkoutFailure: error.message}),
             );
         },
-        /** 仅在对应报价仍打开时展示顾客自己的授权掩码. */
+        /** 本人定制号码可作为新收货地址的可编辑初始值. */
         async readDesignContact(designId, quoteVersion) {
             const token = wx.getStorageSync('token') || '';
             try {
                 const result = await util.request(api.PurchaseIntents + '/design-contact', {designId, quoteVersion},
                     'GET', 'application/json', true);
-                if (this._pageReads?.alive && token === wx.getStorageSync('token') && this.data.checkoutReady &&
-                    !this.data.submittedIntentId && this.data.commerceMode === 'CONTACT' &&
-                    this.data.designSnapshotId === designId && this.data.designQuote?.formalQuoteVersion === quoteVersion && result.code === 0) {
-                    const masked = result.data?.masked || '';
-                    const clearedContact = this.data.reuseDesignContact && masked !== this.data.contactPhone
-                        ? {reuseDesignContact: false, contactPhone: '', contactConsent: false}
-                        : {};
-                    this.setData({...clearedContact, savedDesignPhone: masked, savedContactQuoteVersion: quoteVersion});
-                    this.refreshCheckoutIssue();
+                if (token === wx.getStorageSync('token') && this._pageReads?.alive && result.code === 0) {
+                    return result.data?.phone || '';
                 }
             } catch {
-                // 读不到旧联系授权仍可发起一次新的真实授权.
+                // 旧申请的号码不可读取时仍可新增地址.
             }
-        },
-        /** 顾客可明确选择定制时的号码用于本次购买. */
-        reuseContact() {
-            if (!this.data.savedDesignPhone || this.data.actionBusy) return;
-            this.setData({reuseDesignContact: true, phoneGrant: '', manualContactPhone: '', contactPhone: this.data.savedDesignPhone,
-                contactConsent: false, phoneError: ''});
-            this.refreshCheckoutIssue();
+            return '';
         },
         /** 仅保存顾客主动确认且实际展示的定制须知版本. */
         acceptCustomTerms(event) {
@@ -240,7 +212,7 @@ Page(
             const current = checkoutIssue(this.data);
             if (!current) return;
             this.setData({attempted: true, issue: current});
-            if (current.target === 'shipping-address') return this.addAddress();
+            if (current.target === 'shipping-address') return this.data.checkedAddress.id ? this.selectAddress() : this.addAddress();
             wx.pageScrollTo?.({selector: '#' + current.target, duration: 180});
         },
 
@@ -270,7 +242,18 @@ Page(
         /** 在结算前补充本人地址. */
         addAddress() {
             if (!this.data.actionBusy && !this.data.createdOrderId) {
-                wx.navigateTo({url: '/pages/shopping/addressAdd/addressAdd'});
+                const token = wx.getStorageSync('token') || '';
+                const stored = wx.getStorageSync('userInfo') || {};
+                const to = this._designPhoneRead || Promise.resolve('');
+                wx.navigateTo({url: '/pages/shopping/addressAdd/addressAdd',
+                    success: ({eventChannel}) => {
+                        to.then((previous) => {
+                            if (token === wx.getStorageSync('token')) {
+                                eventChannel.emit('prefillRecipient', previous || stored.contactPhone || stored.phone || '');
+                            }
+                        });
+                    },
+                });
             }
         },
         /** 仅在提交前进入优惠券选择页. */
@@ -321,27 +304,6 @@ Page(
             });
             return true;
         },
-        /** 微信号码只为本次购买授权, 页面只显示掩码. */
-        authorizeContact(event) {
-            if (this.data.actionBusy || this.data.commerceMode !== 'CONTACT') return;
-            const code = event.detail?.code;
-            if (!code) {
-                this.setData({phoneError: contact.callbackIssue(event.detail, 'checkout')});
-                return;
-            }
-            this.setData({phoneError: ''});
-            return performPageAction(this, {
-                canRun: () => this.data.commerceMode === 'CONTACT' && !this.data.submittedIntentId,
-                request: () => contact.exchange(this.data.requestKey, code),
-                onError: (phoneError) => this.setData({phoneError}),
-                onSuccess: ({data}) => {
-                    if (!data?.grant || !data.masked) throw new Error('微信没有返回有效号码，请重试');
-                    this.setData({phoneGrant: data.grant, manualContactPhone: '', contactPhone: data.masked, contactConsent: false, reuseDesignContact: false});
-                    this.refreshCheckoutIssue();
-                },
-            });
-        },
-
         /** 顾客可随时撤回当前尚未提交的联系授权. */
         allowContact(event) {
             this.setData({contactConsent: event.detail.value.includes('agree')});
@@ -351,17 +313,6 @@ Page(
         /** 复用当前核价及提交保护, 成功后打开需求详情. */
         submitContact() {
             if (this.data.actionBusy || !this.data.checkoutReady || this.data.submittedIntentId) return false;
-            const issue = checkoutIssue(this.data);
-            if (issue?.target === 'contact-phone') {
-                const pending = {requestKey: this.data.requestKey, amount: String(this.data.actualPrice),
-                    quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null};
-                contact.openForm('checkout', (phone) => {
-                    this.setData({manualContactPhone: phone, contactPhone: contact.mask(phone), phoneGrant: '',
-                        reuseDesignContact: false, contactConsent: true, phoneError: ''});
-                    this.submitAfterContact = pending;
-                });
-                return false;
-            }
             const valid = () => this.data.commerceMode === 'CONTACT' && this.data.checkoutReady
                 && !this.data.submittedIntentId && !checkoutIssue(this.data);
             if (!valid()) {
@@ -371,18 +322,9 @@ Page(
             this.setData({submissionFailure: ''});
             return performPageAction(this, {
                 canRun: valid,
-                onError: (submissionFailure) => {
-                    if (submissionFailure.includes('手机号授权已失效') || submissionFailure.includes('没有可复用的手机号')) {
-                        this.setData({phoneGrant: '', contactPhone: '', contactConsent: false, reuseDesignContact: false, phoneError: submissionFailure});
-                        this.refreshCheckoutIssue();
-                        return;
-                    }
-                    this.setData({submissionFailure});
-                },
+                onError: (submissionFailure) => this.setData({submissionFailure}),
                 request: () => util.request(api.PurchaseIntents, {
-                    phoneGrant: this.data.phoneGrant,
-                    manualPhone: this.data.manualContactPhone || null,
-                    reuseDesignContact: this.data.reuseDesignContact,
+                    addressId: this.data.addressId,
                     checkout: {
                         type: this.data.buyType,
                         checkoutId: this.data.checkoutId,
@@ -398,7 +340,7 @@ Page(
                 onSuccess: ({data}) => {
                     const id = Number(data?.id);
                     if (!Number.isSafeInteger(id) || id < 1) throw new Error('请到购买需求列表核对提交状态');
-                    this.setData({submittedIntentId: id, contactPhone: '', manualContactPhone: '', phoneGrant: '', contactConsent: false});
+                    this.setData({submittedIntentId: id, contactConsent: false});
                     this.showContactResult();
                 },
             });

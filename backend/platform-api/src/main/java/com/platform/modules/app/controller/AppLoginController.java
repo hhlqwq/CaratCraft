@@ -128,6 +128,10 @@ public class AppLoginController extends AppBaseController {
         try {
             // 解密用户信息
             WxMaPhoneNumberInfo wxMpUser = wxMaService.getUserService().getPhoneNoInfo(code);
+            if (wxMpUser == null || wxMpUser.getPurePhoneNumber() == null
+                    || !wxMpUser.getPurePhoneNumber().matches("1[3-9][0-9]{9}")) {
+                return RestResponse.fail("微信未返回有效的手机号，可手动填写");
+            }
 
             WxUserEntity user = userService.getById(userId);
             user.setPhone(wxMpUser.getPurePhoneNumber());
@@ -135,7 +139,8 @@ public class AppLoginController extends AppBaseController {
                     null,
                     new UpdateWrapper<WxUserEntity>()
                             .eq("ID", userId)
-                            .set("PHONE", wxMpUser.getPurePhoneNumber()));
+                            .set("PHONE", wxMpUser.getPurePhoneNumber())
+                            .set("PROFILE_CONTACT_PHONE", null));
             return RestResponse.ok("手机号授权成功");
         } catch (WxErrorException e) {
             log.warn("手机号授权失败");

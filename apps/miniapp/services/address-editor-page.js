@@ -55,6 +55,14 @@ function createAddressEditorPage(purchase = false) {
             this.setData({addressId: id});
             if (id > 0) {
                 this.getAddressDetail();
+            } else if (purchase) {
+                const info = wx.getStorageSync('userInfo') || {};
+                const fallback = info.contactPhone || info.phone || '';
+                if (/^1[3-9]\d{9}$/.test(fallback)) this.updateAddressField('telNumber', fallback);
+                this.getOpenerEventChannel?.()?.on('prefillRecipient', (phone) => {
+                    if (this.editorToken === wx.getStorageSync('token') && !this.recipientEdited &&
+                        this.editorActive && /^1[3-9]\d{9}$/.test(phone)) this.updateAddressField('telNumber', phone);
+                });
             }
         },
 
@@ -111,6 +119,7 @@ function createAddressEditorPage(purchase = false) {
         },
         /** 同步手机号码. */
         bindinputMobile(event) {
+            this.recipientEdited = true;
             this.updateAddressField('telNumber', event.detail.value);
         },
         /** 同步详细收货地址. */

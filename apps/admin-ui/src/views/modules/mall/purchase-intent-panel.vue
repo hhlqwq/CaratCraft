@@ -33,9 +33,13 @@
                         <el-descriptions-item label="需求编号">#{{ detail.id }}</el-descriptions-item>
                         <el-descriptions-item label="处理状态">{{ statusNames[detail.status] }} · 未收款</el-descriptions-item>
                         <el-descriptions-item label="本次联系电话">{{ detail.phone || '未登记' }}
-                            <el-tag v-if="detail.phone" size="small" type="info">{{ {MANUAL:'顾客填写', WECHAT:'微信核验'}[detail.contactSource] || '历史号码' }}</el-tag>
+                            <el-tag v-if="detail.phone" size="small" type="info">{{ {MANUAL:'顾客填写', WECHAT:'微信核验', ADDRESS:'本次收货电话'}[detail.contactSource] || '历史号码' }}</el-tag>
                         </el-descriptions-item>
                         <el-descriptions-item label="核对金额">¥{{ detail.amount }}</el-descriptions-item>
+                        <el-descriptions-item v-if="detail.snapshot.shippingAddress" label="收货信息" :span="2">
+                            {{ detail.snapshot.shippingAddress.name }} · {{ detail.snapshot.shippingAddress.phone }}
+                            <br />{{ detail.snapshot.shippingAddress.region }} {{ detail.snapshot.shippingAddress.detail }}
+                        </el-descriptions-item>
                     </el-descriptions>
                     <img v-if="detail.snapshot.quote?.previewPng" class="intent-preview"
                         :src="'data:image/png;base64,' + detail.snapshot.quote.previewPng" alt="提交时的作品预览" />

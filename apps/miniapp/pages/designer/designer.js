@@ -127,6 +127,7 @@ function initialDesignerState() {
         designContactConsent: false,
         manualDesignPhone: '',
         designPhoneError: '',
+        useAccountPhone: false,
         confirmAnchor: '',
         authorizingDesign: false,
         showTools: false,
@@ -1665,6 +1666,7 @@ Page({
                             assessment: savedQuote.evaluationAllowed === true, sourcePostId: this._sourcePost || null,
                             requestKey: this.designContactKey, phoneGrant: this.data.designPhoneGrant,
                             manualPhone: this.data.manualDesignPhone || null,
+                            useAccountPhone: this.data.useAccountPhone,
                             contactConsent: this.data.designContactConsent},
                         'POST',
                         'application/json'
@@ -1676,7 +1678,7 @@ Page({
                         if (application.code !== 0) {
                             throw new Error(application.msg || '提交申请失败');
                         }
-                        this.setData({manualDesignPhone: '', designPhone: '', designPhoneGrant: '', designContactConsent: false});
+                        this.setData({manualDesignPhone: '', designPhone: '', designPhoneGrant: '', designContactConsent: false, useAccountPhone: false});
                         wx.navigateTo({
                             url: '/pages/ucenter/customRequests/index?id=' + application.data.id + '&submitted=1',
                         });
@@ -1726,6 +1728,7 @@ Page({
             return;
         }
         this.setData({flowStage: 'confirm', basisEditing: false});
+        this.selectAccountPhone();
     },
 
     /** 备注跟随提交的设计版本, 不写入个人公开作品. */
@@ -1746,20 +1749,36 @@ Page({
             this.openLogin();
             return;
         }
-        if (!(this.data.designPhoneGrant || this.data.manualDesignPhone)) {
-            contact.openForm('design', (phone) => {
-                this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
-                this.setData({manualDesignPhone: phone, designPhone: contact.mask(phone), designPhoneGrant: '',
-                    designContactConsent: true, designPhoneError: ''});
-                this.submitAfterContact = true;
-            });
-            return;
+        this.selectAccountPhone();
+        if (!(this.data.designPhoneGrant || this.data.manualDesignPhone || this.data.useAccountPhone)) {
+            return this.chooseDesignPhone(true);
         }
         if (!this.data.designContactConsent) {
             this.setData({designPhoneError: '请确认同意商家就本次定制联系你。', confirmAnchor: 'design-contact-consent'});
             return;
         }
         this.persistDesign(true).catch(() => {});
+    },
+
+    /** 默认用当前账号保存的联系号码, 顾客可随时改成本次专用号码. */
+    selectAccountPhone() {
+        if (!wx.getStorageSync('token') || this.data.designPhone) return;
+        const user = wx.getStorageSync('userInfo') || {};
+        const phone = user.contactPhone || user.phone || '';
+        if (!/^1[3-9]\d{9}$/.test(phone)) return;
+        this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        this.setData({designPhone: contact.mask(phone), useAccountPhone: true});
+    },
+
+    /** 一次性更换本次号码, 只在提交被拦截时返回原提交动作. */
+    chooseDesignPhone(resume) {
+        if (!wx.getStorageSync('token')) return this.openLogin();
+        return contact.openForm('design', (phone) => {
+            this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+            this.setData({manualDesignPhone: phone, designPhone: contact.mask(phone), designPhoneGrant: '',
+                useAccountPhone: false, designContactConsent: true, designPhoneError: ''});
+            this.submitAfterContact = resume === true;
+        });
     },
 
     /** 通过真实微信回调验证定制电话, 切换账号或离开时丢弃结果. */
@@ -1775,15 +1794,15 @@ Page({
             this.setData({designPhoneError: contact.callbackIssue(detail, 'design')});
             return;
         }
-        this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
-        const key = this.designContactKey;
-        this.setData({authorizingDesign: true, designPhoneError: '', designPhoneGrant: '', designPhone: '',
-            manualDesignPhone: '', designContactConsent: false});
+        const key = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+        this.setData({authorizingDesign: true, designPhoneError: ''});
         try {
             const result = await contact.exchange(key, detail.code);
             if (this._unloaded || token !== wx.getStorageSync('token')) return;
             if (result?.code !== 0 || !result.data?.grant) throw new Error(result?.msg || '微信暂时无法取得号码');
-            this.setData({designPhoneGrant: result.data.grant, designPhone: result.data.masked});
+            this.designContactKey = key;
+            this.setData({designPhoneGrant: result.data.grant, designPhone: result.data.masked,
+                manualDesignPhone: '', useAccountPhone: false, designContactConsent: false});
         } catch (error) {
             if (!this._unloaded && token === wx.getStorageSync('token')) this.setData({designPhoneError: error.message});
         } finally {
@@ -1855,7 +1874,7 @@ Page({
         this._sessionToken = token;
         this.designContactKey = '';
         this.submitAfterContact = false;
-        this.setData({designPhone: '', designPhoneGrant: '', manualDesignPhone: '', designContactConsent: false, designPhoneError: ''});
+        this.setData({designPhone: '', designPhoneGrant: '', manualDesignPhone: '', designContactConsent: false, designPhoneError: '', useAccountPhone: false});
         if (previous && this._entry.snapshotId) this._entry = {goodsId: 0, snapshotId: 0, postId: 0};
         this.resolveEditConflict();
         if (preserve) {

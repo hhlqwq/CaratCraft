@@ -289,12 +289,12 @@
             <view class="design-contact">
                 <view class="basis-label">定制联系方式</view>
                 <view wx:if="{{designPhone}}" class="confirm-spec">联系号码 <text>{{designPhone}}</text></view>
-                <button class="secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeDesignPhone"
-                        loading="{{authorizingDesign}}" disabled="{{authorizingDesign || saving}}">{{designPhone ? '更换微信手机号' : '授权微信手机号'}}</button>
+                <button class="secondary" bindtap="chooseDesignPhone" disabled="{{saving}}">{{designPhone ? '更换本次号码' : '填写手机号'}}</button>
+                <button wx:if="{{!designPhone}}" class="secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeDesignPhone"
+                        loading="{{authorizingDesign}}" disabled="{{authorizingDesign || saving}}">使用微信手机号</button>
                 <checkbox-group wx:if="{{designPhone}}" id="design-contact-consent" bindchange="allowDesignContact">
                     <label><checkbox value="agree" checked="{{designContactConsent}}" disabled="{{saving}}" />同意商家就本次定制联系我</label>
                 </checkbox-group>
-                <text wx:if="{{!designPhone}}" class="basis-muted">也可在提交时填写联系手机号。</text>
                 <view wx:if="{{designPhoneError}}" class="basis-warning" role="status">{{designPhoneError}}</view>
             </view>
         </view>

@@ -40,6 +40,7 @@ module.exports = {
     CatalogCurrent: API_BASE_URL + 'catalog/current', //分类目录当前分类数据接口
 
     AuthLoginByWeixin: API_BASE_URL + 'auth/LoginByMa', //微信登录
+    AuthWechatPhone: API_BASE_URL + 'auth/LoginByMaPhone',
 
     GoodsCount: API_BASE_URL + 'goods/count', //统计商品总数
     GoodsList: API_BASE_URL + 'goods/list', //获得商品列表

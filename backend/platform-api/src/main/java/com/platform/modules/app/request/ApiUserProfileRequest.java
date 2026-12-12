@@ -7,4 +7,5 @@ import lombok.Data;
 public class ApiUserProfileRequest {
     private String nickname;
     private String avatarUrl;
+    private String contactPhone;
 }

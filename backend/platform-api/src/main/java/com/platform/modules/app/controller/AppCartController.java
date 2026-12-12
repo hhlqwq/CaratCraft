@@ -103,12 +103,11 @@ public class AppCartController {
             String checkoutId,
             Integer addressId) {
         boolean contact = commerce != null && commerce.contactCommerce();
-        var checkout = contact ? carts.checkoutForContact(user, type, checkoutId)
+        var checkout = contact ? carts.checkoutForContact(user, type, checkoutId, addressId)
                 : carts.checkout(user, couponId, type, checkoutId, addressId);
         if (checkout.getCode() == 0 && checkout.getData() != null) {
             checkout.getData().put("commerceMode", contact ? "CONTACT" : "ONLINE");
             checkout.getData().put("paymentAvailable", !contact && paymentAvailable());
-            if (contact) checkout.getData().put("checkedAddress", Map.of());
         }
         return checkout;
     }
