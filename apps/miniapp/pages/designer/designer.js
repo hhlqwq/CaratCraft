@@ -2,28 +2,13 @@ const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
 const arrangement = require('../../services/necklace-arrangement.js');
 const contact = require('../../services/contact-phone.js');
-const {materialPhotoKind} = require('../../components/necklace-3d/photo-kind.js');
+const {materialPartPhoto, materialPhotoKind} = require('../../components/necklace-3d/photo-kind.js');
 
-const SEED_PART_PHOTOS = {
-    P45: 'full-strand', P70: 'center-pearl', P95: 'silver-pendant',
-    P82: 'cherry-pendant', P105: 'golden-pendant', P110: 'baroque-ring',
-    W45: 'full-strand', CO: 'positioning-beads', CS: 'silver-pendant', CG: 'golden-pendant',
-    A1: 'silver-pendant', A2: 'gourd-pendant', A3: 'golden-pendant',
-    A4: 'positioning-beads', A5: 'mixed-beads', C1: 'center-pearl', C2: 'full-strand',
-    C3: 'green-pendant',
-};
-
-/** 替换初始目录中明确错用的成品图, 保留商家新上传或更换的零件图片. */
+/** 使用共享的历史材料图片映射并标注实际展示来源. */
 function repairSeedPartImage(option) {
-    const prefix = 'REF014-';
-    const code = option.optionCode?.startsWith(prefix) ? option.optionCode.slice(prefix.length) : '';
-    const original = SEED_PART_PHOTOS[code];
-    if (original && option.assetUrl === '/static/images/reference-jewelry/' + original + '.webp') {
-        option.assetUrl = '/static/images/material-previews/' + code.toLowerCase() + '.webp';
-    }
+    option.assetUrl = materialPartPhoto(option.optionCode, option.assetUrl);
     option.photoKind = materialPhotoKind(option.assetUrl);
 }
-
 
 /** 读取商家规则, 保留缺失或不可解析状态. */
 function object(text) {
@@ -142,6 +127,7 @@ function initialDesignerState() {
         designContactConsent: false,
         manualDesignPhone: '',
         designPhoneError: '',
+        confirmAnchor: '',
         authorizingDesign: false,
         showTools: false,
         showBatch: false,
@@ -1760,13 +1746,17 @@ Page({
             this.openLogin();
             return;
         }
-        if (!(this.data.designPhoneGrant || this.data.manualDesignPhone) || !this.data.designContactConsent) {
+        if (!(this.data.designPhoneGrant || this.data.manualDesignPhone)) {
             contact.openForm('design', (phone) => {
                 this.designContactKey = 'design_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
                 this.setData({manualDesignPhone: phone, designPhone: contact.mask(phone), designPhoneGrant: '',
                     designContactConsent: true, designPhoneError: ''});
                 this.submitAfterContact = true;
             });
+            return;
+        }
+        if (!this.data.designContactConsent) {
+            this.setData({designPhoneError: '请确认同意商家就本次定制联系你。', confirmAnchor: 'design-contact-consent'});
             return;
         }
         this.persistDesign(true).catch(() => {});
@@ -1803,7 +1793,7 @@ Page({
 
     /** 本次联系须单独同意, 不能从登录或勾选协议继承. */
     allowDesignContact(event) {
-        this.setData({designContactConsent: event.detail.value.includes('agree'), designPhoneError: ''});
+        this.setData({designContactConsent: event.detail.value.includes('agree'), designPhoneError: '', confirmAnchor: ''});
     },
 
     /** 使用已验证的路由编号, 旧的编辑器深链接仍然有效. */

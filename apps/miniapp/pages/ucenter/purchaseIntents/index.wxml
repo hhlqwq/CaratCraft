@@ -11,13 +11,13 @@
     <consumer-state wx:elif="{{readLoading && !rows.length}}" kind="loading" title="正在读取购买记录" />
     <consumer-state wx:elif="{{readError}}" kind="error" title="购买记录暂时无法显示" detail="{{readError}}" action="重试" bind:action="load" />
     <block wx:elif="{{detail}}">
-        <view class="record-hero"><text class="record-kicker">{{detail.label}}</text><text class="record-title">{{submitted ? '购买需求已提交' : detail.goodsName}}</text><text class="record-subtitle">需求 {{detail.id}} · {{detail.createdAt}}</text></view>
+        <view class="record-hero"><text class="record-title">{{submitted ? '购买需求已提交' : detail.goodsName}}</text><text class="record-subtitle">需求 {{detail.id}} · {{detail.createdAt}}</text></view>
         <view class="record-card">
             <view class="record-head"><text class="record-section-title">联系安排</text><text class="record-status">{{detail.label}}</text></view>
             <text wx:if="{{detail.status === 'PENDING'}}" class="record-subtitle">请留意商家来电，双方核对后再安排购买。</text>
-            <text wx:if="{{detail.phone}}" class="record-note">联系号码 {{detail.phone}}</text>
-            <text wx:if="{{detail.updatedAt}}" class="record-note">最近更新 {{detail.updatedAt}}</text>
-            <text class="record-note">本次提交未收款。</text>
+            <view wx:if="{{detail.phone}}" class="trade-fact"><text>联系号码</text><text>{{detail.phone}}</text></view>
+            <view wx:if="{{detail.updatedAt}}" class="trade-fact"><text>最近更新</text><text>{{detail.updatedAt}}</text></view>
+            <view class="trade-fact"><text>付款状态</text><text>本次提交未收款</text></view>
         </view>
         <view class="record-card">
             <text class="record-section-title">购买内容</text>

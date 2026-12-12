@@ -6,11 +6,17 @@
     <block wx:elif="{{!id}}">
         <consumer-state wx:if="{{!rows.length}}" title="暂无定制申请" detail="完成设计后，可以提交给商家评估制作。" />
         <view wx:for="{{rows}}" wx:key="id" class="record-card custom-list-row" data-id="{{item.id}}" bindtap="open">
-            <product-photo wx:if="{{item.previewThumbnailPng}}" class="record-thumb" snapshot="{{item.previewThumbnailPng}}" />
-            <view class="custom-grow"><text>{{item.goodsName || '定制项链'}}</text><view class="record-note">申请 #{{item.id}} · {{item.submittedAt}}</view>
-                <view wx:if="{{item.quoteAmount != null}}" class="record-money">正式报价 ¥{{item.quoteAmount}}</view>
+            <view class="custom-record-meta">
+                <text class="record-number">申请 #{{item.id}}</text><text class="record-status">{{item.statusText}}</text>
             </view>
-            <text class="record-status">{{item.statusText}}</text>
+            <view class="custom-record-body">
+                <product-photo wx:if="{{item.previewThumbnailPng}}" class="record-thumb" snapshot="{{item.previewThumbnailPng}}" label="设计预览" />
+                <view class="custom-grow"><text class="record-item-title">{{item.goodsName || '定制项链'}}</text>
+                    <text class="record-item-meta">{{item.submittedAt}}</text>
+                    <text wx:if="{{item.quoteAmount != null}}" class="record-money">正式报价 ¥{{item.quoteAmount}}</text>
+                </view>
+                <view class="studio-arrow" aria-hidden="true"></view>
+            </view>
         </view>
     </block>
     <block wx:elif="{{detail}}">

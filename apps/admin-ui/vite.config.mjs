@@ -35,6 +35,9 @@ function storefrontRules() {
         'storefront:campaign': '../miniapp/services/home-campaign.js',
         'storefront:photo': '../miniapp/services/home-photo.js',
         'storefront:defaults': '../miniapp/static/images/brand/home-content.js',
+        'storefront:pearl-catalog': '../miniapp/services/pearl-catalog.js',
+        'storefront:goods-sku': '../miniapp/services/goods-sku.js',
+        'storefront:asset-address': '../miniapp/utils/asset-address.js',
     };
     return {
         name: 'caratcraft-storefront-rules',

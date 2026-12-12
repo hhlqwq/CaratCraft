@@ -30,6 +30,7 @@ deploy/secrets/*
 /apps/miniapp/project.config.json
 apps/miniapp/project.private.config.json
 apps/miniapp/config/environment.local.js
+/deploy/.miniapp-host-network.json*
 # 旧运行挂载和本机缓存仅留存, 无源码或运行时回退入口.
 /vendor/
 .start-local-test-*.ps1

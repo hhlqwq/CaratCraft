@@ -2,8 +2,10 @@ package com.platform.modules.sys.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
 /** 仅保存当前安装的最近一次手机号能力观测, 不接受客户资料或微信响应原文. */
@@ -11,6 +13,15 @@ import org.springframework.stereotype.Service;
 public class MiniappPhoneDiagnostics {
     private static final String KEY = "caratcraft:miniapp-phone:last";
     private static final String CLIENT = "caratcraft:miniapp-phone:client";
+    private static final DefaultRedisScript<Long> SAVE_CLIENT = new DefaultRedisScript<>("""
+            local acknowledged = redis.call('GET', KEYS[2])
+            if acknowledged == ARGV[1] and redis.call('EXISTS', KEYS[1]) == 1 then
+                return 1
+            end
+            redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+            redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[4])
+            return 1
+            """, Long.class);
 
     /** 固定原因代码, 避免将第三方异常原文传入诊断. */
     public enum Outcome {
@@ -48,12 +59,13 @@ public class MiniappPhoneDiagnostics {
             throw new IllegalArgumentException("无效的手机号客户端诊断");
         }
         try {
-            var values = redis.opsForValue();
-            if (Boolean.TRUE.equals(values.setIfAbsent(CLIENT + ":guard:" + entry + ":" + reason, "1", Duration.ofSeconds(30)))) {
-                values.set(CLIENT, reason.name() + "|" + environment + "|" + entry + "|" + revision
-                        + "|" + Instant.now(), Duration.ofDays(7));
-            }
-            return true;
+            // 限频回执仅在实际保存后写入. 配置或环境改变可立即记录新观测.
+            String observation = reason.name() + "|" + environment + "|" + entry + "|" + revision;
+            Long result = redis.execute(SAVE_CLIENT,
+                    List.of(CLIENT, CLIENT + ":ack:" + entry + ":" + reason.name()),
+                    observation, observation + "|" + Instant.now(),
+                    Long.toString(Duration.ofDays(7).toSeconds()), "30");
+            return Long.valueOf(1).equals(result);
         } catch (org.springframework.dao.DataAccessException ignored) {
             org.slf4j.LoggerFactory.getLogger(MiniappPhoneDiagnostics.class)
                     .warn("手机号客户端诊断写入失败, 入口: {}, 配置版本: {}", entry, revision);

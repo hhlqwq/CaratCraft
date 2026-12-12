@@ -67,6 +67,17 @@ public class MaterialLibraryController {
         return RestResponse.ok();
     }
 
+    /** 批量更新状态时同时校验材料查看和配置权限, 保留审计. */
+    @PostMapping("/status")
+    @RequiresPermissions({READ, EDIT})
+    @Transactional
+    public RestResponse<Integer> status(@RequestBody MaterialLibrary.StatusBatch input) {
+        int updated = materials.changeStatus(input, authority.scope(READ).intersect(authority.scope(EDIT)));
+        authority.audit(input.enabled() ? "批量启用材料" : "批量停用材料",
+                "材料库", "修改 " + updated + " 项，已复核材料归属及修订");
+        return RestResponse.ok(updated);
+    }
+
     /** 库存变动与原有日志流水同事务写入. */
     @PostMapping("/{id}/stock")
     @RequiresPermissions(STOCK)

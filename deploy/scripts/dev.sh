@@ -65,7 +65,7 @@ finish_local_operation() {
 # 输出脚本使用方式 / Prints script usage.
 usage() {
     echo "用法: ./deploy/scripts/dev.sh [configure|build|init-db|upgrade-db|reset-db|start|stop|restart|status|logs|miniapp|diagnose|check-config|repair-config] [--no-build]"
-    echo "小程序开发地址: ./deploy/scripts/dev.sh miniapp [--lan | --ip 地址 | --loopback]"
+    echo "小程序开发地址: ./deploy/scripts/dev.sh miniapp [--watch-network | --lan | --ip 地址 | --loopback]"
 }
 
 # 校验 Docker Engine 和 Compose / Validates Docker Engine and Compose.
@@ -146,6 +146,29 @@ detect_developer_lan() {
     echo "开发网卡：$interface ($address)" >&2
     printf '%s\n' "$address"
 }
+
+# 开发会话中只刷新仓库内的非秘密网卡快照, 不修改部署或小程序配置.
+watch_developer_network() (
+    set -e
+    local output="$ROOT_DIR/deploy/.miniapp-host-network.json" address temporary=''
+    if [[ -L "$ROOT_DIR/deploy" || -L "$output" ]]; then
+        echo '本机网络快照路径异常，已停止。' >&2
+        exit 1
+    fi
+    umask 077
+    trap '[[ -z "$temporary" ]] || rm -f "$temporary"' EXIT
+    trap 'exit 0' INT TERM
+    echo '正在识别开发电脑网卡。保持此窗口打开，超级管理员可在后台切换小程序调试地址。按 Ctrl+C 结束。'
+    while true; do
+        address="$(detect_developer_lan 2>/dev/null || true)"
+        if [[ ! "$address" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then address=''; fi
+        temporary="$(mktemp "$output.XXXXXX")"
+        printf '{"address":"%s","observedAt":%s}\n' "$address" "$(date +%s)" > "$temporary"
+        mv -f "$temporary" "$output"
+        temporary=''
+        sleep 8
+    done
+)
 
 # 仅完全没有本项目卷和容器时允许首次初始化, 部分状态停止并保留现场.
 prepare_local_start() {
@@ -620,6 +643,7 @@ fi
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --no-build) NO_BUILD="true" ;;
+        --watch-network) [[ "$ACTION" == miniapp ]] || exit 1; WATCH_MINIAPP_NETWORK=true ;;
         --lan) [[ "$ACTION" == miniapp ]] || exit 1; MINIAPP_NETWORK=lan ;;
         --loopback) [[ "$ACTION" == miniapp ]] || exit 1; MINIAPP_NETWORK=loopback ;;
         --ip) [[ "$ACTION" == miniapp ]] || exit 1; shift; MINIAPP_NETWORK=lan; MINIAPP_IP="${1:?请提供局域网 IPv4}" ;;
@@ -630,6 +654,12 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
+
+if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
+    [[ -z "${MINIAPP_NETWORK:-}" ]] || { echo '--watch-network 需单独使用。'; exit 1; }
+    watch_developer_network
+    exit
+fi
 
 case "$ACTION" in
     configure|miniapp|diagnose|check-config|repair-config)

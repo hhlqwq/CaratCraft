@@ -83,6 +83,7 @@
 
 <script setup>
 import {computed, onMounted, ref, watch} from 'vue';
+import isEqual from 'lodash/isEqual';
 import {platformRequest, bytes, diskUsageColor} from '@/utils/platform-console';
 const categories = {archive:'历史归档', image:'Docker 镜像', cache:'构建缓存', worker:'停止的升级容器'};
 const cacheReasons = {sharedOrInUse:'共享或使用中', dependencyMount:'项目依赖缓存保留', unknown:'无法确认归属', recentOrUnverified:'近期使用或时间不明', noReclaimableBytes:'无可回收空间'};
@@ -135,8 +136,7 @@ function toggleAll() {
 }
 /** 首次确认后, 同时比对每项资源的身份、大小、归属和影响范围. */
 function sameCandidate(original, current) {
-    return current && Object.keys(original).length === Object.keys(current).length &&
-        Object.keys(original).every((key) => current[key] === original[key]);
+    return Boolean(current) && isEqual(original, current);
 }
 /** 排序更新后从第一页检查结果. */
 function chooseSort(value) { sort.value = value; page.value = 1; }

@@ -352,7 +352,7 @@ Page(
         submitContact() {
             if (this.data.actionBusy || !this.data.checkoutReady || this.data.submittedIntentId) return false;
             const issue = checkoutIssue(this.data);
-            if (issue?.target === 'contact-phone' || issue?.target === 'contact-consent') {
+            if (issue?.target === 'contact-phone') {
                 const pending = {requestKey: this.data.requestKey, amount: String(this.data.actualPrice),
                     quoteVersion: this.data.designQuote?.formalQuoteVersion ?? null};
                 contact.openForm('checkout', (phone) => {

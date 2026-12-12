@@ -70,6 +70,12 @@ public class MaterialLibrary {
     /** 库存按当前余额修改一次, 每次操作记录实物出入库原因. */
     public record Adjustment(int expected, int stock, String reason) {}
 
+    /** 批量状态更新只接受选中材料及其当前修订. */
+    public record StatusTarget(long id, int revision) {}
+
+    /** 显式启用或停用当前选择, 不修改材料资料和库存. */
+    public record StatusBatch(Boolean enabled, List<StatusTarget> targets) {}
+
     /** 材料详情提供中文界面所需的规范字段, 保留来源及版本. */
     public record Material(
             long id,
@@ -213,6 +219,35 @@ public class MaterialLibrary {
                 row.shop());
     }
 
+    /** 同一事务内按编号锁定并验证所有行, 任一行失效则整批保留原状态. */
+    @Transactional
+    public int changeStatus(StatusBatch input, OrgActionScope scope) {
+        if (input == null || input.enabled() == null || input.targets() == null
+                || input.targets().isEmpty() || input.targets().size() > 50
+                || input.targets().stream().anyMatch(row -> row == null || row.id() <= 0 || row.revision() < 0)
+                || input.targets().stream().map(StatusTarget::id).distinct().count() != input.targets().size()) {
+            throw new IllegalArgumentException("请选择有效且不重复的材料");
+        }
+        int updated = 0;
+        for (var target : input.targets().stream().sorted(java.util.Comparator.comparingLong(StatusTarget::id)).toList()) {
+            var row = get(target.id(), scope, true);
+            if (row.revision() != target.revision()) {
+                throw new IllegalArgumentException("材料已变更，请刷新列表后重新选择");
+            }
+            if (row.enabled() == input.enabled()) continue;
+            if (input.enabled()) {
+                try {
+                    validateAvailable(row.componentType(), row.physical().toString(), row.price(), row.photo(), row.stock());
+                } catch (IllegalArgumentException failure) {
+                    throw new IllegalArgumentException("「" + row.name() + "」暂不能启用，" + failure.getMessage());
+                }
+            }
+            updated += jdbc.update("UPDATE CC_MATERIAL SET enabled=?,revision=revision+1 WHERE id=?",
+                    input.enabled(), row.id());
+        }
+        return updated;
+    }
+
     /** 直接维护材料的唯一余额, 共享模板不保留另一份可扣库存. */
     @Transactional
     public void adjust(long id, Adjustment input, OrgActionScope scope, String operator) {
@@ -338,17 +373,20 @@ public class MaterialLibrary {
                                 shop))) {
             throw new IllegalArgumentException("请选择本工作室上传的实物图片");
         }
-        if (form.enabled()) {
-            var option = new CustomComponentOptionEntity();
-            option.setComponentType(type);
-            option.setMaterialParams(json);
-            option.setPriceDelta(form.price());
-            CustomConfigurationService.validatePhysical(option);
-            if (photo == null || stock < ComponentRules.minimumStock(option)) {
-                throw new IllegalArgumentException("请先上传实物图片、保存材料并录入库存");
-            }
-        }
+        if (form.enabled()) validateAvailable(type, json, form.price(), photo, stock);
         return json;
+    }
+
+    /** 单条和批量启用均核对现有图片、工艺和最低可用库存. */
+    private static void validateAvailable(String type, String physical, BigDecimal price, String photo, int stock) {
+        var option = new CustomComponentOptionEntity();
+        option.setComponentType(type);
+        option.setMaterialParams(physical);
+        option.setPriceDelta(price);
+        CustomConfigurationService.validatePhysical(option);
+        if (photo == null || photo.isBlank() || stock < ComponentRules.minimumStock(option)) {
+            throw new IllegalArgumentException("请先上传实物图片、保存材料并录入库存");
+        }
     }
 
     /** 将钢丝分类投影到现有工艺协议中的链材类型. */

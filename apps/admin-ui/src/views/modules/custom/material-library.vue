@@ -37,27 +37,34 @@
                 @change="restart"
             />
         </div>
+        <div v-if="isAuth('custom:config:update') && !selectedMaterial" class="library-tools">
+            <span>本页已选 {{ selectedRows.length }} 项</span>
+            <el-button :disabled="!selectedRows.some((row) => !row.enabled) || loading || saving" @click="reviewBatch(true)">批量启用</el-button>
+            <el-button :disabled="!selectedRows.some((row) => row.enabled) || loading || saving" @click="reviewBatch(false)">批量停用</el-button>
+        </div>
         <div v-if="selectedMaterial" class="library-tools">
             <el-tag>从库存提醒打开</el-tag>
             <el-button link @click="router.replace({name: route.name})">返回全部材料</el-button>
         </div>
         <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" />
-        <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的材料" row-key="id">
+        <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的材料" row-key="id"
+            @selection-change="selectedRows = $event">
+            <el-table-column v-if="isAuth('custom:config:update') && !selectedMaterial" type="selection" width="44" />
             <el-table-column label="材料" min-width="245">
                 <template #default="{row}">
                     <div class="material-identity">
                         <el-image
-                            v-if="row.photo"
-                            :src="row.photo"
+                            v-if="row.displayPhoto"
+                            :src="row.displayPhoto"
                             fit="cover"
-                            :preview-src-list="[row.photo]"
+                            :preview-src-list="[row.displayPhoto]"
                             preview-teleported
                         />
                         <div v-else class="no-photo">待上传</div>
                         <div>
                             <strong>{{ row.name }}</strong
                             ><small>{{ types[row.type] }} · {{ row.code }}</small>
-                            <small v-if="row.photo">{{ photoLabel(row.photo) }}</small>
+                            <small v-if="row.displayPhoto">{{ photoLabel(row.displayPhoto) }}</small>
                         </div>
                     </div>
                 </template>
@@ -143,8 +150,8 @@
                     </el-form-item>
                 </div>
                 <el-form-item label="材料图片"
-                    ><ReferenceImageInput v-model="form.photo"
-                /><small v-if="form.photo">{{ photoLabel(form.photo) }}</small></el-form-item>
+                    ><ReferenceImageInput v-model="form.photo" :preview="editingPhoto"
+                /><small v-if="editingPhoto">{{ photoLabel(editingPhoto) }}</small></el-form-item>
                 <div class="material-fields">
                     <el-form-item label="材质"
                         ><el-input v-model.trim="form.physical.material" maxlength="40"
@@ -228,6 +235,18 @@
                     >保存材料</el-button
                 ></template
             >
+        </el-dialog>
+
+        <el-dialog v-model="batchVisible" :title="batchEnabled ? '核对批量启用' : '核对批量停用'" width="min(520px, 94vw)"
+            :close-on-click-modal="!saving">
+            <p v-if="batchEnabled">将逐项检查图片、实测规格和可用库存。任何一项未满足条件时，整批保留原状态。</p>
+            <p v-else>停用后，这些材料不再供顾客新选用。历史作品、库存和流水继续保留。</p>
+            <el-alert v-if="error" :title="error" type="error" :closable="false" />
+            <ul class="batch-materials"><li v-for="row in batchRows" :key="row.id">{{ row.name }}</li></ul>
+            <template #footer>
+                <el-button :disabled="saving" @click="batchVisible = false">取消</el-button>
+                <el-button type="primary" :loading="saving" @click="saveBatch">确认{{ batchEnabled ? '启用' : '停用' }} {{ batchRows.length }} 项</el-button>
+            </template>
         </el-dialog>
 
         <el-dialog :model-value="!!visualPreview" title="材料三维外观" width="min(620px, 94vw)"
@@ -372,6 +391,10 @@ const loading = ref(false);
 const loadError = ref('');
 const error = ref('');
 const saving = ref(false);
+const selectedRows = ref([]);
+const batchRows = ref([]);
+const batchEnabled = ref(false);
+const batchVisible = ref(false);
 const visible = ref(false);
 const stockVisible = ref(false);
 const historyVisible = ref(false);
@@ -395,6 +418,7 @@ const previewInput = computed(() => {
     }, wireLengthMm: type === 'wire' ? size : undefined};
 });
 const selected = ref(null);
+const editingPhoto = computed(() => materialPhotos.materialPartPhoto(selected.value?.code, form.value.photo));
 const adjustment = ref({});
 const adjustedStock = computed(() => {
     const {expected, stock, mode, rolls, meters} = adjustment.value;
@@ -476,7 +500,9 @@ async function load() {
             pendingOnly: route.query.todo === 'stockOut',
         });
         if (attempt === generation) {
-            rows.value = result.records;
+            rows.value = result.records.map((row) => ({
+                ...row, displayPhoto: materialPhotos.materialPartPhoto(row.code, row.photo),
+            }));
             total.value = result.total;
         }
     } catch (failure) {
@@ -494,6 +520,23 @@ async function load() {
 function restart() {
     page.value = 1;
     return load();
+}
+
+/** 冻结本页已选且需要变更的材料, 便于核对影响范围. */
+function reviewBatch(enabled) {
+    batchRows.value = selectedRows.value.filter((row) => row.enabled !== enabled);
+    if (!batchRows.value.length) return;
+    error.value = '';
+    batchEnabled.value = enabled;
+    batchVisible.value = true;
+}
+
+/** 只提交编号和修订, 由服务端一次性验证并更新状态. */
+function saveBatch() {
+    return write('/status', {
+        enabled: batchEnabled.value,
+        targets: batchRows.value.map(({id, revision}) => ({id, revision})),
+    }, batchVisible);
 }
 
 /** 展示已经登记的物理规格, 保留未知状态. */
@@ -612,6 +655,7 @@ watch(() => [route.query.todo, route.query.id], () => {
 
 <style scoped>
 .material-hint { color: var(--el-text-color-secondary); }
+.batch-materials { max-height: 42dvh; overflow: auto; padding-inline-start: 24px; }
 .stock-summary { margin-bottom: 16px; }
 .stock-in { color: #27654f; font-weight: 650; }
 .stock-out { color: #ae3d39; font-weight: 650; }

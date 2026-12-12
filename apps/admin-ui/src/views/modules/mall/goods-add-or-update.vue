@@ -2,30 +2,15 @@
     <section>
         <div class="product-editor-actions">
             <el-button @click="returnToList">返回列表</el-button>
-            <el-button :disabled="loading" @click="previewOpen = true"
-                >预览小程序商品详情</el-button
-            >
+            <div>
+                <el-button :aria-expanded="advanced" @click="toggleAdvanced">{{ advanced ? '收起更多设置' : '更多设置' }}</el-button>
+                <el-button :disabled="loading" @click="previewOpen = true">预览小程序商品详情</el-button>
+            </div>
         </div>
         <el-dialog v-model="previewOpen" title="小程序商品详情预览" width="min(420px, 94vw)" append-to-body>
-            <div class="product-phone">
-                <el-image
-                    v-if="form.goods.primaryPicUrl"
-                    :src="form.goods.primaryPicUrl"
-                    fit="contain"
-                />
-                <div v-else class="preview-placeholder">待上传主图</div>
-                <div class="preview-body">
-                    <strong>{{ form.goods.name || '请填写商品名称' }}</strong>
-                    <p>成品售价 ¥{{ form.goods.retailPrice ?? '—' }}</p>
-                    <p>{{ form.goods.goodsBrief }}</p>
-                    <el-image
-                        v-for="photo in form.gallery.filter((row) => row.imgUrl)"
-                        :key="photo.imgUrl"
-                        :src="photo.imgUrl"
-                        fit="contain"
-                    />
-                </div>
-            </div>
+            <goods-mobile-preview v-if="previewOpen" :form="form" :specs="getValidSpecs()"
+                :brand="brandOptions.find((item) => item.id === form.goods.brandId)?.name || ''"
+                :attributes="attributeOptions" />
         </el-dialog>
         <el-alert
             v-if="loadError || optionsError"
@@ -190,12 +175,11 @@
                             :disabled="disabled"
                             placeholder="商品详情"
                         ></rich-text-editor>
-                        <el-button type="success" @click="openDetail">预览详情</el-button>
                     </el-form-item>
                 </el-form>
             </el-tab-pane>
 
-            <el-tab-pane label="珍珠参数" name="pearl">
+            <el-tab-pane v-if="advanced" label="珍珠参数" name="pearl">
                 <el-alert
                     title="上架前请填写珍珠来源和成品品类。实测直径可同时填写上下限，也可在未知时同时留空。"
                     type="info"
@@ -269,7 +253,7 @@
                 </el-form>
             </el-tab-pane>
 
-            <el-tab-pane label="商品视频" name="video">
+            <el-tab-pane v-if="advanced" label="商品视频" name="video">
                 <el-alert
                     title="支持30MB以内、60秒以内、1080p以内的H.264 MP4, 可带单声道或双声道AAC-LC音轨. 上传后仍需保存商品. 不支持HEVC和分片MP4, 请先导出兼容格式."
                     type="info"
@@ -309,7 +293,7 @@
                 >
             </el-tab-pane>
 
-            <el-tab-pane label="商品参数" name="attr">
+            <el-tab-pane v-if="advanced" label="商品参数" name="attr">
                 <div class="mb10">
                     <el-button v-if="!disabled" type="primary" size="small" @click="addAttribute"
                         >新增参数</el-button
@@ -485,7 +469,7 @@
                 </div>
             </el-tab-pane>
 
-            <el-tab-pane label="规格与规格值" name="spec">
+            <el-tab-pane v-if="advanced" label="规格与规格值" name="spec">
                 <div class="mb10">
                     <el-button v-if="!disabled" type="primary" size="small" @click="addSpecGroup"
                         >新增规格</el-button
@@ -629,14 +613,15 @@
 </template>
 
 <script>
-import {h} from 'vue';
-import DOMPurify from '@/third-party/dompurify/purify.es.mjs';
+import GoodsMobilePreview from './goods-mobile-preview.vue';
 
 export default {
+    components: {GoodsMobilePreview},
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
             previewOpen: false,
+            advanced: false,
             draggedGalleryIndex: null,
             disabled: false,
             loading: false,
@@ -802,13 +787,12 @@ export default {
                 }
             });
         },
-        /** 使用Vue3公开渲染接口预览清洗后的商品详情. */
-        openDetail() {
-            const content = h('div', {
-                style: {maxHeight: '65vh', overflow: 'auto', overflowWrap: 'anywhere'},
-                innerHTML: DOMPurify.sanitize(this.form.goods.goodsDesc || ''),
-            });
-            this.$alert(content, this.form.goods.name, {closeOnClickModal: true});
+        /** 展开低频设置, 收起后回到常用编辑分区. */
+        toggleAdvanced() {
+            this.advanced = !this.advanced;
+            if (!this.advanced && ['pearl', 'video', 'attr', 'spec'].includes(this.activeTab)) {
+                this.activeTab = 'base';
+            }
         },
         /** 仅当前可见编辑会话接收异步结果. */
         isEditorCurrent(version) {
@@ -1281,7 +1265,9 @@ export default {
                 groups.add(spec.specificationId);
             }
             if (goods.isOnSale === 1 && (!goods.pearlSource || !goods.jewelryType)) {
-                throw new Error('上架前请在珍珠参数中填写珍珠来源和成品品类');
+                const error = new Error('上架前请在珍珠参数中填写珍珠来源和成品品类');
+                error.tab = 'pearl';
+                throw error;
             }
             goods.pearlDiameterMin = this.measuredDiameter(goods.pearlDiameterMin);
             goods.pearlDiameterMax = this.measuredDiameter(goods.pearlDiameterMax);
@@ -1339,6 +1325,7 @@ export default {
                 try {
                     payload = this.sanitizePayload();
                 } catch (error) {
+                    this.advanced = true;
                     this.activeTab = error.tab || 'pearl';
                     this.$message.error(error.message);
                     return;
@@ -1384,26 +1371,6 @@ export default {
     justify-content: space-between;
     margin-bottom: 20px;
 }
-.product-phone {
-    max-height: 68dvh;
-    overflow-y: auto;
-    background: #fbf8f1;
-    border: 1px solid var(--studio-edge);
-    border-radius: 12px;
-    color: #29382d;
-}
-.product-phone > .el-image,
-.preview-body .el-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-}
-.preview-body {
-    padding: 18px;
-}
-.preview-body strong {
-    font-size: 22px;
-}
 .dialog-footer {
     position: sticky;
     bottom: 0;
@@ -1414,7 +1381,6 @@ export default {
     background: var(--el-bg-color);
     border-top: 1px solid var(--el-border-color-lighter);
 }
-.preview-placeholder,
 .gallery-empty {
     display: grid;
     min-height: 132px;

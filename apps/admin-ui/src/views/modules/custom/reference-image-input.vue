@@ -2,9 +2,9 @@
     <div class="picture-field">
         <el-image
             v-if="modelValue"
-            :src="modelValue"
+            :src="preview || modelValue"
             fit="cover"
-            :preview-src-list="[modelValue]"
+            :preview-src-list="[preview || modelValue]"
             preview-teleported
         />
         <el-upload
@@ -31,6 +31,7 @@ import http from '@/utils/httpRequest';
 
 const props = defineProps({
     modelValue: {type: String, default: ''},
+    preview: String,
     accept: {type: String, default: 'image/*'},
     disabled: Boolean,
     library: Boolean,

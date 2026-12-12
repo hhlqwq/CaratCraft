@@ -15,7 +15,7 @@
                     </div>
                 </header>
                 <div class="landing-layout">
-                    <div class="landing-editor">
+                    <div class="landing-editor" aria-label="首页内容编辑">
                         <el-radio-group v-model="homeTab" class="landing-sections" aria-label="首页配置分区">
                             <el-radio-button v-for="(label, key) in homeTabs" :key="key" :value="key">{{ label }}</el-radio-button>
                         </el-radio-group>
@@ -936,10 +936,34 @@ onMounted(load);
 .landing-actions .el-button + .el-button { margin: 0; }
 .landing-layout {
     display: grid;
-    grid-template-columns: minmax(0, 760px) minmax(278px, 348px);
-    align-items: start;
-    gap: clamp(16px, 3vw, 32px);
-    margin-top: 22px;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 350px);
+    gap: clamp(16px, 2.4vw, 30px);
+    margin-top: 14px;
+}
+.landing-editor {
+    min-width: 0;
+    padding-inline-end: 14px;
+    border-inline-end: 1px solid var(--el-border-color-lighter);
+}
+@media (min-width: 1041px) and (min-height: 650px) {
+    .landing-layout {
+        height: max(380px, calc(100dvh - 235px));
+        grid-template-rows: minmax(0, 1fr);
+        --storefront-preview-height: 100%;
+    }
+    .landing-editor {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+    .landing-sections {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        width: 100%;
+        padding: 4px 0 10px;
+        background: var(--el-bg-color);
+    }
 }
 .landing-sections { margin-bottom: 20px; }
 .editor-heading { margin: 20px 0 10px; }
@@ -981,6 +1005,7 @@ onMounted(load);
 .with-gap { margin-left: 8px; }
 @media (max-width: 1040px) {
     .landing-layout { grid-template-columns: 1fr; }
+    .landing-editor { padding-inline-end: 0; border-inline-end: 0; }
 }
 @media (max-width: 510px) {
     .slide-card { grid-template-columns: 72px minmax(0, 1fr); }

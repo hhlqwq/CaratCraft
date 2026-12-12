@@ -9,6 +9,7 @@ param(
     [ValidateSet('lan','loopback')]
     [string]$MiniappNetwork,
     [string]$MiniappIp,
+    [switch]$WatchMiniappNetwork,
     [switch]$NoBuild
 )
 
@@ -120,6 +121,7 @@ function Invoke-EnvironmentTool {
 
 # 只从宿主默认路由网卡选择地址, VPN 等场景可显式指定 IPv4.
 function Get-DeveloperLan {
+    param([switch]$Quiet)
     $Routes = Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' |
         Where-Object { $_.InterfaceAlias -notmatch 'VPN|Tunnel|WireGuard|Wintun|WSL|Docker|Loopback' } |
         Sort-Object RouteMetric
@@ -128,11 +130,38 @@ function Get-DeveloperLan {
             Where-Object { $_.AddressState -eq 'Preferred' -and $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' } |
             Select-Object -First 1
         if ($Address) {
-            Write-Host "开发网卡：$($Route.InterfaceAlias) ($($Address.IPAddress))"
+            if (!$Quiet) { Write-Host "开发网卡：$($Route.InterfaceAlias) ($($Address.IPAddress))" }
             return $Address.IPAddress
         }
     }
     throw '未找到直连的局域网网卡。可用 -MiniappIp 显式指定手机同网的 IPv4。'
+}
+
+# 仅向当前项目写入短效网卡快照, 不调用 Docker 或配置生成工具.
+function Watch-DeveloperNetwork {
+    $Directory = Join-Path $ProjectRoot 'deploy'
+    $Output = Join-Path $Directory '.miniapp-host-network.json'
+    foreach ($Path in @($Directory, $Output)) {
+        if ((Test-Path -LiteralPath $Path) -and
+            ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw '本机网络快照路径异常，已停止。'
+        }
+    }
+    Write-Host '正在识别开发电脑网卡。保持此窗口打开，超级管理员可在后台切换小程序调试地址。按 Ctrl+C 结束。'
+    while ($true) {
+        $Address = ''
+        try { $Address = Get-DeveloperLan -Quiet } catch {}
+        $Snapshot = @{address = $Address; observedAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+        $Temporary = $Output + '.' + [Guid]::NewGuid().ToString('N')
+        try {
+            [IO.File]::WriteAllText($Temporary, ($Snapshot | ConvertTo-Json -Compress))
+            if ([IO.File]::Exists($Output)) { [IO.File]::Replace($Temporary, $Output, $null) }
+            else { [IO.File]::Move($Temporary, $Output) }
+        } finally {
+            if ([IO.File]::Exists($Temporary)) { [IO.File]::Delete($Temporary) }
+        }
+        Start-Sleep -Seconds 8
+    }
 }
 
 # 全无数据才允许自动初始化, 已有配置和卷必须完整且归属正确.
@@ -772,6 +801,14 @@ function Show-AccessInfo {
     Write-Host "  后台接口：http://localhost:$Port/platform-framework"
     Write-Host "  商城接口：http://localhost:$Port/platform-framework-api"
     Write-Host '  小程序配置：执行 dev.ps1 -Action miniapp 生成。'
+}
+
+if ($WatchMiniappNetwork) {
+    if ($Action -ne 'miniapp' -or $MiniappNetwork -or $MiniappIp) {
+        throw '-WatchMiniappNetwork 只可与 -Action miniapp 一起使用。'
+    }
+    Watch-DeveloperNetwork
+    return
 }
 
 if ($Action -eq 'build' -and $NoBuild) { throw 'build 不能与 -NoBuild 同时使用。' }

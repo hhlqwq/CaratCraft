@@ -53,6 +53,10 @@
                         <h3>同步小程序编译配置</h3>
                         <p>地址写入后，在微信开发者工具中重新编译。体验版和正式版始终使用平台已生效的地址。</p>
                         <p v-if="state.pending">有已保存、尚未生效的地址。此次同步仍取生效版本。</p>
+                        <p v-if="currentOrigin?.mode === 'local'">
+                            {{ hostNetwork?.address ? '本机网卡已识别为 ' + hostNetwork.address :
+                               hostNetwork ? '本机暂未识别到可用的局域网地址' : '暂未读取到本机网络检测结果' }}
+                        </p>
                         <div v-if="canWriteLocally" class="environment-command-options">
                             <el-button :disabled="!localTargets.local || busy || syncing"
                                 @click="switchDevelopment('local')">切换模拟器</el-button>
@@ -71,8 +75,8 @@
                                 :disabled="!syncPreview || busy" @click="syncToProject()">
                                 {{ syncDirectory ? '同步到已选项目' : '选择目录并同步' }}
                             </el-button>
-                            <el-button v-if="syncDirectory" :disabled="!syncPreview || busy || syncing"
-                                @click="syncToProject(true)">更换目录</el-button>
+                            <el-button v-if="syncDirectory" :disabled="busy || syncing"
+                                @click="syncToProject(true)">关联项目根目录</el-button>
                             <el-button :disabled="!syncPreview || syncing" @click="downloadConfig">下载编译配置</el-button>
                         </div>
                         <el-descriptions v-if="syncPreview" :column="1" size="small" border>
@@ -83,10 +87,13 @@
                         </el-descriptions>
                         <p v-else>请先设置并确认生效所选地址。</p>
                         <p v-if="syncMode === 'current'">当前站点地址仅用于本次开发版配置。切换 Wi-Fi 后，可从新地址打开后台并重新生成。</p>
-                        <p v-if="canWriteLocally">首次授权 CaratCraft 中的 <code>apps/miniapp/config</code> 目录。同一浏览器和后台地址会记住所选目录，按浏览器提示续授权。</p>
+                        <p v-if="canWriteLocally">首次授权 CaratCraft 项目根目录。已有小程序配置目录也可继续写入，关联根目录后可读取本机网卡。浏览器会记住关联，按提示续授权。</p>
                         <p v-else>当前页面无法写入目录。浏览器需支持目录授权且在本机地址或 HTTPS 入口打开。也可以将下载文件保存为 <code>apps/miniapp/config/environment.local.js</code> 后重新编译。</p>
                         <details>
                             <summary>从宿主机自动识别局域网地址</summary>
+                        <p>每次开发会话开启一次检测，换 Wi-Fi 后会自动更新。保持检测窗口打开，在本机管理后台点击「切换局域网真机」，然后重新编译。</p>
+                        <p>macOS / Linux <code>bash deploy/scripts/dev.sh miniapp --watch-network</code></p>
+                        <p>Windows <code>powershell -File deploy/scripts/dev.ps1 -Action miniapp -WatchMiniappNetwork</code></p>
                         <div class="environment-command-options">
                             <el-radio-group v-model="addressPlatform" aria-label="开发电脑系统">
                                 <el-radio-button value="unix">macOS / Linux</el-radio-button>
@@ -144,10 +151,10 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref, shallowRef} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {platformRequest, time} from '@/utils/platform-console';
-import {compileMiniappAddresses, currentDevelopmentOrigin, developmentTargets, miniappDirectoryHandle, miniappFileContent, writeMiniappConfig} from '@/utils/miniapp-config-file';
+import {compileMiniappAddresses, currentDevelopmentOrigin, developmentTargets, miniappConfigDirectory, miniappDirectoryHandle, miniappFileContent, readHostNetwork, writeMiniappConfig} from '@/utils/miniapp-config-file';
 
 const definitions = [
     {key: 'commerce', name: '经营模式', note: '模式适用于新的结算。联系确认仅收集购买需求，已产生的订单沿用原流程。', fields: [
@@ -213,6 +220,7 @@ const currentOrigin = currentDevelopmentOrigin(window.location);
 const syncMode = ref(currentOrigin ? 'current' : 'local');
 const syncing = ref(false);
 const syncDirectory = shallowRef(null);
+const hostNetwork = ref(null);
 const lastSynced = ref(null);
 const canWriteLocally = window.isSecureContext && typeof window.showDirectoryPicker === 'function';
 const loading = ref(false);
@@ -220,7 +228,8 @@ const busy = ref(false);
 const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
-const localTargets = computed(() => developmentTargets(state.value?.active || {}, currentOrigin));
+const localTargets = computed(() => developmentTargets(state.value?.active || {}, currentOrigin, hostNetwork.value));
+let hostNetworkTimer;
 /** 只取生效的站点源或本次开发入口, 不将表单草稿写入项目. */
 const syncPreview = computed(() => {
     if (selected.value !== 'addresses' || !state.value?.active || state.value.status === 'ERROR') return null;
@@ -245,24 +254,31 @@ function switchDevelopment(mode) {
 
 /** 由浏览器在主动点击后请求目录写入权限, 不在服务端写宿主机. */
 async function syncToProject(changeDirectory = false) {
-    if (!syncPreview.value || syncing.value || !canWriteLocally) return;
-    const addresses = syncPreview.value;
-    const content = miniappFileContent(addresses, state.value.activeRevision);
+    if ((!changeDirectory && !syncPreview.value) || syncing.value || !canWriteLocally) return;
     syncing.value = true;
     try {
         let directory = changeDirectory ? null : syncDirectory.value;
         if (!directory) {
-            directory = await window.showDirectoryPicker({id: 'caratcraft-miniapp-config', mode: 'readwrite'});
+            directory = await window.showDirectoryPicker({id: 'caratcraft-project', mode: 'readwrite'});
         } else if (await directory.requestPermission({mode: 'readwrite'}) !== 'granted') {
             throw new Error('浏览器未授予写入权限，请更换目录重新授权或下载配置');
         }
-        const updated = await writeMiniappConfig(directory, content);
+        const configuration = await miniappConfigDirectory(directory);
+        hostNetwork.value = currentOrigin?.mode === 'local' ? await readHostNetwork(directory) : null;
+        if (syncDirectory.value !== directory) lastSynced.value = null;
         syncDirectory.value = directory;
         try {
             await miniappDirectoryHandle(directory);
         } catch {
-            ElMessage.warning('配置已同步。浏览器未保留目录关联，重新打开后需再次授权');
+            ElMessage.warning('浏览器未保留目录关联，重新打开后需再次授权');
         }
+        const addresses = syncPreview.value;
+        if (!addresses) {
+            ElMessage.info('目录已关联。所选地址暂不可用，编译配置未写入。');
+            return;
+        }
+        const content = miniappFileContent(addresses, state.value.activeRevision);
+        const updated = await writeMiniappConfig(configuration, content);
         lastSynced.value = JSON.stringify(addresses);
         ElMessage.success(updated ? '编译配置已同步，请在微信开发者工具重新编译' : '本机配置已是本次选定的地址');
     } catch (failure) {
@@ -273,6 +289,15 @@ async function syncToProject(changeDirectory = false) {
     } finally {
         syncing.value = false;
     }
+}
+
+/** 仅刷新当前已授权项目的宿主机网卡状态, 不自动写入编译文件. */
+async function refreshHostNetwork() {
+    if (selected.value !== 'addresses' || currentOrigin?.mode !== 'local' || !syncDirectory.value || syncing.value) return;
+    const directory = syncDirectory.value;
+    const network = await readHostNetwork(directory);
+    if (syncDirectory.value === directory && !syncing.value &&
+        network?.address !== hostNetwork.value?.address) hostNetwork.value = network;
 }
 
 /** 不支持目录授权时, 下载同一份编译配置. */
@@ -442,10 +467,17 @@ async function apply(rollback) {
 /** 恢复已有目录关联, 不在页面打开时申请写权限或更新文件. */
 onMounted(() => {
     load();
-    if (canWriteLocally) miniappDirectoryHandle().then((directory) => {
-        if (directory?.kind === 'directory' && !syncDirectory.value) syncDirectory.value = directory;
-    }).catch(() => {});
+    if (canWriteLocally) {
+        miniappDirectoryHandle().then((directory) => {
+            if (directory?.kind === 'directory' && !syncDirectory.value) {
+                syncDirectory.value = directory;
+                refreshHostNetwork();
+            }
+        }).catch(() => {});
+        hostNetworkTimer = window.setInterval(refreshHostNetwork, 4000);
+    }
 });
+onBeforeUnmount(() => window.clearInterval(hostNetworkTimer));
 </script>
 
 <style scoped>

@@ -265,7 +265,7 @@
         <button wx:if="{{flowStage === 'edit' && !previewFullscreen && !drawerOpen && !basisEditing}}"
                 class="design-drawer-handle" bindtap="toggleDrawer">展开材料 <text aria-hidden="true">⌃</text></button>
 
-    <scroll-view wx:if="{{flowStage === 'confirm'}}" class="editor-scroll confirm-scroll" scroll-y>
+    <scroll-view wx:if="{{flowStage === 'confirm'}}" class="editor-scroll confirm-scroll" scroll-y scroll-into-view="{{confirmAnchor}}">
         <view class="design-confirm">
             <view class="confirm-heading"><view class="basis-title">确认你的作品</view><text class="basis-muted">请核对搭配，商家确认后提供正式报价。</text></view>
             <view wx:if="{{quote.evaluationAllowed}}" class="basis-warning" role="status">
@@ -291,7 +291,7 @@
                 <view wx:if="{{designPhone}}" class="confirm-spec">联系号码 <text>{{designPhone}}</text></view>
                 <button class="secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeDesignPhone"
                         loading="{{authorizingDesign}}" disabled="{{authorizingDesign || saving}}">{{designPhone ? '更换微信手机号' : '授权微信手机号'}}</button>
-                <checkbox-group wx:if="{{designPhone}}" bindchange="allowDesignContact">
+                <checkbox-group wx:if="{{designPhone}}" id="design-contact-consent" bindchange="allowDesignContact">
                     <label><checkbox value="agree" checked="{{designContactConsent}}" disabled="{{saving}}" />同意商家就本次定制联系我</label>
                 </checkbox-group>
                 <text wx:if="{{!designPhone}}" class="basis-muted">也可在提交时填写联系手机号。</text>

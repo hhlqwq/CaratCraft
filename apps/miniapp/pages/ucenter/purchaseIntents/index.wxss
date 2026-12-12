@@ -1,1 +1,4 @@
 @import "../../../styles/consumer-records.wxss";
+.trade-fact {display:grid; grid-template-columns:max-content minmax(0,1fr); gap:12px; align-items:baseline; padding:9px 0; border-top:1px solid #eee2d7;}
+.trade-fact text:first-child {font-size:13px; color:#6f584a;}
+.trade-fact text:last-child {text-align:right; overflow-wrap:anywhere;}

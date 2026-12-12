@@ -1,7 +1,8 @@
 const generatedFile = 'environment.local.js';
+const hostNetworkFile = '.miniapp-host-network.json';
 const apiPath = '/platform-framework-api/app/';
 const addressKeys = ['developBaseUrl', 'trialBaseUrl', 'releaseBaseUrl'];
-const loopbackName = /^(?:localhost\.?$|127\.|\[::1\]$)/i;
+const loopbackName = /^(?:localhost\.?|127(?:\.\d{1,3}){3}|\[::1\])$/i;
 const privateIpv4 = /^(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2}$/;
 
 /** 从后台当前可访问的入口确定临时调试来源. */
@@ -68,12 +69,30 @@ export async function miniappDirectoryHandle(directory) {
 }
 
 /** 同一站点入口提供可用的本机或已确认局域网地址, 不扫描访客网卡. */
-export function developmentTargets(active, current) {
+export function developmentTargets(active, current, network) {
+    const localUrl = current?.mode === 'local' ? new URL(current.origin) : null;
+    const detected = localUrl && network?.address ? 'http://' + network.address + ':' + (localUrl.port || (localUrl.protocol === 'https:' ? '443' : '80')) : null;
     return {
         ...active,
         local: current?.mode === 'local' ? current.origin : active.local,
-        lan: current?.mode === 'lan' ? current.origin : active.lan,
+        lan: localUrl && network ? detected || '' : (current?.mode === 'lan' ? current.origin : active.lan),
     };
+}
+
+/** 只读宿主机工具在授权项目写出的短效 IPv4, 不读取环境文件. */
+export async function readHostNetwork(directory, now = Date.now()) {
+    if (!directory || directory.name === 'config') return null;
+    try {
+        const deploy = await directory.getDirectoryHandle('deploy');
+        const raw = JSON.parse(await getProjectFile(deploy, hostNetworkFile, 160));
+        const age = now / 1000 - raw.observedAt;
+        if (!Number.isInteger(raw.observedAt) || age < -2 || age > 25) return null;
+        const address = typeof raw.address === 'string' && privateIpv4.test(raw.address) &&
+            raw.address.split('.').every((part) => Number(part) <= 255) ? raw.address : '';
+        return {address};
+    } catch {
+        return null;
+    }
 }
 
 /** 仅识别平台或标准脚本生成的三个字段, 不执行文件内容. */
@@ -89,14 +108,28 @@ function generatedAddresses(content) {
     }
 }
 
-/** 验证用户授予的项目目录, 只写本机忽略的生成文件. */
-export async function writeMiniappConfig(directory, content) {
-    if (directory.name !== 'config') throw new Error('请选择 CaratCraft 中 apps/miniapp/config 目录');
+/** 只进入 CaratCraft 根目录下固定的小程序配置目录. */
+export async function miniappConfigDirectory(directory) {
+    if (directory.name !== 'config') {
+        try {
+            const apps = await directory.getDirectoryHandle('apps');
+            const miniapp = await apps.getDirectoryHandle('miniapp');
+            directory = await miniapp.getDirectoryHandle('config');
+        } catch {
+            throw new Error('请选择 CaratCraft 项目根目录');
+        }
+    }
     const environment = await getProjectFile(directory, 'environment.js', 2048);
     const api = await getProjectFile(directory, 'api.js', 65536);
     if (!environment.includes("require('./environment.local.js')") || !api.includes("require('./environment.js')")) {
         throw new Error('所选目录与 CaratCraft 小程序配置不匹配');
     }
+    return directory;
+}
+
+/** 验证用户授予的项目目录, 只写本机忽略的生成文件. */
+export async function writeMiniappConfig(project, content) {
+    const directory = await miniappConfigDirectory(project);
     const next = generatedAddresses(content);
     if (!next) throw new Error('生成的编译配置格式不正确');
     try {
