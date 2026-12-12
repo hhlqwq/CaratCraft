@@ -411,3 +411,27 @@ test('延长件不会掩盖自带尾扣，钢丝只在已有扣件时闭合', ()
     assert.equal(spring.mesh, 'chain');
     assert.ok(spring.radius * 0.9 > 4.5, '弹簧扣环的外缘覆盖半个扣位跨度');
 });
+
+/** 逐颗累加毫米小数时, 左右露出的链条都应一直延伸至扣头. */
+test('45 cm 肖邦链混搭 28 颗珍珠后两侧仍与尾扣相接', () => {
+    const {materials} = require('../../backend/platform-biz/src/main/resources/catalog/reference-jewelry-014.json');
+    const options = materials.map((item, id) => ({
+        id, componentType: item.type, materialParams: JSON.stringify(item.physical),
+    }));
+    const codes = ['CS', 'P110', 'P95', 'P82', ...Array(22).fill('P110'), 'P82', 'P70', 'P45'];
+    const ids = codes.map((code) => materials.findIndex((item) => item.code === code));
+    for (const spacingMm of [0, 0.1, 0.2, 0.4, 0.7]) {
+        for (const offsetMm of [-15, 0, 15]) {
+            const scene = previewScene(ids, [{options}], {spacingMm}, {offsetMm});
+            assert.deepEqual(scene.optionIds, ids);
+            const clasp = scene.parts.find((part) => part.mesh === 'clasp');
+            const links = scene.parts.filter((part) => part.mesh === 'chopin');
+            for (const side of [-1, 1]) {
+                const half = links.filter((part) => side * part.point[0] > 0);
+                assert.ok(half.some((part) => Math.hypot(part.point[0] - clasp.point[0],
+                    part.point[1] - clasp.point[1]) <= clasp.radius + part.radius),
+                '链节未到达扣头, 间距 ' + spacingMm + ', 偏移 ' + offsetMm + ', 侧 ' + side);
+            }
+        }
+    }
+});

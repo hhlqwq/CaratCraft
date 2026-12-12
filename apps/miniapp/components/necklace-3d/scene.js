@@ -334,9 +334,8 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     }
 
     /** 在金属链的剩余弧段分配实际链段顺序, 穿珠区只保留必要连接. */
-    function drawChain(from, to) {
+    function drawChain(from, to, chainDistance) {
         if (!chains.length) return;
-        const chainDistance = from >= bodyEnd ? from - start - occupied : from - start;
         const visible = usable - occupied;
         let boundary = 0;
         let cursor = from;
@@ -351,7 +350,7 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
     }
 
     let cursor = bodyStart;
-    drawChain(start, cursor);
+    drawChain(start, bodyStart, 0);
     for (let index = 0; index < beads.length; index++) {
         const item = beads[index];
         const from = at(cursor);
@@ -407,7 +406,8 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
             cursor += spacing;
         }
     }
-    drawChain(cursor, end);
+    // 两侧共用预先算好的弧段边界, 避免逐颗累加小数后将右侧误判为左侧.
+    drawChain(bodyEnd, end, bodyStart - start);
     const branch = chains.find((chain) => /^[Yy]字链/.test(chain.chainStyle));
     if (branch) {
         const anchor = at(start + usable / 2);

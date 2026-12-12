@@ -147,7 +147,7 @@
                 <text class="material-hint" wx:if="{{checkingEdit}}">正在核对尺寸与库存…</text>
                 <text class="material-hint" wx:elif="{{editMode === 'replace'}}">点同类材料，只替换当前这一件。</text>
                 <text class="material-hint" wx:elif="{{addCount > 1}}">下次添加 {{addCount}} {{activeGroupType === 'pearl' ? '颗' : '件'}}</text>
-                <text class="material-hint" wx:else>{{activeGroupType === 'clasp' || activeGroupType === 'chain' ? '点选要使用的款式' : '点图片添加'}}</text>
+                <text class="material-hint" wx:else>{{activeGroupType === 'clasp' || activeGroupType === 'chain' ? '点选要使用的款式' : '点图添加 · 图片仅供参考'}}</text>
                 <button class="tool more-options" bindtap="toggleBatch" wx:if="{{editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">{{showBatch ? '收起数量' : '批量添加'}}</button>
             </view>
             <label class="add-count" wx:if="{{showBatch && editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">一次添加<input adjust-position="{{false}}" class="copy-count" type="number" maxlength="4" value="{{addCount}}" bindinput="changeAddCount" disabled="{{saving || checkingEdit}}" /></label>
@@ -160,23 +160,26 @@
                         data-variant="{{item}}" bindtap="selectMaterialVariant">{{item}}</button>
             </scroll-view>
             <view wx:if="{{!activeOptions.length}}" class="material-hint">当前没有可选材料</view>
-            <view class="option-strip design-material-grid">
+            <view class="design-material-grid">
                 <view class="option {{option.editing ? 'option-selected' : ''}}"
                             wx:for="{{activeOptions}}" wx:for-item="option" wx:key="id"
                             data-id="{{option.id}}">
                     <button class="option-add" data-id="{{option.id}}" bindtap="selectOption"
-                            aria-label="{{(editMode === 'replace' ? '换成' : '添加') + option.displayName}}">
-                    <view class="option-heading">
-                        <view class="option-name">{{option.displayName}}</view>
-                        <view class="option-metadata"><text wx:if="{{option.stockCapacity === 0}}">无剩余库存</text>
-                        <text wx:elif="{{option.referenceOnly}}">规格待确认</text>
-                        <text wx:elif="{{option.wireOption}}">{{option.wireCost != null ? '本作 ¥' + option.wireCost : '按裁用长度计价'}}</text>
-                        <text wx:else>{{option.priceDelta > 0 ? '¥' + option.priceDelta : option.priceDelta === 0 ? '无额外费用' : '以估价为准'}}</text></view>
-                    </view>
-                    <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
-                    <view wx:else class="option-placeholder">未配图片</view>
-                    <view wx:if="{{option.usedCount || option.photoKind}}" class="option-usage">{{option.editing ? '已选 · ' : ''}}{{option.usedCount ? '已用 ' + option.usedCount : option.photoKind}}</view>
-                    <view wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitHint}}</view>
+                            aria-label="{{(editMode === 'replace' ? '换成' : '添加') + option.displayName + (option.usedCount ? '，已用' + option.usedCount : '')}}">
+                        <view class="option-thumb">
+                            <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
+                            <view wx:else class="option-placeholder">未配图片</view>
+                            <text wx:if="{{option.usedCount}}" class="option-usage">×{{option.usedCount}}</text>
+                        </view>
+                        <view class="option-name">{{option.gridName}}</view>
+                        <view wx:if="{{option.gridSize}}" class="option-size">{{option.gridSize}}</view>
+                        <view wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitLabel}}</view>
+                        <view wx:if="{{option.photoLabel}}" class="option-reference">{{option.photoLabel}}</view>
+                        <view class="option-metadata"><text wx:if="{{option.stockCapacity === 0}}">无库存</text>
+                            <text wx:elif="{{option.referenceOnly}}">待确认</text>
+                            <text wx:elif="{{option.wireOption}}">{{option.wireCost != null ? '¥' + option.wireCost : '按长度'}}</text>
+                            <text wx:else>{{option.priceDelta > 0 ? '¥' + option.priceDelta : option.priceDelta === 0 ? '¥0' : '待估价'}}</text>
+                        </view>
                     </button>
                     <button class="option-info" data-id="{{option.id}}" bindtap="showMaterialInfo" aria-label="{{'查看' + option.displayName + '详情'}}">详情</button>
                 </view>

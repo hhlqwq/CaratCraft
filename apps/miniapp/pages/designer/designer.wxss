@@ -151,44 +151,6 @@
     margin-left: 4rpx;
 }
 
-.option-strip {
-    margin-top: 8rpx;
-    white-space: nowrap;
-}
-
-.option {
-    background: #f9f5ef;
-    border: 1rpx solid #e7dbcf;
-    border-radius: 10rpx;
-    box-sizing: border-box;
-    display: inline-flex;
-    flex-direction: column;
-    margin: 0 10rpx 0 0;
-    padding: 8rpx;
-    vertical-align: top;
-    width: 156rpx;
-}
-
-.option-selected {
-    background: #f2e8de;
-    border-color: #5b3a2e;
-}
-
-.option-image {
-    height: 112rpx;
-    width: 100%;
-}
-
-.option-name {
-    color: #40291f;
-    font-size: 22rpx;
-    line-height: 1.4;
-    margin-top: 10rpx;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .material-hint {
     color: #6f584a;
     font-size: 21rpx;
@@ -632,15 +594,25 @@
 .material-hint {font-size:14px; margin:0;}
 .material-actions .more-options, .extras-toggle {min-height:44px; font-size:14px; color:#5b3a2e;}
 .extras-toggle {margin:0 12px;}
-.design-material-grid {display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; white-space:normal;}
-.design-material-grid .option {position:relative; display:flex; flex-direction:column; width:auto; min-width:0; margin:0; padding:0; border:0; border-radius:12px;
-    background:#f5ece4; text-align:left; overflow:hidden;}
-.option-add {display:block; flex:1; width:100%; margin:0; padding:8px 8px 0; border-radius:0; text-align:left;
-    background:transparent; color:#40291f; line-height:1.4; white-space:normal;}
-.option-info {position:absolute; right:0; top:0; width:46px; height:46px; padding:0; margin:0;
-    display:flex; align-items:center; justify-content:center; background:#fffaf4; border-radius:0 0 0 14px; color:#79502f; font-size:15px;}
-.design-material-grid .option-add {padding:10px 10px 12px;}
+.design-material-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 8px; margin-top:3px;}
+.design-material-grid .option {position:relative; display:flex; min-width:0;}
+.design-material-grid .option-add {display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
+    width:100%; min-width:0; margin:0; padding:0; text-align:center; background:transparent; color:#40291f;
+    font-size:14px; font-weight:400; line-height:1.28; white-space:normal; overflow-wrap:anywhere;}
+.design-material-grid .option-info {position:absolute; right:0; bottom:0; width:40px; min-height:36px; padding:0; margin:0;
+    display:flex; align-items:center; justify-content:center; background:transparent; color:#845020; font-size:14px; font-weight:400;}
 .design-material-grid .option-add::after,.design-material-grid .option-info::after {border:0;}
+.option-thumb {position:relative; padding:3px; background:#f5ece3; border-radius:9px;}
+.option-selected .option-thumb {box-shadow:inset 0 0 0 1.5px #995920;}
+.option-image,.option-placeholder {display:block; width:100%; height:clamp(44px,12vw,60px); border-radius:6px; overflow:hidden;}
+.option-usage {position:absolute; right:1px; top:1px; padding:1px 4px; border-radius:8px; font-size:12px; background:#fffaf4; color:#693e23;}
+.option-selected .option-usage {background:#86512d; color:#fff;}
+.option-name {margin-top:5px; white-space:pre-line;}
+.option-size,.option-reference,.option-fit-note {font-size:13px; color:#735b4c;}
+.option-fit-note {color:#9b4821;}
+.option-metadata {display:flex; align-items:center; min-height:36px; margin-top:auto; padding:0 38px 0 2px; font-size:14px;
+    font-weight:600; color:#5b3a2e; text-align:left;}
+@media(min-width:370px) {.design-material-grid {grid-template-columns:repeat(auto-fill,minmax(80px,1fr));}}
 .variant-strip .instance {min-height:44px; padding:0 12px; font-size:15px; line-height:44px;}
 .confirm-toggle {width:100%; margin:0; padding:0; min-height:46px; text-align:left; font-size:16px; background:transparent; color:#784921;}
 .design-confirm .confirm-total text {font-size:22px;}
@@ -652,13 +624,6 @@
     .design-selection {grid-template-columns:minmax(0,1fr);}
     .selection-actions .design-action {flex:1;}
 }
-.design-material-grid .option-selected {box-shadow:inset 0 0 0 1px #905722; background:#f2e2d0;}
-.option-heading {min-height:42px; padding-right:37px; margin-bottom:7px; overflow-wrap:anywhere;}
-.design-material-grid .option-image, .design-material-grid .option-placeholder {display:block; width:100%; height:clamp(82px,24vw,116px); border-radius:8px; overflow:hidden;}
-.design-material-grid .option-name {font-size:15px; line-height:1.3; white-space:normal;
-    overflow:visible; overflow-wrap:anywhere; margin:0 0 3px;}
-.option-metadata {font-size:15px; font-weight:650; color:#5b3a2e; line-height:1.35;}
-.option-usage,.option-fit-note {font-size:14px; line-height:1.35; color:#6f584a; margin-top:3px;}
 .bottom-bar {display:flex; position:relative; flex:none; margin:0; gap:8px; background:#fffaf4;
     border-top:1px solid #e9ded1; padding:7px 12px calc(7px + env(safe-area-inset-bottom));}
 .bottom-bar button {min-height:48px; margin:0; flex:1; font-size:16px; line-height:1.25; border-radius:24px;}

@@ -64,6 +64,19 @@ function materialFitHint(option, carrier, hanger) {
     return '';
 }
 
+/** 网格仅显示简短的适配结论与参考图类型, 详情保留完整说明和来源. */
+function optionHints(option, carrier, active) {
+    const fitHint = materialFitHint(option, carrier, active);
+    const fitLabel = fitHint.includes('不足') ? '孔径不足' : fitHint.includes('待确认')
+        ? '尺寸待确认' : fitHint.includes('小于') ? '扣针过粗' : fitHint;
+    const photoLabel = /三维|结构/.test(option.photoKind || '') ? option.photoKind : '';
+    const name = (option.displayName || option.name || '').trim();
+    const spec = name.match(/^(\S.*?)\s*(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*mm$/i);
+    const gridName = spec ? spec[1].trim() : name.replace(/^(淡水|海水)(.{4,})$/, '$1\n$2');
+    const gridSize = spec ? spec[2] + ' mm' : '';
+    return {fitHint, fitLabel, photoLabel, gridName, gridSize};
+}
+
 /** 根据服务端剩余空间和配置时的库存计算可追加件数. */
 function additionalCapacity(option, type, rules, sizing, used) {
     const params = object(option.materialParams);
@@ -1080,7 +1093,7 @@ Page({
                     editing: Number(option.id) === Number(active?.id),
                     wireOption: current.type === 'chain' && object(option.materialParams).carrierKind === 'WIRE',
                     wireCost: wireLine?.optionId === option.id ? wireLine.linePrice : null,
-                    fitHint: materialFitHint(option, carrier, active),
+                    ...optionHints(option, carrier, active),
                     ...additionalCapacity(option, current.type, this.data.lengthRules, this.data.quote.sizing,
                         counts.get(Number(option.id)) || 0),
                 })),
@@ -1095,6 +1108,7 @@ Page({
         const notes = [
             option.name,
             option.sizeLabel,
+            option.fitHint,
             details.material || details.color,
             option.photoKind ? option.photoKind + '。材质、尺寸及珠孔以商家确认的信息为准。' : '',
             option.photoCredit ? [option.photoCredit, option.photoSource, option.photoLicense].filter(Boolean).join(' · ') : '',
