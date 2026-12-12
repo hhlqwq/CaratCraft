@@ -35,6 +35,7 @@ public class FormalCustomization {
     private final BusinessOrganization organizations;
     private final com.platform.modules.community.InspirationService inspiration;
 
+    private static final String NEEDS_QUOTE = com.platform.modules.mall.service.StaffReminders.needsQuote("r");
     private static final String REQUEST_SUMMARIES = """
             SELECT r.*,g.name AS goods_name,w.NICKNAME AS customer_name,d.created_at AS submitted_at,
                 NULLIF(JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.designName')), 'null') AS design_name,
@@ -42,10 +43,13 @@ public class FormalCustomization {
                 c.contact_source,
                 JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.referenceEstimate')) AS reference_estimate,
                 JSON_UNQUOTE(JSON_EXTRACT(d.configuration_json,'$.previewThumbnailPng')) AS thumbnail,
-                q.amount AS quote_amount
+                q.amount AS quote_amount, q.expires_at<=NOW() AS quote_expired,
+                intent.status AS intent_status
             FROM CC_CUSTOM_REQUEST r
             JOIN CC_CUSTOM_REQUEST_DESIGN d ON d.request_id=r.id AND d.revision=r.design_revision
             LEFT JOIN mall_goods g ON g.id=r.goods_id AND g.scope_org_no=r.scope_org_no
+            LEFT JOIN CC_PURCHASE_INTENT intent ON intent.active_design_id=r.snapshot_id
+                AND intent.user_id=r.user_id AND intent.scope_org_no=r.scope_org_no
             LEFT JOIN WX_USER w ON w.ID=r.user_id
             LEFT JOIN CC_CUSTOM_REQUEST_CONTACT c ON c.request_id=r.id AND c.design_revision=r.design_revision
             LEFT JOIN CC_CUSTOM_FORMAL_QUOTE q ON q.request_id=r.id AND q.version=r.quote_version
@@ -64,7 +68,7 @@ public class FormalCustomization {
             String contactMasked,
             String contactSource,
             @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-            String reminder) {}
+            String reminder, boolean quoteExpired, boolean hasIntent) {}
 
     /** 操作员与顾客共享公开的申请状态, 排除内部账户字段. */
     public record Request(
@@ -168,6 +172,7 @@ public class FormalCustomization {
                     && version == snapshot.getVersion()) {
                 return current;
             }
+            requireEditable(current);
             if ("ACCEPTED".equals(current.status()) && !expired(current)) {
                 throw new IllegalArgumentException("请先取消已确认报价再提交新的设计");
             }
@@ -282,7 +287,7 @@ public class FormalCustomization {
         String where = " WHERE 1=1" + scope.andWhere("r.scope_org_no", args)
                 + com.platform.modules.mall.service.StaffReminders.idFilter("r.id", ids, args);
         if ("TO_QUOTE".equals(state)) {
-            where += " AND r.status IN ('SUBMITTED','DECLINED')";
+            where += " AND " + NEEDS_QUOTE;
         } else if (state != null) {
             where += " AND r.status=?";
             args.add(state);
@@ -309,7 +314,9 @@ public class FormalCustomization {
                             String status = row.getString("status");
                             String org = row.getString("scope_org_no");
                             boolean eligible = ("SUBMITTED".equals(status) && reviewScope.permits(org))
-                                    || (List.of("SUBMITTED", "DECLINED").contains(status) && quoteScope.permits(org));
+                                    || (quoteScope.permits(org) && (List.of("SUBMITTED", "DECLINED").contains(status)
+                                            || (List.of("QUOTED", "ACCEPTED").contains(status)
+                                                    && row.getBoolean("quote_expired") && row.getString("intent_status") == null)));
                             return summary(row, true, reviewScope.permits(org),
                                     eligible ? (row.getBoolean("reminder_ignored") ? "IGNORED" : "PENDING") : null);
                         },
@@ -326,7 +333,7 @@ public class FormalCustomization {
     /** 工作室权限分别与审核和报价状态组合, 参数只由已授权机构生成. */
     private static String reminderEligibility(OrgActionScope review, OrgActionScope quote, List<Object> args) {
         return "((r.status='SUBMITTED'" + review.andWhere("r.scope_org_no", args)
-                + ") OR (r.status IN ('SUBMITTED','DECLINED')" + quote.andWhere("r.scope_org_no", args) + "))";
+                + ") OR (" + NEEDS_QUOTE + quote.andWhere("r.scope_org_no", args) + "))";
     }
 
     /** 只更新当前员工已看到的修订, 审核和报价入口共享忽略与恢复. */
@@ -356,15 +363,31 @@ public class FormalCustomization {
         return updated;
     }
 
+    /** 只认本人在同一工作室仍有效的需求, 撤销后释放设计占用. */
+    private Map<String, Object> activeIntent(Request row) {
+        return jdbc.queryForList("""
+                SELECT id,status FROM CC_PURCHASE_INTENT
+                WHERE user_id=? AND active_design_id=? AND scope_org_no=?
+                """, row.userId(), row.snapshotId(), row.organization()).stream().findFirst().orElse(null);
+    }
+
+    /** 购买需求处理期间不能覆盖顾客已经确认的设计或报价. */
+    private void requireEditable(Request row) {
+        if (activeIntent(row) != null) throw new IllegalArgumentException("请先查看已提交的购买需求，处理后再修改报价");
+    }
+
     /** 顾客只能读取自己提交的副本, 包含正式报价的历史版本. */
     public Map<String, Object> customerDetail(long id, long userId) {
         Request row = get(id, false);
         requireOwner(row, userId);
-        return detail(row);
+        var result = detail(row);
+        result.put("purchaseIntent", activeIntent(row));
+        return result;
     }
 
     /** 商家查看已提交副本和当下制作校验, 私人草稿不在此接口读取. */
-    public Map<String, Object> staffDetail(long id, OrgActionScope scope, OrgActionScope contactScope) {
+    public Map<String, Object> staffDetail(
+            long id, OrgActionScope scope, OrgActionScope contactScope, OrgActionScope intentScope) {
         Request row = get(id, false);
         requireScope(row, scope);
         var result = new java.util.LinkedHashMap<>(detail(row));
@@ -373,6 +396,11 @@ public class FormalCustomization {
         result.put("estimate", estimate);
         result.put("goodsName", configuration.getDesignName() == null || configuration.getDesignName().isBlank()
                 ? designTitle(estimate) : configuration.getDesignName());
+        var intent = activeIntent(row);
+        result.put("hasIntent", intent != null);
+        if (intent != null && intentScope.permits(row.organization())) {
+            result.put("purchaseIntentId", intent.get("id"));
+        }
         result.put("customerName", jdbc.queryForList("SELECT NICKNAME FROM WX_USER WHERE ID=?",
                 row.userId()).stream().findFirst().map(record -> record.get("NICKNAME")).orElse(""));
         if (contactScope.permits(row.organization())) {
@@ -415,7 +443,8 @@ public class FormalCustomization {
     public int publish(long id, QuoteForm form, OrgActionScope scope) {
         Request row = get(id, true);
         requireScope(row, scope);
-        if (expired(row) && "ACCEPTED".equals(row.status())) {
+        requireEditable(row);
+        if ("ACCEPTED".equals(row.status()) && expired(row)) {
             checkRevision(row, form.revision(), "ACCEPTED");
         } else {
             checkRevision(row, form.revision(), "SUBMITTED", "DECLINED", "QUOTED");
@@ -508,6 +537,7 @@ public class FormalCustomization {
                 && row.quoteVersion() == decision.version()) {
             return;
         }
+        requireEditable(row);
         if (!"QUOTED".equals(row.status())
                         && !("ACCEPTED".equals(row.status()) && !decision.accepted())
                 || decision.version() != row.quoteVersion()) {
@@ -628,14 +658,15 @@ public class FormalCustomization {
                                         WHERE request_id=? AND customer_visible=1 ORDER BY revision DESC LIMIT 100
                                         """,
                                         row.id())));
+
         result.put(
                 "primaryProductId",
                 jdbc
                         .queryForList(
-                                "SELECT primary_product_id FROM mall_goods WHERE id=? AND"
-                                        + " is_delete=0 AND is_on_sale=1",
+                                "SELECT primary_product_id FROM mall_goods WHERE id=? AND scope_org_no=? AND"
+                                        + " is_delete=0 AND is_on_sale=1 AND primary_product_id>0",
                                 Integer.class,
-                                row.goodsId())
+                                row.goodsId(), row.organization())
                         .stream()
                         .filter(java.util.Objects::nonNull)
                         .findFirst()
@@ -673,7 +704,8 @@ public class FormalCustomization {
                 row.getBigDecimal("quote_amount"),
                 thumbnail != null && thumbnail.length() <= 174764 && !"null".equals(thumbnail) ? thumbnail : null,
                 listContacts ? row.getString("contact_masked") : null,
-                listContacts ? row.getString("contact_source") : null, reminder);
+                listContacts ? row.getString("contact_source") : null, reminder,
+                row.getBoolean("quote_expired"), row.getString("intent_status") != null);
     }
 
     /** 根据当前实际珍珠搭配命名默认作品, 不采信模板题名. */

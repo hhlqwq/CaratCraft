@@ -1,4 +1,4 @@
-<view class="records custom-records {{detail && !detail.checkoutBlock && ((detail.request.status === 'QUOTED' && detail.quote && !detail.quote.expired) || detail.request.status === 'ACCEPTED') ? 'has-dock' : ''}}">
+<view class="records custom-records {{detail && (detail.canContinue || detail.purchaseIntent) ? 'has-dock' : ''}}">
     <view wx:if="{{!id}}" class="record-hero"><text class="record-title">定制与报价</text><text class="record-subtitle">查看商家报价和制作进度。</text></view>
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看定制申请" action="使用微信登录" />
     <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取定制申请" />
@@ -24,39 +24,49 @@
             <view class="record-head"><text class="record-number">申请 #{{detail.request.id}}</text><text class="record-status">{{detail.request.statusText}}</text></view>
         </view>
         <view class="design-record-hero">
-            <view wx:if="{{submitted}}" class="record-kicker">设计已提交</view>
+            <view wx:if="{{submitted && detail.request.status === 'SUBMITTED'}}" class="record-kicker">设计已提交</view>
             <product-photo wx:if="{{detail.design.previewPng}}" class="record-cover" snapshot="{{detail.design.previewPng}}" />
             <view wx:else class="record-note">这个提交版本没有保存三维预览</view>
             <view class="record-note">已提交设计第 {{detail.request.designRevision}} 版</view>
             <view wx:if="{{detail.request.status === 'SUBMITTED'}}" class="record-note">商家将确认制作可行性并提供正式报价。</view>
         </view>
-        <view wx:if="{{submitted}}" class="record-actions">
+        <view wx:if="{{submitted && detail.request.status === 'SUBMITTED'}}" class="record-actions">
             <navigator class="record-button" url="/pages/ucenter/customRequests/index" open-type="redirect">查看全部定制申请</navigator>
             <navigator class="record-button" url="/pages/diy/index" open-type="switchTab">返回首页</navigator>
         </view>
-        <view wx:if="{{detail.quote}}" class="record-card">
-            <view wx:if="{{detail.design.referenceEstimate != null}}" class="record-note">提交时参考估价 ¥{{detail.design.referenceEstimate}}</view>
-            <view class="record-head"><text>正式报价 · 第 {{detail.quote.version}} 版</text><text class="record-money">¥{{detail.quote.details.totalPrice}}</text></view>
-            <view class="record-note">{{detail.quote.expired ? '报价已过期，请等待商家更新' : '有效至 ' + detail.quote.expiresAt}}</view>
-            <view wx:for="{{detail.quote.details.components}}" wx:key="optionId" class="record-line">
-                <view>{{item.name}}<text class="record-note"> × {{item.quantity}}{{item.unit}}</text></view><text>¥{{item.linePrice}}</text>
+        <view wx:if="{{detail.quote}}" class="quote-paper">
+            <view class="record-head"><text>正式报价 · 第 {{detail.quote.version}} 版</text>
+                <text class="quote-total">¥{{detail.quote.details.totalPrice}}</text>
             </view>
-            <view class="record-line"><text>加工费</text><text>¥{{detail.quote.details.labor}}</text></view>
-            <view class="record-line"><text>特别费用</text><text>¥{{detail.quote.details.extra}}</text></view>
-            <view class="record-line"><text>运费</text><text>¥{{detail.quote.details.freight}}</text></view>
-            <view wx:if="{{detail.quote.details.discount > 0}}" class="record-line"><text>约定优惠</text><text>−¥{{detail.quote.details.discount}}</text></view>
-            <view class="record-note">预计制作 {{detail.quote.details.productionDays}} 天</view>
+            <view class="quote-terms">预计制作 {{detail.quote.details.productionDays}} 天</view>
+            <view wx:if="{{!detail.purchaseIntent && !detail.request.orderId && !detail.quote.expired}}" class="quote-terms">有效至 {{detail.quote.expiresAt}}</view>
+            <view wx:if="{{detail.design.referenceEstimate != null}}" class="record-note">提交时参考估价 ¥{{detail.design.referenceEstimate}}</view>
             <view wx:if="{{detail.quote.details.instructions}}" class="record-subtitle">{{detail.quote.details.instructions}}</view>
+            <button class="quote-breakdown" bindtap="toggleFees" aria-expanded="{{showFees}}">{{showFees ? '收起费用明细  −' : '查看材料和费用明细  ＋'}}</button>
+            <block wx:if="{{showFees}}">
+                <view wx:for="{{detail.quote.details.components}}" wx:key="optionId" class="record-line">
+                    <view>{{item.name}} × {{item.quantity}}{{item.unit}}</view><text>¥{{item.linePrice}}</text>
+                </view>
+                <view class="record-line"><text>加工费</text><text>¥{{detail.quote.details.labor}}</text></view>
+                <view wx:if="{{detail.quote.details.extra > 0}}" class="record-line"><text>特别费用</text><text>¥{{detail.quote.details.extra}}</text></view>
+                <view class="record-line"><text>运费</text><text>{{detail.quote.details.freight > 0 ? '¥' + detail.quote.details.freight : '免运费'}}</text></view>
+                <view wx:if="{{detail.quote.details.discount > 0}}" class="record-line"><text>约定优惠</text><text>−¥{{detail.quote.details.discount}}</text></view>
+            </block>
         </view>
         <view wx:if="{{actionError}}" class="record-note record-error">{{actionError}}</view>
-        <view wx:if="{{detail.request.status === 'QUOTED' && detail.quote && !detail.quote.expired}}" class="record-dock">
-            <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请商家重新报价</button>
-            <button class="record-button primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价并继续</button>
+        <view wx:if="{{detail.purchaseIntent}}" class="record-dock">
+            <text class="intent-state">{{detail.intentLabel || '需求已提交'}}</text>
+            <navigator class="record-button primary" url="/pages/ucenter/purchaseIntents/index?id={{detail.purchaseIntent.id}}">查看购买进度</navigator>
         </view>
-        <block wx:if="{{detail.request.status === 'ACCEPTED'}}">
-            <view wx:if="{{detail.checkoutBlock}}" class="record-note record-error" role="alert">
-                {{detail.checkoutBlock}}<merchant-contact inline="{{true}}" />
-                <button wx:if="{{detail.quote}}" class="record-button inline" disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>
+        <block wx:elif="{{detail.request.status === 'QUOTED' || detail.request.status === 'ACCEPTED'}}">
+            <view wx:if="{{detail.checkoutBlock}}" class="quote-block">
+                <view>{{detail.checkoutBlock}}</view>
+                <merchant-contact inline="{{true}}" />
+                <button wx:if="{{detail.quote}}" class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">{{detail.request.status === 'ACCEPTED' ? '请求修改设计' : '请商家重新报价'}}</button>
+            </view>
+            <view wx:elif="{{detail.request.status === 'QUOTED'}}" class="record-dock">
+                <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请商家重新报价</button>
+                <button class="record-button primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价并继续</button>
             </view>
             <view wx:else class="record-dock">
                 <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>

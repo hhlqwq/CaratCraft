@@ -44,7 +44,7 @@
                 <template #default="{row}">
                     <span v-if="row.reminder?.state === 'PENDING'" class="request-dot" title="待办提醒"></span>
                     <el-tag :type="tones[row.status] || 'info'" effect="light">
-                        {{ states[row.status] || '待核对' }}
+                        {{ row.hasIntent ? '已提交购买需求' : row.quoteExpired && ['QUOTED','ACCEPTED'].includes(row.status) ? '报价已过期' : states[row.status] || '待核对' }}
                     </el-tag>
                 </template>
             </el-table-column>
@@ -104,6 +104,11 @@
                     </section>
                 </aside>
                 <div class="detail-business">
+                    <div v-if="detail.hasIntent" class="request-progress">
+                        <span>顾客已提交购买需求</span>
+                        <el-button v-if="detail.purchaseIntentId && isAuth('mall:order:list') && isAuth('mall:order:info')"
+                            type="primary" @click="router.push({name:'mall-order', query:{intentId:detail.purchaseIntentId}})">查看购买需求</el-button>
+                    </div>
                     <el-alert v-if="detail.design.assessment" title="顾客申请工艺评估" type="warning" :closable="false" />
                     <el-alert v-if="!detail.estimate.checkoutReady" :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'" type="warning" :closable="false" />
                     <el-tabs v-model="tab">
@@ -337,7 +342,7 @@ const mayAdvise = computed(
 const mayQuote = computed(
     () =>
         isAuth('custom:request:quote') &&
-        detail.value?.estimate.checkoutReady &&
+        !detail.value?.hasIntent && detail.value?.estimate.checkoutReady &&
         (['SUBMITTED', 'DECLINED', 'QUOTED'].includes(detail.value.request.status) ||
             (detail.value.request.status === 'ACCEPTED' && detail.value.quotes[0]?.expired))
 );
@@ -692,6 +697,8 @@ function materialSize(row) {
 .quote-history-title {display:flex; align-items:center; gap:10px;}
 .contact-summary {display:flex; align-items:center; flex-wrap:wrap; gap:9px 18px; padding:12px; background:var(--el-fill-color-light); border-radius:6px; margin-bottom:10px;}
 .contact-summary span,.material-cell small {color:var(--el-text-color-secondary); margin-right:6px;}
+.request-progress {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    padding:10px 16px; gap:8px; background:var(--el-color-primary-light-9); color:var(--el-color-primary);}
 .customer-notes {width:100%; white-space:pre-wrap; overflow-wrap:anywhere;}
 .material-cell {display:flex; align-items:center; gap:8px;}
 .material-cell .el-image {width:35px; height:35px; flex:none; border-radius:4px; background:#f2eee8;}

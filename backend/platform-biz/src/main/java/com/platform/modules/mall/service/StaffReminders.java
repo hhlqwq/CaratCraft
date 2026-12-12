@@ -38,14 +38,28 @@ public class StaffReminders {
 
     private final JdbcTemplate jdbc;
 
+    /** 只允许内部固定的请求表别名, 过期的当前设计需重新报价, 已转购买需求的由联系岗位继续处理. */
+    public static String needsQuote(String alias) {
+        if (!Set.of("r", "t").contains(alias)) throw new IllegalArgumentException("无效申请表别名");
+        return """
+                (@.status IN ('SUBMITTED','DECLINED') OR (@.status IN ('QUOTED','ACCEPTED')
+                  AND EXISTS (SELECT 1 FROM CC_CUSTOM_FORMAL_QUOTE expiring
+                    WHERE expiring.request_id=@.id AND expiring.version=@.quote_version
+                    AND expiring.design_revision=@.design_revision AND expiring.expires_at<=NOW())
+                  AND NOT EXISTS (SELECT 1 FROM CC_PURCHASE_INTENT active_intent
+                    WHERE active_intent.user_id=@.user_id AND active_intent.active_design_id=@.snapshot_id
+                    AND active_intent.scope_org_no=@.scope_org_no)))
+                """.replace("@", alias);
+    }
+
     private static final Map<String, Task> EXISTING = Map.of(
-            "CUSTOM", Task.original("CC_CUSTOM_REQUEST", "revision", "t.status IN ('SUBMITTED','DECLINED')",
+            "CUSTOM", Task.original("CC_CUSTOM_REQUEST", "revision", needsQuote("t"),
                     "custom:request:list", "custom:request:quote"),
             "CUSTOM_REVIEW", Task.original("CC_CUSTOM_REQUEST", "revision", "t.status='SUBMITTED'",
                     "custom:request:list", "custom:request:review"),
             "COMMUNITY", Task.original("CC_COMMUNITY_POST", "version", "t.status='PENDING'",
                     "community:post:list", "community:post:moderate"),
-            "CONTACT", Task.original("CC_PURCHASE_INTENT", "revision", "t.status='PENDING'",
+            "CONTACT", Task.original("CC_PURCHASE_INTENT", "revision", "t.status IN ('PENDING','CONTACTED')",
                     "mall:order:list", "mall:order:info", "mall:order:save"),
             "CARE_PROCESS", Task.original("CC_AFTER_CARE", "revision", "t.status IN ('NEW','IN_TRANSIT','INSPECTED')",
                     "mall:care:list", "mall:care:process"),

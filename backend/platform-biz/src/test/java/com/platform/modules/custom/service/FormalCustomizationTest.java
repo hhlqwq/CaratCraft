@@ -61,6 +61,17 @@ class FormalCustomizationTest {
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
+    /** 已提交购买需求时, 即使商家已有调价权限也不能覆盖被冻结的报价. */
+    @Test
+    void protectsSubmittedPurchaseIntent() {
+        selected("ACCEPTED", 4, 1);
+        when(jdbc.queryForList(contains("active_design_id"), eq(7L), eq(17L), eq("01")))
+                .thenReturn(List.of(java.util.Map.of("id", 91L, "status", "CONTACTED")));
+        var error = assertThrows(IllegalArgumentException.class, () -> service.publish(18, form(4), studio));
+        assertEquals("请先查看已提交的购买需求，处理后再修改报价", error.getMessage());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
     /** 总价来自实际用量、人工单价与所有费用, 并保存冻结的材料清单. */
     @Test
     void publishesAnImmutableBreakdownAtTheActualAmount() {

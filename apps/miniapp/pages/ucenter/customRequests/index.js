@@ -12,11 +12,14 @@ const statusNames = {
 
 /** 将申请状态及时间转换为个人中心显示字段. */
 function presentRequest(item) {
-    return {...item, statusText: statusNames[item.status] || '待确认状态'};
+    const expired = item.quoteExpired && ['ACCEPTED', 'QUOTED'].includes(item.status);
+    return {...item, statusText: item.hasIntent ? '已提交购买需求'
+        : expired ? '等待更新报价' : statusNames[item.status] || '待确认状态'};
 }
 
 /** 已确认报价仍须具备当前版本、有效期和主规格才能进入结算. */
 function checkoutBlock(detail) {
+    if (detail.purchaseIntent || detail.hasIntent) return '已提交购买需求';
     if (!detail.quote) return '当前没有可用的正式报价，请联系商家更新。';
     if (detail.quote.expired) return '这份报价已过期，请联系商家重新报价。';
     if (!detail.primaryProductId) return '商家尚未配置该款式的购买规格，请联系商家处理。';
@@ -81,7 +84,11 @@ Page({
                 this.setData({
                     detail: {
                         ...result,
-                        request: presentRequest(result.request),
+                        request: presentRequest({...result.request, quoteExpired: quote?.expired,
+                            hasIntent: Boolean(result.purchaseIntent)}),
+                        intentLabel: {PENDING:'等待商家联系', CONTACTED:'商家已联系，待确认', CONFIRMED:'商家已确认需求'}[result.purchaseIntent?.status],
+                        canContinue: ['QUOTED', 'ACCEPTED'].includes(result.request.status)
+                            && !checkoutBlock({...result, quote}),
                         quote: quote || null,
                         checkoutBlock: checkoutBlock({...result, quote}),
                         events: result.events.map((event) => ({
@@ -113,6 +120,11 @@ Page({
         }
     },
 
+    /** 按需展开费用明细, 不重新拉取整份申请. */
+    toggleFees() {
+        this.setData({showFees: !this.data.showFees});
+    },
+
     /** 从列表查看一项本人申请. */
     open(event) {
         wx.navigateTo({
@@ -125,7 +137,7 @@ Page({
         const {id, detail, acting} = this.data;
         const accepted = event.currentTarget.dataset.accept === 'yes';
         const token = wx.getStorageSync('token');
-        if (acting || !token || !detail?.quote || (accepted && detail.quote.expired)) {
+        if (acting || !token || !detail?.quote || detail.purchaseIntent || (accepted && checkoutBlock(detail))) {
             return;
         }
         const sequence = this.sequence;

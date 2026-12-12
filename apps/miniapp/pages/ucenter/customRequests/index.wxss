@@ -1,13 +1,19 @@
 @import "../../../styles/consumer-records.wxss";
-.custom-record-meta {display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid #eee2d7;}
-.custom-record-body {display:flex; align-items:center; gap:12px; padding-top:12px;}
+.custom-record-meta {display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.custom-record-body {display:flex; align-items:center; gap:12px; padding-top:8px;}
 .custom-record-body .record-thumb {flex:none;}
 .custom-record-body .record-money {display:block; margin-top:6px;}
 .custom-grow {min-width:0; flex:1; overflow-wrap:anywhere;}
 
 .custom-records .record-dock .primary {flex:1.4;}
 .custom-records .custom-list-row {border:0; padding:12px 0; border-radius:0; background:none;}
-.custom-record-meta {border:0; padding-bottom:0;}
-.custom-record-body {padding-top:8px;}
 .design-record-hero {padding-bottom:18px;}
 .design-record-hero .record-cover {height:clamp(190px,65vw,340px); margin-top:0;}
+
+.quote-paper {padding:16px 18px 6px; background:linear-gradient(120deg,#f8ecdd,#fffaf4); border-radius:16px;}
+.quote-total {font-size:26px; font-weight:600; color:#753f1a; font-variant-numeric:tabular-nums;}
+.quote-terms,.intent-state,.quote-block {font-size:15px; line-height:1.65; color:#5b3a2e;}
+.intent-state {flex:1;}
+.quote-block {padding:14px 0;}
+.quote-breakdown {display:flex; align-items:center; min-height:46px; margin:6px 0 0; padding:0; background:transparent; color:#805024; font-size:15px;}
+.quote-breakdown::after {border:0;}

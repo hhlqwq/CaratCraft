@@ -217,7 +217,7 @@ public class PurchaseIntentService {
         String ignored = "EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
                 + " AND m.kind='CONTACT' AND m.target_id=i.id AND m.business_revision=i.revision)";
         if (staff != null && !"ALL".equals(reminders)) {
-            where += " AND i.status='PENDING'" + contactScope.andWhere("i.scope_org_no", args)
+            where += " AND i.status IN ('PENDING','CONTACTED')" + contactScope.andWhere("i.scope_org_no", args)
                     + ("PENDING".equals(reminders) ? " AND NOT " : " AND ") + ignored;
             args.add(staff);
         }
@@ -227,7 +227,7 @@ public class PurchaseIntentService {
                     + where + " ORDER BY id DESC LIMIT 20 OFFSET ?", args.toArray());
         }
         var projectionArgs = new ArrayList<Object>();
-        String projection = ",CASE WHEN i.status='PENDING'" + contactScope.andWhere("i.scope_org_no", projectionArgs)
+        String projection = ",CASE WHEN i.status IN ('PENDING','CONTACTED')" + contactScope.andWhere("i.scope_org_no", projectionArgs)
                 + " THEN IF(" + ignored + ",'IGNORED','PENDING') END AS reminder";
         projectionArgs.add(staff);
         projectionArgs.addAll(args);
@@ -252,7 +252,7 @@ public class PurchaseIntentService {
         if (rows.isEmpty()) throw new IllegalArgumentException("购买需求不存在或无权处理");
         var row = rows.getFirst();
         String previous = (String) row.get("status");
-        if (number(row.get("revision")).intValue() != action.revision()
+        if (previous.equals(next) || number(row.get("revision")).intValue() != action.revision()
                 || (!OPEN.contains(previous) && !("CONFIRMED".equals(previous)
                         && userId == null && "CANCELLED".equals(next)))) {
             throw new IllegalArgumentException("记录已变更，请刷新后处理");

@@ -71,7 +71,8 @@ public class CustomRequestController {
     @GetMapping("/{id}")
     @RequiresPermissions(LIST)
     public RestResponse<Map<String, Object>> detail(@PathVariable long id) {
-        return RestResponse.ok(requests.staffDetail(id, authority.scope(LIST), authority.scope(REVIEW)));
+        var intentScope = authority.scope("mall:order:list").intersect(authority.scope("mall:order:info"));
+        return RestResponse.ok(requests.staffDetail(id, authority.scope(LIST), authority.scope(REVIEW), intentScope));
     }
 
     /** 仅处理人员可以主动查看已授权号码, 审计不保存号码. */

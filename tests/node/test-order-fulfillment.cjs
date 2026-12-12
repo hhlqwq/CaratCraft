@@ -28,10 +28,14 @@ function fixture(file = 'order.vue') {
             .match(/<script>([\s\S]*?)<\/script>/)[1]
             .replace(/^import .*;$/gm, '')
             .replace('export default', 'module.exports ='),
-        {module: box, OrderDetail: {}, RefundPanel: {}}
+        {module: box, OrderDetail: {}, RefundPanel: {}, InlineReminderToolbar: {}, InlineReminderColumn: {},
+            PurchaseIntentPanel: {}, window: {removeEventListener() {}}, notifyDashboardChange() {}}
     );
     const component = box.exports;
     const page = component.data();
+    page.$route = {query: {}};
+    page.reminders = {read: (page, limit, query) => query({page, limit})};
+    page.shippingCompanyOptions = [{name: '顺丰'}];
     for (const [name, method] of Object.entries(component.methods)) {
         page[name] = method.bind(page);
     }
@@ -80,6 +84,23 @@ test('订单列表隔离乱序并保留失败页', async () => {
     assert.equal(page.dataList[0].id, 20);
     assert.ok(page.listError);
     assert.equal(page.loading, false);
+});
+
+/** 进入购买需求不读取正式订单, 发货字典在打开弹窗时再读取. */
+test('按当前订单入口加载必要数据', async () => {
+    const {page, calls} = fixture();
+    page.switchList('intents');
+    assert.equal(calls.length, 0);
+    page.switchList('orders');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, '/mall/order/list');
+    calls[0].resolve({data: {code: 0, data: {records: page.dataList, total: 1}}});
+    await tick();
+    page.shippingCompanyOptions = [];
+    page.shipOrder(page.dataList[0]);
+    assert.equal(calls[1].url, '/mall/shipping/queryAll');
+    calls[1].resolve({data: {code: 0, data: []}});
+    await tick();
 });
 
 /** 校验尚未完成时重复点击也不能发出两次发货. */

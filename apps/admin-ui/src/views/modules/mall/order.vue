@@ -4,9 +4,9 @@
             <el-tag>从待办打开记录</el-tag>
             <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
         </div>
-        <el-radio-group v-model="view" style="margin-bottom: 16px">
-            <el-radio-button value="orders">正式订单</el-radio-button>
-            <el-radio-button value="intents">购买需求</el-radio-button>
+        <el-radio-group v-model="view" style="margin-bottom: 16px" @change="switchList">
+            <el-radio-button value="orders">正式订单{{ counts.toShip ? ' · 待发货 ' + counts.toShip : '' }}</el-radio-button>
+            <el-radio-button value="intents">购买需求{{ counts.contactPending ? ' · 待跟进 ' + counts.contactPending : '' }}</el-radio-button>
         </el-radio-group>
         <purchase-intent-panel v-if="view === 'intents'" :pending-only="$route.query.todo === 'contactPending'" :initial-status="String($route.query.intentStatus || '')"
             :selected-id="String($route.query.intentId || '')"
@@ -257,6 +257,7 @@ export default {
     data() {
         return {
             view: '',
+            counts: {},
             commerceMode: '',
             pageActive: true,
             pageEpoch: 0,
@@ -296,7 +297,7 @@ export default {
             },
         };
     },
-    /** 每次激活重新读取实际订单与快递公司. */
+    /** 按经营模式或入口先加载当前列表. */
     activated() {
         this.pageActive = true;
         this.pageEpoch++;
@@ -311,18 +312,23 @@ export default {
             through: query.through || '',
         };
         this.pageSize = [10, 20, 50, 100].includes(Number(query.limit)) ? Number(query.limit) : 10;
-        if (this.isAuth('mall:order:ship')) {
-            this.loadShippingCompanies();
-        }
-        this.getDataList(Math.max(1, Number.parseInt(query.page, 10) || 1));
+        if (this.view === 'orders') this.readOrders(query);
         const epoch = this.pageEpoch;
+        window.addEventListener('caratcraft-dashboard-change', this.reloadCounts);
         loadDashboardSummary().then((summary) => {
             if (this.pageActive && epoch === this.pageEpoch) {
+                this.counts = summary;
                 this.commerceMode = summary.commerceMode;
-                if (!this.view) this.view = this.initialView(this.$route.query) || 'orders';
+                if (!this.view) {
+                    this.view = this.initialView(this.$route.query) || 'orders';
+                    if (this.view === 'orders') this.readOrders(this.$route.query);
+                }
             }
         }).catch(() => {
-            if (this.pageActive && epoch === this.pageEpoch && !this.view) this.view = 'orders';
+            if (this.pageActive && epoch === this.pageEpoch && !this.view) {
+                this.view = 'orders';
+                this.readOrders(this.$route.query);
+            }
         });
     },
     /** 离页后关闭子弹窗并废弃旧请求. */
@@ -336,12 +342,34 @@ export default {
     watch: {
         /** 清除单据定位或切换待办时重新读取第一页. */
         '$route.query'(query, old) {
-            if (this.$route.name !== 'mall-order' || (query.orderId === old.orderId && query.todo === old.todo)) return;
+            if (!this.pageActive || this.$route.name !== 'mall-order' ||
+                (query.orderId === old.orderId && query.intentId === old.intentId &&
+                    query.todo === old.todo && query.intentStatus === old.intentStatus)) return;
             this.view = this.initialView(query) || 'orders';
-            if (this.view === 'orders') this.getDataList(1);
+            if (this.view === 'orders') this.readOrders(query);
         },
     },
     methods: {
+        /** 订单与购买需求共用侧栏, 分开标示待办数量及去向. */
+        reloadCounts() {
+            const epoch = this.pageEpoch;
+            loadDashboardSummary().then((summary) => {
+                if (this.pageActive && epoch === this.pageEpoch) this.counts = summary;
+            }).catch(() => { if (this.pageEpoch === epoch) this.counts = {}; });
+        },
+        /** 从待办切换时仍显示另一组待办, 不沿用旧记录的定位条件. */
+        switchList(value) {
+            const todo = value === 'orders' ? 'toShip' : 'contactPending';
+            if (this.$route.query.todo && this.counts[todo] && this.$route.query.todo !== todo) {
+                this.$router.replace({name: 'mall-order', query: {todo}});
+            } else if (value === 'orders') {
+                this.readOrders(this.$route.query);
+            }
+        },
+        /** 联系模式不预读隐藏的正式订单和配送选项. */
+        readOrders(query) {
+            this.getDataList(Math.max(1, Number.parseInt(query.page, 10) || 1));
+        },
         /** 工作台深链接优先于店铺当前经营方式. */
         initialView(query) {
             if (query.todo === 'contactPending' || query.intentId) return 'intents';
@@ -362,6 +390,7 @@ export default {
         },
         /** 关闭旧弹窗, 不允许迟到确认或写入结果影响重新进入的页面. */
         leavePage() {
+            window.removeEventListener('caratcraft-dashboard-change', this.reloadCounts);
             this.pageActive = false;
             this.pageEpoch++;
             this.loading = false;
@@ -660,6 +689,7 @@ export default {
             ) {
                 return;
             }
+            if (!this.shippingCompanyOptions.length) this.loadShippingCompanies();
             this._shipVersion = (this._shipVersion || 0) + 1;
             this.shipForm = {
                 id: row.id,

@@ -55,7 +55,7 @@ public class MerchantDashboardController {
                 var reminderArgs = new ArrayList<>(args);
                 reminderArgs.add(staff);
                 data.put("contactPending", jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT i WHERE status='PENDING'" + filter
+                        "SELECT COUNT(*) FROM CC_PURCHASE_INTENT i WHERE status IN ('PENDING','CONTACTED')" + filter
                         + " AND NOT EXISTS (SELECT 1 FROM CC_STAFF_REMINDER_IGNORE m WHERE m.staff_id=?"
                         + " AND m.kind='CONTACT' AND m.target_id=i.id AND m.business_revision=i.revision)",
                         Long.class, reminderArgs.toArray()));
@@ -83,7 +83,7 @@ public class MerchantDashboardController {
                 "custom:request:list",
                 "custom:request:quote",
                 "r.scope_org_no",
-                "CC_CUSTOM_REQUEST r WHERE r.status IN ('SUBMITTED','DECLINED')");
+                "CC_CUSTOM_REQUEST r WHERE " + com.platform.modules.mall.service.StaffReminders.needsQuote("r"));
         count(
                 data,
                 "careReview",

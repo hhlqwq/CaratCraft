@@ -11,7 +11,7 @@
     <consumer-state wx:elif="{{readLoading && !rows.length}}" kind="loading" title="正在读取购买记录" />
     <consumer-state wx:elif="{{readError}}" kind="error" title="购买记录暂时无法显示" detail="{{readError}}" action="重试" bind:action="load" />
     <block wx:elif="{{detail}}">
-        <view class="record-hero"><text class="record-title">{{submitted ? '购买需求已提交' : detail.goodsName}}</text><text class="record-subtitle">需求 {{detail.id}} · {{detail.createdAt}}</text></view>
+        <view class="record-hero"><text class="record-title">{{submitted ? '购买需求已提交' : detail.goodsName}}</text><text class="record-subtitle">编号 {{detail.id}} · {{detail.createdAt}}</text></view>
         <view class="record-card">
             <view class="record-head"><text class="record-section-title">联系安排</text><text class="record-status">{{detail.label}}</text></view>
             <text wx:if="{{detail.status === 'PENDING'}}" class="record-subtitle">请留意商家来电，双方核对后再安排购买。</text>
@@ -28,9 +28,16 @@
             <product-photo wx:if="{{detail.snapshot.quote.previewPng}}" class="record-cover" snapshot="{{detail.snapshot.quote.previewPng}}" />
             <view wx:for="{{detail.snapshot.products}}" wx:key="lineKey" class="record-item">
                 <product-photo class="record-thumb" src="{{item.image}}" />
-                <view><text class="record-item-title">{{item.name}}</text><text class="record-item-meta">{{item.specification}} · 数量 {{item.item.number}}</text></view>
+                <view>
+                    <text class="record-item-title">{{item.name}}</text>
+                    <text wx:if="{{item.specification}}" class="record-item-meta">{{item.specification}}</text>
+                    <text class="record-item-meta">{{!detail.snapshot.quote && item.unitPrice != null ? '单价 ¥' + item.unitPrice + ' × ' : '数量 '}}{{item.item.number}} 件</text>
+                </view>
             </view>
             <text wx:if="{{detail.snapshot.quote}}" class="record-note">正式报价第 {{detail.snapshot.quote.formalQuoteVersion}} 版</text>
+            <view wx:if="{{!detail.snapshot.quote && detail.snapshot.freight != null}}" class="record-line">
+                <text>运费</text><text>{{detail.snapshot.freight > 0 ? '¥' + detail.snapshot.freight : '免运费'}}</text>
+            </view>
             <view class="record-line"><text>核对金额</text><text class="record-money">¥{{detail.amount}}</text></view>
         </view>
         <view class="record-actions">

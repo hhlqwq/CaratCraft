@@ -89,7 +89,7 @@ export default {
                 {key: 'diy', label: '定制配置', route: 'custom-configuration'},
                 {key:'customTasks', label:'待处理定制', route:'custom-requests', todo:'requests'},
                 {key:'workPending', label:'待处理工单', route:'custom-work-order', todo:'work'},
-                {key: 'contactPending', label: '待联系需求', route: 'mall-order', todo: 'contactPending'},
+                {key: 'contactPending', label: '待跟进需求', route: 'mall-order', todo: 'contactPending'},
                 {key: 'toShip', label: '待发货', route: 'mall-order', todo: 'toShip'},
                 {
                     key: 'supportPending',
