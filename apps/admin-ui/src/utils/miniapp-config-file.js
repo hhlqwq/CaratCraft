@@ -71,7 +71,7 @@ export async function miniappDirectoryHandle(directory) {
 /** 同一站点入口提供可用的本机或已确认局域网地址, 不扫描访客网卡. */
 export function developmentTargets(active, current, network) {
     const localUrl = current?.mode === 'local' ? new URL(current.origin) : null;
-    const detected = localUrl && network?.address ? 'http://' + network.address + ':' + (localUrl.port || (localUrl.protocol === 'https:' ? '443' : '80')) : null;
+    const detected = localUrl && network?.address ? localUrl.protocol + '//' + network.address + (localUrl.port ? ':' + localUrl.port : '') : null;
     return {
         ...active,
         local: current?.mode === 'local' ? current.origin : active.local,
@@ -81,17 +81,18 @@ export function developmentTargets(active, current, network) {
 
 /** 只读宿主机工具在授权项目写出的短效 IPv4, 不读取环境文件. */
 export async function readHostNetwork(directory, now = Date.now()) {
-    if (!directory || directory.name === 'config') return null;
+    if (!directory) return null;
+    if (directory.name === 'config') return {issue: 'ROOT'};
     try {
         const deploy = await directory.getDirectoryHandle('deploy');
         const raw = JSON.parse(await getProjectFile(deploy, hostNetworkFile, 160));
         const age = now / 1000 - raw.observedAt;
-        if (!Number.isInteger(raw.observedAt) || age < -2 || age > 25) return null;
+        if (!Number.isInteger(raw.observedAt) || age < -2 || age > 25) return {issue: 'STALE'};
         const address = typeof raw.address === 'string' && privateIpv4.test(raw.address) &&
             raw.address.split('.').every((part) => Number(part) <= 255) ? raw.address : '';
-        return {address};
-    } catch {
-        return null;
+        return address ? {address} : {issue: 'OFFLINE'};
+    } catch (error) {
+        return {issue: error.name === 'NotAllowedError' ? 'PERMISSION' : 'MISSING'};
     }
 }
 

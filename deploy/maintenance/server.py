@@ -82,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, metrics.current())
             elif self.path == '/release':
                 self.reply(200, upgrades.current_release())
+            elif self.path == '/backup-inventory':
+                self.reply(200, resources.backup_inventory())
             elif self.path == '/resource-preview':
                 self.reply(200, resources.preview(TOKEN.read_bytes().strip()))
             elif self.path == '/jobs':

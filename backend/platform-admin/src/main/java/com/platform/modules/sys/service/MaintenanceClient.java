@@ -38,7 +38,7 @@ public class MaintenanceClient {
 
     /** 获取固定的非敏感状态, 不接受客户端传入的URL. */
     public JsonNode read(String resource) {
-        if (!java.util.Set.of("monitor", "release", "jobs", "log-status", "resource-preview")
+        if (!java.util.Set.of("monitor", "release", "jobs", "log-status", "resource-preview", "backup-inventory")
                 .contains(resource)) {
             throw new IllegalArgumentException("无效维护查询");
         }
@@ -229,6 +229,10 @@ public class MaintenanceClient {
                 throw new IllegalStateException("维护响应大小异常");
             }
             JsonNode result = json.readTree(response.body());
+            // 旧安装的维护服务可能尚未更新, 仅在缺少只读端点时兼容旧盘点.
+            if (response.statusCode() == 404 && "backup-inventory".equals(resource)) {
+                return read("resource-preview");
+            }
             if (response.statusCode() != 200) {
                 throw new IllegalArgumentException(result.path("message").asText("维护操作未完成"));
             }

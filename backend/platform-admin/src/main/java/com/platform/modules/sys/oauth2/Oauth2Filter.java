@@ -150,6 +150,7 @@ public class Oauth2Filter extends AuthenticatingFilter {
                                             "/platform/release",
                                             "/platform/jobs",
                                             "/platform/resource-preview",
+                                            "/platform/backup-inventory",
                                             "/platform/logs",
                                             "/platform/logs/management",
                                             "/platform/runtime-logs")

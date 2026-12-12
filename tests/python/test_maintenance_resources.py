@@ -41,6 +41,10 @@ class ResourceCleanupTests(unittest.TestCase):
                         "backupComplete": True,
                         "updatedAt": (datetime.now(timezone.utc) - timedelta(days=age)).isoformat(),
                     }))
+                with patch.object(resources.docker_api, "request", side_effect=AssertionError("不应访问 Docker")):
+                    inventory = resources.backup_inventory()
+                    self.assertEqual([row["id"] for row in inventory["history"]], jobs[::-1])
+                    self.assertTrue(all(not row["backupComplete"] for row in inventory["history"]))
                 secret = b"isolated-preview-secret"
                 preview = resources.preview(secret)
                 self.assertEqual([job["id"] for job in preview["candidates"]], jobs[:1])

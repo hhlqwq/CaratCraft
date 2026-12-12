@@ -68,6 +68,34 @@ def matches_historic_image(image, release, labels):
             and labels.get(SOURCE_LABEL) == release["sourceDigest"])
 
 
+def backup_info(job, folder):
+    """只读取已登记备份大小, 不跟随链接, 摘要核验仍由专门入口完成."""
+    backup = folder / "backup"
+    database = 0 if backup.is_symlink() else file_size(backup / "database.sql")
+    uploads = 0 if backup.is_symlink() else file_size(backup / "uploads.tar")
+    complete = (database > 0 and uploads > 0 and bool(job.get("backupComplete"))
+                and 0 < file_size(backup / "checksums.json") <= 4096)
+    return {"databaseBackupBytes": database, "uploadsBackupBytes": uploads,
+            "backupBytes": database + uploads, "backupComplete": complete}
+
+
+def backup_inventory():
+    """独立查询备份记录, 不需要访问 Docker 或盘点镜像及缓存."""
+    history = []
+    for path in (upgrades.STATE / "jobs").glob("*/job.json"):
+        if path.parent.is_symlink() or path.is_symlink():
+            continue
+        job = json.loads(path.read_text())
+        if upgrades.job_path(job["id"]) != path:
+            raise ValueError("备份任务归属异常")
+        info = backup_info(job, path.parent)
+        if info["backupBytes"] or job.get("backupComplete"):
+            history.append({"id": job["id"], "version": job["version"],
+                            "updatedAt": job["updatedAt"], "backupRegistered": True, **info})
+    history.sort(key=lambda row: row["updatedAt"], reverse=True)
+    return {"history": history, "startupBackups": startup_backups()}
+
+
 def snapshot():
     """按运行引用、回滚链、任务状态及项目归属生成当前清理候选."""
     disk_use = docker_api.request("/system/df")
@@ -107,11 +135,7 @@ def snapshot():
         folder = upgrades.job_path(job["id"]).parent
         package = folder / "package" / "images.tar"
         package_size = 0 if package.parent.is_symlink() else file_size(package)
-        backup = folder / "backup"
-        database_size = 0 if backup.is_symlink() else file_size(backup / "database.sql")
-        uploads_size = 0 if backup.is_symlink() else file_size(backup / "uploads.tar")
-        backup_registered = (database_size > 0 and uploads_size > 0 and bool(job.get("backupComplete"))
-                             and 0 < file_size(backup / "checksums.json") <= 4096)
+        backup = backup_info(job, folder)
         if job["id"] == current_job:
             protection = "当前安装版本"
         elif job["id"] == rollback_job:
@@ -136,8 +160,7 @@ def snapshot():
                     }
         history.append({"id": job["id"], "version": job["version"], "status": job["status"],
                         "updatedAt": job["updatedAt"], "imageArchiveBytes": package_size,
-                        "backupBytes": database_size + uploads_size, "backupComplete": backup_registered,
-                        "databaseBackupBytes": database_size, "uploadsBackupBytes": uploads_size,
+                        **backup,
                         "rollbackVersion": job.get("original", {}).get("version"),
                         "archiveProtection": protection or ("可清理镜像归档" if package_size else "无镜像归档")})
         if package_size and not protection:

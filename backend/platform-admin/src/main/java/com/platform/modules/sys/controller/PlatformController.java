@@ -82,6 +82,14 @@ public class PlatformController {
         return RestResponse.ok(maintenance.read("release"));
     }
 
+    /** 备份列表独立于资源盘点, 不提供下载路径及执行入口. */
+    @GetMapping("/backup-inventory")
+    @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)
+    public RestResponse<?> backups() {
+        console.requirePlatform();
+        return RestResponse.ok(maintenance.read("backup-inventory"));
+    }
+
     /** 读取超管专用的资源清理预览. */
     @GetMapping("/resource-preview")
     @RequiresPermissions(BackOfficePermissions.PLATFORM_RELEASE)

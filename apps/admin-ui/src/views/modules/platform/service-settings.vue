@@ -56,22 +56,22 @@
                     <div v-if="selected === 'addresses'" class="environment-commands">
                         <h3>切换微信开发调试</h3>
                         <p v-if="state.pending">有尚未生效的发布地址。调试切换继续使用当前生效的发布配置。</p>
-                        <p v-if="syncDirectory && currentOrigin?.mode === 'local'">
-                            {{ hostNetwork?.address ? '已找到电脑的局域网地址 ' + hostNetwork.address :
-                               '等待本机网络检测。可先使用模拟器。' }}
+                        <p v-if="syncDirectory && currentOrigin?.mode === 'local'" class="network-result" role="status">
+                            {{ networkHint }}
+                            <el-button v-if="hostNetwork?.issue === 'ROOT'" text type="primary" @click="switchDevelopment('lan', true)">选择根目录并切换真机</el-button>
                         </p>
                         <p v-if="!canWriteLocally">请在这台电脑的 localhost 管理后台使用支持目录授权的浏览器。</p>
                         <div v-else class="development-targets">
                             <button type="button" :disabled="!localTargets.local || busy || syncing" @click="switchDevelopment('local')">
                                 <strong>电脑模拟器</strong><span>开发者工具里查看</span>
                             </button>
-                            <button type="button" :disabled="(!localTargets.lan && !!syncDirectory && hostNetwork !== null) || busy || syncing" @click="switchDevelopment('lan')">
+                            <button type="button" :disabled="busy || syncing" @click="switchDevelopment('lan')">
                                 <strong>手机真机</strong><span>手机和电脑连接同一网络</span>
                             </button>
                         </div>
                         <p>{{ syncStatus }}。切换后在微信开发者工具重新编译。</p>
-                        <details class="environment-advanced">
-                        <summary>目录关联、下载和手动核对</summary>
+                        <details class="environment-advanced" :open="networkHelp">
+                        <summary>网络检测、项目目录和备用下载</summary>
                         <div class="environment-command-options">
                             <el-select v-model="syncMode" :disabled="syncing" aria-label="小程序开发地址">
                                 <el-option v-if="currentOrigin" :label="currentOrigin.mode === 'lan'
@@ -98,9 +98,9 @@
                         <p v-if="syncMode === 'current'">当前站点地址仅用于本次开发版配置。切换 Wi-Fi 后，可从新地址打开后台并重新生成。</p>
                         <p v-if="canWriteLocally">首次授权 CaratCraft 项目根目录。已有小程序配置目录也可继续写入，关联根目录后可读取本机网卡。浏览器会记住关联，按提示续授权。</p>
                         <p v-else>当前页面无法写入目录。浏览器需支持目录授权且在本机地址或 HTTPS 入口打开。也可以将下载文件保存为 <code>apps/miniapp/config/environment.local.js</code> 后重新编译。</p>
-                        <details>
-                            <summary>从宿主机自动识别局域网地址</summary>
-                        <p>每次开发会话开启一次检测，换 Wi-Fi 后会自动更新。保持检测窗口打开，在本机管理后台点击「切换局域网真机」，然后重新编译。</p>
+                        <details :open="networkHelp">
+                            <summary>开启电脑网络检测</summary>
+                        <p>每次开发会话开启一次检测，换 Wi-Fi 后会自动更新。保持检测窗口打开，在本机管理后台点击「手机真机」，然后重新编译。</p>
                         <p>macOS / Linux <code>bash deploy/scripts/dev.sh miniapp --watch-network</code></p>
                         <p>Windows <code>powershell -File deploy/scripts/dev.ps1 -Action miniapp -WatchMiniappNetwork</code></p>
                         <div class="environment-command-options">
@@ -247,6 +247,7 @@ const syncMode = ref(currentOrigin ? 'current' : 'local');
 const syncing = ref(false);
 const syncDirectory = shallowRef(null);
 const hostNetwork = ref(null);
+const networkHelp = ref(false);
 const lastSynced = ref(null);
 const canWriteLocally = window.isSecureContext && typeof window.showDirectoryPicker === 'function';
 const loading = ref(false);
@@ -255,6 +256,16 @@ const error = ref('');
 const definition = computed(() => definitions.find(({key}) => key === selected.value));
 const state = computed(() => data.value?.channels[selected.value]);
 const localTargets = computed(() => developmentTargets(state.value?.active || {}, currentOrigin, hostNetwork.value));
+const networkHint = computed(() => {
+    if (hostNetwork.value?.address) return '当前电脑地址 ' + hostNetwork.value.address;
+    return ({
+        ROOT: '关联的是配置文件夹。请选择 CaratCraft 项目根目录，才能检测当前网络。',
+        PERMISSION: '目录授权已过期，请点击调试目标重新授权。',
+        STALE: '网络检测已停止或过期。请重新开启下方的网络检测，再点手机真机。',
+        OFFLINE: '电脑还没有可用的局域网地址，请检查 Wi-Fi 连接。',
+        MISSING: '尚未读到网络检测记录。请在下方查看开启方法。',
+    })[hostNetwork.value?.issue] || '正在读取本机网络…';
+});
 let hostNetworkTimer;
 /** 只取生效的站点源或本次开发入口, 不将表单草稿写入项目. */
 const syncPreview = computed(() => {
@@ -273,9 +284,9 @@ const syncStatus = computed(() => {
 });
 
 /** 用户主动切换调试目标, 复用已关联目录并同步编译文件. */
-function switchDevelopment(mode) {
+function switchDevelopment(mode, changeDirectory = false) {
     syncMode.value = mode;
-    return syncToProject(false, mode === 'lan');
+    return syncToProject(changeDirectory, mode === 'lan');
 }
 
 /** 由浏览器在主动点击后请求目录写入权限, 不在服务端写宿主机. */
@@ -299,7 +310,8 @@ async function syncToProject(changeDirectory = false, freshLan = false) {
             ElMessage.warning('浏览器未保留目录关联，重新打开后需再次授权');
         }
         if (freshLan && currentOrigin?.mode === 'local' && !hostNetwork.value?.address) {
-            ElMessage.info('电脑暂未识别到当前网络地址，请稍后再试。可先切换模拟器。');
+            ElMessage.info(networkHint.value);
+            networkHelp.value = ['STALE', 'MISSING'].includes(hostNetwork.value?.issue);
             return;
         }
         const addresses = syncPreview.value;
@@ -327,7 +339,9 @@ async function refreshHostNetwork() {
     const directory = syncDirectory.value;
     const network = await readHostNetwork(directory);
     if (syncDirectory.value === directory && !syncing.value &&
-        network?.address !== hostNetwork.value?.address) hostNetwork.value = network;
+        (network?.address !== hostNetwork.value?.address || network?.issue !== hostNetwork.value?.issue)) {
+        hostNetwork.value = network;
+    }
 }
 
 /** 不支持目录授权时, 下载同一份编译配置. */

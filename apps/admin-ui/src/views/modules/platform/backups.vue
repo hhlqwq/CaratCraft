@@ -2,13 +2,13 @@
     <main class="platform-console">
         <section class="platform-panel">
             <header class="backup-heading">
-                <p class="platform-muted">备份登记来自维护服务。维护中断时，在版本与更新中打开原任务核验备份。</p>
-                <el-button :loading="busy" @click="load">刷新备份记录</el-button>
+                <p class="platform-muted">升级前自动保存数据库与上传文件。恢复时请到「版本与更新」打开中断任务。</p>
+                <el-button :loading="busy" :disabled="!!checking" @click="load">刷新备份记录</el-button>
             </header>
             <el-alert v-if="error" :title="error" type="warning" :closable="false" />
             <el-tabs v-if="scan" v-model="category">
-                <el-tab-pane label="升级前备份" name="upgrade" />
-                <el-tab-pane label="结构迁移前备份" name="startup" />
+                <el-tab-pane :label="'升级前备份 · ' + upgradeBackups.length" name="upgrade" />
+                <el-tab-pane :label="'结构迁移前备份 · ' + (scan.startupBackups || []).length" name="startup" />
             </el-tabs>
             <el-table v-if="scan" :data="rows" empty-text="暂无此类备份记录">
                 <el-table-column v-if="category === 'upgrade'" prop="version" label="升级目标" width="115" />
@@ -44,14 +44,15 @@ const error = ref('');
 const selected = ref('');
 const checking = ref('');
 const checks = ref({});
-const backups = computed(() => category.value === 'upgrade' ? (scan.value?.history || []).filter((row) => row.backupBytes > 0 || row.backupComplete) : scan.value?.startupBackups || []);
+const upgradeBackups = computed(() => (scan.value?.history || []).filter((row) => row.backupBytes > 0 || row.backupComplete || row.backupRegistered));
+const backups = computed(() => category.value === 'upgrade' ? upgradeBackups.value : scan.value?.startupBackups || []);
 const rows = computed(() => backups.value.slice((page.value - 1) * 12, page.value * 12));
 
 /** 仅读取维护卷登记状态, 原备份内容及恢复权限保留在维护服务. */
 async function load() {
     busy.value = true;
     error.value = '';
-    try { scan.value = await platformRequest('resource-preview'); page.value = 1; }
+    try { scan.value = await platformRequest('backup-inventory'); checks.value = {}; page.value = 1; }
     catch (failure) { error.value = failure.message; }
     finally { busy.value = false; }
 }

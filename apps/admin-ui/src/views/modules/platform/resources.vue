@@ -6,14 +6,16 @@
         </section>
         <el-alert v-if="error" :title="error" type="warning" :closable="false" />
         <section v-if="scan" class="platform-panel">
-            <el-descriptions :column="3" border>
-                <el-descriptions-item label="磁盘占用"><el-progress :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />剩余 {{ bytes(scan.availableBytes) }}</el-descriptions-item>
-                <el-descriptions-item label="Docker 镜像">{{ scan.imageCount }} 个 · {{ bytes(scan.imageBytes) }}</el-descriptions-item>
-                <el-descriptions-item label="构建缓存">{{ scan.cacheCount }} 条 · {{ bytes(scan.cacheBytes) }}</el-descriptions-item>
-                <el-descriptions-item label="历史任务文件">{{ bytes(scan.upgradeBytes) }}</el-descriptions-item>
-                <el-descriptions-item label="运行日志和归档">{{ bytes(scan.logBytes) }}</el-descriptions-item>
-                <el-descriptions-item label="容器">{{ scan.containerCount }} 个</el-descriptions-item>
-            </el-descriptions>
+            <div class="resource-overview">
+                <div class="disk-summary">
+                    <el-progress type="dashboard" :width="102" :stroke-width="9" :percentage="diskUsed" :color="diskUsageColor(diskUsed)" />
+                    <div><span>磁盘可用</span><strong>{{ bytes(scan.availableBytes) }}</strong>
+                        <small>{{ diskUsed >= 90 ? '空间紧张，请优先检查' : diskUsed >= 80 ? '空间偏少，建议核对' : '磁盘空间充足' }}</small></div>
+                </div>
+                <div v-for="item in usage" :key="item.label" class="resource-stat">
+                    <span>{{ item.label }}</span><strong>{{ bytes(item.size) }}</strong><small>{{ item.note }}</small>
+                </div>
+            </div>
         </section>
         <section v-if="result" class="platform-panel" role="status">
             <h3>本次清理结果</h3>
@@ -37,8 +39,8 @@
                 <span v-for="(group, key) in scan.cacheProtection" :key="key">{{ cacheReasons[key] }} {{ group.count }} 条 · {{ bytes(group.bytes) }}</span>
             </div>
             <div class="resource-selection">
-                <span>本分类可选 {{ rows.length }} 项，所有分类可选 {{ scan.candidates.length }} 项</span>
-                <el-button :disabled="busy || !scan.candidates.length" @click="toggleAll">选择全部可清理资源</el-button>
+                <span>{{ categories[category] }} · 可选 {{ rows.length }} 项</span>
+                <el-button :disabled="busy || !rows.length" @click="toggleAll">{{ categoryChecked ? '取消本分类选择' : '全选本分类' }}</el-button>
             </div>
             <el-table :data="visibleRows" empty-text="当前分类没有可安全清理的资源" @sort-change="chooseSort">
                 <el-table-column width="52">
@@ -61,7 +63,7 @@
                 </el-collapse-item>
             </el-collapse>
             <div class="cleanup-footer">
-                <div><strong>已选 {{ selection.length }} 项</strong><span>标称大小合计 {{ bytes(estimated) }}</span></div>
+                <div><strong>已选 {{ selection.length }} 项</strong><span>{{ selectionSummary }}</span><span>标称大小合计 {{ bytes(estimated) }}</span></div>
                 <div><el-button :disabled="!selection.length || busy" @click="picked = new Set()">取消所有选择</el-button>
                     <el-button type="danger" :loading="busy" :disabled="!selection.length" @click="review = true">核对清理清单</el-button></div>
             </div>
@@ -72,6 +74,7 @@
         </el-dialog>
         <el-dialog v-model="review" title="确认执行以下清理" width="min(730px, 94vw)" :close-on-click-modal="false"
             :show-close="!busy" :close-on-press-escape="!busy">
+            <p><strong>{{ selectionSummary }}</strong></p>
             <p>共 {{ selection.length }} 项 · 标称大小 {{ bytes(estimated) }}。镜像依赖共享层，实际释放空间以结果为准。</p>
             <p v-if="busy" role="status">已核对 {{ processed }} / {{ selection.length }} 项</p>
             <el-table :data="selection" max-height="320">
@@ -133,9 +136,25 @@ function togglePage(checked) {
     }
     picked.value = next;
 }
-/** 复制当前盘点内的可清理清单, 不包含受保护资源. */
+const categoryChecked = computed(() => rows.value.length > 0 && rows.value.every(row => picked.value.has(keyOf(row))));
+const selectionSummary = computed(() => Object.entries(categories).map(([key, label]) => {
+    const count = selection.value.filter(row => row.kind === key).length;
+    return count ? label + ' ' + count + ' 项' : '';
+}).filter(Boolean).join('、'));
+const usage = computed(() => [
+    {label:'镜像', size:scan.value.imageBytes, note:scan.value.imageCount + ' 个镜像 · ' + scan.value.containerCount + ' 个容器'},
+    {label:'构建缓存', size:scan.value.cacheBytes, note:scan.value.cacheCount + ' 条记录'},
+    {label:'升级任务', size:scan.value.upgradeBytes, note:'含受保护的备份'},
+    {label:'日志和归档', size:scan.value.logBytes, note:'按保留策略管理'},
+]);
+/** 仅勾选或取消当前分类, 不改变其他分类已明确选中的项目. */
 function toggleAll() {
-    picked.value = new Set(scan.value.candidates.map(keyOf));
+    const next = new Set(picked.value);
+    for (const row of rows.value) {
+        if (categoryChecked.value) next.delete(keyOf(row));
+        else next.add(keyOf(row));
+    }
+    picked.value = next;
 }
 /** 首次确认后, 同时比对每项资源的身份、大小、归属和影响范围. */
 function sameCandidate(original, current) {
@@ -209,6 +228,14 @@ watch(category, () => { page.value = 1; });
 onMounted(load);
 </script>
 <style scoped>
+.resource-overview {display:grid; grid-template-columns:minmax(240px,1.6fr) repeat(4,minmax(126px,1fr)); gap:18px; align-items:center;}
+.disk-summary {display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--el-color-primary-light-9); border-radius:14px;}
+.resource-overview strong,.resource-overview small {display:block;}
+.resource-overview strong {font-size:22px; font-variant-numeric:tabular-nums; margin:5px 0; color:var(--el-text-color-primary);}
+.resource-overview small {font-size:13px; color:var(--el-text-color-secondary);}
+.resource-selection {margin:10px 0;}
+@media(max-width:1180px) {.resource-overview {grid-template-columns:repeat(2,minmax(0,1fr));} .disk-summary {grid-column:1/-1;}}
+
 .resource-head,.cleanup-footer,.resource-selection {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;}
 .resource-head h2 {margin:0;}
 .cache-boundary {padding:10px 0; color:var(--el-text-color-secondary);}
