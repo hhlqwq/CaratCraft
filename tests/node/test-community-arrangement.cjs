@@ -26,6 +26,9 @@ function pageFixture(relative, dependencies, wx = {}) {
             if (name === '../../services/home-photo.js') {
                 return require('../../apps/miniapp/services/home-photo.js');
             }
+            if (name.endsWith('/asset-address.js')) return require('../../apps/miniapp/utils/asset-address.js');
+            if (name.endsWith('/photo-kind.js')) return require('../../apps/miniapp/components/necklace-3d/photo-kind.js');
+            if (name.endsWith('/contact-phone.js')) return {mask: (phone) => phone.slice(-4)};
             if (!(name in dependencies)) {
                 throw new Error(name);
             }
@@ -256,8 +259,8 @@ test('四板块导航和购物车路由保持一致', () => {
     assert.ok(app.pages.includes('pages/cart/cart'));
     assert.ok(
         fs
-            .readFileSync(path.join(root, 'pages/ucenter/index/index.js'), 'utf8')
-            .includes("url: '/pages/cart/cart'")
+            .readFileSync(path.join(root, 'pages/ucenter/index/index.wxml'), 'utf8')
+            .includes('url="/pages/cart/cart"')
     );
     assert.match(
         fs.readFileSync(path.join(root, 'pages/goods/goods.js'), 'utf8'),
@@ -271,6 +274,8 @@ test('公开设计副本仅在详情创建只读三维材料', () => {
     vm.runInNewContext(fs.readFileSync(path.join(root, 'services/community.js'), 'utf8'), {
         module,
         require: (name) =>
+            name === './home-photo.js' ? require('../../apps/miniapp/services/home-photo.js') :
+            name.endsWith('asset-address.js') ? require('../../apps/miniapp/utils/asset-address.js') :
             name === './necklace-arrangement.js'
                 ? arrangement
                 : name === '../config/api.js'

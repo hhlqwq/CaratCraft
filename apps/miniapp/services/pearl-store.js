@@ -1,7 +1,7 @@
 const util = require('../utils/util.js');
 const api = require('../config/api.js');
 const community = require('./community.js');
-const {homePhoto} = require('./home-photo.js');
+const {homePhoto, shopSelection} = require('./home-photo.js');
 const {publicSlides} = require('./home-campaign.js');
 
 /** 为商城与历史分类入口创建独立筛选状态, 共用相同商品服务. */
@@ -199,22 +199,11 @@ function pearlStore(isStoreHome) {
         /** 精选优先取当前筛选内的商家推荐, 其余为有图的在售商品. */
         presentGoods() {
             const {goods, isStoreHome, source, type, storefront} = this.data;
-            const showcase = [];
-            const used = new Set();
-            if (isStoreHome && !type && !source) {
-                const byId = new Map(goods.map((row) => [Number(row.id), row]));
-                const recommended = (storefront.recommendations || [])
-                    .map((entry) => byId.get(Number(entry.id)))
-                    .filter(Boolean);
-                for (const row of recommended.concat(goods)) {
-                    if (showcase.length >= 3) break;
-                    const id = Number(row.id);
-                    const photo = row.primaryPicUrl || row.listPicUrl;
-                    if (!photo || used.has(id)) continue;
-                    showcase.push({...row, photo: homePhoto(photo, api.ApiOrigin)});
-                    used.add(id);
-                }
-            }
+            const showcase = isStoreHome && !type && !source
+                ? shopSelection(goods, (storefront.recommendations || []).map((entry) => entry.id))
+                    .map((row) => ({...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin)}))
+                : [];
+            const used = new Set(showcase.map((row) => Number(row.id)));
             const visibleGoods = goods.filter((row) => !used.has(Number(row.id)));
             this.setData({showcase, heroShownInShowcase: goods.some((row) => Number(row.id) === Number(storefront.heroGoodsId)), visibleGoods: isStoreHome ? visibleGoods.map((row) => ({
                 ...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin),

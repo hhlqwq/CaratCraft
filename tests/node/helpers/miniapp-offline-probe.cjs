@@ -89,6 +89,7 @@ function load(file) {
 try {
     load(path.join(root, process.argv[2] + '.js'));
     page.data = structuredClone(page.data);
+    page.selectComponent = () => null;
     page.setData = (values) => Object.assign(page.data, values);
     const options = {
         id: '1999105',

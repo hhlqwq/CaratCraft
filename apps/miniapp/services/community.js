@@ -101,18 +101,7 @@ function present(item, includeScene = false) {
             {PENDING: '待审核', PUBLISHED: '审核通过', REJECTED: '已驳回', HIDDEN: '已隐藏', DELETED: '已删除'}[
                 item.status
             ] || '',
-        images: (Array.isArray(images) ? images : [])
-            .filter(function (url) {
-                return (
-                    typeof url === 'string' && (/^https:\/\//i.test(url) ||
-                        /^\/upload\//.test(url) ||
-                        /^\/static\/images\/reference-jewelry\/[a-z0-9-]+\.(?:webp|jpg)$/.test(url) ||
-                        currentAssetAddress(url, api.ApiOrigin) !== url)
-                );
-            })
-            .map(function (url) {
-                return currentAssetAddress(url, api.ApiOrigin);
-            }),
+        images: require('./home-photo.js').publicPictures(images, api.ApiOrigin, currentAssetAddress),
         arrangement: parts,
         materials: Array.from(counted.values()),
         author: item.official ? '珍会玩' : item.authorNickname || '珍会玩用户',

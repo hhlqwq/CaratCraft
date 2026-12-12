@@ -18,7 +18,7 @@ function loadComponent() {
     const removed = [];
     vm.runInNewContext(fs.readFileSync(path.join(base, 'index.js'), 'utf8'), {
         Component(value) { definition = value; },
-        require(name) { return name === './bundled.js' ? bundled : {ApiOrigin: 'https://example.test'}; },
+        require(name) { return name.endsWith('/asset-address.js') ? require(path.join(miniapp, 'utils/asset-address.js')) : name === './bundled.js' ? bundled : {ApiOrigin: 'https://example.test'}; },
         wx: {
             env: {USER_DATA_PATH: 'wxfile://usr'},
             getFileSystemManager() {

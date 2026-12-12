@@ -62,13 +62,15 @@
                         <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
-                                <div class="thumb" :class="{cover: item.cover}">
+                                <div class="thumb" :class="{cover: item.cover || (shelf.style === 'inspiration' && index > 0)}">
                                     <img v-if="item.photo" :src="item.photo" :alt="item.name" />
                                     <span v-else>图片待上传</span>
                                 </div>
                                 <div class="caption">
                                     <span>{{ item.name }}</span>
-                                    <small v-if="item.note">{{ item.note }}</small>
+                                    <small v-if="shelf.style === 'inspiration'">{{ item.author }} · {{ item.date }}</small>
+                                    <small v-if="item.note && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
+                                    <span v-if="shelf.style === 'inspiration'" class="preview-like">查看搭配 ›　点赞 {{ item.likes || 0 }}</span>
                                     <strong v-if="item.price != null">¥{{ item.price }}</strong>
                                 </div>
                             </article>
@@ -104,6 +106,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import campaign from 'storefront:campaign';
 import photos from 'storefront:photo';
+import assets from 'storefront:asset-address';
 
 const props = defineProps({page: String, landing: Object, defaults: Object, focus: String, frameIndex: Number});
 const emit = defineEmits(['update:page']);
@@ -209,12 +212,8 @@ const productCards = computed(() => {
         ...row, photo: photos.homePhoto(row.primaryPicUrl || row.listPicUrl || row.photo, window.location.origin), price: row.retailPrice ?? row.price,
     }));
 });
-const showcase = computed(() => {
-    const byId = new Map(productCards.value.map((item) => [Number(item.id), item]));
-    const sorted = (props.landing.featuredGoods || []).map((id) => byId.get(Number(id))).concat(productCards.value);
-    return Array.from(new Map(sorted.filter((item) => item?.photo).map((item) => [item.id, item])).values())
-        .slice(0, 3).map((item) => ({...item, cover: true}));
-});
+const showcase = computed(() => photos.shopSelection(productCards.value, props.landing.featuredGoods || [])
+    .map((item) => ({...item, cover: true})));
 
 const inspiration = computed(() => posts.value.map((row) => {
     let pictures = [];
@@ -223,8 +222,10 @@ const inspiration = computed(() => posts.value.map((row) => {
     } catch {
         // 损坏的选图数据保留作品标题.
     }
-    const photo = pictures?.[0];
-    return {...row, name: row.title, photo: props.page === 'SHOP' ? photo : photos.homePhoto(photo, window.location.origin), note: row.content};
+    const photo = photos.publicPictures(pictures, window.location.origin, assets.currentAssetAddress)[0];
+    const author = row.official ? '珍会玩' : row.authorNickname || '珍会玩用户';
+    return {...row, name: row.title, photo: props.page === 'SHOP' ? photo : photos.homePhoto(photo, window.location.origin),
+        author, date: typeof row.createTime === 'string' ? row.createTime.slice(0, 10) : '', note: row.content};
 }));
 const shelves = computed(() => {
     if (props.page === 'DIY') return [
@@ -233,7 +234,8 @@ const shelves = computed(() => {
         {title: '', banner: pageSlides('DIY_BANNER')[0]},
     ].filter((row) => row.title || row.banner);
     if (props.page === 'INSPIRATION') return [{title: '本期灵感', link: '我的分享',
-        items: inspiration.value, style: 'inspiration', empty: '这一类作品暂未发布'}];
+        items: inspiration.value, style: 'inspiration', empty: props.landing.matchesMiniappWorkspace === false
+            ? '当前工作室未对外展示，无法预览公开作品' : '这一类作品暂未发布'}];
     const remaining = productCards.value.filter((item) => !showcase.value.some((row) => row.id === item.id));
     return [
         {title: showcase.value.length ? '精选设计' : '在售成品', link: remaining.length ? '查看全部' : '',
@@ -352,6 +354,7 @@ onBeforeUnmount(() => {
 .banner-copy span { display: block; font-size: 11px; margin-top: 7px; color: #724526; }
 .promotion img { display: block; width: 100%; height: 61cqw; object-fit: contain; background: #f0e7de; border-radius: 7px; }
 .promotion-photos { position: relative; }
+.preview-like {display:block; margin-top:6px; color:#805024; font-size:13px;}
 .inspiration-footer { padding: 18px 0 0; text-align: center; }
 .phone-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #eee2d5; background: #faf7f0; }
 .phone-tabs button { padding: 7px 0 9px; border: 0; background: none; color: #5b4235; font-size: 11px; cursor: pointer; }

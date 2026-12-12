@@ -33,14 +33,15 @@
             <view class="work-detail" wx:if="{{target && target.customTemplate && !post.canRecreate}}">
                 <text>搭配提示</text><text>可从相似模板开始，材料和用量以新设计为准。</text>
             </view>
+            <view wx:if="{{stateError}}" class="studio-note" role="status">{{stateError}}，请重试。</view>
             <view class="work-interactions">
-                <button class="studio-secondary" bindtap="favorite" disabled="{{busy}}">
+                <button class="studio-secondary" bindtap="favorite" disabled="{{busy || targetLoading}}">
                     <image class="studio-heart" mode="aspectFit" src="{{favorite ? '/static/images/studio-icons/heart-active.svg' : '/static/images/studio-icons/heart.svg'}}" />
-                    {{favorite ? '已收藏' : '收藏'}}{{post.favoriteCount > 0 ? ' ' + post.favoriteCount : ''}}
+                    {{targetLoading ? '读取中' : targetError ? '重试收藏状态' : favorite ? '已收藏' : '收藏'}}{{post.favoriteCount > 0 ? ' ' + post.favoriteCount : ''}}
                 </button>
-                <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy}}" aria-pressed="{{liked}}">
+                <button class="studio-secondary {{liked ? 'work-reacted' : ''}}" bindtap="like" disabled="{{busy || readingLike}}" aria-pressed="{{liked}}">
                     <image class="studio-heart" mode="aspectFit" src="/static/images/studio-icons/like.svg" />
-                    {{liked ? '已赞' : '点赞'}}{{post.likes > 0 ? ' ' + post.likes : ''}}
+                    {{readingLike ? '读取中' : stateError ? '重试点赞状态' : liked ? '已赞' : '点赞'}}{{post.likes > 0 ? ' ' + post.likes : ''}}
                 </button>
             </view>
         </view>
@@ -55,8 +56,13 @@
                 <text>×{{item.quantity}}</text>
             </view>
         </view>
-        <view class="work-action studio-dock" wx:if="{{target && target.goodsId}}">
+        <view class="studio-note" wx:if="{{targetLoading}}" role="status">正在查看可选搭配…</view>
+        <view class="studio-row" wx:elif="{{targetError}}">
+            <text>{{targetError}}</text><button class="studio-secondary" bindtap="retryTarget">重新加载</button>
+        </view>
+        <view class="work-action studio-dock" wx:elif="{{target && target.goodsId}}">
             <button bindtap="recreate" disabled="{{busy}}">{{post.canRecreate ? '设计同款' : target.customTemplate ? '尝试相似搭配' : '查看关联成品'}}</button>
         </view>
+        <view wx:elif="{{target}}" class="studio-note">这件作品暂时只供欣赏，没有可选款式。</view>
     </block>
 </view>

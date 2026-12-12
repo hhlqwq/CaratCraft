@@ -10,6 +10,9 @@ const root = path.resolve(__dirname, '../..');
 function load(relative, dependencies = {}, extras = {}) {
     const sandbox = {module: {exports: {}}, console, ...extras};
     sandbox.require = (name) => {
+        if (name.endsWith('/asset-address.js')) return require('../../apps/miniapp/utils/asset-address.js');
+        if (name.endsWith('/photo-kind.js')) return require('../../apps/miniapp/components/necklace-3d/photo-kind.js');
+        if (name.endsWith('/contact-phone.js')) return {mask: (phone) => phone.slice(-4)};
         if (!(name in dependencies)) {
             throw new Error('测试未声明依赖: ' + name);
         }
@@ -287,13 +290,16 @@ test('材料尺寸留空保持未知并拒绝无效测量值', () => {
 });
 
 /** 创建可控制返回顺序的定制页, 不接入真实微信接口. */
-function designerFixture() {
+function designerFixture(entry = 'designer/designer') {
     let page;
     const requests = [];
     let token = 'A';
     load(
-        'apps/miniapp/pages/designer/designer.js',
+        'apps/miniapp/pages/' + entry + '.js',
         {
+            '../../services/recent-design.js': {},
+            '../../services/home-photo.js': require('../../apps/miniapp/services/home-photo.js'),
+            '../../services/home-campaign.js': require('../../apps/miniapp/services/home-campaign.js'),
             '../../utils/util.js': {
                 request: (url, data, method) =>
                     new Promise((resolve, reject) => {
@@ -333,9 +339,49 @@ function designerFixture() {
     };
 }
 
+/** 已提交的购买需求和失效的报价都不应重复生成结算. */
+test('定制记录只允许当前有效且未提交购买的报价继续', async () => {
+    let page;
+    const calls = [];
+    const detail = {
+        request: {status: 'ACCEPTED', quoteVersion: 1, designRevision: 2},
+        quotes: [{version: 1, designRevision: 2, expired: false}],
+        primaryProductId: 12, events: [],
+    };
+    load('apps/miniapp/pages/ucenter/customRequests/index.js', {
+        '../../../config/api.js': {CustomRequests: '/requests'},
+        '../../../utils/util.js': {request: async (url, payload, method) => {
+            calls.push({url, method});
+            return {code: 0, data: detail};
+        }},
+    }, {Page: (definition) => { page = definition; }, wx: {getStorageSync: () => 'user'}});
+    page.setData = (values) => Object.assign(page.data, values);
+    page.onLoad({id: '11'});
+    await page.load();
+    assert.equal(page.data.detail.canContinue, true);
+    detail.purchaseIntent = {id: 21, status: 'CONTACTED'};
+    await page.load();
+    assert.equal(page.data.detail.intentLabel, '商家已联系，待确认');
+    assert.equal(page.data.detail.canContinue, false);
+    await page.checkout();
+    await page.decide({currentTarget: {dataset: {accept: 'no'}}});
+    detail.purchaseIntent = null;
+    detail.quotes[0].expired = true;
+    await page.load();
+    assert.match(page.data.detail.checkoutBlock, /已过期/);
+    await page.checkout();
+    detail.quotes[0].expired = false;
+    detail.primaryProductId = null;
+    await page.load();
+    assert.match(page.data.detail.checkoutBlock, /购买规格/);
+    await page.checkout();
+    assert.equal(calls.length, 4);
+    assert.ok(calls.every((call) => call.url === '/requests/11' && call.method === 'GET'));
+});
+
 /** 款式列表请求使用读取接口, 防止回退为默认 POST. */
 test('定制页使用 GET 加载款式', async () => {
-    const {page, requests} = designerFixture();
+    const {page, requests} = designerFixture('diy/index');
     const pending = page.loadStyles();
     assert.equal(requests.length, 1);
     assert.equal(requests[0].url, '/styles');
@@ -343,7 +389,7 @@ test('定制页使用 GET 加载款式', async () => {
     requests[0].resolve({code: 0, data: [{goodsId: 10}]});
     await pending;
     assert.equal(page.data.styles[0].goodsId, 10);
-    assert.equal(page.data.stylesError, '');
+    assert.equal(page.data.error, '');
 });
 
 /** 规则参考仅发送毫米测量和偏好, 并发点击防重, 返回值不得修改设计或生产尺寸. */
@@ -459,6 +505,7 @@ test('定制报价失败禁止结算但可以保留原草稿', async () => {
     assert.equal(page.data.quoting, false);
     await assert.rejects(page.persistDesign(true), /请等待材料估价/);
     const saving = page.persistDesign(false);
+    await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual(Array.from(requests[1].data.arrangementOptionIds), [1, 2, 1]);
     requests[1].resolve({code: 0, data: {snapshotId: 18, quote: {checkoutReady: false}}});
     assert.equal(await saving, 18);

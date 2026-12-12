@@ -35,4 +35,28 @@ function featuredTemplates(templates, preferred) {
         (rank.get(Number(right.goodsId)) ?? rank.size + right.rank)).slice(0, 3);
 }
 
-module.exports = {homePhoto, presentTemplate, featuredTemplates};
+/** 预览与商城只使用当前在售列表中的推荐商品, 无图跳过, 相同编号仅展示一次. */
+function shopSelection(goods, preferred) {
+    const byId = new Map(goods.map((row) => [Number(row.id), row]));
+    const used = new Set();
+    const selected = [];
+    for (const row of preferred.map((id) => byId.get(Number(id))).concat(goods)) {
+        if (!row || !(row.primaryPicUrl || row.listPicUrl || row.photo) || used.has(Number(row.id))) continue;
+        selected.push(row);
+        used.add(Number(row.id));
+        if (selected.length === 3) break;
+    }
+    return selected;
+}
+
+/** 兼容历史照片地址, 管理端预览和小程序沿用相同的公开图片范围. */
+function publicPictures(images, origin, normalize) {
+    return (Array.isArray(images) ? images : [])
+        .filter((url) => typeof url === 'string' && (/^https:\/\//i.test(url) ||
+            /^\/upload\//.test(url) ||
+            /^\/static\/images\/reference-jewelry\/[a-z0-9-]+\.(?:webp|jpg)$/.test(url) ||
+            normalize(url, origin) !== url))
+        .map((url) => normalize(url, origin));
+}
+
+module.exports = {homePhoto, presentTemplate, featuredTemplates, shopSelection, publicPictures};

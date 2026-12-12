@@ -12,6 +12,9 @@ Page({
         busy: false,
         favorite: false,
         target: null,
+        targetLoading: false,
+        targetError: '',
+        stateError: '',
         favoriteReady: false,
         likeReady: false,
         show3d: false,
@@ -20,6 +23,10 @@ Page({
     onLoad(options) {
         this.setData({id: Number(options.id || 0)});
     },
+    /** 离页时废弃所有回调, 避免旧作品影响下一次浏览. */
+    onUnload() {
+        this._seq = (this._seq || 0) + 1;
+    },
     /** 每次进入重新检查公开状态. */
     onShow() {
         this.load();
@@ -27,7 +34,7 @@ Page({
     /** 不保留旧详情到新请求失败之后, 隐藏内容立即显示不可用. */
     load() {
         const seq = (this._seq = (this._seq || 0) + 1);
-        this.setData({loading: true, error: '', post: null, target: null, favorite: false, show3d: false,
+        this.setData({loading: true, readingLike: false, error: '', targetError: '', stateError: '', post: null, target: null, favorite: false, show3d: false,
             liked: false, owned: false, busy: false, favoriteReady: false, likeReady: false});
         return community
             .request('detail', {id: this.data.id})
@@ -37,20 +44,10 @@ Page({
                 }
                 const presented = community.present(post, true);
                 presented.images = Array.from(new Set(presented.images));
-                this.setData({post: presented});
+                this.setData({post: presented, loading: false});
                 this.loadTarget(seq);
                 if (wx.getStorageSync('token')) {
-                    return community
-                        .request('states', [this.data.id], 'POST', true)
-                        .then((states) => {
-                            if (seq === this._seq && states[0]) {
-                                this.setData({
-                                    liked: Boolean(Number(states[0].liked)),
-                                    owned: Boolean(Number(states[0].owned)),
-                                    likeReady: true,
-                                });
-                            }
-                        });
+                    return this.readLikeState(seq);
                 }
             })
             .catch((error) => {
@@ -65,8 +62,30 @@ Page({
                 wx.stopPullDownRefresh();
             });
     },
+    /** 点赞读取失败时只重试这一项, 保留已经展开的作品、选中图片和搭配入口. */
+    async readLikeState(seq) {
+        const token = wx.getStorageSync('token');
+        const current = () => seq === this._seq && token === wx.getStorageSync('token');
+        this.setData({readingLike: true, stateError: ''});
+        try {
+            const [state] = await community.request('states', [this.data.id], 'POST', true);
+            if (!state) throw new Error('点赞状态未返回');
+            if (current()) {
+                this.setData({liked: Boolean(Number(state.liked)), owned: Boolean(Number(state.owned)), likeReady: true});
+            }
+        } catch {
+            if (current()) this.setData({stateError: '暂时未能读取点赞状态'});
+        } finally {
+            if (seq === this._seq) this.setData({readingLike: false});
+        }
+    },
+    /** 仅重读搭配入口, 登录后仍使用服务端去重的本人状态. */
+    retryTarget() {
+        if (!this.data.targetLoading) return this.loadTarget(this._seq);
+    },
     /** 已登录时计入本人访问, 游客仍可浏览真实同款. */
     async loadTarget(seq) {
+        this.setData({targetLoading: true, targetError: ''});
         const id = this.data.id;
         try {
             const token = wx.getStorageSync('token');
@@ -78,8 +97,10 @@ Page({
             }
         } catch {
             if (seq === this._seq) {
-                this.setData({target: null});
+                this.setData({target: null, targetError: '暂时无法读取搭配'});
             }
+        } finally {
+            if (seq === this._seq) this.setData({targetLoading: false});
         }
     },
 
@@ -87,9 +108,7 @@ Page({
     async favorite() {
         if (!community.loggedIn() || this.data.busy) return;
         if (!this.data.favoriteReady) {
-            wx.showToast({title: '正在重新读取收藏状态，请稍后再操作', icon: 'none'});
-            this.load();
-            return;
+            return this.retryTarget();
         }
         const seq = this._seq;
         this.setData({busy: true});
@@ -171,8 +190,7 @@ Page({
     like() {
         if (!community.loggedIn() || this.data.busy) return;
         if (!this.data.likeReady) {
-            wx.showToast({title: '正在重新读取点赞状态，请稍后再操作', icon: 'none'});
-            this.load();
+            if (!this.data.readingLike) return this.readLikeState(this._seq);
             return;
         }
 

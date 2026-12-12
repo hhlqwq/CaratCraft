@@ -924,7 +924,11 @@ Page({
             wx.showToast({title: '这份设计的固定部件重复，请先从明细中移除多余部件', icon: 'none'});
             return;
         }
-        if (replacing && arrangementOptionIds[index] === id) return;
+        if (replacing && arrangementOptionIds[index] === id) {
+            wx.showToast({title: '已在使用这款材料', icon: 'none'});
+            this.setData({editMode: 'insert', panelAnchor: 'editor-selection'});
+            return;
+        }
         const count = dedicated || replacing ? 1 : Number(this.data.addCount);
         if (!Number.isSafeInteger(count) || count < 1) {
             wx.showToast({title: '请输入正整数数量', icon: 'none'});
@@ -937,7 +941,7 @@ Page({
         try {
             const next = arrangement.edit(arrangementOptionIds, replacing ? 'replace' : 'insert', index, id, count);
             return this.applyCandidate(next, {activeIndex: replacing ? index : index + count,
-                editMode: 'insert', showBatch: false, addCount: 1});
+                editMode: 'insert', showBatch: false, addCount: 1, panelAnchor: 'editor-selection'});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -962,6 +966,8 @@ Page({
             activeIndex: index,
             activeName: node.name,
             activeType: node.type,
+            drawerOpen: true,
+            panelAnchor: 'editor-selection',
             accessoryView: '',
             editMode: 'insert',
             activeGroupType: node.type,
@@ -1126,6 +1132,7 @@ Page({
         if (!type) return;
         const changed = type !== this.data.activeGroupType || role !== this.data.accessoryView;
         this.setData({activeGroupType: type, accessoryView: role, drawerOpen: true,
+            panelAnchor: changed ? 'editor-materials' : '',
             activeMaterialVariant: changed ? '' : this.data.activeMaterialVariant,
             editMode: changed ? 'insert' : this.data.editMode});
         this.refreshActiveGroup();
@@ -1156,7 +1163,7 @@ Page({
 
     /** 从全屏点选返回同一个实例的精细编辑. */
     editFullscreenSelection() {
-        this.setData({previewFullscreen: false, drawerOpen: true});
+        this.setData({previewFullscreen: false, drawerOpen: true, panelAnchor: 'editor-selection'});
     },
 
     /** 调整使用链身的搭配间距和整体位置, 撤回与材料排列共享历史. */
@@ -1764,8 +1771,13 @@ Page({
             });
             return;
         }
-        this.setData({flowStage: 'confirm', basisEditing: false});
+        this.setData({flowStage: 'confirm', basisEditing: false, confirmAnchor: '', showMaterials: false});
         this.selectAccountPhone();
+    },
+
+    /** 在确认页按需核对完整材料, 保持原始物料顺序与金额. */
+    toggleMaterials() {
+        this.setData({showMaterials: !this.data.showMaterials});
     },
 
     /** 备注跟随提交的设计版本, 不写入个人公开作品. */
@@ -1915,6 +1927,11 @@ Page({
         if (previous && this._entry.snapshotId) this._entry = {goodsId: 0, snapshotId: 0, postId: 0};
         this.resolveEditConflict();
         if (preserve) {
+            if (this.data.flowStage === 'confirm') {
+                this.selectAccountPhone();
+                this.setData({confirmAnchor: 'design-contact'});
+                if (!this.data.designPhone) this.chooseDesignPhone(false);
+            }
             this.refreshQuote();
             return;
         }
