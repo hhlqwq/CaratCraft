@@ -5,12 +5,8 @@
                   title="定制购买须知尚未发布，顾客确认报价后仍无法提交购买需求。">
             <router-link :to="{name: 'merchant-legal', query: {kind: 'CUSTOM_PURCHASE'}}">前往定制购买须知</router-link>
         </el-alert>
-        <div class="request-toolbar">
-            <el-radio-group v-if="canManageReminders" v-model="reminderMode" aria-label="定制申请提醒" @change="changeReminderMode">
-                <el-radio-button value="ALL">全部申请</el-radio-button>
-                <el-radio-button value="PENDING">待办申请</el-radio-button>
-                <el-radio-button value="IGNORED">已忽略</el-radio-button>
-            </el-radio-group>
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="filter" />
+        <div v-if="!reminders.active" class="request-toolbar">
             <el-select
                 v-model="status"
                 placeholder="全部处理状态"
@@ -21,16 +17,12 @@
                 <el-option label="待商家报价" value="TO_QUOTE" />
                 <el-option v-for="(name, key) in states" :key="key" :label="name" :value="key" />
             </el-select>
-            <el-button v-if="selectedRows.length" :disabled="reminderBusy" @click="changeReminders(selectedRows)">
-                {{ reminderMode === 'IGNORED' ? '恢复所选提醒' : '忽略所选提醒' }}
-            </el-button>
-            <el-button v-else-if="reminderMode === 'PENDING' && total" :disabled="reminderBusy" @click="ignoreQueue">忽略全部待办</el-button>
-            <el-button v-else text @click="refreshRequests">刷新</el-button>
+            <el-button text @click="refreshRequests">刷新</el-button>
         </div>
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
-        <el-table :data="rows" row-key="id" v-loading="loading || reminderBusy" @selection-change="selectedRows = $event" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
+        <el-table :data="rows" row-key="id" v-loading="loading" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
                   @row-click="(row) => viewRequest(row.id)">
-            <el-table-column v-if="reminderMode !== 'ALL'" type="selection" width="48" />
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="filter" />
             <el-table-column label="作品与申请编号" min-width="215">
                 <template #default="{row}">
                     <button type="button" class="request-thumb-link" @click.stop="viewRequest(row.id)">
@@ -50,7 +42,7 @@
             </el-table-column>
             <el-table-column label="处理状态" min-width="135">
                 <template #default="{row}">
-                    <span v-if="row.reminder === 'PENDING'" class="request-dot" title="待办提醒"></span>
+                    <span v-if="row.reminder?.state === 'PENDING'" class="request-dot" title="待办提醒"></span>
                     <el-tag :type="tones[row.status] || 'info'" effect="light">
                         {{ states[row.status] || '待核对' }}
                     </el-tag>
@@ -70,9 +62,6 @@
             <el-table-column label="操作" width="150" fixed="right">
                 <template #default="{row}">
                     <el-button link type="primary" @click.stop="viewRequest(row.id)">查看</el-button>
-                    <el-button v-if="row.reminder" link :disabled="reminderBusy" @click.stop="changeReminders([row])">
-                        {{ row.reminder === 'IGNORED' ? '恢复提醒' : '忽略提醒' }}
-                    </el-button>
                 </template>
             </el-table-column>
         </el-table>
@@ -286,6 +275,9 @@
 </template>
 
 <script setup>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {computed, onMounted, ref, watch} from 'vue';
 import {ElMessage, ElMessageBox} from 'element-plus';
 import {useRoute, useRouter} from 'vue-router';
@@ -294,10 +286,7 @@ import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
 
-const reminderMode = ref('ALL');
-const reminderBusy = ref(false);
-const selectedRows = ref([]);
-const canManageReminders = computed(() => isAuth('custom:request:review') || isAuth('custom:request:quote'));
+const reminders = useReminderQueue('custom');
 
 const states = {
     SUBMITTED: '待审核',
@@ -422,10 +411,9 @@ async function load() {
     loading.value = true;
     listError.value = '';
     try {
-        const result = await request('', 'get', {
-            params: {page: page.value, status: status.value || undefined,
-                reminders: reminderMode.value},
-        });
+        const result = await reminders.read(page.value, 20, (paging) => request('', 'get', {
+            params: {...paging, size:paging.limit, status:paging.reminderIds ? undefined : status.value || undefined},
+        }));
         if (sequence === listSequence) {
             rows.value = result.records;
             total.value = result.total;
@@ -544,73 +532,10 @@ async function publish() {
     await update('quote', {...fields, items}, '正式报价已发布');
 }
 
-/** 工作台、列表筛选和忽略操作使用同一组申请记录. */
+/** 从工作台进入待办时直接展示整个申请队列. */
 function loadRoute() {
-    reminderMode.value = route.query.todo ? 'PENDING' : 'ALL';
     status.value = '';
     filter();
-}
-
-/** 切换提醒队列时清空旧的业务状态筛选. */
-function changeReminderMode() {
-    status.value = '';
-    selectedRows.value = [];
-    filter();
-}
-
-/** 修改指定记录的当前提醒, 并刷新本列表、侧栏及工作台. */
-async function changeReminders(items, ignore = items[0]?.reminder === 'PENDING') {
-    if (reminderBusy.value || !items.length) return;
-    reminderBusy.value = true;
-    let changed = 0;
-    try {
-        for (let offset = 0; offset < items.length; offset += 30) {
-            const targets = Object.fromEntries(items.slice(offset, offset + 30).map(({id, revision}) => [id, revision]));
-            const result = await request('/reminders', 'post', {data:{targets, ignore}});
-            changed += result.updated;
-        }
-        if (changed === items.length) ElMessage.success(ignore ? '提醒已忽略' : '提醒已恢复');
-        else ElMessage.warning('部分申请已更新，已按当前状态刷新');
-    } catch (failure) {
-        ElMessage.error(failure.response?.data?.msg || failure.message);
-    } finally {
-        reminderBusy.value = false;
-        selectedRows.value = [];
-        if (changed) notifyDashboardChange();
-        await load();
-        if (page.value > 1 && rows.value.length === 0 && !listError.value) {
-            page.value = Math.max(1, Math.ceil(total.value / 20));
-            await load();
-        }
-    }
-}
-
-/** 按顾客状态及修订取得快照, 确认时只处理已经列出的待办. */
-async function ignoreQueue() {
-    if (reminderBusy.value) return;
-    reminderBusy.value = true;
-    const candidates = new Map();
-    try {
-        let remaining = null;
-        for (let current = 1; remaining === null || remaining > 0; current++) {
-            const result = await request('', 'get', {params: {
-                page:current, size:100, status:status.value || undefined, reminders:'PENDING',
-            }});
-            if (!result.records.length) break;
-            if (remaining === null) remaining = result.total;
-            remaining -= result.records.length;
-            for (const row of result.records) candidates.set(row.id, row);
-        }
-        if (candidates.size) await ElMessageBox.confirm(
-            '忽略当前筛选下的 ' + candidates.size + ' 条待办？这只取消你的提醒，申请仍会保留。',
-            '忽略待办', {confirmButtonText:'忽略', cancelButtonText:'返回'});
-    } catch (failure) {
-        if (failure !== 'cancel' && failure !== 'close') ElMessage.error(failure.response?.data?.msg || failure.message);
-        return;
-    } finally {
-        reminderBusy.value = false;
-    }
-    if (candidates.size) await changeReminders([...candidates.values()], true);
 }
 
 /** 沿用协议读取权限, 向有资格的商家显示真正缺失的发布配置. */

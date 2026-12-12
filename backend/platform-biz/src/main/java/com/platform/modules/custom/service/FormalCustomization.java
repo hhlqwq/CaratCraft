@@ -256,12 +256,12 @@ public class FormalCustomization {
     /** 工作室队列按授权机构分页及状态筛选. */
     public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size) {
         return queue(scope, state, page, size, null, "ALL", new OrgActionScope(false, List.of()),
-                new OrgActionScope(false, List.of()));
+                new OrgActionScope(false, List.of()), List.of());
     }
 
     /** 待办入口只隐藏本员工忽略的当前版本, 普通列表保留原业务记录. */
     public Map<String, Object> queue(OrgActionScope scope, String state, int page, int size,
-            String staff, String reminders, OrgActionScope reviewScope, OrgActionScope quoteScope) {
+            String staff, String reminders, OrgActionScope reviewScope, OrgActionScope quoteScope, List<Long> ids) {
         if (!List.of("ALL", "PENDING", "IGNORED").contains(reminders) || page < 1
                 || page > 10000
                 || size < 1
@@ -279,7 +279,8 @@ public class FormalCustomization {
             throw new IllegalArgumentException("分页或筛选条件无效");
         }
         var args = new ArrayList<Object>();
-        String where = " WHERE 1=1" + scope.andWhere("r.scope_org_no", args);
+        String where = " WHERE 1=1" + scope.andWhere("r.scope_org_no", args)
+                + com.platform.modules.mall.service.StaffReminders.idFilter("r.id", ids, args);
         if ("TO_QUOTE".equals(state)) {
             where += " AND r.status IN ('SUBMITTED','DECLINED')";
         } else if (state != null) {

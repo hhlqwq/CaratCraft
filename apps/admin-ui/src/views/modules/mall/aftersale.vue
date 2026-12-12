@@ -4,11 +4,13 @@
             <el-tag>从待办打开记录</el-tag>
             <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
         </div>
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="load(1)" />
         <el-button v-if="isAuth('mall:aftersale:register')" type="primary" @click="register">
             登记售后
         </el-button>
         <el-button @click="load(1)">刷新</el-button>
         <el-table v-loading="loading" :data="rows">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="load(1)" />
             <el-table-column prop="order_sn" label="订单编号" min-width="150" />
             <el-table-column prop="customer_id" label="客户编号" min-width="100" />
             <el-table-column prop="mobile_hint" label="手机尾号" min-width="90" />
@@ -53,8 +55,14 @@
 </template>
 
 <script>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 export default {
+    /** 将个人待办放入当前业务表格. */
+    setup() {return {reminders:useReminderQueue('support')}},
+    components: {InlineReminderToolbar, InlineReminderColumn},
     /** 保存客服仅可见的售后记录和当前分页. */
     data() {
         return {
@@ -87,15 +95,23 @@ export default {
             const read = this.readSequence = (this.readSequence || 0) + 1;
             this.loading = true;
             try {
-                const {data} = await this.$http({
-                    url: '/mall/aftersale/list',
-                    method: 'get',
-                    params: {page, todo: this.$route.query.todo, orderId: this.$route.query.orderId},
-                });
+                const result = await this.reminders.read(page, 20, async (paging) => {
+                    const {data} = await this.$http({
+                        url: '/mall/aftersale/list', method:'get', showError:false,
+                        params: paging.reminderIds ? {...paging} : {...{page, todo: this.$route.query.todo, orderId: this.$route.query.orderId}, ...paging,
+                            todo:undefined},
+                    });
+                    if (data?.code !== 0 || !Array.isArray(data.data?.records)) {
+                        throw new Error(data?.msg || '售后列表读取失败');
+                    }
+                    return data.data;
+                }, 'order_id');
                 if (read !== this.readSequence || this.$route.name !== 'mall-aftersale') return;
-                this.rows = data.code === 0 ? data.data.records : [];
-                this.total = data.code === 0 ? data.data.total : 0;
+                this.rows = result.records;
+                this.total = result.total;
                 this.page = page;
+            } catch (failure) {
+                if (read === this.readSequence) this.reminders.error = failure.message;
             } finally {
                 if (read === this.readSequence) this.loading = false;
             }

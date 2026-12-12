@@ -59,6 +59,7 @@ public class CustomWorkOrderController extends AbstractController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String todo,
             @RequestParam(required = false) Long workId,
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit) {
         var scope = authority.scope(LIST);
@@ -78,6 +79,8 @@ public class CustomWorkOrderController extends AbstractController {
                                 status)
                         .eq(workId != null, ProductionWorkOrderEntity::getId, workId)
                         .orderByDesc(ProductionWorkOrderEntity::getCreateTime);
+        var ids = com.platform.modules.mall.service.StaffReminders.ids(reminderIds);
+        wrapper.in(!ids.isEmpty(), ProductionWorkOrderEntity::getId, ids);
         if (task != null) {
             wrapper.apply("id IN (" + task.pendingIds("{0}") + ")", getUserId());
         }

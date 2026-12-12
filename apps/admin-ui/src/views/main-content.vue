@@ -17,14 +17,11 @@
             :title="$route.meta.title"
         />
         <el-card v-else shadow="never" :class="{'studio-workbench-frame': $route.name === 'home'}">
-            <workspace-reminders v-if="!['home', 'custom-requests'].includes($route.name) && !$route.query.id && !$route.query.workId &&
-                !$route.query.orderId && !$route.query.feedbackId && !$route.query.intentId"
-                :key="$route.name" :route-name="String($route.name)" compact @changed="reminderRevision++" />
             <router-view v-slot="{Component}">
                 <keep-alive :max="1">
                     <component
                         :is="Component"
-                        :key="$route.query.todo ? $route.path + ':' + reminderRevision : $route.path"
+                        :key="$route.path"
                     />
                 </keep-alive>
             </router-view>
@@ -34,12 +31,9 @@
 
 <script>
 import {ElBreadcrumb, ElBreadcrumbItem} from 'element-plus';
-import WorkspaceReminders from './common/workspace-reminders.vue';
 
 export default {
-    components: {ElBreadcrumb, ElBreadcrumbItem, WorkspaceReminders},
-    /** 忽略或恢复后刷新当前待办队列, 普通业务列表继续使用原分页. */
-    data() { return {reminderRevision: 0}; },
+    components: {ElBreadcrumb, ElBreadcrumbItem},
 };
 </script>
 

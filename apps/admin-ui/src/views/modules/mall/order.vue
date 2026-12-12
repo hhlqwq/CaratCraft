@@ -12,7 +12,8 @@
             :selected-id="String($route.query.intentId || '')"
             :can-read="isAuth('mall:order:info')" :can-write="isAuth('mall:order:info') && isAuth('mall:order:save')" />
         <section v-show="view === 'orders'">
-        <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="getDataList(1)" />
+        <el-form v-if="!reminders.active" :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
             <el-form-item>
                 <el-input v-model="searchForm.orderSn" placeholder="订单编号" clearable></el-input>
             </el-form-item>
@@ -64,6 +65,7 @@
             <el-button @click="getDataList(requestedPage)">重新查询</el-button>
         </el-alert>
         <el-table v-loading="loading" :data="dataList" border style="width: 100%">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="getDataList(1)" />
             <el-table-column
                 prop="orderSn"
                 header-align="center"
@@ -242,10 +244,15 @@
 </template>
 
 <script>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {loadDashboardSummary, notifyDashboardChange} from '@/utils/dashboard-summary';
 import PurchaseIntentPanel from './purchase-intent-panel.vue';
 export default {
-    components: {PurchaseIntentPanel},
+    /** 将个人待办放入当前业务表格. */
+    setup() {return {reminders:useReminderQueue('shipping', (route) => route.query.todo === 'toShip')}},
+    components: {InlineReminderToolbar, InlineReminderColumn, PurchaseIntentPanel},
     /** 保存分页及独立读写状态, 不保留通用订单新增删除入口. */
     data() {
         return {
@@ -401,20 +408,22 @@ export default {
             this.listError = '';
             this.requestedPage = page;
             try {
-                const {data} = await this.$http({
-                    url: '/mall/order/list',
-                    method: 'get',
-                    showError: false,
-                    params: {page, limit, ...this.searchForm, todo: this.$route.query.todo, id: this.$route.query.orderId},
-                });
+                const result = await this.reminders.read(page, limit, async (paging) => {
+                    const {data} = await this.$http({
+                        url: '/mall/order/list', method:'get', showError:false,
+                        params: paging.reminderIds ? {...paging} : {...{page, limit, ...this.searchForm, todo: this.$route.query.todo, id: this.$route.query.orderId}, ...paging,
+                            todo:undefined},
+                    });
+                    if (data?.code !== 0 || !Array.isArray(data.data?.records)) {
+                        throw new Error(data?.msg || '订单读取失败');
+                    }
+                    return data.data;
+                }, 'id');
                 if (!this.pageActive || epoch !== this.pageEpoch || version !== this._listVersion) {
                     return;
                 }
-                if (!data || data.code !== 0 || !Array.isArray(data.data?.records)) {
-                    throw new Error(data?.msg || '订单读取失败');
-                }
-                this.dataList = data.data.records;
-                this.totalPage = data.data.total;
+                this.dataList = result.records;
+                this.totalPage = result.total;
                 this.pageIndex = page;
                 this.loadedPageSize = limit;
                 this.needsReload = false;

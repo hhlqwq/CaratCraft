@@ -41,8 +41,9 @@
                             :route="{name: page.name}"
                         >
                             {{ page.title }}
-                            <span v-if="pageCount(page.name)" class="todo-badge"
-                                  :aria-label="'待办 ' + pageCount(page.name) + ' 项'">{{ badge(pageCount(page.name)) }}</span>
+                            <button v-if="pageCount(page.name)" type="button" class="todo-badge"
+                                :aria-label="'打开' + page.title + '待办 ' + pageCount(page.name) + ' 项'"
+                                @click.stop="openPending(page.name)">{{ badge(pageCount(page.name)) }}</button>
                         </el-menu-item>
                     </el-sub-menu>
                 </template>
@@ -125,6 +126,13 @@ export default {
                 // 下一次刷新从服务端重新读取.
             }
         },
+        /** 角标直接打开业务待办, 订单优先进入有提醒的队列. */
+        openPending(name) {
+            const todo = name === 'mall-order'
+                ? (this.summary.contactPending > 0 ? 'contactPending' : 'toShip')
+                : 'pending';
+            this.$router.push({name, query:{todo}});
+        },
         /** 相同记录若匹配同页两个待办, 只在角标计一次. */
         pageCount(name) {
             const count = (todoKeys[name] || []).reduce((sum, key) => sum + (this.summary[key] || 0), 0);
@@ -171,6 +179,7 @@ export default {
     font-variant-numeric: tabular-nums;
     line-height: 18px;
 }
+button.todo-badge {border:0; cursor:pointer;}
 .el-menu--collapse .todo-badge--group {
     position: absolute;
     inset: 2px 2px auto auto;

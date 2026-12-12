@@ -1,17 +1,18 @@
 <template>
     <div class="mod-feedback">
-        <div v-if="$route.query.feedbackId || $route.query.todo" class="studio-filter-chip">
+        <div v-if="$route.query.feedbackId" class="studio-filter-chip">
             <el-tag>{{ $route.query.feedbackId ? '从待办打开反馈' : '待处理反馈' }}</el-tag>
             <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
         </div>
-        <el-form :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="getDataList(1)" />
+        <el-form v-if="!reminders.active" :inline="true" :model="searchForm" @keyup.enter="getDataList(1)">
             <el-form-item>
                 <el-input v-model="searchForm.nickname" placeholder="顾客昵称" clearable></el-input>
             </el-form-item>
             <el-form-item>
                 <el-input v-model="searchForm.mobile" placeholder="手机号" clearable></el-input>
             </el-form-item>
-            <el-form-item v-if="!$route.query.todo && !$route.query.feedbackId">
+            <el-form-item v-if="!$route.query.feedbackId">
                 <el-select
                     v-model="searchForm.status"
                     clearable
@@ -43,13 +44,16 @@
                 </el-button>
             </el-form-item>
         </el-form>
+        <el-alert v-if="!reminders.enabled && reminders.error" :title="reminders.error" type="error" :closable="false" />
         <el-table
             :data="dataList"
+            v-loading="loading"
             border
             @selection-change="selectionChangeHandle"
             style="width: 100%"
         >
-            <el-table-column type="selection" header-align="center" align="center" width="50">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="getDataList(1)" />
+            <el-table-column v-if="!reminders.active" type="selection" header-align="center" align="center" width="50">
             </el-table-column>
             <el-table-column
                 width="200"
@@ -135,10 +139,15 @@
 </template>
 
 <script>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import AddOrUpdate from './feedback-add-or-update';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
 export default {
+    /** 将个人待办放入当前业务表格. */
+    setup() {return {reminders:useReminderQueue('feedback')}},
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
@@ -150,6 +159,7 @@ export default {
                 customerType: '',
             },
             dataList: [],
+            loading: false,
             pageIndex: 1,
             pageSize: 10,
             totalPage: 0,
@@ -157,7 +167,7 @@ export default {
             addOrUpdateVisible: false,
         };
     },
-    components: {
+    components: {InlineReminderToolbar, InlineReminderColumn,
         AddOrUpdate,
     },
     /** 页面激活时刷新当前业务数据. */
@@ -174,33 +184,36 @@ export default {
     },
     methods: {
         // 获取数据列表
-        getDataList(page) {
+        async getDataList(page) {
             if (page) {
                 this.pageIndex = page;
             }
-            this.$http({
-                url: '/mall/feedback/list',
-                method: 'get',
-                params: {
-                    page: this.pageIndex,
-                    limit: this.pageSize,
-                    nickname: this.searchForm.nickname,
-                    mobile: this.searchForm.mobile,
-                    status: this.$route.query.feedbackId ? undefined : this.searchForm.status,
-                    todo: this.$route.query.todo,
-                    id: this.$route.query.feedbackId,
-                    feedType: this.searchForm.feedType,
-                    customerType: this.searchForm.customerType,
-                },
-            }).then(({data}) => {
-                if (data && data.code === 0) {
-                    this.dataList = data.data.records;
-                    this.totalPage = data.data.total;
-                } else {
-                    this.dataList = [];
-                    this.totalPage = 0;
+            const sequence = this._feedbackSequence = (this._feedbackSequence || 0) + 1;
+            this.loading = true;
+            this.reminders.error = '';
+            try {
+                const result = await this.reminders.read(this.pageIndex, this.pageSize, async (paging) => {
+                    const {data} = await this.$http({
+                        url:'/mall/feedback/list', method:'get', showError:false,
+                        params:paging.reminderIds ? paging : {
+                            ...paging, ...this.searchForm, id:this.$route.query.feedbackId,
+                            status:this.$route.query.feedbackId ? undefined : this.searchForm.status,
+                        },
+                    });
+                    if (data?.code !== 0 || !Array.isArray(data.data?.records)) {
+                        throw new Error(data?.msg || '反馈列表读取失败');
+                    }
+                    return data.data;
+                }, 'msgId');
+                if (sequence === this._feedbackSequence) {
+                    this.dataList = result.records;
+                    this.totalPage = result.total;
                 }
-            });
+            } catch (failure) {
+                if (sequence === this._feedbackSequence) this.reminders.error = failure.message;
+            } finally {
+                if (sequence === this._feedbackSequence) this.loading = false;
+            }
         },
         // 每页数
         sizeChangeHandle(val) {

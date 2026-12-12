@@ -100,13 +100,13 @@ public class MaterialLibrary {
     /** 按当前动作范围检索材料, 缺失范围不会放宽读取. */
     public Map<String, Object> list(
             OrgActionScope scope, String type, String search, boolean low, int page, int size) {
-        return list(scope, type, search, low, page, size, null, null, null);
+        return list(scope, type, search, low, page, size, null, null, null, List.of());
     }
 
     /** 支持围绕一条库存提醒定位材料, 仅待办队列扣除本人已忽略修订. */
     public Map<String, Object> list(
             OrgActionScope scope, String type, String search, boolean low, int page, int size,
-            Long materialId, String staffId, Boolean enabled) {
+            Long materialId, String staffId, Boolean enabled, List<Long> ids) {
         if (page < 1
                 || page > 10000
                 || size < 1
@@ -115,7 +115,8 @@ public class MaterialLibrary {
             throw new IllegalArgumentException("材料分页或搜索参数无效");
         }
         var args = new ArrayList<Object>();
-        String where = " WHERE 1=1" + scope.andWhere("scope_org_no", args);
+        String where = " WHERE 1=1" + scope.andWhere("scope_org_no", args)
+                + com.platform.modules.mall.service.StaffReminders.idFilter("id", ids, args);
         if (type != null && !type.isBlank()) {
             args.add(componentType(type));
             where += " AND component_type=?";

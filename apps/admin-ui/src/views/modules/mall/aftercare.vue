@@ -14,7 +14,9 @@
             >
         </div>
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="filter" />
         <el-table :data="rows" v-loading="loading" empty-text="暂无符合条件的售后申请">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="filter" />
             <el-table-column label="首饰与来源" min-width="200">
                 <template #default="{row}">
                     <strong>{{ row.subject }}</strong>
@@ -493,6 +495,9 @@
 </template>
 
 <script setup>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {useRoute} from 'vue-router';
 import {ElMessage, ElMessageBox} from 'element-plus';
@@ -559,6 +564,7 @@ const warrantyNames = {
 };
 const materialUsages = {ADD: '新增', REPLACE: '更换'};
 const route = useRoute();
+const reminders = useReminderQueue('care');
 const rows = ref([]);
 const kind = ref('');
 const page = ref(1);
@@ -696,11 +702,8 @@ async function load() {
     loading.value = true;
     listError.value = '';
     try {
-        const data = await request('', 'get', {
-            kind: kind.value || undefined,
-            page: page.value,
-            todo: route.query.todo,
-        });
+        const data = await reminders.read(page.value, 20, (paging) => request('', 'get',
+            paging.reminderIds ? paging : {...paging, kind:kind.value || undefined}));
         if (generation === listId) {
             rows.value = data.records;
             total.value = data.total;

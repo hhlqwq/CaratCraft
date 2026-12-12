@@ -137,19 +137,20 @@ public class OrderRefundService {
             OrgActionScope scope,
             String orderNumber,
             String status) {
-        return page(page, limit, todo, scope, orderNumber, status, null, null);
+        return page(page, limit, todo, scope, orderNumber, status, null, null, List.of());
     }
 
     /** 待办视图排除本人的当前修订, 普通列表仍保留业务历史. */
     public RefundPage page(int page, int limit, String todo, OrgActionScope scope,
-            String orderNumber, String status, Integer orderId, String staff) {
+            String orderNumber, String status, Integer orderId, String staff, List<Long> ids) {
         if (page < 1 || page > 100000 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
         List<Object> parameters = new ArrayList<>();
         String filter =
                 " FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id WHERE 1=1"
-                        + scope.andWhere("o.scope_org_no", parameters);
+                        + scope.andWhere("o.scope_org_no", parameters)
+                        + StaffReminders.idFilter("r.order_id", ids, parameters);
         var task = MerchantTodo.forFilter(todo, "mall:refund:list");
         if (task != null) {
             filter += " AND (" + task.condition() + ")";
@@ -222,19 +223,20 @@ public class OrderRefundService {
     /** 按客服权限读取处理队列, 省略支付流水、退款金额及审核内部字段. */
     public Map<String, Object> supportPage(
             int page, int limit, OrgActionScope scope, boolean pending) {
-        return supportPage(page, limit, scope, pending, null, null);
+        return supportPage(page, limit, scope, pending, null, null, List.of());
     }
 
     /** 支持定位提醒对应的售后记录, 普通历史页不隐藏本人忽略项. */
     public Map<String, Object> supportPage(int page, int limit, OrgActionScope scope,
-            boolean pending, Integer orderId, String staff) {
+            boolean pending, Integer orderId, String staff, List<Long> ids) {
         if (page < 1 || page > 100000 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
         List<Object> parameters = new ArrayList<>();
         String filter =
                 " FROM CC_REFUND r JOIN mall_order o ON o.id=r.order_id WHERE 1=1"
-                        + scope.andWhere("o.scope_org_no", parameters);
+                        + scope.andWhere("o.scope_org_no", parameters)
+                        + StaffReminders.idFilter("r.order_id", ids, parameters);
         if (pending) {
             var task = MerchantTodo.REFUND_SUPPORT;
             filter += " AND (" + task.condition() + ")";

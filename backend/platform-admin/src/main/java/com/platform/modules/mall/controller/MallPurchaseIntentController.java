@@ -30,11 +30,13 @@ public class MallPurchaseIntentController {
     public RestResponse<?> list(@RequestParam(required = false) String status,
             @RequestParam(defaultValue = "false") boolean pending,
             @RequestParam(defaultValue = "ALL") String reminders,
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page) {
         var scope = authority.scope("mall:order:list");
         var contacts = scope.intersect(authority.scope("mall:order:info")).intersect(authority.scope("mall:order:save"));
         return RestResponse.ok(intents.list(null, scope, status, page, ShiroUtils.getUserEntity().getUserId(),
-                contacts, pending && "PENDING".equals(status) ? "PENDING" : reminders));
+                contacts, pending && "PENDING".equals(status) ? "PENDING" : reminders,
+                com.platform.modules.mall.service.StaffReminders.ids(reminderIds)));
     }
 
     /** 具备订单详情授权的岗位可访问顾客主动提供的联系信息. */

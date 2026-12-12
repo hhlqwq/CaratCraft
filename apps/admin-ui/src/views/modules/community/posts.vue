@@ -5,7 +5,8 @@
             type="info"
             :closable="false"
         />
-        <el-form :inline="true" class="filters">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="filter" />
+        <el-form v-if="!reminders.active" :inline="true" class="filters">
             <el-form-item label="审核状态"
                 ><el-select v-model="status" style="width: 190px" @change="filter"
                     ><el-option
@@ -20,6 +21,7 @@
         </el-form>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
         <el-table v-loading="loading" :data="records" border class="desktop-list">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="filter" />
             <el-table-column label="作品" width="102"><template #default="{row}">#{{ row.id }}
                 <el-tag v-if="row.status === 'PENDING'" type="warning" size="small">待处理</el-tag></template>
             </el-table-column>
@@ -128,6 +130,16 @@
                 </details>
                 <p v-if="row.moderationReason">审核说明: {{ row.moderationReason }}</p>
                 <div class="compact-actions">
+                    <template v-if="row.reminder">
+                        <el-checkbox v-if="reminders.active"
+                            :model-value="reminders.selected.some((item) => item.id === row.reminder.id)"
+                            :disabled="reminders.busy || loading" aria-label="选择作品提醒"
+                            @change="reminders.select(row, $event)" />
+                        <el-button size="small" :disabled="reminders.busy || loading"
+                            @click="updateReminder(row.reminder)">
+                            {{ row.reminder.state === 'PENDING' ? '忽略提醒' : '恢复提醒' }}
+                        </el-button>
+                    </template>
                     <template v-if="isAuth('community:post:moderate') && row.status !== 'DELETED'"
                         ><el-button
                             v-if="row.status === 'PENDING'"
@@ -188,7 +200,13 @@
 </template>
 
 <script>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 export default {
+    /** 将个人待办放入当前业务表格. */
+    setup() {return {reminders:useReminderQueue('community')}},
+    components: {InlineReminderToolbar, InlineReminderColumn},
     /** 社区列表只保存当前页和显式审核状态. */
     data() {
         return {
@@ -211,11 +229,15 @@ export default {
     },
     watch: {
         /** 待办链接和返回列表复用同一业务入口. */
-        '$route.query.id'() {
-            if (this.$route.name === 'community-posts') this.filter();
+        '$route.query'(query, old) {
+            if (this.$route.name === 'community-posts' && (query.id !== old.id || query.todo !== old.todo)) this.filter();
         },
     },
     methods: {
+        /** 手机端仍用原作品卡管理同一条提醒. */
+        async updateReminder(row) {
+            if (await this.reminders.change({row})) this.filter();
+        },
         /** 切换审核状态时重置页码. */
         filter() {
             this.page = 1;
@@ -240,30 +262,33 @@ export default {
             this.loading = true;
             this.error = '';
             try {
-                const {data} = await this.$http({
-                    url: '/community/posts/list',
-                    method: 'get',
-                    params: {
+                const result = await this.reminders.read(this.page, 20, async (paging) => {
+                    const {data} = await this.$http({
+                        url: '/community/posts/list', method:'get', showError:false,
+                        params: paging.reminderIds ? {status:'PENDING', ...paging} : {...{
                         status: this.status,
                         page: this.page,
                         limit: 20,
                         postId: /^[1-9]\d*$/.test(String(this.$route.query.id || '')) ? this.$route.query.id : undefined,
                         todo: this.status === 'PENDING' ? this.$route?.query?.todo : undefined,
-                    },
-                });
-                if (!data || data.code !== 0) {
-                    throw new Error((data && data.msg) || '灵感内容加载失败');
-                }
+                    }, ...paging,
+                            todo:undefined},
+                    });
+                    if (data?.code !== 0 || !Array.isArray(data.data?.records)) {
+                        throw new Error(data?.msg || '作品列表读取失败');
+                    }
+                    return data.data;
+                }, 'id');
                 if (seq !== this._seq) {
                     return;
                 }
-                this.records = data.data.records.map((row) =>
+                this.records = result.records.map((row) =>
                     Object.assign({}, row, {
                         images: this.parse(row.imagesJson, []),
                         arrangement: this.parse(row.designJson, {}).arrangement || [],
                     })
                 );
-                this.total = data.data.total;
+                this.total = result.total;
             } catch (error) {
                 if (seq === this._seq) {
                     this.error = error.message;

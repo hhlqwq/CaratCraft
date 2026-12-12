@@ -39,12 +39,13 @@ public class MaterialLibraryController {
             @RequestParam(required = false) Long materialId,
             @RequestParam(defaultValue = "false") boolean pendingOnly,
             @RequestParam(required = false) Boolean enabled,
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         var scope = authority.scope(READ);
         if (low) scope = scope.intersect(authority.scope(STOCK));
         return RestResponse.ok(materials.list(scope, type, search, low, page, size, materialId,
-                pendingOnly ? ShiroUtils.getUserEntity().getUserId() : null, enabled));
+                pendingOnly ? ShiroUtils.getUserEntity().getUserId() : null, enabled, com.platform.modules.mall.service.StaffReminders.ids(reminderIds)));
     }
 
     /** 新增材料由服务端指定工作室、生成编号并记录审计. */

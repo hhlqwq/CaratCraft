@@ -393,12 +393,12 @@ public class CommunityService {
             int page,
             int limit,
             com.platform.modules.sys.service.OrgActionScope scope) {
-        return adminPage(status, page, limit, scope, null);
+        return adminPage(status, page, limit, scope, null, List.of());
     }
 
     /** 指定待办作品时按编号读取, 工作室过滤与列表保持相同. */
     public Map<String, Object> adminPage(String status, int page, int limit,
-            com.platform.modules.sys.service.OrgActionScope scope, Long postId) {
+            com.platform.modules.sys.service.OrgActionScope scope, Long postId, List<Long> ids) {
         validatePage(page, limit);
         if (status == null || !STATUSES.contains(status)) {
             throw new IllegalArgumentException("审核状态无效");
@@ -407,7 +407,8 @@ public class CommunityService {
         parameters.add(status);
         String filter =
                 " FROM CC_COMMUNITY_POST p" + AUTHOR_JOIN + " WHERE p.status=?"
-                        + scope.andWhere("p.scope_org_no", parameters);
+                        + scope.andWhere("p.scope_org_no", parameters)
+                        + com.platform.modules.mall.service.StaffReminders.idFilter("p.id", ids, parameters);
         if (postId != null) {
             filter += " AND p.id=?";
             parameters.add(postId);

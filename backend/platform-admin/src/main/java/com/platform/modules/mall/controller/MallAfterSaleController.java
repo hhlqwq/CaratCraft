@@ -36,6 +36,7 @@ public class MallAfterSaleController {
     @GetMapping("list")
     @RequiresPermissions("mall:aftersale:list")
     public RestResponse<Map<String, Object>> list(
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String todo,
@@ -46,7 +47,7 @@ public class MallAfterSaleController {
             scope = scope.intersect(authority.scope("mall:aftersale:handle"));
         }
         String staffId = ShiroUtils.getUserEntity().getUserId();
-        return RestResponse.ok(refunds.supportPage(page, limit, scope, pending, orderId, staffId));
+        return RestResponse.ok(refunds.supportPage(page, limit, scope, pending, orderId, staffId, com.platform.modules.mall.service.StaffReminders.ids(reminderIds)));
     }
 
     /** 客服登记时只获取授权的近期已付款订单编号, 省略无关客户隐私字段. */

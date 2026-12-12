@@ -1,24 +1,17 @@
 <template>
     <section>
         <el-alert v-if="error" :title="error" type="error" :closable="false" />
-        <div class="intent-filter">
-            <el-radio-group v-if="canRead && canWrite" v-model="reminders" aria-label="购买需求提醒" @change="selectReminders">
-                <el-radio-button value="ALL">全部需求</el-radio-button>
-                <el-radio-button value="PENDING">待联系</el-radio-button>
-                <el-radio-button value="IGNORED">已忽略</el-radio-button>
-            </el-radio-group>
-            <el-select v-if="reminders === 'ALL'" v-model="status" aria-label="需求状态" @change="load(1)">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="load(1)" />
+        <div v-if="!reminders.active" class="intent-filter">
+            <el-select v-model="status" aria-label="需求状态" @change="load(1)">
                 <el-option label="全部状态" value="" />
                 <el-option v-for="(label, key) in statusNames" :key="key" :label="label" :value="key" />
             </el-select>
-            <el-button v-if="selection.length" :disabled="loading" @click="changeReminders(selection)">
-                {{ reminders === 'IGNORED' ? '恢复所选提醒' : '忽略所选提醒' }}
-            </el-button>
-            <el-button v-else text @click="load(page)">刷新</el-button>
+            <el-button text @click="load(page)">刷新</el-button>
         </div>
-        <el-table v-loading="loading" :data="rows" row-key="id" @selection-change="selection = $event" :empty-text="loading ? '正在读取购买需求' : error ? '购买需求读取失败' : '暂无购买需求'"
+        <el-table v-loading="loading" :data="rows" row-key="id" :empty-text="loading ? '正在读取购买需求' : error ? '购买需求读取失败' : '暂无购买需求'"
                   @row-click="(row) => canRead && open(row.id)">
-            <el-table-column v-if="reminders !== 'ALL'" type="selection" width="48" />
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="load(1)" />
             <el-table-column prop="id" label="需求编号" width="115" />
             <el-table-column prop="goodsName" label="商品或作品" min-width="195" />
             <el-table-column prop="amount" label="核对金额" width="120" />
@@ -29,15 +22,12 @@
             <el-table-column v-if="canRead" label="操作" width="148">
                 <template #default="{row}">
                     <el-button link type="primary" @click.stop="open(row.id)">查看</el-button>
-                    <el-button v-if="row.reminder && canWrite" link :disabled="loading" @click.stop="changeReminders([row])">
-                        {{ row.reminder === 'IGNORED' ? '恢复提醒' : '忽略提醒' }}
-                    </el-button>
                 </template>
             </el-table-column>
         </el-table>
-        <div v-if="!error && (page > 1 || rows.length === 20)" class="intent-filter">
+        <div v-if="!error && (page > 1 || (reminders.active ? page * 20 < reminders.total : rows.length === 20))" class="intent-filter">
             <el-button :disabled="page <= 1 || loading" @click="load(page - 1)">上一页</el-button>
-            <el-button :disabled="rows.length < 20 || loading" @click="load(page + 1)">下一页</el-button>
+            <el-button :disabled="(reminders.active ? page * 20 >= reminders.total : rows.length < 20) || loading" @click="load(page + 1)">下一页</el-button>
         </div>
         <el-dialog v-model="visible" title="购买需求" width="min(700px, 94vw)" destroy-on-close @close="resetDetail">
             <el-alert v-if="detailError" :title="detailError" type="error" :closable="false" />
@@ -89,16 +79,19 @@
 </template>
 
 <script setup>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {ref, onMounted, watch} from 'vue';
-import {ElMessage, ElMessageBox} from 'element-plus';
+import {ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
 const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean, initialStatus: String, selectedId: String});
 const statusNames = {PENDING: '待联系', CONTACTED: '已联系', CONFIRMED: '已确认', CANCELLED: '已取消'};
 const status = ref(Object.hasOwn(statusNames, props.initialStatus) ? props.initialStatus : props.pendingOnly ? 'PENDING' : '');
-const reminders = ref(props.pendingOnly && status.value === 'PENDING' ? 'PENDING' : 'ALL');
-const selection = ref([]);
+const reminders = useReminderQueue('contacts', (route) => route.query.todo === 'contactPending'
+    && (!route.query.intentStatus || route.query.intentStatus === 'PENDING'));
 const page = ref(1);
 const rows = ref([]);
 const detail = ref(null);
@@ -125,9 +118,11 @@ async function load(next) {
     loading.value = true;
     error.value = '';
     try {
-        const result = await query('', {params: {page: next, status: status.value, reminders: reminders.value}});
+        const result = await reminders.read(next, 20, async (paging) => ({records:await query('', {
+            params:{...paging, status:paging.reminderIds ? undefined : status.value},
+        })}));
         if (sequence === listSequence) {
-            rows.value = result;
+            rows.value = result.records;
             page.value = next;
         }
     } catch (failure) {
@@ -137,34 +132,6 @@ async function load(next) {
         }
     } finally {
         if (sequence === listSequence) loading.value = false;
-    }
-}
-
-/** 待联系和已忽略使用与侧栏相同的待办修订, 不需要第二个表格. */
-function selectReminders() {
-    status.value = '';
-    selection.value = [];
-    return load(1);
-}
-
-/** 只取消或恢复选中需求的个人提醒, 业务处理继续使用原入口. */
-async function changeReminders(items) {
-    if (loading.value || !items.length) return;
-    const ignore = items[0].reminder === 'PENDING';
-    loading.value = true;
-    error.value = '';
-    try {
-        const {data} = await http({url:'/mall/dashboard/reminders', method:'post', params:{kind:'CONTACT'},
-            data:{targets:items.map(({id, revision}) => ({id, revision})), ignore}, loading:false, showError:false});
-        if (data.code !== 0) throw new Error(data.msg);
-        if (data.data.updated !== items.length) ElMessage.warning('部分需求状态已变化，列表已刷新');
-        else ElMessage.success(ignore ? '提醒已忽略' : '提醒已恢复');
-        notifyDashboardChange();
-        await load(1);
-    } catch (failure) {
-        error.value = failure.response?.data?.msg || failure.message;
-    } finally {
-        loading.value = false;
     }
 }
 
@@ -221,12 +188,9 @@ async function change(next) {
 }
 
 onMounted(() => load(1));
-watch(() => props.initialStatus, (value) => {
-    if (Object.hasOwn(statusNames, value)) {
-        reminders.value = props.pendingOnly && value === 'PENDING' ? 'PENDING' : 'ALL';
-        status.value = value;
-        load(1);
-    }
+watch(() => [props.initialStatus, props.pendingOnly], ([value, pendingOnly]) => {
+    status.value = Object.hasOwn(statusNames, value) ? value : pendingOnly ? 'PENDING' : '';
+    load(1);
 });
 /** 从待办打开单条记录, 读取动作仍受后台权限限制. */
 watch(() => props.selectedId, (id) => {

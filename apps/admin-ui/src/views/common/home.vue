@@ -54,17 +54,12 @@
             <p v-else class="workbench-panel" role="status">
                 当前账号没有可查看的工作台待办。可从左侧进入已授权的功能。
             </p>
-            <div v-if="summary.contactInProgress != null" class="contact-metrics" aria-label="联系确认进度">
-                <span>联系中 <strong>{{ summary.contactInProgress }}</strong></span>
-                <span>已确认需求 <strong>{{ summary.contactConfirmed }}</strong></span>
-            </div>
             <section v-if="summary.commerceMode === 'CONTACT' && summary.contactPending != null" class="workbench-contact">
                 <h2>购买需求进度</h2>
                 <router-link :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONTACTED'}}">待确认 <strong>{{ summary.contactInProgress }}</strong></router-link>
                 <router-link :to="{name:'mall-order', query:{todo:'contactPending', intentStatus:'CONFIRMED'}}">已确认 <strong>{{ summary.contactConfirmed }}</strong></router-link>
             </section>
             <merchant-insights v-if="$router.hasRoute('mall-merchant-insights')" compact />
-            <workspace-reminders />
         </template>
     </div>
 </template>
@@ -73,10 +68,9 @@
 import ServerMonitor from '../modules/sys/server-monitor';
 import MerchantInsights from '../modules/mall/merchant-insights';
 import {loadDashboardSummary} from '@/utils/dashboard-summary';
-import WorkspaceReminders from './workspace-reminders.vue';
 
 export default {
-    components: {ServerMonitor, MerchantInsights, WorkspaceReminders},
+    components: {ServerMonitor, MerchantInsights},
     /** 初始化只读业务统计, 不填充虚构经营数据. */
     data() {
         return {
@@ -94,19 +88,7 @@ export default {
                 },
                 {key: 'diy', label: '定制配置', route: 'custom-configuration'},
                 {key:'customTasks', label:'待处理定制', route:'custom-requests', todo:'requests'},
-                {
-                    key: 'workReview',
-                    label: '待处理工单',
-                    route: 'custom-work-order',
-                    todo: 'PENDING_REVIEW',
-                },
-                {key: 'workMaking', label: '待制作', route: 'custom-work-order', todo: 'MAKING'},
-                {
-                    key: 'workQuality',
-                    label: '待质检',
-                    route: 'custom-work-order',
-                    todo: 'QUALITY_CHECK',
-                },
+                {key:'workPending', label:'待处理工单', route:'custom-work-order', todo:'work'},
                 {key: 'contactPending', label: '待联系需求', route: 'mall-order', todo: 'contactPending'},
                 {key: 'toShip', label: '待发货', route: 'mall-order', todo: 'toShip'},
                 {
@@ -115,18 +97,7 @@ export default {
                     route: 'mall-aftersale',
                     todo: 'supportPending',
                 },
-                {
-                    key: 'careReview',
-                    label: '待处理实物售后',
-                    route: 'mall-aftercare',
-                    todo: 'process',
-                },
-                {
-                    key: 'careShipping',
-                    label: '待寄出售后',
-                    route: 'mall-aftercare',
-                    todo: 'dispatch',
-                },
+                {key:'carePending', label:'待处理维修与改款', route:'mall-aftercare', todo:'care'},
                 {key: 'feedback', label: '客户反馈', route: 'mall-feedback'},
                 {
                     key: 'feedbackPending',
@@ -134,30 +105,7 @@ export default {
                     route: 'mall-feedback',
                     todo: 'feedbackPending',
                 },
-                {
-                    key: 'refundReview',
-                    label: '待审核退款',
-                    route: 'mall-refund',
-                    todo: 'refundReview',
-                },
-                {
-                    key: 'refundExecute',
-                    label: '待执行退款',
-                    route: 'mall-refund',
-                    todo: 'refundExecute',
-                },
-                {
-                    key: 'refundRetry',
-                    label: '待重试退款',
-                    route: 'mall-refund',
-                    todo: 'refundRetry',
-                },
-                {
-                    key: 'refundAttention',
-                    label: '待对账退款',
-                    route: 'mall-refund',
-                    todo: 'refundAttention',
-                },
+                {key:'refundPending', label:'待处理退款', route:'mall-refund', todo:'refunds'},
                 {
                     key: 'communityReview',
                     label: '待审核灵感内容',
@@ -233,8 +181,15 @@ export default {
             try {
                 const summary = await loadDashboardSummary();
                 this.summary = {...summary};
-                if (typeof summary.customReview === 'number' || typeof summary.customQuote === 'number') {
-                    this.summary.customTasks = (summary.customReview || 0) + (summary.customQuote || 0) - (summary.customOverlap || 0);
+                for (const [name, fields, overlap] of [
+                    ['customTasks', ['customReview','customQuote'], 'customOverlap'],
+                    ['workPending', ['workReview','workMaking','workQuality']],
+                    ['carePending', ['careReview','careShipping']],
+                    ['refundPending', ['refundReview','refundExecute','refundRetry','refundAttention'], 'refundOverlap'],
+                ]) {
+                    if (fields.some((key) => typeof summary[key] === 'number')) {
+                        this.summary[name] = fields.reduce((sum,key) => sum + (summary[key] || 0), 0) - (summary[overlap] || 0);
+                    }
                 }
             } catch (error) {
                 this.summary = {};

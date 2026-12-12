@@ -4,7 +4,8 @@
             <el-tag>从待办打开工单</el-tag>
             <el-button link @click="$router.replace({name: $route.name, query: {}})">查看全部</el-button>
         </div>
-        <el-form :inline="true" @keyup.enter="loadWorkOrders(1)">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="loadWorkOrders(1)" />
+        <el-form v-if="!reminders.active" :inline="true" @keyup.enter="loadWorkOrders(1)">
             <el-form-item>
                 <el-select v-model="status" placeholder="工单状态" clearable>
                     <el-option
@@ -24,6 +25,7 @@
 
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
         <el-table v-loading="loading" :data="workOrders" border style="width: 100%">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="loadWorkOrders(1)" />
             <el-table-column prop="workOrderNo" label="工单号" min-width="150"></el-table-column>
             <el-table-column prop="orderId" label="订单 ID" width="100"></el-table-column>
             <el-table-column prop="snapshotId" label="设计快照 ID" width="120"></el-table-column>
@@ -158,11 +160,16 @@
 </template>
 
 <script>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 import WorkOrderExecution from './work-order-execution.vue';
 
 export default {
-    components: {WorkOrderExecution},
+    /** 将个人待办放入当前业务表格. */
+    setup() {return {reminders:useReminderQueue('work')}},
+    components: {InlineReminderToolbar, InlineReminderColumn, WorkOrderExecution},
     /** 初始化当前组件的响应式界面和表单状态. */
     data() {
         return {
@@ -256,21 +263,23 @@ export default {
             this.loading = true;
             this.listError = '';
             try {
-                const {data} = await this.$http({
-                    url: '/custom/work-order/list',
-                    method: 'get',
-                    params: {status: this.$route.query.workId ? undefined : this.status, page, limit: 20,
-                        todo: this.$route.query.todo, workId: this.$route.query.workId},
-                    showError: false,
-                });
+                const result = await this.reminders.read(page, 20, async (paging) => {
+                    const {data} = await this.$http({
+                        url: '/custom/work-order/list', method:'get', showError:false,
+                        params: paging.reminderIds ? {...paging} : {...{status: this.$route.query.workId ? undefined : this.status, page, limit: 20,
+                        todo: this.$route.query.todo, workId: this.$route.query.workId}, ...paging,
+                            todo:undefined},
+                    });
+                    if (data?.code !== 0 || !Array.isArray(data.data?.records)) {
+                        throw new Error(data?.msg || '工单读取失败');
+                    }
+                    return data.data;
+                }, 'id');
                 if (!this.pageActive || epoch !== this.pageEpoch || version !== this._listVersion) {
                     return;
                 }
-                if (!data || data.code !== 0 || !Array.isArray(data.data?.records)) {
-                    throw new Error(data?.msg || '工单读取失败, 请重试查询');
-                }
-                this.workOrders = data.data.records;
-                this.total = data.data.total;
+                this.workOrders = result.records;
+                this.total = result.total;
                 this.page = page;
             } catch (error) {
                 if (this.pageActive && epoch === this.pageEpoch && version === this._listVersion) {

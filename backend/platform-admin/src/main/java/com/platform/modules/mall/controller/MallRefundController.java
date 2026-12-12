@@ -6,6 +6,7 @@ import com.platform.datascope.StaffAuthority;
 import com.platform.datascope.StaffAuthority.Resource;
 import com.platform.modules.mall.service.OrderRefundService;
 import com.platform.modules.mall.service.MerchantTodo;
+import com.platform.modules.mall.service.StaffReminders;
 import com.platform.modules.sys.controller.AbstractController;
 
 import org.apache.shiro.authz.annotation.RequiresPermissions;
@@ -35,6 +36,7 @@ public class MallRefundController extends AbstractController {
     @GetMapping("list")
     @RequiresPermissions("mall:refund:list")
     public RestResponse<Object> list(
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String todo,
@@ -44,7 +46,7 @@ public class MallRefundController extends AbstractController {
         var scope = authority.scope("mall:refund:list");
         var task = MerchantTodo.forFilter(todo, "mall:refund:list");
         if (task != null) scope = scope.intersect(authority.scope(task.actionPermission()));
-        var results = refunds.page(page, limit, todo, scope, orderNumber, status, orderId, getUserId());
+        var results = refunds.page(page, limit, todo, scope, orderNumber, status, orderId, getUserId(), StaffReminders.ids(reminderIds));
         var review = authority.scope("mall:refund:review");
         var execute = authority.scope("mall:refund:execute");
         var retry = authority.scope("mall:refund:retry");

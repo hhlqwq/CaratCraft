@@ -9,7 +9,8 @@
                 >新增材料</el-button
             >
         </header>
-        <div class="library-tools">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="restart" />
+        <div v-if="!reminders.active" class="library-tools">
             <el-radio-group v-model="type" @change="restart">
                 <el-radio-button value="">全部</el-radio-button>
                 <el-radio-button v-for="(label, key) in types" :key="key" :value="key">{{
@@ -37,19 +38,20 @@
                 @change="restart"
             />
         </div>
-        <div v-if="isAuth('custom:config:update') && !selectedMaterial" class="library-tools">
+        <div v-if="isAuth('custom:config:update') && !selectedMaterial && !reminders.active" class="library-tools">
             <span>本页已选 {{ selectedRows.length }} 项</span>
             <el-button :disabled="!selectedRows.some((row) => !row.enabled) || loading || saving" @click="reviewBatch(true)">批量启用</el-button>
             <el-button :disabled="!selectedRows.some((row) => row.enabled) || loading || saving" @click="reviewBatch(false)">批量停用</el-button>
         </div>
-        <div v-if="selectedMaterial" class="library-tools">
+        <div v-if="selectedMaterial && !reminders.active" class="library-tools">
             <el-tag>从库存提醒打开</el-tag>
             <el-button link @click="router.replace({name: route.name})">返回全部材料</el-button>
         </div>
         <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" />
         <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的材料" row-key="id"
             @selection-change="selectedRows = $event">
-            <el-table-column v-if="isAuth('custom:config:update') && !selectedMaterial" type="selection" width="44" />
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="restart" />
+            <el-table-column v-if="isAuth('custom:config:update') && !selectedMaterial && !reminders.active" type="selection" width="44" />
             <el-table-column label="材料" min-width="245">
                 <template #default="{row}">
                     <div class="material-identity">
@@ -322,6 +324,9 @@
 </template>
 
 <script setup>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import http from '@/utils/httpRequest';
@@ -378,6 +383,7 @@ const physicalKeys = [
     'dropMm',
 ];
 const route = useRoute();
+const reminders = useReminderQueue('stock');
 const router = useRouter();
 const selectedMaterial = computed(() => /^[1-9]\d*$/.test(String(route.query.id || '')) ? route.query.id : undefined);
 const rows = ref([]);
@@ -490,15 +496,12 @@ async function load() {
     loading.value = true;
     loadError.value = '';
     try {
-        const result = await request('', 'get', {
-            type: type.value,
-            search: search.value,
-            page: page.value,
-            low: low.value && !selectedMaterial.value,
-            enabled: typeof enabledFilter.value === 'boolean' ? enabledFilter.value : undefined,
-            materialId: selectedMaterial.value,
-            pendingOnly: route.query.todo === 'stockOut',
-        });
+        const result = await reminders.read(page.value, 20, (paging) => request('', 'get',
+            paging.reminderIds ? paging : {
+                ...paging, type:type.value, search:search.value, low:low.value && !selectedMaterial.value,
+                enabled:typeof enabledFilter.value === 'boolean' ? enabledFilter.value : undefined,
+                materialId:selectedMaterial.value,
+            }));
         if (attempt === generation) {
             rows.value = result.records.map((row) => ({
                 ...row, displayPhoto: materialPhotos.materialPartPhoto(row.code, row.photo),

@@ -28,6 +28,7 @@ public class CommunityController extends AbstractController {
     @RequiresPermissions("community:post:list")
     public RestResponse<Object> list(
             @RequestParam(defaultValue = "PENDING") String status,
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String todo,
@@ -37,7 +38,7 @@ public class CommunityController extends AbstractController {
             scope = scope.intersect(authority.scope("community:post:moderate"));
             status = "PENDING";
         }
-        return RestResponse.ok(community.adminPage(status, page, limit, scope, postId));
+        return RestResponse.ok(community.adminPage(status, page, limit, scope, postId, com.platform.modules.mall.service.StaffReminders.ids(reminderIds)));
     }
 
     /** 审核、隐藏及删除统一执行版本检查. */

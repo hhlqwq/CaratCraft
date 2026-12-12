@@ -188,6 +188,7 @@ public class MallFeedbackController extends AbstractController {
     private void applyScope(Map<String, Object> params) {
         params.remove("businessOrgNos");
         params.remove("reminderStaff");
+        params.put("reminderIds", com.platform.modules.mall.service.StaffReminders.ids((String) params.remove("reminderIds")));
         var scope = authority.scope("mall:feedback:list");
         if ("feedbackPending".equals(params.get("todo"))) {
             for (var permission : MerchantTodo.FEEDBACK.permissions()) {

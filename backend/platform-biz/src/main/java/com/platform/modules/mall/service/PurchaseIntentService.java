@@ -198,15 +198,15 @@ public class PurchaseIntentService {
 
     /** 按本人或操作授权范围分页, 列表省略联系方式和作品图片. */
     public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page) {
-        return list(userId, scope, status, page, null, null, "ALL");
+        return list(userId, scope, status, page, null, null, "ALL", List.of());
     }
 
     /** 商家在需求原表按当前修订筛选提醒, 顾客不会收到员工提醒字段. */
     public List<Map<String, Object>> list(Long userId, OrgActionScope scope, String status, int page, String staff,
-            OrgActionScope contactScope, String reminders) {
+            OrgActionScope contactScope, String reminders, List<Long> ids) {
         if (!Set.of("ALL", "PENDING", "IGNORED").contains(reminders) || page < 1 || page > 1000) throw new IllegalArgumentException("页码无效");
         var args = new ArrayList<Object>();
-        String where = boundary(userId, scope, args);
+        String where = boundary(userId, scope, args) + StaffReminders.idFilter("i.id", ids, args);
         if (status != null && !status.isBlank()) {
             if (!Set.of("PENDING", "CONTACTED", "CONFIRMED", "CANCELLED").contains(status)) {
                 throw new IllegalArgumentException("购买需求状态无效");

@@ -296,6 +296,7 @@ public class MallOrderController extends AbstractController {
         }
         params.remove("businessOrgNos");
         params.remove("reminderStaff");
+        params.put("reminderIds", com.platform.modules.mall.service.StaffReminders.ids((String) params.remove("reminderIds")));
         var scope = authority.scope("mall:order:list");
         if ("toShip".equals(params.get("todo"))) {
             scope = scope.intersect(authority.scope("mall:order:ship"));

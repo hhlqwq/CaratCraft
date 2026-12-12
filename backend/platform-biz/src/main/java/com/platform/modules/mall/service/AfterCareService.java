@@ -125,12 +125,12 @@ public class AfterCareService {
     /** 分页获取员工授权范围内或顾客本人的工单, 不读取订单联系方式. */
     public Map<String, Object> list(
             OrgActionScope scope, Long owner, String kind, int page, String todo) {
-        return list(scope, owner, kind, page, todo, null);
+        return list(scope, owner, kind, page, todo, null, List.of());
     }
 
     /** 仅在员工打开待办视图时过滤其当前修订已忽略的提醒. */
     public Map<String, Object> list(
-            OrgActionScope scope, Long owner, String kind, int page, String todo, String staffId) {
+            OrgActionScope scope, Long owner, String kind, int page, String todo, String staffId, List<Long> ids) {
         if (page < 1
                 || page > 10000
                 || kind != null
@@ -144,7 +144,7 @@ public class AfterCareService {
             args.add(owner);
             args.add(organizations.defaultOrganization());
         } else {
-            where += scope.andWhere("scope_org_no", args);
+            where += scope.andWhere("scope_org_no", args) + StaffReminders.idFilter("id", ids, args);
         }
         if (kind != null) {
             where += " AND kind=?";

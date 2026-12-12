@@ -38,13 +38,15 @@ public class CustomRequestController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "false") boolean pending,
             @RequestParam(defaultValue = "ALL") String reminders,
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         var read = authority.scope(LIST);
         var review = read.intersect(authority.scope(REVIEW));
         var quote = read.intersect(authority.scope(QUOTE));
         return RestResponse.ok(requests.queue(read, status, page, size, ShiroUtils.getUserEntity().getUserId(),
-                pending ? "PENDING" : reminders, review, quote));
+                pending ? "PENDING" : reminders, review, quote,
+                com.platform.modules.mall.service.StaffReminders.ids(reminderIds)));
     }
 
     /** 忽略和恢复按申请及看到的修订号提交. */

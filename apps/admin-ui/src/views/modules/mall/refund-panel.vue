@@ -13,7 +13,8 @@
                 >对账并更新状态</el-button
             >
         </header>
-        <el-form class="refund-filters" inline @submit.prevent="load(1)">
+        <inline-reminder-toolbar :queue="reminders" :loading="loading" @reload="load(1)" />
+        <el-form v-if="!reminders.active" class="refund-filters" inline @submit.prevent="load(1)">
             <el-form-item label="订单编号">
                 <el-input v-model.trim="orderNumber" maxlength="64" clearable />
             </el-form-item>
@@ -43,6 +44,7 @@
             <el-button @click="load(requestedPage)">重新读取售后列表</el-button>
         </el-alert>
         <el-table v-loading="loading" :data="rows" empty-text="当前条件下没有退款申请">
+            <inline-reminder-column :queue="reminders" :loading="loading" @reload="load(1)" />
             <el-table-column prop="order_sn" label="订单号" min-width="180" />
             <el-table-column label="申请金额" min-width="110"
                 ><template #default="scope"
@@ -136,8 +138,14 @@
 </template>
 
 <script>
+import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
+import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
+import {useReminderQueue} from '@/utils/reminder-queue';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 export default {
+    /** 将个人待办放入当前业务表格. */
+    setup() {return {reminders:useReminderQueue('refunds')}},
+    components: {InlineReminderToolbar, InlineReminderColumn},
     /** 读取与写入各自持有状态, 页面每次激活使用独立生命周期. */
     data() {
         return {
@@ -198,27 +206,29 @@ export default {
             this.loading = true;
             this.listError = '';
             try {
-                const {data} = await this.$http({
-                    url: '/mall/refund/list',
-                    method: 'get',
-                    params: {
+                const result = await this.reminders.read(page, 20, async (paging) => {
+                    const {data} = await this.$http({
+                        url: '/mall/refund/list', method:'get', showError:false,
+                        params: paging.reminderIds ? {...paging} : {...{
                         page,
                         limit: 20,
                         todo: this.$route.query.todo,
                         orderId: this.$route.query.orderId,
                         orderNumber: this.$route.query.orderId ? undefined : this.orderNumber || undefined,
                         status: this.filterStatus || undefined,
-                    },
-                    showError: false,
-                });
+                    }, ...paging,
+                            todo:undefined},
+                    });
+                    if (data?.code !== 0 || !Array.isArray(data.data?.records)) {
+                        throw new Error(data?.msg || '退款列表读取失败');
+                    }
+                    return data.data;
+                }, 'order_id');
                 if (!this.visible || epoch !== this.panelEpoch || version !== this._readVersion) {
                     return;
                 }
-                if (!data || data.code !== 0 || !Array.isArray(data.data?.records)) {
-                    throw new Error(data?.msg || '售后列表读取失败');
-                }
-                this.rows = data.data.records;
-                this.total = data.data.total;
+                this.rows = result.records;
+                this.total = result.total;
                 this.page = page;
                 this.needsReload = false;
                 this.writeError = '';

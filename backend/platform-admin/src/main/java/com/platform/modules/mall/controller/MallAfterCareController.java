@@ -49,6 +49,7 @@ public class MallAfterCareController {
     @RequiresPermissions(LIST)
     public RestResponse<Map<String, Object>> list(
             @RequestParam(required = false) String kind,
+            @RequestParam(required = false) String reminderIds,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(required = false) String todo) {
         var scope = authority.scope(LIST);
@@ -56,7 +57,7 @@ public class MallAfterCareController {
             scope = scope.intersect(authority.scope("dispatch".equals(todo) ? SHIP : PROCESS));
         }
         return RestResponse.ok(care.list(scope, null, kind, page, todo,
-                com.platform.common.utils.ShiroUtils.getUserEntity().getUserId()));
+                com.platform.common.utils.ShiroUtils.getUserEntity().getUserId(), com.platform.modules.mall.service.StaffReminders.ids(reminderIds)));
     }
 
     /** 读取单据的实际处理、公开报价和支付状态. */
