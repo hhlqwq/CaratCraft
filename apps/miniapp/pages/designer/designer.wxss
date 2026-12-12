@@ -8,7 +8,7 @@
 .config-state {
     background: #fffdfa;
     color: #6f584a;
-    font-size: 25rpx;
+    font-size:14px;
     margin-top: 18rpx;
     padding: 28rpx 24rpx;
     text-align: center;
@@ -31,7 +31,7 @@
 .config-retry {
     background: #5b3a2e;
     color: #fffdfa;
-    font-size: 25rpx;
+    font-size:14px;
     margin-top: 18rpx;
 }
 
@@ -48,7 +48,7 @@
 .active-name {
     color: #40291f;
     flex: 1;
-    font-size: 24rpx;
+    font-size:14px;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -62,7 +62,7 @@
 
 .action {
     color: #5b3a2e;
-    font-size: 24rpx;
+    font-size:14px;
     margin-left: 22rpx;
 }
 
@@ -74,7 +74,7 @@
     background: #fffdfa;
     border: 1rpx solid #e7dbcf;
     border-radius: 8rpx;
-    font-size: 22rpx;
+    font-size:14px;
     height: 44rpx;
     margin-left: 8rpx;
     text-align: center;
@@ -90,7 +90,7 @@
 
 .tool {
     color: #6f584a;
-    font-size: 23rpx;
+    font-size:14px;
     margin: 0;
     min-height: 44px;
     padding: 0 10rpx;
@@ -110,13 +110,13 @@
 
 .bom-line {
     color: #6f584a;
-    font-size: 23rpx;
+    font-size:14px;
     line-height: 1.9;
 }
 
 .preview-disclaimer {
     color: #6f584a;
-    font-size: 21rpx;
+    font-size:14px;
     line-height: 1.6;
     margin-top: 10rpx;
 }
@@ -153,7 +153,7 @@
 
 .material-hint {
     color: #6f584a;
-    font-size: 21rpx;
+    font-size:14px;
     margin-top: 12rpx;
     padding: 0;
 }
@@ -179,13 +179,13 @@
 
 .sizing-description {
     color: #6f584a;
-    font-size: 22rpx;
+    font-size:14px;
     margin-top: 6rpx;
 }
 
 .sizing-icon {
     color: #6f584a;
-    font-size: 24rpx;
+    font-size:14px;
 }
 
 .sizing-panel {
@@ -195,21 +195,21 @@
 .sizing-fields label {
     color: #6f584a;
     display: block;
-    font-size: 24rpx;
+    font-size:14px;
     margin-bottom: 14rpx;
 }
 
 .sizing-fields input {
     background: #f9f5ef;
     border-radius: 10rpx;
-    font-size: 25rpx;
+    font-size:14px;
     margin-top: 8rpx;
     padding: 14rpx 18rpx;
 }
 
 .reference-preference {
     color: #5b3a2e;
-    font-size: 25rpx;
+    font-size:14px;
     margin: 8rpx 0 14rpx;
 }
 
@@ -220,7 +220,7 @@
 .reference-action {
     background: #5b3a2e;
     color: #fffdfa;
-    font-size: 25rpx;
+    font-size:14px;
 }
 
 .reference-result {
@@ -238,13 +238,13 @@
 
 .reference-reason {
     color: #40291f;
-    font-size: 24rpx;
+    font-size:14px;
     margin-top: 8rpx;
 }
 
 .reference-note {
     color: #6f584a;
-    font-size: 22rpx;
+    font-size:14px;
     line-height: 1.7;
     margin-top: 8rpx;
 }
@@ -252,7 +252,7 @@
 .engraving {
     background: #f9f5ef;
     border-radius: 10rpx;
-    font-size: 25rpx;
+    font-size:14px;
     margin-top: 16rpx;
     padding: 14rpx 18rpx;
 }
@@ -267,7 +267,7 @@
     border-radius: 10rpx;
     color: #40291f;
     flex: 1;
-    font-size: 25rpx;
+    font-size:14px;
 }
 
 .mode-button.mode-active {
@@ -291,7 +291,7 @@
     border: 1rpx solid #e7dbcf;
     border-radius: 12rpx;
     color: #5b3a2e;
-    font-size: 24rpx;
+    font-size:14px;
     line-height: 64rpx;
     margin: 0;
     padding: 0 14rpx;
@@ -331,7 +331,7 @@
 .option-placeholder,
 .measurement-guide {
     color: #6f584a;
-    font-size: 23rpx;
+    font-size:14px;
 }
 
 .option-placeholder {
@@ -356,7 +356,7 @@
     align-items: center;
     color: #6f584a;
     display: flex;
-    font-size: 24rpx;
+    font-size:14px;
     gap: 14rpx;
     margin-bottom: 18rpx;
     position: relative;
@@ -486,7 +486,7 @@
 .conflict-values text,
 .conflict-explanation {
     color: #6f584a;
-    font-size: 25rpx;
+    font-size:14px;
     line-height: 1.5;
 }
 .conflict-values text:last-child {
@@ -532,7 +532,7 @@
 .basis-clasp-photo {height:58px; margin-bottom:6px;}
 .basis-carrier-title {font-size:14px; font-weight:650; padding-top:6px; overflow-wrap:anywhere;}
 .basis-check {float:right; margin-left:4px; color:#905722;}
-.basis-carrier-description .basis-muted, .basis-material-reference {font-size:12px;}
+.basis-carrier-description .basis-muted, .basis-material-reference {font-size:14px;}
 .basis-length-heading {display:flex; align-items:center; justify-content:space-between; gap:8px;}
 .basis-length-help {margin:0; padding:0 5px; background:none; color:#5b3a2e; font-size:13px;}
 .basis-length-guide {display:flex; align-items:center; gap:10px; background:#eee3d8; padding:8px; margin-bottom:8px; border-radius:8px;}
@@ -576,7 +576,7 @@
 .design-categories .group-tab {padding:0 8px;}
 .design-drawer-handle {margin:auto auto 0; min-height:44px; background:transparent; color:#5b3a2e; gap:8px;}
 .design-selection {flex:none; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px;
-    margin:8px 12px; padding:6px 8px; background:#f4e8db; border-radius:9px; align-items:center;}
+    margin:4px 12px 0; padding:1px 8px; background:#f4e8db; border-radius:9px; align-items:center;}
 .selection-material, .selection-actions {display:flex; align-items:center; gap:5px; min-width:0;}
 .design-selection-photo {width:40px; height:40px; flex:none; border-radius:5px; overflow:hidden;}
 .design-selection-name {font-size:15px; font-weight:650; line-height:1.25; overflow-wrap:anywhere;}
@@ -590,29 +590,30 @@
 .editor-scroll {flex:1; min-height:0; height:0; box-sizing:border-box;}
 .design-drawer {padding-bottom:10px;}
 .design-drawer .material-card {background:#fffaf4; padding:0 12px 10px;}
-.material-actions {justify-content:space-between;}
+.material-actions {justify-content:space-between; margin:0; padding:0;}
 .material-hint {font-size:14px; margin:0;}
 .material-actions .more-options, .extras-toggle {min-height:44px; font-size:14px; color:#5b3a2e;}
 .extras-toggle {margin:0 12px;}
-.design-material-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 8px; margin-top:3px;}
-.design-material-grid .option {position:relative; display:flex; min-width:0;}
+/* 图片和名称可直接选材, 价格与详情各自保留独立的触控区. */
+.design-material-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px 12px;}
+.design-material-grid .option {min-width:0; display:flex; flex-direction:column;}
 .design-material-grid .option-add {display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start;
-    width:100%; min-width:0; margin:0; padding:0; text-align:center; background:transparent; color:#40291f;
-    font-size:14px; font-weight:400; line-height:1.28; white-space:normal; overflow-wrap:anywhere;}
-.design-material-grid .option-info {position:absolute; right:0; bottom:0; width:40px; min-height:36px; padding:0; margin:0;
-    display:flex; align-items:center; justify-content:center; background:transparent; color:#845020; font-size:14px; font-weight:400;}
-.design-material-grid .option-add::after,.design-material-grid .option-info::after {border:0;}
-.option-thumb {position:relative; padding:3px; background:#f5ece3; border-radius:9px;}
-.option-selected .option-thumb {box-shadow:inset 0 0 0 1.5px #995920;}
-.option-image,.option-placeholder {display:block; width:100%; height:clamp(44px,12vw,60px); border-radius:6px; overflow:hidden;}
-.option-usage {position:absolute; right:1px; top:1px; padding:1px 4px; border-radius:8px; font-size:12px; background:#fffaf4; color:#693e23;}
+    width:100%; margin:0; padding:0; background:transparent; color:#40291f; font-size:15px; line-height:1.28;
+    font-weight:500; text-align:left; white-space:normal; overflow-wrap:anywhere;}
+.option-thumb {position:relative; border-radius:10px; overflow:hidden; background:#f6eee6;}
+.option-selected .option-thumb::after {content:""; position:absolute; inset:0; border:2px solid #925322; border-radius:10px;}
+.option-image,.option-placeholder {display:block; width:100%; height:clamp(54px,15vw,84px);}
+.option-usage {position:absolute; right:2px; top:2px; padding:2px 5px; border-radius:8px; font-size:13px; background:#fffaf4; color:#693e23;}
 .option-selected .option-usage {background:#86512d; color:#fff;}
-.option-name {margin-top:5px; white-space:pre-line;}
-.option-size,.option-reference,.option-fit-note {font-size:13px; color:#735b4c;}
-.option-fit-note {color:#9b4821;}
-.option-metadata {display:flex; align-items:center; min-height:36px; margin-top:auto; padding:0 38px 0 2px; font-size:14px;
-    font-weight:600; color:#5b3a2e; text-align:left;}
-@media(min-width:370px) {.design-material-grid {grid-template-columns:repeat(auto-fill,minmax(80px,1fr));}}
+.option-name {margin:5px 0 1px; text-wrap:balance;}
+.option-spec {display:flex; flex-wrap:wrap; gap:0 4px; font-size:13px; color:#725544;}
+.option-fit-note {color:#99451c;}
+.option-footer {margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:1px; flex-wrap:wrap;}
+.option-metadata {display:flex; flex:1; min-height:44px; align-items:center; font-size:15px; font-weight:600; color:#5b3a2e;}
+.design-material-grid .option-info {display:flex; min-width:44px; min-height:44px; padding:0; margin:0;
+    justify-content:flex-end; background:transparent; color:#824820; font-size:14px; font-weight:400;}
+@media(min-width:480px) {.design-material-grid {grid-template-columns:repeat(auto-fill,minmax(103px,1fr));}}
+@media(max-width:355px) {.design-material-grid {column-gap:6px;} .option-metadata {font-size:14px;}}
 .variant-strip .instance {min-height:44px; padding:0 12px; font-size:15px; line-height:44px;}
 .confirm-toggle {width:100%; margin:0; padding:0; min-height:46px; text-align:left; font-size:16px; background:transparent; color:#784921;}
 .design-confirm .confirm-total text {font-size:22px;}

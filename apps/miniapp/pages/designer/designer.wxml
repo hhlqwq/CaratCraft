@@ -172,16 +172,20 @@
                             <text wx:if="{{option.usedCount}}" class="option-usage">×{{option.usedCount}}</text>
                         </view>
                         <view class="option-name">{{option.gridName}}</view>
-                        <view wx:if="{{option.gridSize}}" class="option-size">{{option.gridSize}}</view>
-                        <view wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitLabel}}</view>
-                        <view wx:if="{{option.photoLabel}}" class="option-reference">{{option.photoLabel}}</view>
-                        <view class="option-metadata"><text wx:if="{{option.stockCapacity === 0}}">无库存</text>
+                        <view class="option-spec" wx:if="{{option.gridSize || option.fitHint || option.photoLabel}}">
+                            <text wx:if="{{option.gridSize}}">{{option.gridSize}}</text>
+                            <text wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitLabel}}</text>
+                            <text wx:if="{{option.photoLabel}}">{{option.photoLabel}}</text>
+                        </view>
+                    </button>
+                    <view class="option-footer">
+                        <view class="option-metadata" data-id="{{option.id}}" bindtap="selectOption"><text wx:if="{{option.stockCapacity === 0}}">无库存</text>
                             <text wx:elif="{{option.referenceOnly}}">待确认</text>
                             <text wx:elif="{{option.wireOption}}">{{option.wireCost != null ? '¥' + option.wireCost : '按长度'}}</text>
                             <text wx:else>{{option.priceDelta > 0 ? '¥' + option.priceDelta : option.priceDelta === 0 ? '¥0' : '待估价'}}</text>
                         </view>
-                    </button>
-                    <button class="option-info" data-id="{{option.id}}" bindtap="showMaterialInfo" aria-label="{{'查看' + option.displayName + '详情'}}">详情</button>
+                        <button class="option-info" data-id="{{option.id}}" bindtap="showMaterialInfo" aria-label="{{'查看' + option.displayName + '详情'}}">详情</button>
+                    </view>
                 </view>
             </view>
 

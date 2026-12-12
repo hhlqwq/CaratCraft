@@ -32,7 +32,7 @@
 
 .caption {
     color: #665a70;
-    font-size: 22rpx;
+    font-size: 14px;
     margin-top: 8rpx;
 }
 
@@ -65,7 +65,7 @@
 .scene-limitation {
     background: #f4efeb;
     color: #655b60;
-    font-size: 20rpx;
+    font-size: 13px;
     padding: 7rpx 26rpx;
 }
 
@@ -74,8 +74,8 @@
 }
 
 .scene-compact {height: clamp(136px, 33vh, 270px); border-radius: 0;}
-.scene-toolbar-compact .caption {font-size: 19rpx; color: #504746;}
-.limitation-compact {font-size: 18rpx; padding: 3rpx 18rpx;}
+.scene-toolbar-compact .caption {font-size: 14px; color: #504746;}
+.limitation-compact {font-size: 13px; padding: 3rpx 18rpx;}
 
-.scene-editor {height: clamp(138px, 34vh, 380px); background: #eadecf;}
+.scene-editor {height: clamp(138px, 36vh, 410px); background: #eadecf;}
 .scene-editor.scene-fullscreen {height: 100%;}

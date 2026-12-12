@@ -72,7 +72,7 @@ function optionHints(option, carrier, active) {
     const photoLabel = /三维|结构/.test(option.photoKind || '') ? option.photoKind : '';
     const name = (option.displayName || option.name || '').trim();
     const spec = name.match(/^(\S.*?)\s*(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*mm$/i);
-    const gridName = spec ? spec[1].trim() : name.replace(/^(淡水|海水)(.{4,})$/, '$1\n$2');
+    const gridName = spec ? spec[1].trim() : name;
     const gridSize = spec ? spec[2] + ' mm' : '';
     return {fitHint, fitLabel, photoLabel, gridName, gridSize};
 }

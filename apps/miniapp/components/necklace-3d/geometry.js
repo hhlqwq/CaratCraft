@@ -278,10 +278,10 @@ function baroqueMesh() {
         const a = 4.4 * x + 3 * y + 1.2;
         const b = 5.4 * z - 3.5 * y - 0.7;
         const c = 2.6 * y - 1.8 * x;
-        const radius = 0.80 + 0.15 * Math.sin(a) + 0.10 * Math.sin(b) + 0.12 * Math.sin(c);
-        const gx = 0.66 * Math.cos(a) - 0.216 * Math.cos(c);
-        const gy = 0.45 * Math.cos(a) - 0.35 * Math.cos(b) + 0.312 * Math.cos(c);
-        const gz = 0.54 * Math.cos(b);
+        const radius = 0.92 + 0.075 * Math.sin(a) + 0.04 * Math.sin(b) + 0.06 * Math.sin(c);
+        const gx = 0.33 * Math.cos(a) - 0.108 * Math.cos(c);
+        const gy = 0.225 * Math.cos(a) - 0.14 * Math.cos(b) + 0.156 * Math.cos(c);
+        const gz = 0.216 * Math.cos(b);
         const projected = gx * x + gy * y + gz * z;
         const normal = unit((radius + projected) * x - gx, (radius + projected) * y - gy,
             (radius + projected) * z - gz);

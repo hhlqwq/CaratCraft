@@ -363,9 +363,12 @@ function previewScene(optionIds, groups, rules = {}, placement = {}) {
             connect(parts, at, chains[0], cursor, cursor + item.span, 2.7, true);
         }
         const renderedPoint = item.hanging ? attachment(parts, item, point, radius) : point;
+        const mesh = itemMesh(item);
         parts.push(display({
             index: item.index,
-            mesh: itemMesh(item),
+            mesh,
+            // 异形珠沿穿线轴错开朝向, 不改变穿孔位置和轴向占长.
+            twist: mesh === 'baroque' && !item.hanging ? index * 2.4 : 0,
             material: item.sizeMm === null ? 2 : item.type === 'pearl' ? 0 : 1,
             tint: item.type === 'pearl' ? pearlTint(item.color) : metalTint(item.metal),
             roughness: item.type === 'pearl' ? (/强光/.test(item.luster) ? 0.20 : 0.35) : undefined,
