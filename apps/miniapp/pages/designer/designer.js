@@ -484,6 +484,7 @@ Page({
                     return;
                 }
                 const publicMaterials = restoredConfiguration?.publicMaterials;
+                const resolveDefaults = !this.data.draftId && !publicMaterials;
                 const restoredOptionIds = publicMaterials ? publicMaterials.map((part) =>
                     Number(options.find((option) => !option.referenceOnly &&
                         option.componentType === part.componentType && option.optionCode === part.optionCode)?.id)
@@ -564,7 +565,7 @@ Page({
                     layoutOffsetMm: Number(restoredConfiguration?.layoutOffsetMm) || 0,
                     neckCm: inCm(restoredConfiguration?.neckCircumferenceMm),
                     targetCm: inCm(restoredConfiguration?.targetLengthMm),
-                    resolvingDefaults: !this.data.draftId && !publicMaterials,
+                    resolvingDefaults: resolveDefaults,
                     loadingConfig: false,
                     configError: '',
                     activeIndex: -1,
@@ -573,16 +574,19 @@ Page({
                     activeGroupType: !restoredConfiguration && groups.chain && groups.chain.options.length > 1
                         ? 'chain' : (groups.pearl ? 'pearl' : componentGroups[0]?.type || ''),
                 });
-                this.refreshActiveGroup(componentGroups);
                 this._history = [];
                 this._redo = [];
-                this.updateArrangement(
-                    restoredConfiguration ? restoredOptionIds : selectedOptionIds,
-                    false
-                );
+                const initialIds = restoredConfiguration ? restoredOptionIds : selectedOptionIds;
+                if (resolveDefaults) {
+                    // 自动选材先准备排列, 由基础条件确认后统一提交本次估价.
+                    this.setArrangement(initialIds, false);
+                    this.refreshActiveGroup();
+                } else {
+                    this.updateArrangement(initialIds, false);
+                }
                 this._savedDesign = this.designFingerprint();
                 this.syncExitProtection();
-                if (!this.data.draftId && !publicMaterials) this.startWithDefaults(res.data.preset);
+                if (resolveDefaults) this.startWithDefaults(res.data.preset);
                 else if (publicMaterials) this.setData({flowStage: 'edit', basisEditing: false});
             })
             .catch((error) => {
@@ -976,8 +980,20 @@ Page({
         this.setData({addCount: event.detail.value});
     },
 
-    /** 统一记录排列历史, 每次变更立即废弃旧报价. */
+    /** 应用排列并更新参考估价, 已通过服务端校验时复用本次结果. */
     updateArrangement(ids, remember, placement = {}, checkedQuote) {
+        this.setArrangement(ids, remember, placement);
+        if (checkedQuote) {
+            this._quoteSeq = (this._quoteSeq || 0) + 1;
+            this.showQuote(checkedQuote);
+            return Promise.resolve(checkedQuote);
+        }
+        this.refreshActiveGroup();
+        return this.refreshQuote();
+    },
+
+    /** 应用当前排列及历史状态, 不触发估价请求. */
+    setArrangement(ids, remember, placement = {}) {
         if (remember) {
             this._history = this._history || [];
             this._redo = [];
@@ -1018,13 +1034,6 @@ Page({
             }),
         });
         this.syncExitProtection();
-        if (checkedQuote) {
-            this._quoteSeq = (this._quoteSeq || 0) + 1;
-            this.showQuote(checkedQuote);
-            return Promise.resolve(checkedQuote);
-        }
-        this.refreshActiveGroup(groups);
-        return this.refreshQuote();
     },
 
     /** 同步当前材料分组的选项到独立字段, 避免模板直接依赖嵌套下标. */

@@ -107,6 +107,7 @@ function pageFixture(overrides = {}) {
     let page;
     const requests = [];
     const urls = {
+        CustomizationConfig: '/config',
         CustomizationQuote: '/quote',
         CustomizationBasis: '/basis',
         CustomizationSave: '/save',
@@ -115,16 +116,21 @@ function pageFixture(overrides = {}) {
     const client = {
         request(url, payload) {
             requests.push({url, payload: JSON.parse(JSON.stringify(payload))});
+            if (url === '/quote' && overrides.quoteError) {
+                return Promise.resolve({code: 1, msg: overrides.quoteError});
+            }
             return Promise.resolve({
                 code: 0,
                 data:
                     url === '/quote'
                         ? (overrides.quote?.(payload) || {totalPrice: 200, checkoutReady: true, sizing: {capacityReady: true}})
                         : url === '/basis'
-                          ? {ready: payload.targetLengthMm === 450, fixedLengthMm: 450, notice: '请选择原链规格'}
-                          : url === '/save'
-                          ? {snapshotId: 22, version: 3, quote: {checkoutReady: true}}
-                          : {id: 35},
+                          ? (overrides.basis?.(payload) || {ready: payload.targetLengthMm === 450, fixedLengthMm: 450, notice: '请选择原链规格'})
+                          : url === '/config'
+                            ? overrides.config
+                            : url === '/save'
+                              ? {snapshotId: 22, version: 3, quote: {checkoutReady: true}}
+                              : {id: 35},
             });
         },
     };
@@ -135,6 +141,9 @@ function pageFixture(overrides = {}) {
             }
             if (name.endsWith('/api.js')) {
                 return urls;
+            }
+            if (name.endsWith('/photo-kind.js')) {
+                return require(path.join(mini, 'components/necklace-3d/photo-kind.js'));
             }
             return arrangement;
         },
@@ -155,6 +164,84 @@ function pageFixture(overrides = {}) {
     page.setData({goodsId: 50, primaryProductId: 51, componentGroups: structuredClone(palette)});
     return {page, requests};
 }
+
+/** 模板首次打开沿用真实页面入口, 等待自动选材及校验完成. */
+async function openInitialTemplate(overrides = {}) {
+    const chain = overrides.wire
+        ? {id: 15, componentType: 'chain', name: '串珠钢丝', materialParams: '{"carrierKind":"WIRE"}'}
+        : {...palette[1].options[0], materialParams: '{"lengthMm":450}'};
+    const arrangementOptionIds = [15, 8, 8];
+    const fixture = pageFixture({
+        ...overrides,
+        config: {
+            primaryProductId: 51,
+            product: {requiredComponentTypes: 'chain,pearl'},
+            options: structuredClone([chain, palette[0].options[0]]),
+            preset: {arrangementOptionIds, targetLengthMm: 450},
+        },
+    });
+    const {page} = fixture;
+    const original = page.startWithDefaults;
+    let started;
+    page.startWithDefaults = function (preset) {
+        started = original.call(this, preset);
+        return started;
+    };
+    await page.loadConfig();
+    assert.ok(started, '模板必须进入自动基础条件校验');
+    await started;
+    return fixture;
+}
+
+/** 固定链确认后才提交一次估价, 保留已选的重复珍珠实例. */
+test('首次打开固定链模板只为完成校验的排列估价一次', async () => {
+    const {page, requests} = await openInitialTemplate();
+    assert.deepEqual(requests.map(({url}) => url), ['/config', '/basis', '/basis', '/quote']);
+    assert.deepEqual(requests.slice(1).map(({payload}) => payload.targetLengthMm), [null, 450, 450]);
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [15, 8, 8]);
+    assert.equal(page.data.flowStage, 'edit');
+    assert.equal(page.data.resolvingDefaults, false);
+    assert.equal(page.data.quote.totalPrice, 200);
+});
+
+/** 钢丝的可裁剪范围和实际用量以前后两次服务端校验为准. */
+test('首次打开钢丝模板保留核准长度和实际裁剪用量', async () => {
+    const {page, requests} = await openInitialTemplate({
+        wire: true,
+        basis: ({targetLengthMm}) => ({
+            adjustable: true, minLengthMm: 420, maxLengthMm: 500, ready: targetLengthMm === 450,
+        }),
+        quote: () => ({totalPrice: 230, sizing: {capacityReady: true, wireCutLengthMm: 456}}),
+    });
+    assert.deepEqual(requests.map(({url}) => url), ['/config', '/basis', '/basis', '/quote']);
+    assert.equal(page.data.flowStage, 'edit');
+    assert.equal(page.data.targetLengthMm, '450');
+    assert.equal(page.data.quote.sizing.wireCutLengthMm, 456);
+});
+
+/** 库存变化仍能阻止进入编辑, 待顾客按原流程调整基础材料. */
+test('自动设置遇到库存不足时保留基础条件和可读错误', async () => {
+    const {page, requests} = await openInitialTemplate({quoteError: '淡水珍珠库存不足'});
+    assert.equal(requests.filter(({url}) => url === '/quote').length, 1);
+    assert.equal(page.data.flowStage, 'basis');
+    assert.equal(page.data.resolvingDefaults, false);
+    assert.equal(page.data.basisError, '淡水珍珠库存不足');
+    assert.equal(page.data.quote.totalPrice, undefined);
+});
+
+/** 同一款式的规则从读取到确认期间变化时, 旧长度不可直接进入编辑. */
+test('自动设置时服务端拒绝变更后的工艺组合便不请求估价', async () => {
+    const {page, requests} = await openInitialTemplate({
+        basis: ({targetLengthMm}) => ({
+            adjustable: false, fixedLengthMm: targetLengthMm == null ? 450 : 460,
+            ready: targetLengthMm == null, notice: '商家已调整固定链的可用长度',
+        }),
+    });
+    assert.deepEqual(requests.map(({url}) => url), ['/config', '/basis', '/basis']);
+    assert.equal(page.data.flowStage, 'basis');
+    assert.equal(page.data.resolvingDefaults, false);
+    assert.equal(page.data.basisError, '商家已调整固定链的可用长度');
+});
 
 /** 从真实页面路径验证 3D 无独立的报价、存储、顺序或结算分支. */
 test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致', async () => {
