@@ -35,7 +35,7 @@
                     <product-photo thumbnail="{{true}}" class="checkout-thumb" src="{{item.listPicUrl}}" mode="aspectFit" label="{{item.goodsName}}" />
                     <view class="checkout-item-copy">
                         <text class="checkout-item-title">{{item.goodsName}}</text>
-                        <text wx:if="{{item.goodsSpecifitionNameValue}}" class="checkout-muted">{{item.goodsSpecifitionNameValue}}</text>
+                        <text wx:if="{{item.goodsSpecifitionNameValue && item.goodsSpecifitionNameValue !== '标准款' && item.goodsSpecifitionNameValue !== '默认规格'}}" class="checkout-muted">{{item.goodsSpecifitionNameValue}}</text>
                         <text class="checkout-muted">单价 ¥{{item.retailPrice}} × {{item.number}} 件</text>
                     </view>
                     <text class="checkout-money">¥{{item.linePrice}}</text>

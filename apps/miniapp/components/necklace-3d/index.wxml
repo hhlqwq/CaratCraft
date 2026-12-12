@@ -1,5 +1,5 @@
 <view class="scene {{compact ? 'scene-compact' : ''}} {{interactiveTools ? 'scene-editor' : ''}} {{fullscreen ? 'scene-fullscreen' : ''}}">
-    <canvas wx:if="{{canvasVisible}}" id="necklace-webgl" type="webgl" class="surface"
+    <canvas wx:if="{{canvasVisible}}" id="necklace-webgl" type="webgl" class="surface" style="{{obscured ? 'position:absolute;left:-200vw;visibility:hidden' : ''}}"
         bindtouchstart="begin" catchtouchmove="move" bindtouchend="end" bindtouchcancel="cancel"></canvas>
     <cover-view wx:if="{{loading}}" class="loading" role="status">正在载入 3D 预览…</cover-view>
     <view wx:elif="{{renderError}}" class="loading" role="status">{{renderError}} <button bindtap="retry" size="mini">重试</button></view>

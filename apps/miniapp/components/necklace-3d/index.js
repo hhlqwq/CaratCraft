@@ -47,6 +47,7 @@ function midpoint(a, b) {
 Component({
     properties: {
         captureEnabled: {type: Boolean, value: false},
+        obscured: {type: Boolean, value: false},
         compact: {type: Boolean, value: false},
         interactiveTools: {type: Boolean, value: false},
         fullscreen: {type: Boolean, value: false},

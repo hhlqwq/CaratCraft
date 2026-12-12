@@ -29,18 +29,18 @@
             <navigator wx:if="{{!loading && !error && !records.length && !mine}}" class="brand-action empty-inspiration"
                        open-type="switchTab" url="/pages/diy/index">去看看定制款式</navigator>
             <view class="inspiration-grid">
-                <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.images.length ? 'inspiration-lead' : ''}}"
+                <view wx:for="{{records}}" wx:key="id" class="inspiration-item {{index === 0 && !mine && !favorites && item.cover ? 'inspiration-lead' : ''}}"
                       data-id="{{item.id}}" bindtap="open">
                     <view class="inspiration-card">
-                        <product-photo wx:if="{{item.cover}}" class="brand-photo inspiration-photo" src="{{item.cover}}"
-                                       label="{{item.title}}" mode="{{index === 0 ? 'aspectFit' : 'aspectFill'}}" />
+                        <product-photo wx:if="{{item.cover}}" class="brand-photo inspiration-photo" thumbnail="{{true}}" src="{{item.cover}}"
+                                       label="{{item.title}}" mode="aspectFit" />
                         <view wx:else class="brand-photo inspiration-photo brand-empty">作品图片待补充</view>
                         <view class="inspiration-copy">
                             <view class="brand-caption">{{item.title}}</view>
                             <view class="inspiration-byline"><image src="{{item.avatar}}" mode="aspectFill" /><text>{{item.author}}</text><text>{{item.publishedDate}}</text></view>
                             <view wx:if="{{index === 0 && item.content}}" class="inspiration-note brand-muted">{{item.content}}</view>
                             <text wx:if="{{mine}}" class="brand-muted">{{item.statusText}}</text>
-                            <text wx:elif="{{item.canRecreate}}" class="inspiration-action">查看同款搭配 ›</text>
+                            <text wx:elif="{{item.canRecreate}}" class="inspiration-action">查看同款 ›</text>
                             <text wx:else class="inspiration-action">查看搭配 ›</text>
                         </view>
                     </view>
@@ -49,7 +49,7 @@
                     <button wx:if="{{!mine || item.status === 'PUBLISHED'}}" class="brand-link inspiration-interaction"
                             data-id="{{item.id}}" catchtap="like" disabled="{{item.busy}}" aria-pressed="{{item.liked}}">
                         <image class="inspiration-like-icon" src="/static/images/studio-icons/like.svg" mode="aspectFit" />
-                        {{item.liked ? '已赞' : '点赞'}} {{item.likes || 0}}
+                        {{item.liked ? '已赞' : '点赞'}}{{item.likes > 0 ? ' ' + item.likes : ''}}
                     </button>
                     <button wx:if="{{mine}}" class="brand-link inspiration-remove" data-id="{{item.id}}" catchtap="manageShare">管理</button>
                     </view>

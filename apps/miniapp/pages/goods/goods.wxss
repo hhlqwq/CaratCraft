@@ -1,9 +1,9 @@
 @import "../../styles/studio.wxss";
 
 .product-page {background:#f9f5ef; min-height:100vh; padding-bottom:calc(108px + env(safe-area-inset-bottom));}
-.product-gallery,.gallery-photo {display:block; width:100%; height:min(96vw, 49vh, 500px); background:#f2e9de;}
+.product-gallery,.gallery-photo {display:block; width:100%; height:min(88vw, 45vh, 480px); background:#eedfd0;}
 .product-content {padding:0 16px;}
-.product-intro {padding:14px 0;}
+.product-intro {padding:16px 0;}
 .product-intro .studio-title {font-size:24px; margin:5px 0 8px;}
 .product-price {font-size:23px; line-height:1.2; color:#5b3a2e; font-weight:650; font-variant-numeric:tabular-nums;}
 .product-description {font-size:14px; line-height:1.6; color:#5b4336; overflow-wrap:anywhere; margin-top:9px;}

@@ -5,7 +5,7 @@
     display: grid;
     grid-template-columns: 1.55fr 1fr;
     gap: 8px;
-    padding: 3px 17px 1px;
+    padding: 8px 16px 2px;
     background: linear-gradient(#f2e6db, #f8f0e7);
 }
 .diy-actions .brand-action {width: 100%; min-height: 49px; padding: 0 8px; font-size: 16px; font-weight: 650;}
@@ -17,7 +17,7 @@
 .single-template {grid-template-columns:minmax(0,1fr);}
 .single-template .diy-template,.template-shelf .diy-template:nth-child(3) {display:grid; grid-template-columns:46% minmax(0,1fr); gap:15px; align-items:center; grid-column:1 / -1;}
 .template-shelf .diy-template:nth-child(3) .diy-template-photo {height:32vw;}
-.diy-template-photo {height: 39vw; max-height: 210px; background: #eedfd0;}
+.diy-template-photo {height: 44vw; max-height: 244px; background: #eedfd0;}
 .diy-inspiration {
     position: relative;
     display: grid;

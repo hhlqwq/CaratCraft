@@ -3,8 +3,8 @@
 .shopping-bag {padding-top:16px; padding-bottom:calc(78px + env(safe-area-inset-bottom));}
 .bag-heading {margin-bottom:12px;}
 .bag-empty {display:grid; justify-items:center; gap:14px; padding:60px 0;}
-.bag-item {display:grid; grid-template-columns:44px minmax(74px,24%) minmax(0,1fr); gap:7px; padding:14px 0; border-bottom:1px solid #e7dbcf; align-items:center;}
-.bag-photo {width:100%; height:clamp(78px,22vw,114px); border-radius:8px; overflow:hidden; background:#f2e8de;}
+.bag-item {display:grid; grid-template-columns:44px minmax(76px,25%) minmax(0,1fr); gap:9px; margin-left:-9px; padding:15px 0; border-bottom:1px solid #e7dbcf; align-items:center;}
+.bag-photo {width:100%; height:clamp(82px,25vw,118px); border-radius:8px; overflow:hidden; background:#f2e8de;}
 .bag-info {min-width:0;}
 .bag-info .studio-caption {margin:0; font-size:16px; word-break:break-word;}
 .bag-quantity {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; margin-top:6px;}
@@ -16,4 +16,11 @@
 .bag-submit {margin-left:auto; min-width:98px;}
 
 .bag-unit {font-size:14px; color:#715a49;}
-.bag-quantity .studio-stepper {flex:none;}
+.bag-quantity .studio-stepper {flex:none; margin-left:auto;}
+.bag-quantity .studio-price {font-size:17px; font-weight:650; font-variant-numeric:tabular-nums;}
+.bag-quantity .studio-stepper-value {min-width:24px;}
+@media (max-width:355px) {
+    .bag-item {grid-template-columns:44px 76px minmax(0,1fr); gap:6px;}
+    .bag-quantity .studio-stepper {margin-left:0;}
+    .bag-submit {min-width:84px; padding-inline:10px;}
+}

@@ -1,12 +1,15 @@
 @import "../../../styles/consumer-records.wxss";
-.custom-record-meta {display:flex; align-items:center; justify-content:space-between; gap:8px;}
-.custom-record-body {display:flex; align-items:center; gap:12px; padding-top:8px;}
-.custom-record-body .record-thumb {flex:none;}
+.custom-record-meta {display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px;}
+.custom-record-body {display:flex; align-items:center; gap:12px; padding-top:0;}
+.custom-record-body .record-thumb {flex:none; width:clamp(84px,25vw,126px); height:clamp(84px,25vw,126px);}
+.custom-record-body .record-item-title {font-size:17px;}
+.request-open {display:flex; min-height:44px; align-items:center; font-size:15px; font-weight:600; color:#794326;}
+.request-open.awaiting {padding:0 18px; border-radius:24px; background:#5b3a2e; color:#fffaf4;}
 .custom-record-body .record-money {display:block; margin-top:6px;}
 .custom-grow {min-width:0; flex:1; overflow-wrap:anywhere;}
 
 .custom-records .record-dock .primary {flex:1.4;}
-.custom-records .custom-list-row {border:0; padding:12px 0; border-radius:0; background:none;}
+.custom-records .custom-list-row {border:0; border-bottom:1px solid #e9ddd0; padding:6px 0 12px; border-radius:0; background:none;}
 .design-record-hero {padding-bottom:2px;}
 .design-record-hero .record-cover {height:clamp(190px,52vw,280px); margin-top:0;}
 

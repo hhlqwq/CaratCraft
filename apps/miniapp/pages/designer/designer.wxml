@@ -89,7 +89,7 @@
                 <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↶</text>撤销</button>
                 <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↷</text>重做</button>
             </view>
-            <necklace-3d class="design-live-preview" id="design-preview" capture-enabled interactive-tools="{{flowStage === 'edit'}}"
+            <necklace-3d class="design-live-preview" id="design-preview" obscured="{{!!materialInfo || !!editConflict}}" capture-enabled interactive-tools="{{flowStage === 'edit'}}"
                 fullscreen="{{previewFullscreen}}" compact="{{flowStage === 'confirm'}}" read-only="{{flowStage === 'confirm'}}"
                 option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
                 length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}"
@@ -172,8 +172,8 @@
                             <text wx:if="{{option.usedCount}}" class="option-usage">×{{option.usedCount}}</text>
                         </view>
                         <view class="option-name">{{option.gridName}}</view>
-                        <view class="option-spec" wx:if="{{option.gridSize || option.fitHint || option.photoLabel}}">
-                            <text wx:if="{{option.gridSize}}">{{option.gridSize}}</text>
+                        <view class="option-spec" wx:if="{{option.gridSize || activeGroupType === 'pearl' || option.fitHint || option.photoLabel}}">
+                            <text wx:if="{{option.gridSize || activeGroupType === 'pearl'}}">{{option.gridSize || option.sizeLabel}}</text>
                             <text wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitLabel}}</text>
                             <text wx:if="{{option.photoLabel}}">{{option.photoLabel}}</text>
                         </view>
@@ -324,6 +324,30 @@
         <button class="primary" bindtap="confirmDesign" loading="{{saving}}" disabled="{{saving}}">{{quote.evaluationAllowed ? '提交工艺评估' : '提交定制申请'}}</button>
     </view>
     </view>
+    <block wx:if="{{materialInfo && flowStage === 'edit'}}">
+        <view class="conflict-shade" bindtap="closeMaterialInfo"></view>
+        <view class="conflict-sheet part-sheet" aria-role="dialog" aria-label="材料详情">
+            <view class="part-heading">
+                <view class="part-title">{{materialInfo.name}}</view>
+                <text>{{materialInfo.price}}</text>
+            </view>
+            <scroll-view class="part-body" scroll-y>
+                <product-photo wx:if="{{materialInfo.photo}}" class="part-image" src="{{materialInfo.photo}}"
+                               label="{{materialInfo.name}}" mode="aspectFit" />
+                <view class="part-facts"><text>{{materialInfo.size}}</text><text>{{materialInfo.used}}</text></view>
+                <view wx:if="{{materialInfo.facts}}">{{materialInfo.facts}}</view>
+                <view class="part-hint" wx:if="{{materialInfo.hint}}">{{materialInfo.hint}}</view>
+                <view class="part-hint" wx:if="{{materialInfo.referenceOnly}}">该规格待商家确认，暂不可下单。</view>
+                <view wx:if="{{materialInfo.photo}}" class="part-credit">{{materialInfo.photoKind}} · 材质、尺寸和珠孔以商家确认为准</view>
+                <view class="part-credit" wx:if="{{materialInfo.credit}}">{{materialInfo.credit}}</view>
+            </scroll-view>
+            <view class="part-actions">
+                <button class="part-back" bindtap="closeMaterialInfo">返回选材</button>
+                <button class="part-use" disabled="{{materialInfo.soldOut || saving || checkingEdit}}"
+                        bindtap="applyMaterialInfo" data-id="{{materialInfo.id}}">{{materialInfo.soldOut ? '无库存' : materialInfo.action}}</button>
+            </view>
+        </view>
+    </block>
     <block wx:if="{{editConflict}}">
         <view class="conflict-shade" bindtap="resolveEditConflict"></view>
         <view class="conflict-sheet" aria-role="dialog" aria-label="目标长度不足">

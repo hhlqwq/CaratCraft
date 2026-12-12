@@ -1,7 +1,7 @@
 <view class="records orders-archive">
     <view class="record-hero">
         <text class="record-title">购买记录</text>
-        <text class="record-subtitle">查看已生成的订单、付款及收货进度。</text>
+        <text class="record-subtitle">查看订单、付款和收货进度。</text>
     </view>
     <view class="record-tabs">
         <navigator class="record-tab" open-type="redirect" url="/pages/ucenter/purchaseIntents/index">联系进度</navigator>
@@ -14,7 +14,7 @@
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看正式订单" action="使用微信登录" />
     <consumer-state wx:elif="{{loading && !orderList.length}}" kind="loading" title="正在读取订单" />
     <consumer-state wx:elif="{{error}}" kind="error" title="订单暂时无法显示" detail="{{error}}" action="重试" bind:action="retryLoad" />
-    <consumer-state wx:elif="{{!orderList.length}}" title="{{stageLabel ? '暂无' + stageLabel + '订单' : '暂无正式订单'}}" />
+    <consumer-state wx:elif="{{!orderList.length}}" title="{{stageLabel ? '暂无' + stageLabel + '订单' : '暂无正式订单'}}" detail="{{stageLabel ? '' : '已提交购买需求？请在「联系进度」查看商家回复。'}}" />
     <navigator wx:for="{{orderList}}" wx:key="id" class="order-record" url="../orderDetail/orderDetail?id={{item.id}}">
         <view class="record-head"><text class="record-number">{{item.orderSn}}</text><text class="record-status">{{item.orderStatusText}}</text></view>
         <view wx:for="{{item.goodsList}}" wx:key="id" wx:for-item="goods" class="record-item">
@@ -22,7 +22,7 @@
             <view><text class="record-item-title">{{goods.goodsName}}</text><text class="record-item-meta">数量 {{goods.number}}</text></view>
         </view>
         <view class="order-record-footer">
-            <view><text class="record-note">{{item.handleOption.pay ? '应付金额' : '订单金额'}}</text><text class="record-money">¥{{item.actualPrice}}</text></view>
+            <view><text class="record-note">{{item.handleOption.pay ? '应付金额' : '订单金额'}}</text><text class="record-money">{{item.actualPrice != null ? '¥' + item.actualPrice : '金额待核对'}}</text></view>
             <button wx:if="{{item.handleOption.pay}}" class="record-button inline primary" data-order-index="{{index}}" catchtap="payOrder">去付款</button>
             <text wx:else class="order-detail-link">查看详情 ›</text>
         </view>

@@ -3,10 +3,10 @@
 <view wx:else class="product-page">
     <swiper wx:if="{{gallery.length > 1}}" class="product-gallery" indicator-dots indicator-active-color="#5b3a2e">
         <swiper-item wx:for="{{gallery}}" wx:key="id">
-            <product-photo class="gallery-photo" src="{{item.imgUrl}}" label="{{goods.name}}" bindtap="previewGallery" data-url="{{item.imgUrl}}" />
+            <product-photo thumbnail="{{true}}" class="gallery-photo" src="{{item.imgUrl}}" label="{{goods.name}}" bindtap="previewGallery" data-url="{{item.imgUrl}}" />
         </swiper-item>
     </swiper>
-    <product-photo wx:else class="product-gallery gallery-photo" src="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl || ''}}"
+    <product-photo wx:else thumbnail="{{true}}" class="product-gallery gallery-photo" src="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl || ''}}"
                    label="{{goods.name}}" bindtap="previewGallery" data-url="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl || ''}}" />
     <view class="product-content">
         <view class="product-intro">

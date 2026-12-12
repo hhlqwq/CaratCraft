@@ -2,7 +2,7 @@
     <navigator class="brand-card-link" url="/pages/goods/goods?id={{item.id}}">
         <product-photo wx:if="{{item.photo || item.primaryPicUrl || item.listPicUrl}}"
                        class="brand-photo {{compact ? 'shop-tile' : 'shop-tile shop-tile-wide'}}"
-                       src="{{item.photo || item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" mode="{{item.photo ? 'aspectFill' : 'aspectFit'}}" />
+                       src="{{item.photo || item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" mode="aspectFit" />
         <view wx:else class="brand-photo shop-tile shop-tile-wide brand-empty">商品图待上传</view>
         <view class="shop-jewel-copy">
             <text class="brand-caption">{{item.name}}</text>

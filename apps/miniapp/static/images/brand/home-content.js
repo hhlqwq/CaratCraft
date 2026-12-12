@@ -1,10 +1,10 @@
 module.exports = {
     "DIY": [
-        {"photo":"/static/images/brand/diy-campaign.jpg","title":"设计一件","secondLine":"专属于你的珠宝","subtitle":"珍珠 · 链饰 · 吊坠 · 自由搭配","action":"templates"},
+        {"photo":"/static/images/brand/diy-campaign.jpg","title":"设计一件","secondLine":"专属于你的珠宝","subtitle":"选珍珠，配链饰与吊坠","action":"templates"},
         {"photo":"/static/images/brand/atelier-campaign.jpg","title":"从挑珠开始","subtitle":"按喜欢的款式慢慢搭配","action":"templates","label":"挑选模板"}
     ],
     "SHOP": [
-        {"photo":"/static/images/brand/shop-campaign.jpg","title":"以珍珠，","secondLine":"设计你的风格","subtitle":"赏珍珠成品，发现你的搭配","action":"products","label":"选购首饰"},
+        {"photo":"/static/images/brand/shop-campaign.jpg","title":"以珍珠，","secondLine":"设计你的风格","subtitle":"挑一件日常首饰","action":"products","label":"选购首饰"},
         {"photo":"/static/images/reference-jewelry/pearl-bracelet.jpg","title":"日常珍珠","subtitle":"双行珍珠与横棒扣的细节","action":"products","label":"浏览在售","side":true}
     ],
     "DIY_BANNER": [

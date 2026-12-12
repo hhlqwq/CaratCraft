@@ -49,7 +49,7 @@
         <consumer-state wx:if="{{!rows.length}}" title="暂无联系记录" detail="提交购买需求后，可在这里查看商家联系进度。" />
         <navigator wx:for="{{rows}}" wx:key="id" class="record-card" url="/pages/ucenter/purchaseIntents/index?id={{item.id}}">
             <view class="record-head"><text class="record-section-title">{{item.goodsName}}</text><text class="record-status">{{item.label}}</text></view>
-            <view class="record-line"><text class="record-number">{{item.createdAt}}</text><text class="record-money">¥{{item.amount}} ›</text></view>
+            <view class="record-line"><text class="record-number">{{item.createdAt}}</text><text class="record-money">{{item.amount != null ? '¥' + item.amount : '金额待核对'}} ›</text></view>
         </navigator>
         <button wx:if="{{more}}" class="record-button" bindtap="more">加载更多</button>
     </block>

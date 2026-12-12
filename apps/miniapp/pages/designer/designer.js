@@ -115,6 +115,7 @@ function initialDesignerState() {
         goodsId: 0,
         checkingEdit: false,
         editConflict: null,
+        materialInfo: null,
         editMode: 'insert',
         flowStage: 'edit',
         resolvingDefaults: false,
@@ -1105,16 +1106,38 @@ Page({
         const option = this.data.activeOptions.find((item) => Number(item.id) === Number(event.currentTarget.dataset.id));
         if (!option) return;
         const details = object(option.materialParams);
-        const notes = [
-            option.name,
-            option.sizeLabel,
-            option.fitHint,
-            details.material || details.color,
-            option.photoKind ? option.photoKind + '。材质、尺寸及珠孔以商家确认的信息为准。' : '',
-            option.photoCredit ? [option.photoCredit, option.photoSource, option.photoLicense].filter(Boolean).join(' · ') : '',
-            option.referenceOnly ? '该规格待商家确认，暂不可下单。' : '',
-        ].filter(Boolean);
-        wx.showModal({title: '材料详情', content: notes.join('\n'), showCancel: false});
+        const {activeGroupType, editMode, addCount} = this.data;
+        const fixed = ['chain', 'clasp'].includes(activeGroupType);
+        const replacing = editMode === 'replace' && activeGroupType === this.data.activeType && this.data.activeIndex >= 0;
+        const count = Number(addCount) || 1;
+        const action = fixed ? '使用这款' : replacing ? '换成这款' : '添加 ' + count + option.instanceUnit;
+        const size = option.gridSize || option.sizeLabel;
+        const facts = [...new Set([details.material, details.color, details.shape, details.luster]
+            .filter((value) => typeof value === 'string' && /[\u3400-\u9fff]/.test(value)))];
+        this.setData({materialInfo: {
+            id: option.id, photo: option.assetUrl || '', name: option.gridName || option.name,
+            size, facts: facts.join(' · '), action,
+            price: option.referenceOnly ? '待确认' : option.wireOption ? (option.wireCost != null ? '本条 ¥' + option.wireCost : '按长度计价')
+                : option.priceDelta != null ? '¥' + option.priceDelta : '待估价',
+            photoKind: option.photoKind || '外形参考',
+            credit: [option.photoCredit, option.photoSource, option.photoLicense].filter(Boolean).join(' · '),
+            hint: option.fitHint || '', referenceOnly: !!option.referenceOnly,
+            used: option.usedCount ? '已用 ' + option.usedCount + option.instanceUnit : '',
+            soldOut: option.stockCapacity === 0,
+        }});
+    },
+
+    /** 只关闭材料详情, 保留分类、滚动位置和当前编辑对象. */
+    closeMaterialInfo() {
+        this.setData({materialInfo: null});
+    },
+
+    /** 从详情选用时复用网格入口的原有工艺、数量和库存校验. */
+    applyMaterialInfo(event) {
+        const info = this.data.materialInfo;
+        if (!info || info.soldOut || Number(info.id) !== Number(event.currentTarget.dataset.id)) return;
+        this.closeMaterialInfo();
+        return this.selectOption(event);
     },
 
     /** 取消点选和替换, 不改动作品. */
