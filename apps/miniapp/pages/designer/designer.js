@@ -104,6 +104,7 @@ function initialDesignerState() {
         editConflict: null,
         editMode: 'insert',
         flowStage: 'edit',
+        resolvingDefaults: false,
         previewFullscreen: false,
         previewPanMode: false,
         drawerOpen: true,
@@ -563,13 +564,14 @@ Page({
                     layoutOffsetMm: Number(restoredConfiguration?.layoutOffsetMm) || 0,
                     neckCm: inCm(restoredConfiguration?.neckCircumferenceMm),
                     targetCm: inCm(restoredConfiguration?.targetLengthMm),
+                    resolvingDefaults: !this.data.draftId && !publicMaterials,
                     loadingConfig: false,
                     configError: '',
                     activeIndex: -1,
                     activeMaterialVariant: '',
                     editMode: 'insert',
                     activeGroupType: !restoredConfiguration && groups.chain && groups.chain.options.length > 1
-                        ? 'chain' : (componentGroups[0]?.type || ''),
+                        ? 'chain' : (groups.pearl ? 'pearl' : componentGroups[0]?.type || ''),
                 });
                 this.refreshActiveGroup(componentGroups);
                 this._history = [];
@@ -580,7 +582,7 @@ Page({
                 );
                 this._savedDesign = this.designFingerprint();
                 this.syncExitProtection();
-                if (!this.data.draftId && !publicMaterials) this.openBasis(false);
+                if (!this.data.draftId && !publicMaterials) this.startWithDefaults(res.data.preset);
                 else if (publicMaterials) this.setData({flowStage: 'edit', basisEditing: false});
             })
             .catch((error) => {
@@ -675,8 +677,24 @@ Page({
         }
     },
 
-    /** 进入初始基础确认或在保持当前作品的情况下更改基础条件. */
-    openBasis(editing = true) {
+    /** 优先使用款式自己的基础配置, 只在无法核对时请顾客选择. */
+    async startWithDefaults(preset) {
+        const config = this._configSeq;
+        try {
+            await this.openBasis(false, preset);
+            if (config !== this._configSeq || this._unloaded) return;
+            if (this.data.basisChain && this.data.basisTarget) await this.confirmBasis();
+            if (config === this._configSeq && this.data.flowStage === 'edit') {
+                this._savedDesign = this.designFingerprint();
+                this.syncExitProtection();
+            }
+        } finally {
+            if (config === this._configSeq && !this._unloaded) this.setData({resolvingDefaults: false});
+        }
+    },
+
+    /** 进入基础确认或在保持当前作品的情况下更改基础条件. */
+    openBasis(editing = true, preset) {
         const chain = this.data.arrangementNodes.find((node) => node.type === 'chain');
         const clasp = this.data.arrangementNodes.find((node) => node.type === 'clasp' && !node.extender);
         const basisChains = this.data.componentGroups.find((group) => group.type === 'chain')?.options
@@ -691,12 +709,20 @@ Page({
         const basisClasps = this.data.componentGroups.find((group) => group.type === 'clasp')?.options
             .filter((item) => !item.referenceOnly && !arrangement.isExtender(item)) || [];
         const usableChains = basisChains.filter((option) => option.availableInstances == null || option.availableInstances > 0);
-        const chainId = chain?.optionId || (usableChains.length === 1 ? usableChains[0].id : 0);
+        const presetIds = new Set((preset?.arrangementOptionIds || preset?.optionIds || []).map(Number));
+        const defaultChain = usableChains.find((option) => presetIds.has(Number(option.id)))
+            || usableChains.find((option) => object(option.materialParams).carrierKind !== 'WIRE')
+            || usableChains[0];
+        const chainId = chain?.optionId || (!editing ? defaultChain?.id : 0) || 0;
+        const requiredClasp = this.data.componentGroups.some((group) => group.type === 'clasp' && group.required);
+        const usableClasps = basisClasps.filter((option) => option.availableInstances == null || option.availableInstances > 0);
+        const defaultClasp = usableClasps.find((option) => presetIds.has(Number(option.id)))
+            || (requiredClasp ? usableClasps[0] : null);
         const firstByName = new Map();
-        for (const option of basisChains) {
-            option.familyFirst = !firstByName.has(option.name);
-            firstByName.set(option.name, option.id);
+        for (const option of [...usableChains, ...basisChains]) {
+            if (!firstByName.has(option.name)) firstByName.set(option.name, option.id);
         }
+        for (const option of basisChains) option.familyFirst = firstByName.get(option.name) === option.id;
         this.setData({
             basisEditing: editing,
             drawerOpen: true,
@@ -704,8 +730,8 @@ Page({
             flowStage: editing ? 'edit' : 'basis',
             basisChains, basisClasps,
             basisChain: chainId,
-            basisClasp: clasp?.optionId || 0,
-            basisTarget: this.data.targetCm,
+            basisClasp: clasp?.optionId || (!editing ? defaultClasp?.id : 0) || 0,
+            basisTarget: this.data.targetCm || (!editing ? inCm(preset?.targetLengthMm) : ''),
             basisError: '',
             basisRange: null,
             basisChoices: [],
@@ -713,7 +739,7 @@ Page({
             basisChainFamily: basisChains.find((option) => option.id === chainId)?.name || '',
             panelAnchor: editing ? 'basis-edit' : '',
         });
-        if (chainId) this.readBasis();
+        if (chainId) return this.readBasis();
     },
 
     /** 在编辑页保留作品取景并打开基础调整区. */
@@ -783,7 +809,7 @@ Page({
                 : [];
             const prior = this.data.basisTarget;
             const target = adjustable ? (Number(prior) * 10 >= minLengthMm && Number(prior) * 10 <= maxLengthMm
-                ? prior : (choices[0] || inCm(minLengthMm))) : inCm(fixedLengthMm);
+                ? prior : (choices.includes('45') ? '45' : (choices[0] || inCm(minLengthMm)))) : inCm(fixedLengthMm);
             this.setData({basisRange: result, basisChoices: choices, basisTarget: target});
         } catch (error) {
             if (current()) this.setData({basisError: error.message || '基础条件读取失败，请重试'});
@@ -834,7 +860,9 @@ Page({
             if (!current()) return;
             if (result.sizing.capacityReady === false) throw new Error(result.sizing.notice || '当前搭配超出可用长度');
             const remember = this.data.basisEditing;
-            this.setData({flowStage: 'edit', basisEditing: false, activeIndex: -1, panelAnchor: ''});
+            this.setData({flowStage: 'edit', basisEditing: false, activeIndex: -1, panelAnchor: '',
+                activeGroupType: this.data.componentGroups.some((group) => group.type === 'pearl')
+                    ? 'pearl' : this.data.activeGroupType});
             await this.updateArrangement(ids, remember, {targetLengthMm: target, targetCm: inCm(target), activeIndex: -1}, result);
         } catch (error) {
             if (current()) this.setData({basisError: error.message || '无法使用当前基础条件'});

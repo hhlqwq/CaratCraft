@@ -304,7 +304,7 @@ Page({
             if (res.code !== 0) {
                 throw new Error(res.msg || '推荐商品暂时不可查看');
             }
-            this.setData({relatedGoods: res.data.goodsList || []});
+            this.setData({relatedGoods: (res.data.goodsList || []).filter((row) => Number(row.id) !== Number(this.data.id))});
         } catch (error) {
             if (this.isCurrent(context) && version === this._relatedVersion) {
                 this.setData({relatedError: error.message || '推荐商品加载失败'});

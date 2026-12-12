@@ -4,9 +4,8 @@
         <text>珍会玩</text>
     </view>
     <view class="studio-title">登录珍会玩</view>
-    <view class="service-description">登录后可保存自己的设计、查看订单和分享作品。</view>
-    <view class="service-card sign-in-card">
-        <text class="service-label">使用微信身份登录</text>
+    <view class="service-description">保存你的设计，查看报价和购买记录。</view>
+    <view class="sign-in-card">
         <legal-consent bindchange="consentChanged" />
         <consumer-state wx:if="{{loginError}}" kind="error" title="暂时无法登录" detail="{{loginError}}" />
         <button class="service-action" disabled="{{!legalAcceptance || saving}}" loading="{{saving}}" bindtap="confirmLogin">使用微信登录</button>

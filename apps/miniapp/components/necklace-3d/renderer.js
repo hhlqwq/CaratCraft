@@ -6,8 +6,8 @@ const VIEW_RADIUS = 68;
 const INITIAL_YAW = 0;
 const INITIAL_PITCH = -0.12;
 const QUAD = [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1];
-const MAX_DPR = 2;
-const PIXEL_BUDGET = 728000;
+const MAX_DPR = 2.25;
+const PIXEL_BUDGET = 820000;
 
 const MESHES = {
     pearl: geometry.pearlMesh,

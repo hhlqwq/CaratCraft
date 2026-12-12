@@ -3,13 +3,16 @@
 .shopping-bag {padding-top:16px; padding-bottom:calc(78px + env(safe-area-inset-bottom));}
 .bag-heading {margin-bottom:12px;}
 .bag-empty {display:grid; justify-items:center; gap:14px; padding:60px 0;}
-.bag-item {display:grid; grid-template-columns:44px 76px minmax(0, 1fr); gap:8px; padding:12px 0; border-bottom:1px solid #e7dbcf; align-items:center;}
-.bag-photo {width:76px; height:76px; border-radius:8px; overflow:hidden; background:#f2e8de;}
+.bag-item {display:grid; grid-template-columns:40px minmax(76px,24%) minmax(0,1fr); gap:9px; padding:12px 0; border-bottom:1px solid #e7dbcf; align-items:center;}
+.bag-photo {width:100%; height:clamp(78px,22vw,114px); border-radius:8px; overflow:hidden; background:#f2e8de;}
 .bag-info {min-width:0;}
-.bag-info .studio-caption {margin:0; word-break:break-word;}
+.bag-info .studio-caption {margin:0; font-size:16px; word-break:break-word;}
 .bag-quantity {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; margin-top:6px;}
 .bag-check {display:grid; place-items:center; width:44px; height:44px; margin:0; padding:0; background:transparent;}
 .bag-check > view {width:18px; height:18px; border:1px solid #b69d8a; border-radius:50%;}
 .bag-checked > view {border:5px solid #5b3a2e; background:#fffaef;}
 .bag-total {margin-left:auto; white-space:nowrap;}
 .bag-submit {margin-left:auto; min-width:98px;}
+
+.bag-unit {font-size:13px; color:#715a49;}
+.bag-quantity .studio-stepper {flex:none;}

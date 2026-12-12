@@ -272,18 +272,28 @@ function pick(pearls, matrix, depth, x, y, spread, aspect) {
 function baroqueMesh() {
     const mesh = meshData();
     appendSphere(mesh, [0, 0, 0], [1, 1, 1], 22, 34);
+    const bounds = [0, 0, 0];
     for (let i = 0; i < mesh.vertices.length; i += 6) {
         const [x, y, z] = mesh.vertices.slice(i, i + 3);
-        const a = 5 * x + 3 * y + 1.2;
-        const b = 6 * z - 3.5 * y - 0.7;
-        const radius = 0.78 + 0.15 * Math.sin(a) + 0.105 * Math.sin(b) + 0.095 * x * y;
-        const gx = 0.75 * Math.cos(a) + 0.095 * y;
-        const gy = 0.45 * Math.cos(a) - 0.3675 * Math.cos(b) + 0.095 * x;
-        const gz = 0.63 * Math.cos(b);
+        const a = 4.4 * x + 3 * y + 1.2;
+        const b = 5.4 * z - 3.5 * y - 0.7;
+        const c = 2.6 * y - 1.8 * x;
+        const radius = 0.80 + 0.15 * Math.sin(a) + 0.10 * Math.sin(b) + 0.12 * Math.sin(c);
+        const gx = 0.66 * Math.cos(a) - 0.216 * Math.cos(c);
+        const gy = 0.45 * Math.cos(a) - 0.35 * Math.cos(b) + 0.312 * Math.cos(c);
+        const gz = 0.54 * Math.cos(b);
         const projected = gx * x + gy * y + gz * z;
-        const normal = unit((radius + projected) * x - gx, ((radius + projected) * y - gy) / 0.88,
-            ((radius + projected) * z - gz) / 0.86);
-        mesh.vertices.splice(i, 6, x * radius, y * radius * 0.88, z * radius * 0.86, ...normal);
+        const normal = unit((radius + projected) * x - gx, (radius + projected) * y - gy,
+            (radius + projected) * z - gz);
+        const position = [x * radius, y * radius, z * radius];
+        for (let axis = 0; axis < 3; axis++) bounds[axis] = Math.max(bounds[axis], Math.abs(position[axis]));
+        mesh.vertices.splice(i, 6, ...position, ...normal);
+    }
+    // 归一设计模型外框, 上层继续根据各材料声明的毫米尺寸缩放.
+    for (let i = 0; i < mesh.vertices.length; i += 6) {
+        const normal = mesh.vertices.slice(i + 3, i + 6).map((value, axis) => value * bounds[axis]);
+        const position = mesh.vertices.slice(i, i + 3).map((value, axis) => value / bounds[axis]);
+        mesh.vertices.splice(i, 6, ...position, ...unit(...normal));
     }
     return mesh;
 }

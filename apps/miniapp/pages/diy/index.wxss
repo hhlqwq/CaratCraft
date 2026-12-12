@@ -3,17 +3,17 @@
 .diy-actions {
     position: relative;
     display: grid;
-    grid-template-columns: 1.05fr 1fr;
+    grid-template-columns: 1.55fr 1fr;
     gap: 8px;
     padding: 3px 17px 1px;
     background: linear-gradient(#f2e6db, #f8f0e7);
 }
-.diy-actions .brand-action {width: 100%; min-height: 44px; padding: 0 8px; font-weight: 550;}
+.diy-actions .brand-action {width: 100%; min-height: 49px; padding: 0 8px; font-size: 16px; font-weight: 650;}
 .diy-actions .brand-icon {width: 19px; height: 19px;}
-.diy-rail {grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 6px; background: #f8f0e7; border-bottom: 1px solid #f0e3d7;}
+.diy-rail {grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 8px 6px; background: #f8f0e7; border-bottom: 1px solid #f0e3d7;}
 .diy-contact {border-left: 1px solid #e8dacd;}
 .diy-template {margin: 0; padding: 0; background: transparent; text-align: left; line-height: inherit;}
-.diy-template-photo {height: 25vw; max-height: 190px; background: #eedfd0;}
+.diy-template-photo {height: 30vw; max-height: 210px; background: #eedfd0;}
 .diy-inspiration {
     position: relative;
     display: grid;
@@ -42,4 +42,4 @@
 .diy-home .brand-section {margin-top: 14px;}
 .diy-home .brand-section-head {min-height: 37px; margin-bottom: 7px;}
 .diy-photo-note {display: block; color: #715d50; margin-top: 2px; font-size: 11px; line-height: 1.35;}
-.diy-template .brand-caption {font-size: 13px; line-height: 1.3; font-weight: 550;}
+.diy-template .brand-caption {font-size: 15px; line-height: 1.4; font-weight: 600;}

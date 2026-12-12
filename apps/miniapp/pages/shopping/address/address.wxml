@@ -4,14 +4,15 @@
     <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取地址" />
     <consumer-state wx:elif="{{loadError}}" kind="error" title="地址暂时无法显示" detail="{{loadError}}" action="重试" bind:action="getAddressList" />
     <consumer-state wx:elif="{{!addressList.length}}" title="暂无收货地址" detail="可在下方添加首个地址。" />
-    <view wx:for="{{addressList}}" wx:key="id" class="record-card">
-        <view class="record-head"><text class="record-section-title">{{item.userName}}</text><text wx:if="{{item.isDefault}}" class="record-status">默认</text></view>
-        <text class="record-subtitle">{{item.telNumber}}</text>
-        <text class="record-subtitle">{{item.fullRegion}} {{item.detailInfo}}</text>
-        <view class="record-actions">
-            <button class="record-button inline" data-address-id="{{item.id}}" bindtap="addressAddOrUpdate">编辑地址</button>
-            <button class="record-button inline primary" data-address-id="{{item.id}}" bindtap="selectAddress">使用此地址</button>
-        </view>
+    <view wx:for="{{addressList}}" wx:key="id" class="address-choice">
+        <button class="address-select" data-address-id="{{item.id}}" bindtap="selectAddress">
+            <view>
+                <view class="record-head"><text class="record-section-title">{{item.userName}} · {{item.telNumber}}</text><text wx:if="{{item.isDefault}}" class="record-status">默认</text></view>
+                <text class="record-subtitle">{{item.fullRegion}} {{item.detailInfo}}</text>
+            </view>
+            <view class="studio-arrow" aria-hidden="true"></view>
+        </button>
+        <button class="address-edit" data-address-id="{{item.id}}" bindtap="addressAddOrUpdate">编辑地址</button>
     </view>
     <view wx:if="{{signedIn}}" class="record-dock"><button class="record-button primary" bindtap="addressAddOrUpdate" data-address-id="0">添加收货地址</button></view>
 </view>

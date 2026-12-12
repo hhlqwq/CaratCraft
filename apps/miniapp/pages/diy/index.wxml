@@ -4,21 +4,15 @@
         <brand-campaign wx:if="{{slides.length}}" id="home-campaign" slides="{{slides}}" tall bindaction="campaignAction" />
         <view class="diy-actions">
             <button class="brand-action" bindtap="startDesign">
-                <image class="brand-icon" src="/static/images/studio-icons/pencil-light.png" mode="aspectFit" />开始设计<view class="brand-arrow"></view>
+                <image class="brand-icon" src="/static/images/studio-icons/pencil-light.png" mode="aspectFit" />选款开始搭配<view class="brand-arrow"></view>
             </button>
-            <button class="brand-action brand-action-secondary" bindtap="openDrafts">
-                <image class="brand-icon" src="/static/images/studio-icons/drafts.png" mode="aspectFit" />{{recentDraft ? '继续草稿' : '我的草稿'}}<view class="brand-arrow"></view>
-            </button>
+            <button class="brand-action brand-action-secondary" data-id="{{styles[0].goodsId}}" data-free="{{true}}"
+                    disabled="{{loading || error || !styles.length}}" bindtap="openStyle">自由搭配</button>
         </view>
         <view class="brand-rail diy-rail">
-            <button class="brand-rail-item" bindtap="startDesign">
-                <image class="brand-icon" src="/static/images/studio-icons/gem.png" mode="aspectFit" />
-                <text>精选模板</text>
-            </button>
-            <button class="brand-rail-item" data-id="{{styles[0].goodsId}}" data-free="{{true}}"
-                    disabled="{{loading || error || !styles.length}}" bindtap="openStyle">
-                <image class="brand-icon" src="/static/images/studio-icons/beads.png" mode="aspectFit" />
-                <text>自由搭配</text>
+            <button class="brand-rail-item" bindtap="openDrafts">
+                <image class="brand-icon" src="/static/images/studio-icons/drafts.png" mode="aspectFit" />
+                <text>{{recentDraft ? '继续草稿' : '我的草稿'}}</text>
             </button>
             <button class="brand-rail-item" bindtap="toggleSizeGuide">
                 <image class="brand-icon" src="/static/images/studio-icons/ruler.png" mode="aspectFit" />

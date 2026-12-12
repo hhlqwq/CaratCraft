@@ -4,3 +4,10 @@
 .custom-record-body .record-thumb {flex:none;}
 .custom-record-body .record-money {display:block; margin-top:6px;}
 .custom-grow {min-width:0; flex:1; overflow-wrap:anywhere;}
+
+.custom-records .record-dock .primary {flex:1.4;}
+.custom-records .custom-list-row {border:0; padding:12px 0; border-radius:0; background:none;}
+.custom-record-meta {border:0; padding-bottom:0;}
+.custom-record-body {padding-top:8px;}
+.design-record-hero {padding-bottom:18px;}
+.design-record-hero .record-cover {height:clamp(190px,65vw,340px); margin-top:0;}

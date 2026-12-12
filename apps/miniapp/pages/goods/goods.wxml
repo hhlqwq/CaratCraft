@@ -36,7 +36,7 @@
             <rich-text wx:if="{{goodsDetailHtml}}" nodes="{{goodsDetailHtml}}" class="product-editorial" />
         </view>
         <view class="product-section">
-            <view class="studio-row"><view class="studio-section-title">评价 {{comment.count || 0}}</view>
+            <view class="studio-row"><view class="studio-section-title">评价{{comment.count > 0 ? ' · ' + comment.count : ''}}</view>
                 <navigator wx:if="{{comment.count}}" class="studio-link" url="/pages/comment/comment?valueId={{goods.id}}&amp;typeId=0">查看全部</navigator>
             </view>
             <block wx:if="{{comment.count && comment.data}}">
@@ -53,7 +53,7 @@
             <view wx:else class="studio-note product-copy">这件首饰还没有评价。</view>
         </view>
         <view class="product-section">
-            <view class="studio-row"><view class="studio-section-title">商品问答 {{questionsTotal || 0}}</view>
+            <view class="studio-row"><view class="studio-section-title">商品问答{{questionsTotal > 0 ? ' · ' + questionsTotal : ''}}</view>
                 <button class="studio-link" bindtap="toggleQuestion">{{questionOpen ? '收起' : '我要提问'}}</button>
             </view>
             <view wx:if="{{questionOpen}}" class="product-question-form">

@@ -1,14 +1,12 @@
-<view class="records">
+<view class="records aftersale-records">
     <view class="record-hero"><text class="record-title">退换货与退款</text><text class="record-subtitle">查看申请和退款进度。寄回首饰前，可联系商家核对收件安排。</text></view>
-    <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看售后申请" action="使用微信登录" />
     <consumer-state wx:elif="{{loading && !records.length}}" kind="loading" title="正在读取售后申请" />
     <consumer-state wx:elif="{{error && !records.length}}" kind="error" title="售后申请暂时无法显示" detail="{{error}}" action="重试" bind:action="loadMore" />
     <consumer-state wx:elif="{{!records.length}}" title="暂无售后申请" detail="可从订单详情查看申请条件。" />
     <block wx:else>
         <navigator wx:for="{{records}}" wx:key="orderId" class="record-card" url="/pages/ucenter/orderDetail/orderDetail?id={{item.orderId}}">
-            <view class="record-head"><text class="record-section-title">售后申请</text><text class="record-status">{{item.statusText}}</text></view>
-            <text class="record-number">订单 {{item.orderSn}}</text>
+            <view class="record-head"><text class="record-section-title">订单 {{item.orderSn}}</text><text class="record-status">{{item.statusText}}</text></view>
             <view class="record-line"><text>申请金额</text><text class="record-money">¥{{item.amountText}}</text></view>
             <text class="record-subtitle">{{item.reason}}</text><text class="record-note">{{item.hint}}</text>
             <view class="record-line"><text class="record-number">{{item.updateTime}}</text><text>详情 ›</text></view>
@@ -19,4 +17,5 @@
         <button wx:elif="{{hasMore}}" class="record-button" loading="{{loading}}" disabled="{{loading}}" bindtap="loadMore">加载更多</button>
     </block>
     <navigator wx:if="{{!signInRequired && !records.length && !loading && !error}}" class="record-button" url="/pages/ucenter/order/order">查看我的订单</navigator>
+    <view wx:if="{{!signInRequired}}" class="record-actions"><merchant-contact inline="{{true}}" /></view>
 </view>

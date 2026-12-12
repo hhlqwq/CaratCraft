@@ -1,9 +1,9 @@
-<view class="records {{orderInfo.id && (handleOption.cancel || handleOption.confirm || handleOption.pay) ? 'has-dock' : ''}}">
+<view class="records order-review {{orderInfo.id && (handleOption.cancel || handleOption.confirm || handleOption.pay) ? 'has-dock' : ''}}">
     <consumer-state wx:if="{{loading && !orderInfo.id}}" kind="loading" title="正在读取订单详情" />
     <consumer-state wx:elif="{{error}}" kind="error" title="订单暂时无法显示" detail="{{error}}" action="{{orderId ? '重试' : '返回订单'}}" bind:action="recoverDetail" />
     <block wx:elif="{{orderInfo.id}}">
         <view class="record-hero">
-            <text class="record-kicker">{{orderInfo.orderStatusText}}</text><text class="record-title">订单详情</text>
+            <text class="record-title">{{orderInfo.orderStatusText || '订单详情'}}</text>
             <text class="record-subtitle">订单 {{orderInfo.orderSn}} · {{orderInfo.addTime}}</text>
         </view>
         <view class="record-card">
@@ -13,7 +13,7 @@
                 <view>
                     <text class="record-item-title">{{item.goodsName}}</text>
                     <text class="record-item-meta">{{item.goodsSpecifitionNameValue || ''}} · 数量 {{item.number}}</text>
-                    <text class="record-money">¥{{item.retailPrice}}</text>
+                    <text class="record-money">单价 ¥{{item.retailPrice}}</text>
                     <button wx:if="{{handleOption.comment && item.reviewed === false}}" class="record-button inline" data-goods-id="{{item.goodsId}}" bindtap="openReview">评价商品</button>
                 </view>
             </view>
@@ -26,11 +26,11 @@
             <view wx:if="{{!customization.components.length}}" wx:for="{{customization.arrangement}}" wx:key="position" class="record-line"><text>{{item.name}}</text><text wx:if="{{item.sizeMm}}">{{item.sizeMm}} mm</text></view>
             <view wx:if="{{customization.engraving}}" class="record-line"><text>刻字</text><text>{{customization.engraving}}</text></view>
         </view>
-        <view wx:if="{{orderInfo.orderType !== 'S'}}" class="record-card">
+        <view wx:if="{{orderInfo.orderType !== 'S'}}" class="order-section">
             <text class="record-section-title">收货信息</text><text>{{orderInfo.consignee}} · {{orderInfo.mobile}}</text>
             <text class="record-subtitle">{{orderInfo.fullRegion}} {{orderInfo.address}}</text>
         </view>
-        <view class="record-card">
+        <view class="order-section">
             <text class="record-section-title">费用明细</text>
             <view class="record-line"><text>商品小计</text><text>¥{{orderInfo.goodsPrice}}</text></view>
             <view class="record-line"><text>运费</text><text>¥{{orderInfo.freightPrice}}</text></view>

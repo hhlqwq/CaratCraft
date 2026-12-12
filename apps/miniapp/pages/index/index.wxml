@@ -24,15 +24,17 @@
         <view id="jewelry-catalog" class="brand-section shop-shelf">
             <view class="brand-section-head shop-shelf-heading">
                 <view class="brand-section-title">{{type || source || !showcase.length ? '在售成品' : '精选设计'}}</view>
+            </view>
+            <view class="shop-filters">
                 <view class="shop-origin-switch" role="group" aria-label="珍珠来源">
                     <button wx:for="{{sources}}" wx:key="id" class="{{item.id === source ? 'shop-origin-current' : ''}}"
-                            data-field="source" data-id="{{item.id}}" bindtap="selectFilter" aria-label="{{item.name}}">{{item.id ? (item.id === 'SEAWATER' ? '海水' : '淡水') : '全部'}}</button>
+                            data-field="source" data-id="{{item.id}}" bindtap="selectFilter" aria-label="{{item.name}}">{{item.id ? (item.id === 'SEAWATER' ? '海水珍珠' : '淡水珍珠') : '全部来源'}}</button>
                 </view>
                 <button wx:if="{{type}}" data-field="type" data-id="" class="brand-link" bindtap="selectFilter">查看全部品类 <view class="brand-arrow"></view></button>
                 <button wx:elif="{{!source && visibleGoods.length}}" class="brand-link" bindtap="browseAll">查看全部 <view class="brand-arrow"></view></button>
             </view>
-            <view wx:if="{{showcase.length}}" class="brand-card-grid shop-showcase">
-                <block wx:for="{{showcase}}" wx:key="id"><template is="jewelry-card" data="{{item, compact: true}}" /></block>
+            <view wx:if="{{showcase.length}}" class="brand-card-grid shop-showcase {{showcase.length === 1 ? 'shop-one-feature' : ''}}">
+                <block wx:for="{{showcase}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>
             </view>
             <view wx:if="{{(type || source) && visibleGoods.length}}" class="brand-card-grid shop-products">
                 <block wx:for="{{visibleGoods}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>

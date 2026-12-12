@@ -52,7 +52,7 @@
 </template>
 
 <view class="page">
-    <view class="config-state" wx:if="{{loadingConfig}}">
+    <view class="config-state" wx:if="{{loadingConfig || resolvingDefaults}}">
         <view class="config-state-title">正在加载定制选项</view>
         <view class="config-state-description">请稍候。</view>
     </view>
@@ -63,18 +63,20 @@
         <button class="tool" bindtap="changeStyle">返回选款</button>
     </view>
 
-    <scroll-view wx:if="{{goodsId && !loadingConfig && !configError && flowStage === 'basis'}}" scroll-y class="basis-screen">
-        <view class="basis-heading">
-            <view class="basis-title">先选整条项链的基础</view>
-            <text class="basis-muted">确认链材和成品长度后，再搭配珍珠与配饰。</text>
-        </view>
-        <template is="basis-form" data="{{basisChains,basisChainFamily,basisChainLengths,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError,basisShowLengthGuide}}" />
+    <view class="basis-screen" wx:if="{{goodsId && !loadingConfig && !resolvingDefaults && !configError && flowStage === 'basis'}}">
+        <scroll-view scroll-y class="basis-scroll">
+            <view class="basis-heading">
+                <view class="basis-title">调整项链基础</view>
+                <text class="basis-muted">选好链材和长度，就能开始搭配。</text>
+            </view>
+            <template is="basis-form" data="{{basisChains,basisChainFamily,basisChainLengths,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError,basisShowLengthGuide}}" />
+        </scroll-view>
         <view class="basis-footer">
-            <button class="secondary" bindtap="saveBasisDraft" disabled="{{basisBusy || saving}}">先存草稿</button>
+            <button class="secondary" bindtap="saveBasisDraft" disabled="{{basisBusy || saving}}">保存草稿</button>
             <button class="primary" bindtap="confirmBasis" disabled="{{basisBusy || saving}}">开始搭配</button>
         </view>
-    </scroll-view>
-    <view class="editor-shell {{previewFullscreen ? 'editor-shell-fullscreen' : ''}} {{flowStage === 'confirm' ? 'editor-shell-confirm' : ''}}" wx:if="{{goodsId && !loadingConfig && !configError && flowStage !== 'basis'}}">
+    </view>
+    <view class="editor-shell {{previewFullscreen ? 'editor-shell-fullscreen' : ''}} {{flowStage === 'confirm' ? 'editor-shell-confirm' : ''}}" wx:if="{{goodsId && !loadingConfig && !resolvingDefaults && !configError && flowStage !== 'basis'}}">
         <view class="design-stage {{previewFullscreen ? 'design-stage-fullscreen' : ''}}">
             <view class="design-camera-tools" wx:if="{{flowStage === 'edit'}}">
                 <button class="design-camera-button" bindtap="toggleFullscreen">
@@ -99,7 +101,7 @@
             </view>
         </view>
         <view class="design-estimate" wx:if="{{flowStage === 'edit' && !previewFullscreen}}">
-            <button class="summary-length" bindtap="editBasis">{{estimatedLengthCm ? '成品 ' + estimatedLengthCm + ' cm' : targetCm ? '目标 ' + targetCm + ' cm' : '设置长度'}}</button>
+            <button class="summary-length" bindtap="editBasis">{{estimatedLengthCm ? '成品 ' + estimatedLengthCm + ' cm · 调整' : targetCm ? '目标 ' + targetCm + ' cm · 调整' : '调整链材和长度'}}</button>
             <text class="summary-count">{{pearlCount}} 颗</text>
             <text class="summary-price">{{quoting ? '计算中' : (quote.totalPrice != null && arrangementNodes.length ? '估价 ¥' + quote.totalPrice : '待估价')}}</text>
         </view>
@@ -108,6 +110,16 @@
                 <view>{{editMode === 'replace' ? '替换材料' : '选择材料'}}</view>
                 <button class="tool" bindtap="toggleDrawer">收起</button>
             </view>
+            <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="group-tabs design-categories" wx:if="{{drawerOpen && !basisEditing}}" aria-label="材料分类">
+                <button class="group-tab {{activeGroupType === 'pearl' ? 'group-tab-active' : ''}}" data-type="pearl" bindtap="switchGroup">珍珠</button>
+                <button class="group-tab {{activeGroupType === 'chain' ? 'group-tab-active' : ''}}" data-type="chain" bindtap="switchGroup">链材</button>
+                <button class="group-tab {{activeGroupType === 'accessory' && accessoryView === 'INLINE' ? 'group-tab-active' : ''}}" data-type="accessory" data-role="INLINE" bindtap="switchGroup">隔珠</button>
+                <button class="group-tab {{activeGroupType === 'accessory' && accessoryView === 'HANGING' ? 'group-tab-active' : ''}}" data-type="accessory" data-role="HANGING" bindtap="switchGroup">吊坠</button>
+                <button class="group-tab {{activeGroupType === 'accessory' && !accessoryView ? 'group-tab-active' : ''}}" data-type="accessory" bindtap="switchGroup">配饰</button>
+                <button class="group-tab {{activeGroupType === 'clasp' ? 'group-tab-active' : ''}}" data-type="clasp" bindtap="switchGroup">尾扣</button>
+            </scroll-view>
+        <scroll-view wx:if="{{drawerOpen || basisEditing}}"
+                     class="editor-scroll design-drawer" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
         <view class="design-selection" wx:if="{{activeMaterial && drawerOpen && !basisEditing}}">
             <view class="selection-material">
             <product-photo wx:if="{{activeMaterial.photo}}" class="design-selection-photo" src="{{activeMaterial.photo}}"
@@ -126,16 +138,6 @@
                     disabled="{{saving || checkingEdit}}">删除</button>
             </view>
         </view>
-            <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="group-tabs design-categories" wx:if="{{drawerOpen && !basisEditing}}" aria-label="材料分类">
-                <button class="group-tab {{activeGroupType === 'pearl' ? 'group-tab-active' : ''}}" data-type="pearl" bindtap="switchGroup">珍珠</button>
-                <button class="group-tab {{activeGroupType === 'chain' ? 'group-tab-active' : ''}}" data-type="chain" bindtap="switchGroup">链材</button>
-                <button class="group-tab {{activeGroupType === 'accessory' && accessoryView === 'INLINE' ? 'group-tab-active' : ''}}" data-type="accessory" data-role="INLINE" bindtap="switchGroup">隔珠</button>
-                <button class="group-tab {{activeGroupType === 'accessory' && accessoryView === 'HANGING' ? 'group-tab-active' : ''}}" data-type="accessory" data-role="HANGING" bindtap="switchGroup">吊坠</button>
-                <button class="group-tab {{activeGroupType === 'accessory' && !accessoryView ? 'group-tab-active' : ''}}" data-type="accessory" bindtap="switchGroup">配饰</button>
-                <button class="group-tab {{activeGroupType === 'clasp' ? 'group-tab-active' : ''}}" data-type="clasp" bindtap="switchGroup">尾扣</button>
-            </scroll-view>
-        <scroll-view wx:if="{{drawerOpen || basisEditing}}"
-                     class="editor-scroll design-drawer" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
         <view id="basis-edit" wx:if="{{basisEditing}}" class="basis-inline">
             <view class="basis-title">调整链材和长度</view>
             <template is="basis-form" data="{{basisChains,basisChainFamily,basisChainLengths,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError,basisShowLengthGuide}}" />
@@ -146,7 +148,7 @@
                 <text class="material-hint" wx:if="{{checkingEdit}}">正在核对尺寸与库存…</text>
                 <text class="material-hint" wx:elif="{{editMode === 'replace'}}">点同类材料，只替换当前这一件。</text>
                 <text class="material-hint" wx:elif="{{addCount > 1}}">下次添加 {{addCount}} {{activeGroupType === 'pearl' ? '颗' : '件'}}</text>
-                <text class="material-hint" wx:else>长按材料查看详情</text>
+                <text class="material-hint" wx:else>点图片添加材料</text>
                 <button class="tool more-options" bindtap="toggleBatch" wx:if="{{editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">{{showBatch ? '收起数量' : '批量添加'}}</button>
             </view>
             <label class="add-count" wx:if="{{showBatch && editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">一次添加<input adjust-position="{{false}}" class="copy-count" type="number" maxlength="4" value="{{addCount}}" bindinput="changeAddCount" disabled="{{saving || checkingEdit}}" /></label>
@@ -162,7 +164,9 @@
             <view class="option-strip design-material-grid">
                 <view class="option {{option.editing ? 'option-selected' : ''}}"
                             wx:for="{{activeOptions}}" wx:for-item="option" wx:key="id"
-                            data-id="{{option.id}}" bindtap="selectOption" bindlongpress="showMaterialInfo">
+                            data-id="{{option.id}}">
+                    <button class="option-add" data-id="{{option.id}}" bindtap="selectOption"
+                            aria-label="{{(editMode === 'replace' ? '换成' : '添加') + option.displayName}}">
                     <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
                     <view wx:else class="option-placeholder">未配图片</view>
                     <view class="option-name">{{option.displayName}}</view>
@@ -172,6 +176,8 @@
                         <text wx:else>{{option.priceDelta > 0 ? '¥' + option.priceDelta : '无额外费用'}}</text></view>
                     <view wx:if="{{option.usedCount || option.photoKind}}" class="option-usage">{{option.editing ? '已选 · ' : ''}}{{option.usedCount ? '已用 ' + option.usedCount : option.photoKind}}</view>
                     <view wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitHint}}</view>
+                    </button>
+                    <button class="option-info" data-id="{{option.id}}" bindtap="showMaterialInfo">材料详情</button>
                 </view>
             </view>
 

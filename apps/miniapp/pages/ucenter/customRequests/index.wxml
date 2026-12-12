@@ -1,5 +1,5 @@
-<view class="records">
-    <view class="record-hero"><text class="record-title">{{id ? '定制详情' : '定制申请与报价'}}</text><text class="record-subtitle">{{id ? '核对提交的设计、制作安排及费用。' : '查看设计确认、报价及后续安排。'}}</text></view>
+<view class="records custom-records {{detail && !detail.checkoutBlock && ((detail.request.status === 'QUOTED' && detail.quote && !detail.quote.expired) || detail.request.status === 'ACCEPTED') ? 'has-dock' : ''}}">
+    <view wx:if="{{!id}}" class="record-hero"><text class="record-title">定制与报价</text><text class="record-subtitle">查看商家报价和制作进度。</text></view>
     <consumer-state wx:if="{{signInRequired}}" kind="login" title="登录后查看定制申请" action="使用微信登录" />
     <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取定制申请" />
     <consumer-state wx:elif="{{error}}" kind="error" title="定制申请暂不可读取" detail="{{error}}" action="重新加载" bindaction="load" />
@@ -20,10 +20,11 @@
         </view>
     </block>
     <block wx:elif="{{detail}}">
-        <view class="record-card">
-            <view class="record-status">{{detail.request.statusText}}</view>
+        <view class="record-hero"><text class="record-title">{{detail.goodsName || '定制项链'}}</text>
+            <view class="record-head"><text class="record-number">申请 #{{detail.request.id}}</text><text class="record-status">{{detail.request.statusText}}</text></view>
+        </view>
+        <view class="design-record-hero">
             <view wx:if="{{submitted}}" class="record-kicker">设计已提交</view>
-            <view class="record-section-title">{{detail.goodsName || '定制项链'}} · 申请 #{{detail.request.id}}</view>
             <product-photo wx:if="{{detail.design.previewPng}}" class="record-cover" snapshot="{{detail.design.previewPng}}" />
             <view wx:else class="record-note">这个提交版本没有保存三维预览</view>
             <view class="record-note">已提交设计第 {{detail.request.designRevision}} 版</view>
@@ -48,7 +49,7 @@
             <view wx:if="{{detail.quote.details.instructions}}" class="record-subtitle">{{detail.quote.details.instructions}}</view>
         </view>
         <view wx:if="{{actionError}}" class="record-note record-error">{{actionError}}</view>
-        <view wx:if="{{detail.request.status === 'QUOTED' && detail.quote && !detail.quote.expired}}" class="record-actions">
+        <view wx:if="{{detail.request.status === 'QUOTED' && detail.quote && !detail.quote.expired}}" class="record-dock">
             <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请商家重新报价</button>
             <button class="record-button primary" disabled="{{acting}}" data-accept="yes" bindtap="decide">确认报价并继续</button>
         </view>
@@ -57,7 +58,7 @@
                 {{detail.checkoutBlock}}<merchant-contact inline="{{true}}" />
                 <button wx:if="{{detail.quote}}" class="record-button inline" disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>
             </view>
-            <view wx:else class="record-actions">
+            <view wx:else class="record-dock">
                 <button class="record-button" disabled="{{acting}}" data-accept="no" bindtap="decide">请求修改设计</button>
                 <button class="record-button primary" disabled="{{acting || loading}}" bindtap="checkout">继续核对购买信息</button>
             </view>

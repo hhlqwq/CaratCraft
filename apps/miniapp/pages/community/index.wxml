@@ -43,12 +43,14 @@
                         </view>
                     </view>
                     <view wx:if="{{mine && item.moderationReason}}" class="brand-muted">{{item.moderationReason}}</view>
+                    <view class="inspiration-card-actions">
                     <button wx:if="{{!mine || item.status === 'PUBLISHED'}}" class="brand-link inspiration-interaction"
                             data-id="{{item.id}}" catchtap="like" disabled="{{item.busy}}" aria-pressed="{{item.liked}}">
                         <image class="inspiration-like-icon" src="/static/images/studio-icons/like.svg" mode="aspectFit" />
                         {{item.liked ? '已赞' : '点赞'}} {{item.likes || 0}}
                     </button>
                     <button wx:if="{{mine}}" class="brand-link inspiration-remove" data-id="{{item.id}}" catchtap="manageShare">管理</button>
+                    </view>
                 </view>
             </view>
             <view wx:if="{{loading}}" class="brand-muted" role="status">正在加载搭配…</view>

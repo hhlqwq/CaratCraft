@@ -39,7 +39,6 @@ Page({
             ]},
             {title: '常用服务', icon: 'shoping', links: [
                 {title: '浏览记录', url: '/pages/ucenter/footprint/footprint'},
-                {title: '收货地址', url: '/pages/ucenter/address/address'},
             ]},
             {title: '客户服务', icon: 'topic', contact: true, links: [
                 {title: '帮助中心', url: '/pages/ucenter/help/help'},

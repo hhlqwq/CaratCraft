@@ -39,6 +39,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -506,7 +507,9 @@ public class CatalogApplicationService {
 
         List<Integer> relatedGoodsIds = new ArrayList<>();
         for (MallRelatedGoodsEntity relatedGoodsEntity : relatedGoodsEntityList) {
-            relatedGoodsIds.add(relatedGoodsEntity.getRelatedGoodsId());
+            if (!Objects.equals(id, relatedGoodsEntity.getRelatedGoodsId())) {
+                relatedGoodsIds.add(relatedGoodsEntity.getRelatedGoodsId());
+            }
         }
 
         List<MallGoodsEntity> relatedGoods;
@@ -529,7 +532,7 @@ public class CatalogApplicationService {
             paramRelated.put("isOnSale", 1);
             relatedGoods = goodsService.queryList(paramRelated);
         }
-        resultObj.put("goodsList", relatedGoods);
+        resultObj.put("goodsList", relatedGoods.stream().filter(item -> !Objects.equals(id, item.getId())).toList());
         return RestResponse.ok(resultObj);
     }
 

@@ -109,6 +109,7 @@ Page({
             ...item,
             checked: item.checked === true || item.checked === 1,
             editChecked: selectedIds.has(item.id),
+            lineAmount: ((Math.round(Number(item.retailPrice) * 100) * item.number) / 100).toFixed(2),
         }));
         this.setData({cartTotal: cart.cartTotal});
         this.applySelection(cartGoods, this.data.isEditCart);

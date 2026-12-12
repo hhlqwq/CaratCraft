@@ -1,10 +1,10 @@
-<view class="records">
+<view class="records trade-records">
     <view wx:if="{{!id}}" class="record-hero">
         <text class="record-title">我的交易</text>
-        <text class="record-subtitle">查看商家联系安排和已提交的购买信息。</text>
+        <text class="record-subtitle">查看本次购买和商家的确认进度。</text>
     </view>
     <view wx:if="{{!id}}" class="record-tabs">
-        <view class="record-tab active">联系商家</view>
+        <view class="record-tab active">商家确认</view>
         <navigator class="record-tab" open-type="redirect" url="/pages/ucenter/order/order">正式订单</navigator>
     </view>
     <consumer-state wx:if="{{!signedIn}}" kind="login" title="登录后查看我的交易" action="使用微信登录" />
@@ -42,7 +42,7 @@
         <consumer-state wx:if="{{!rows.length}}" title="暂无联系记录" detail="提交购买需求后，可在这里查看商家联系进度。" />
         <navigator wx:for="{{rows}}" wx:key="id" class="record-card" url="/pages/ucenter/purchaseIntents/index?id={{item.id}}">
             <view class="record-head"><text class="record-section-title">{{item.goodsName}}</text><text class="record-status">{{item.label}}</text></view>
-            <view class="record-line"><text class="record-number">{{item.createdAt}}</text><text class="record-money">¥{{item.amount}}</text></view>
+            <view class="record-line"><text class="record-number">{{item.createdAt}}</text><text class="record-money">¥{{item.amount}} ›</text></view>
         </navigator>
         <button wx:if="{{more}}" class="record-button" bindtap="more">加载更多</button>
     </block>

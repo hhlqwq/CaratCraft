@@ -39,20 +39,24 @@
             <button wx:elif="{{designStatus === 'error'}}" class="studio-link" bindtap="loadDesignSummary">设计暂不可读 · 重试</button>
         </view>
 
-        <view class="account-module">
-            <view class="studio-section-title">我的定制</view>
-            <navigator class="studio-row studio-navline" url="/pages/ucenter/customRequests/index">
-                定制申请与报价
-                <view class="studio-group"><text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认</text><view class="studio-arrow"></view></view>
-            </navigator>
-        </view>
-        <view class="account-module account-orders">
-            <navigator class="studio-row studio-navline" url="{{commerceMode === 'ONLINE' ? '/pages/ucenter/order/order' : '/pages/ucenter/purchaseIntents/index'}}">
-                <view><text class="studio-section-title">我的交易</text><view class="studio-note">联系商家进度与正式订单</view></view><view class="studio-arrow"></view>
-            </navigator>
+        <view class="account-activity">
+            <view class="studio-section-title">我的交易</view>
+            <view class="account-paths">
+                <navigator url="/pages/ucenter/customRequests/index">
+                    <image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />
+                    <view>定制与报价<text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认</text></view>
+                </navigator>
+                <navigator url="{{commerceMode === 'ONLINE' ? '/pages/ucenter/order/order' : '/pages/ucenter/purchaseIntents/index'}}">
+                    <image src="/static/images/studio-icons/shop.png" mode="aspectFit" />
+                    <view>购买记录</view>
+                </navigator>
+                <navigator url="/pages/ucenter/address/address">
+                    <image src="/static/images/studio-icons/order-shipping.png" mode="aspectFit" />
+                    <view>收货地址</view>
+                </navigator>
+            </view>
             <view wx:if="{{commerceMode === 'ONLINE'}}" class="order-shortcuts">
-                <navigator wx:for="{{orderLinks}}" wx:key="stage"
-                           url="/pages/ucenter/order/order?stage={{item.stage}}">
+                <navigator wx:for="{{orderLinks}}" wx:key="stage" url="/pages/ucenter/order/order?stage={{item.stage}}">
                     <image src="/static/images/studio-icons/order-{{item.stage}}.png" mode="aspectFit" />
                     <text>{{item.title}}</text>
                 </navigator>

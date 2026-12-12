@@ -7,7 +7,7 @@
 .shop-rail-current {color: #70441e; font-weight: 700;}
 .shop-rail-current text {color: #885323; font-weight: 650;}
 .shop-rail .brand-icon {width: 36px; height: 36px;}
-.shop-shelf-heading {flex-wrap: wrap; column-gap: 7px; row-gap: 0;}
+.shop-filters {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:7px;}
 .shop-origin-switch {display: flex; gap: 2px; margin-right: auto;}
 .shop-origin-switch button {
     min-width: 44px;
@@ -18,14 +18,17 @@
     border-radius: 0;
     background: transparent;
     color: #796354;
-    font-size: 12px;
+    font-size: 14px;
+    padding-inline: 8px;
     line-height: 42px;
 }
 .shop-origin-switch .shop-origin-current {color: #603915; box-shadow: inset 0 -2px #ae8052; font-weight: 700;}
 .shop-tile {height: 27vw; max-height: 182px;}
 .shop-tile-wide {height: 45vw; max-height: 260px;}
 .shop-price {display: block; color: #503223; margin-top: 3px; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600;}
-.shop-showcase .brand-caption {font-size: 12px; line-height: 1.3;}
+.shop-showcase {grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px;}
+.shop-showcase .brand-caption, .shop-products .brand-caption {font-size:15px; line-height:1.45;}
+.shop-one-feature {grid-template-columns:minmax(0,1fr);}
 .shop-products {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 10px;}
 .shop-filtered:empty {display: none;}
 .shop-status {padding: 12px 0;}
