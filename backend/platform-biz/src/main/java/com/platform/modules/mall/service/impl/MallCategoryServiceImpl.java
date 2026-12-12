@@ -21,6 +21,7 @@ package com.platform.modules.mall.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.platform.common.exception.BusinessException;
 import com.platform.common.utils.Query;
 import com.platform.modules.mall.dao.MallCategoryDao;
 import com.platform.modules.mall.entity.MallCategoryEntity;
@@ -63,25 +64,68 @@ public class MallCategoryServiceImpl extends ServiceImpl<MallCategoryDao, MallCa
         return page.setRecords(baseMapper.selectMallCategoryPage(page, params));
     }
 
+    /** 确保保存分类时父级仍然存在, 防止与删除并发产生孤立分类. */
+    private void checkParent(MallCategoryEntity category) {
+        Integer parentId = category.getParentId();
+        if (parentId != null && parentId != 0) {
+            if (parentId.equals(category.getId()) || baseMapper.lockCategory(parentId) == null) {
+                throw new BusinessException("请重新选择有效的上级分类");
+            }
+            if (category.getId() != null && baseMapper.findChild(category.getId()) != null) {
+                throw new BusinessException("请先移走下级分类，再修改上级分类");
+            }
+        }
+    }
+
+    /** 创建分类前核对父级. */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean add(MallCategoryEntity mallCategory) {
+        checkParent(mallCategory);
         return this.save(mallCategory);
     }
 
+    /** 分类被其他人删除时避免误报保存成功. */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean update(MallCategoryEntity mallCategory) {
-        return this.updateById(mallCategory);
+        checkParent(mallCategory);
+        if (!this.updateById(mallCategory)) {
+            throw new BusinessException("未能保存分类，请刷新后重试");
+        }
+        return true;
     }
 
+    /** 单项与批量共用引用保护. */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean delete(Integer id) {
-        return this.removeById(id);
+        return deleteBatch(new Integer[] {id});
     }
 
+    /** 只允许删除无下级且未被使用的分类, 不级联修改商品和历史记录. */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteBatch(Integer[] ids) {
-        return this.removeByIds(Arrays.asList(ids));
+        if (ids == null || ids.length == 0 || Arrays.stream(ids).anyMatch(id -> id == null || id <= 0)) {
+            throw new BusinessException("请选择要删除的分类");
+        }
+        List<Integer> selected = Arrays.stream(ids).distinct().sorted().toList();
+        for (Integer id : selected) {
+            if (baseMapper.lockCategory(id) == null) {
+                throw new BusinessException("分类不存在，请刷新后重试");
+            }
+            if (baseMapper.findChild(id) != null) {
+                throw new BusinessException("请先移走下级分类，或将该分类设为不显示");
+            }
+            if (baseMapper.findGoods(id) != null) {
+                throw new BusinessException("仍有商品使用该分类，请先更换商品分类或检查回收站。也可将分类设为不显示");
+            }
+        }
+        if (baseMapper.deleteByIds(selected) != selected.size()) {
+            throw new BusinessException("分类已变更，请刷新后重试");
+        }
+        return true;
     }
 
     @Override

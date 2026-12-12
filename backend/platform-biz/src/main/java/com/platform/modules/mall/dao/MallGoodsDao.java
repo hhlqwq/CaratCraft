@@ -24,6 +24,7 @@ import com.platform.modules.mall.entity.MallGoodsEntity;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.Date;
 import java.util.List;
@@ -37,6 +38,10 @@ import java.util.Map;
  */
 @Mapper
 public interface MallGoodsDao extends BaseMapper<MallGoodsEntity> {
+
+    /** 商品写入期间保留分类引用, 避免打开旧编辑页后保存到已删除的分类. */
+    @Select("SELECT id FROM mall_category WHERE id=#{id} LOCK IN SHARE MODE")
+    Integer lockGoodsCategory(@Param("id") int id);
 
     /**
      * 查询所有列表

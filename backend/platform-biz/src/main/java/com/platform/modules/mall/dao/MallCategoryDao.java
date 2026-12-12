@@ -24,6 +24,7 @@ import com.platform.modules.mall.entity.MallCategoryEntity;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,18 @@ import java.util.Map;
  */
 @Mapper
 public interface MallCategoryDao extends BaseMapper<MallCategoryEntity> {
+
+    /** 锁定待删除分类, 与新增下级分类和商品保存串行. */
+    @Select("SELECT id FROM mall_category WHERE id=#{id} FOR UPDATE")
+    Integer lockCategory(@Param("id") int id);
+
+    /** 仅判断是否存在下级, 不依赖界面的查询条件. */
+    @Select("SELECT id FROM mall_category WHERE parent_id=#{id} LIMIT 1 FOR UPDATE")
+    Integer findChild(@Param("id") int id);
+
+    /** 共享目录需要保护所有工作室的引用, 包括回收站, 不向前端返回商品信息. */
+    @Select("SELECT id FROM mall_goods WHERE category_id=#{id} LIMIT 1 FOR UPDATE")
+    Integer findGoods(@Param("id") int id);
 
     /**
      * 查询所有列表

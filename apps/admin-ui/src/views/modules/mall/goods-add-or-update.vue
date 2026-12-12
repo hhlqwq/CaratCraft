@@ -53,9 +53,10 @@
                                     placeholder="请选择"
                                 >
                                     <el-option
-                                        v-for="item in categoryOptions"
+                                        v-for="item in selectableCategories"
                                         :key="item.id"
-                                        :label="item.name"
+                                        :label="item.categoryLabel"
+                                        :disabled="item.unavailable"
                                         :value="item.id"
                                     ></el-option>
                                 </el-select>
@@ -701,6 +702,17 @@ export default {
         this._editorVersion = (this._editorVersion || 0) + 1;
     },
     computed: {
+        /** 仅供新选的分类需可见, 历史商品仍可查看和保留已隐藏的归属. */
+        selectableCategories() {
+            const byId = new Map(this.categoryOptions.map(item => [Number(item.id), item]));
+            const current = Number(this.form.goods.categoryId);
+            return this.categoryOptions.map(item => {
+                const parent = byId.get(Number(item.parentId));
+                const unavailable = Number(item.isShow) === 0 || Number(parent?.isShow) === 0;
+                const path = parent ? parent.name + ' / ' + item.name : item.name;
+                return {...item, unavailable, categoryLabel: path + (unavailable ? ' (已隐藏)' : '')};
+            }).filter(item => !item.unavailable || Number(item.id) === current);
+        },
         /** 后台按实际定制关系识别, 未发布模板也不显示零售价. */
         isTemplate() {
             return this.form.purchaseMode === 'CUSTOM';

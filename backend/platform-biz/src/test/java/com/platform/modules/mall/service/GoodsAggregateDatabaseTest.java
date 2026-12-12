@@ -145,7 +145,7 @@ class GoodsAggregateDatabaseTest {
         var dto = new GoodsAggregateDTO();
         var goods = new MallGoodsEntity();
         goods.setName("隔离商品聚合");
-        goods.setCategoryId(1);
+        goods.setCategoryId(jdbc.queryForObject("SELECT MIN(id) FROM mall_category", Integer.class));
         goods.setRetailPrice(new BigDecimal("80.00"));
         goods.setGoodsNumber(8);
         goods.setScopeOrgNo("CC0001");

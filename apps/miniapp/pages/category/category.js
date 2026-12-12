@@ -20,9 +20,10 @@ Page(
         },
         /** 初始化分类商品状态并读取页面所需数据. */
         onLoad(options) {
-            if (options.id) {
+            const categoryId = options.id || options.categoryId;
+            if (categoryId) {
                 this.setData({
-                    id: parseInt(options.id),
+                    id: parseInt(categoryId, 10),
                 });
             }
 

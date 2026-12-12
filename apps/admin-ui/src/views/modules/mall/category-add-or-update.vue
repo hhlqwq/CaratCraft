@@ -23,8 +23,8 @@
             </el-form-item>
             <el-form-item label="级别" prop="level">
                 <el-radio-group v-model="dataForm.level" :disabled="disabled" class="width200">
-                    <el-radio-button label="L1">L1</el-radio-button>
-                    <el-radio-button label="L2">L2</el-radio-button>
+                    <el-radio-button value="L1">一级</el-radio-button>
+                    <el-radio-button value="L2">二级</el-radio-button>
                 </el-radio-group>
             </el-form-item>
             <el-form-item label="是否显示" prop="isShow">
@@ -33,7 +33,7 @@
                     <el-radio-button :label="0">否</el-radio-button>
                 </el-radio-group>
             </el-form-item>
-            <el-form-item label="父节点" v-if="dataForm.level !== 1" prop="parentId">
+            <el-form-item label="上级分类" v-if="dataForm.level === 'L2'" prop="parentId">
                 <el-select
                     v-model="dataForm.parentId"
                     :disabled="disabled"
@@ -58,12 +58,12 @@
                     class="width200"
                 ></el-input>
             </el-form-item>
-            <el-form-item label="顶部大图" v-if="dataForm.level === 1" prop="imgUrl">
+            <el-form-item label="顶部大图" v-if="dataForm.level === 'L1'" prop="imgUrl">
                 <el-tooltip content="建议像素1080*320，大小不超过500KB">
                     <el-img v-model="dataForm.imgUrl" :disabled="disabled"> </el-img>
                 </el-tooltip>
             </el-form-item>
-            <el-form-item label="icon链接" v-if="dataForm.level === 2" prop="iconUrl">
+            <el-form-item label="icon链接" v-if="dataForm.level === 'L2'" prop="iconUrl">
                 <el-tooltip content="建议像素200*200，大小不超过50KB">
                     <el-img v-model="dataForm.iconUrl" :disabled="disabled"> </el-img>
                 </el-tooltip>
@@ -99,8 +99,8 @@ export default {
             dataForm: {
                 id: '',
                 name: '',
-                level: 1,
-                parentId: '',
+                level: 'L1',
+                parentId: 0,
                 sortOrder: 1,
                 isShow: 1,
                 imgUrl: '',
@@ -133,16 +133,18 @@ export default {
                         method: 'get',
                     }).then(({data}) => {
                         if (data && data.code === 0) {
-                            this.dataForm = data.data;
+                            const item = data.data;
+                            this.dataForm = {...item, level: item.parentId || item.level === 'L2' ? 'L2' : 'L1',
+                                parentId: item.parentId || null};
                         }
                     });
                 } else {
                     this.dataForm = {
                         id: '',
                         name: '',
-                        level: 1,
-                        parentId: '',
-                        sort: 1,
+                        level: 'L1',
+                        parentId: 0,
+                        sortOrder: 1,
                         isShow: 1,
                         imgUrl: '',
                         iconUrl: '',
@@ -157,19 +159,20 @@ export default {
                     },
                 }).then(({data}) => {
                     if (data && data.code === 0) {
-                        this.parents = data.data;
+                        this.parents = data.data.filter(item => item.id !== id && item.level !== 'L2');
                     }
                 });
             });
         },
         // 表单提交
         dataFormSubmit() {
+            if (this.disabled) return;
             this.$refs['dataForm'].validate((valid) => {
                 if (valid) {
                     this.$http({
                         url: `/mall/category/${!this.dataForm.id ? 'save' : 'update'}`,
                         method: 'post',
-                        data: this.dataForm,
+                        data: {...this.dataForm, parentId: this.dataForm.level === 'L1' ? 0 : this.dataForm.parentId || 0},
                     }).then(({data}) => {
                         if (data && data.code === 0) {
                             this.$message({

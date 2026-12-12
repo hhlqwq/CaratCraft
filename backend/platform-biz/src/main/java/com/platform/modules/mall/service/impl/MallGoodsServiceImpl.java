@@ -91,20 +91,36 @@ public class MallGoodsServiceImpl extends ServiceImpl<MallGoodsDao, MallGoodsEnt
         return page.setRecords(baseMapper.selectRecyclePage(page, params));
     }
 
+    /** 分类锁与分类删除互斥, 旧商品保留原归属时仍可编辑. */
+    private void checkCategory(MallGoodsEntity goods, boolean editing) {
+        Integer id = goods.getCategoryId();
+        if (id == null || baseMapper.lockGoodsCategory(id) != null) {
+            return;
+        }
+        MallGoodsEntity previous = editing ? getById(goods.getId()) : null;
+        if (previous == null || !id.equals(previous.getCategoryId())) {
+            throw new BusinessException("商品分类已不存在，请重新选择分类");
+        }
+    }
+
     /** 创建商品前校验珍珠参数, 视频地址由已完成上传的媒体记录确定. */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean add(MallGoodsEntity mallGoods) {
         pearlProductValidator.validate(mallGoods);
+        checkCategory(mallGoods, false);
         return this.save(mallGoods);
     }
 
     /** 保存商品参数并支持主动清空直径区间, 不影响SKU汇总使用的局部更新. */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean update(MallGoodsEntity mallGoods) {
         if (mallGoods == null || mallGoods.getId() == null || mallGoods.getId() <= 0) {
             throw new IllegalArgumentException("更新商品必须提供有效商品标识");
         }
         pearlProductValidator.validate(mallGoods);
+        checkCategory(mallGoods, true);
         return this.update(
                 mallGoods,
                 new UpdateWrapper<MallGoodsEntity>()
