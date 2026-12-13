@@ -43,6 +43,68 @@ function pageFixture(relative, dependencies, wx = {}) {
     return page;
 }
 
+/** 两个相同扣头和一个尾扣, 只有第二个扣头需要配珠. */
+async function matchingEditor(stock = 2) {
+    const page = pageFixture('pages/designer/designer.js', {
+        '../../config/api.js': {},
+        '../../utils/util.js': {
+            request: async () => ({code: 0, data: {sizing: {capacityReady: true}}}),
+        },
+        '../../services/necklace-arrangement.js': arrangement,
+    }, {getStorageSync: () => ''});
+    page._sessionToken = '';
+    page.data.componentGroups = [
+        {type: 'accessory', options: [
+            {id: 1, componentType: 'accessory', name: '吊挂扣',
+                materialParams: '{"lengthRole":"HANGING","hangerPinDiameterMm":0.65}'},
+        ]},
+        {type: 'clasp', options: [{id: 2, componentType: 'clasp', name: '元宝尾扣'}]},
+        {type: 'pearl', options: [
+            {id: 3, name: '白珠', availableInstances: stock, materialParams: '{"holeDiameterMm":0.65}'},
+            {id: 4, name: '小孔珠', materialParams: '{"holeDiameterMm":0.5}'},
+            {id: 5, name: '未测珠', materialParams: '{}'},
+            {id: 6, name: '串珠', materialParams: '{"lengthRole":"INLINE","holeDiameterMm":0.8}'},
+            {id: 7, name: '缺货珠', availableInstances: 0, materialParams: '{"holeDiameterMm":0.8}'},
+            {id: 8, name: '参考珠', referenceOnly: true, materialParams: '{"holeDiameterMm":0.8}'},
+        ].map((item) => ({...item, componentType: 'pearl'}))},
+    ];
+    page.setData({addCount: 5, showBatch: true, activeGroupType: 'clasp', activeMaterialVariant: '旧筛选'});
+    await page.updateArrangement([1, 3, 1, 2], false);
+    return page;
+}
+
+test('自动定位缺珠的扣头, 只列出已核对且库存足够的珍珠, 一次只配一颗', async () => {
+    const page = await matchingEditor();
+    assert.equal(page.data.pairing, true);
+    assert.equal(page.data.activeIndex, 2);
+    assert.equal(page.data.showBatch, false);
+    assert.deepEqual(Array.from(page.data.activeOptions, (item) => item.id), [3]);
+    await page.selectOption({currentTarget: {dataset: {id: 4}}});
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [1, 3, 1, 2]);
+    await page.selectOption({currentTarget: {dataset: {id: 3}}});
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [1, 3, 1, 3, 2]);
+    assert.equal(page.data.activeMaterial.attached, true);
+    assert.equal(page.data.pairing, false);
+    page.undoArrangement();
+    assert.equal(page.data.pairing, true);
+    page.redoArrangement();
+    assert.equal(page.data.emptyHangers.length, 0);
+});
+
+test('没有合适的珍珠时可暂缓, 确认时重新定位, 移除空扣不影响尾扣和原配对', async () => {
+    const page = await matchingEditor(1);
+    assert.equal(page.data.activeOptions.length, 0);
+    page.deferPairing();
+    page.switchGroup({currentTarget: {dataset: {type: 'clasp'}}});
+    assert.equal(page.data.pairing, false);
+    page.submitDesign();
+    assert.equal(page.data.pairing, true);
+    assert.equal(page.data.activeIndex, 2);
+    await page.editInstance({currentTarget: {dataset: {action: 'remove'}}});
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [1, 3, 2]);
+    assert.equal(page.data.emptyHangers.length, 0);
+});
+
 /** 重复材料实例独立编辑, 撤回所需原数组保持不变. */
 test('重复材料插入复制调序删除保持实例顺序', () => {
     const original = [1, 2];

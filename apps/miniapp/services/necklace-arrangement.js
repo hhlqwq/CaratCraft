@@ -59,25 +59,44 @@ function describe(ids, options) {
     });
 }
 
-/** 按商家已登记的穿针尺寸计算暂未挂珠的实例, 与服务端同序约束一致. */
-function pendingHangers(ids, options) {
-    const entries = new Map(options.map((option) => {
-        let details = {};
-        try {
-            details = JSON.parse(option.materialParams || '{}') || {};
-        } catch {
-            // 未知参数由原工艺校验给出提示.
-        }
-        return [Number(option.id), {type: option.componentType, details}];
-    }));
-    return ids.reduce((total, id, index) => {
-        const item = entries.get(id);
-        const pin = item?.details.hangerPinDiameterMm;
-        if (item?.type !== 'accessory' || item.details.lengthRole !== 'HANGING' || !(pin > 0)) return total;
-        const bead = entries.get(ids[index + 1]);
-        return bead?.type === 'pearl' && bead.details.lengthRole !== 'INLINE'
-                && Number(bead.details.holeDiameterMm) >= Number(pin) ? total : total + 1;
-    }, 0);
+/** 仅带穿针的悬挂配饰需要配珠, 普通吊坠和项链尾扣不参与. */
+function hangerPin(option) {
+    if (option?.componentType !== 'accessory') return 0;
+    try {
+        const params = JSON.parse(option.materialParams || '{}');
+        const pin = Number(params?.hangerPinDiameterMm);
+        return params?.lengthRole === 'HANGING' && Number.isFinite(pin) && pin > 0 ? pin : 0;
+    } catch {
+        return 0;
+    }
 }
 
-module.exports = {edit, describe, isExtender, pendingHangers};
+/** 只推荐明确匹配的材料, 未知孔径不能当成已验证. */
+function fitsHanger(option, pin) {
+    if (!pin || option?.componentType !== 'pearl') return false;
+    try {
+        const params = JSON.parse(option.materialParams || '{}');
+        const hole = Number(params?.holeDiameterMm);
+        return params?.lengthRole !== 'INLINE' && Number.isFinite(hole) && hole >= pin;
+    } catch {
+        return false;
+    }
+}
+
+/** 返回具体排列位置, 同款扣头出现多次也只处理缺珠的那一个. */
+function emptyHangerIndices(ids, options) {
+    const entries = new Map(options.map((item) => [Number(item.id), item]));
+    const missing = [];
+    ids.forEach((id, index) => {
+        const pin = hangerPin(entries.get(Number(id)));
+        if (pin && !fitsHanger(entries.get(Number(ids[index + 1])), pin)) missing.push(index);
+    });
+    return missing;
+}
+
+/** 保留原有整条项链的待配对计数校验. */
+function pendingHangers(ids, options) {
+    return emptyHangerIndices(ids, options).length;
+}
+
+module.exports = {edit, describe, isExtender, pendingHangers, emptyHangerIndices, fitsHanger, hangerPin};

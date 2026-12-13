@@ -21,6 +21,9 @@ function fixture() {
             },
         },
         require: (name) => {
+            if (name.endsWith('/necklace-arrangement.js')) {
+                return require('../../apps/miniapp/services/necklace-arrangement.js');
+            }
             if (name.includes('/utils/')) {
                 return {
                     request: (url, data) =>
