@@ -26,27 +26,21 @@
         <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
         <el-table v-loading="loading" :data="workOrders" border style="width: 100%">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="loadWorkOrders(1)" />
-            <el-table-column label="工单与订单" min-width="180">
+            <el-table-column label="进度与工单" min-width="205">
                 <template #default="{row}">
-                    <strong>{{ row.workOrderNo }}</strong>
+                    <el-tag size="small">{{ statusText(row.status) }}</el-tag>
+                    <div><strong>{{ row.workOrderNo }}</strong></div>
                     <div>订单 #{{ row.orderId }} · 设计 #{{ row.snapshotId }}</div>
                     <small>{{ row.createTime }}</small>
                 </template>
             </el-table-column>
-            <el-table-column label="状态" width="120">
-                <template #default="scope">
-                    <el-tag>{{ statusText(scope.row.status) }}</el-tag>
-                </template>
-            </el-table-column>
             <el-table-column label="制作内容" min-width="265">
                 <template #default="scope">
-                    <div
-                        v-for="(line, index) in craftSummary(scope.row)"
-                        :key="index"
-                        class="craft-line"
-                    >
-                        {{ line }}
-                    </div>
+                    <div v-for="(line, index) in scope.row.craftLines.slice(0, 3)" :key="index" class="craft-line">{{ line }}</div>
+                    <details v-if="scope.row.craftLines.length > 3">
+                        <summary>展开其余 {{ scope.row.craftLines.length - 3 }} 条用料与工艺</summary>
+                        <div v-for="(line, index) in scope.row.craftLines.slice(3)" :key="index" class="craft-line">{{ line }}</div>
+                    </details>
                     <details v-if="arrangementLines(scope.row).length">
                         <summary>查看下单时的排列</summary>
                         <div
@@ -273,7 +267,7 @@ export default {
                 if (!this.pageActive || epoch !== this.pageEpoch || version !== this._listVersion) {
                     return;
                 }
-                this.workOrders = result.records;
+                this.workOrders = result.records.map((row) => ({...row, craftLines: this.craftSummary(row)}));
                 this.total = result.total;
                 this.page = page;
             } catch (error) {
@@ -308,30 +302,19 @@ export default {
                           '历史选项: ' + (craft.optionIds || []).join('、'),
                           '历史参数需结合设计详情核验',
                       ];
-                if (craft.sizing) {
-                    const sizing = craft.sizing;
-                    lines.push('冻结实测颈围: ' + sizing.neckCircumferenceMm + 'mm');
-                    lines.push(
-                        '目标成品长度: ' +
-                            sizing.targetLengthMm +
-                            'mm / 工艺估算: ' +
-                            sizing.estimatedFinishedLengthMm +
-                            'mm'
-                    );
+                const sizing = craft.sizing;
+                if (sizing) {
+                    const sizes = [['颈围', sizing.neckCircumferenceMm], ['目标', sizing.targetLengthMm],
+                        ['预计成品', sizing.estimatedFinishedLengthMm]];
+                    const dimensions = sizes.filter(([, value]) => value != null).map(([name, value]) => name + ' ' + value + ' mm');
+                    if (dimensions.length) lines.unshift(dimensions.join(' · '));
                     if (sizing.rules) {
-                        lines.push(
-                            '冻结长度工艺: ' +
-                                sizing.rules.mode +
-                                ', 扣件 ' +
-                                sizing.rules.claspMm +
-                                'mm, 连接 ' +
-                                sizing.rules.connectionMm +
-                                'mm, 加工缩短 ' +
-                                sizing.rules.lossMm +
-                                'mm, 容差 ' +
-                                sizing.rules.toleranceMm +
-                                'mm'
-                        );
+                        const rules = sizing.rules;
+                        const parts = [['扣件', rules.claspMm], ['连接', rules.connectionMm],
+                            ['加工缩短', rules.lossMm], ['容差', rules.toleranceMm]];
+                        const notes = parts.filter(([, value]) => value != null).map(([name, value]) => name + ' ' + value + ' mm');
+                        if (rules.mode) notes.unshift(rules.mode);
+                        if (notes.length) lines.push('下单工艺: ' + notes.join(' · '));
                     }
                 }
                 if (craft.engraving) {

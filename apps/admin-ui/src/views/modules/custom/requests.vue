@@ -23,11 +23,11 @@
         <el-table :data="rows" row-key="id" v-loading="loading" :empty-text="listError ? '申请列表读取失败' : '暂无符合条件的定制申请'"
                   @row-click="(row) => viewRequest(row.id)">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="filter" />
-            <el-table-column label="作品与申请编号" min-width="192">
+            <el-table-column label="作品与申请时间" min-width="220">
                 <template #default="{row}">
                     <button type="button" class="request-thumb-link" @click.stop="viewRequest(row.id)">
                         <img v-if="row.previewThumbnailPng" :src="'data:image/png;base64,' + row.previewThumbnailPng" alt="" loading="lazy" />
-                        <span>{{ row.goodsName || '定制项链' }}<small>#{{ row.id }} · 设计第 {{ row.designRevision }} 版</small></span>
+                        <span>{{ row.goodsName || '定制项链' }}<small>#{{ row.id }} · 设计第 {{ row.designRevision }} 版</small><small>{{ row.submittedAt }}</small></span>
                     </button>
                 </template>
             </el-table-column>
@@ -36,9 +36,8 @@
                     <small v-if="isAuth('custom:request:review')" class="request-phone">{{ row.contactMasked || '未留联系号码' }}</small>
                 </template>
             </el-table-column>
-            <el-table-column prop="submittedAt" label="提交时间" width="130" />
             <el-table-column label="报价与估价" min-width="140">
-                <template #default="{row}"><div>{{ row.quoteVersion ? '¥' + row.quoteAmount + ' · 第 ' + row.quoteVersion + ' 版' : '尚未报价' }}</div>
+                <template #default="{row}"><div>{{ row.quoteVersion ? (row.quoteAmount == null ? '金额待核对' : '¥' + row.quoteAmount) + ' · 第 ' + row.quoteVersion + ' 版' : '尚未报价' }}</div>
                     <small>参考估价 {{ row.referenceEstimate == null ? '未保存' : '¥' + row.referenceEstimate }}</small></template>
             </el-table-column>
             <el-table-column label="处理状态" min-width="135">
@@ -161,7 +160,35 @@
                         </el-tab-pane>
                         <el-tab-pane v-if="mayQuote" label="制作报价" name="quote">
                             <el-form label-position="top" :disabled="saving">
-                                <el-table :data="form.items" >
+                                <div class="quote-fields">
+                                    <el-form-item
+                                        v-for="(name, key) in fees"
+                                        :key="key"
+                                        :label="name"
+                                    >
+                                        <money-input
+                                            v-model="form[key]"
+                                            :min="0"
+
+                                            :controls="false"
+                                        />
+                                    </el-form-item>
+                                    <el-form-item label="有效期（小时）" required>
+                                        <el-input-number
+                                            v-model="form.validHours"
+                                            :min="1"
+                                            :max="720"
+                                        />
+                                    </el-form-item>
+                                    <el-form-item label="预计制作周期（天）" required>
+                                        <el-input-number
+                                            v-model="form.productionDays"
+                                            :min="1"
+                                            :max="365"
+                                        />
+                                    </el-form-item>
+                                </div>
+                                <el-table :data="form.items" class="quote-lines">
                                     <el-table-column label="材料" min-width="145">
                                         <template #default="{row}"><div class="material-cell">
                                             <el-image v-if="row.assetUrl" :src="row.assetUrl" fit="contain" />{{ row.name }}
@@ -187,34 +214,6 @@
                                         </template>
                                     </el-table-column>
                                 </el-table>
-                                <div class="quote-fields">
-                                    <el-form-item
-                                        v-for="(name, key) in fees"
-                                        :key="key"
-                                        :label="name"
-                                    >
-                                        <money-input
-                                            v-model="form[key]"
-                                            :min="0"
-
-                                            :controls="false"
-                                        />
-                                    </el-form-item>
-                                    <el-form-item label="报价有效时间（小时）" required>
-                                        <el-input-number
-                                            v-model="form.validHours"
-                                            :min="1"
-                                            :max="720"
-                                        />
-                                    </el-form-item>
-                                    <el-form-item label="预计制作周期（天）" required>
-                                        <el-input-number
-                                            v-model="form.productionDays"
-                                            :min="1"
-                                            :max="365"
-                                        />
-                                    </el-form-item>
-                                </div>
                                 <el-form-item label="制作要求或调价说明" :required="needsExplanation">
                                     <el-input
                                         v-model="form.instructions"
@@ -642,9 +641,17 @@ function materialSize(row) {
 }
 .quote-fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 0 15px;
-    margin-top: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+}
+.quote-fields :deep(.el-form-item) {margin-bottom:12px;}
+.quote-fields :deep(.el-form-item__label) {margin-bottom:4px;}
+.quote-lines {margin-bottom:14px;}
+@media (min-width:1740px) {
+    .quote-fields {grid-template-columns:repeat(6,minmax(0,1fr));}
+}
+@media (max-width:640px) {
+    .quote-fields {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 .quote-fields .el-input-number {
     width: 100%;
@@ -675,7 +682,7 @@ function materialSize(row) {
     color: var(--el-text-color-secondary);
 }
 .detail-route-heading {display:flex; align-items:center; gap:12px; padding:0 0 12px;}
-.detail-layout {display:grid; grid-template-columns:minmax(258px, 33%) minmax(0,1fr); gap:22px; align-items:start;}
+.detail-layout {display:grid; grid-template-columns:minmax(258px, 31%) minmax(0,1fr); gap:18px; align-items:start;}
 .detail-artwork {position:sticky; top:10px; min-width:0;}
 .detail-artwork h2,.detail-artwork p {margin:0 0 8px;}
 .detail-length {display:flex; gap:8px 16px; flex-wrap:wrap; margin:10px 0 16px; color:var(--el-text-color-secondary);}
@@ -687,9 +694,9 @@ function materialSize(row) {
     .detail-artwork {position:static; overflow:auto;}
 }
 .detail-business :deep(.el-tabs) {flex:1; min-height:0; display:flex; flex-direction:column;}
-.detail-business :deep(.el-tabs__content) {flex:1; min-height:0; overflow-y:auto; padding:0 10px 16px 0;}
+.detail-business :deep(.el-tabs__content) {flex:1; min-height:0; overflow-y:auto; padding:0 8px 16px 0; scroll-padding:12px;}
 .request-thumb-link {border:0; background:transparent; color:inherit; display:flex; align-items:center; gap:8px; padding:0; text-align:left; cursor:pointer;}
-.request-thumb-link img {width:48px; height:48px; object-fit:contain; border-radius:5px; background:#f3ece4;}
+.request-thumb-link img {flex:none; width:58px; height:58px; object-fit:contain; border-radius:5px; background:#f3ece4;}
 .request-thumb-link small,.request-phone {display:block; color:var(--el-text-color-secondary);}
 .quote-history-title {display:flex; align-items:center; gap:10px;}
 .contact-summary {display:flex; align-items:center; flex-wrap:wrap; gap:9px 18px; padding:12px; background:var(--el-fill-color-light); border-radius:6px; margin-bottom:10px;}
@@ -701,6 +708,6 @@ function materialSize(row) {
 .material-cell .el-image {width:35px; height:35px; flex:none; border-radius:4px; background:#f2eee8;}
 .material-cell small {display:block;}
 .detail-business :deep(.el-tabs__header) {position:sticky; top:0; z-index:3; background:white;}
-.quote-footer {flex:none; background:white; padding:12px 0;}
+.quote-footer {flex:none; background:white; padding:10px 0 0; flex-wrap:wrap;}
 @media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;} .detail-business {height:auto;}}
 </style>

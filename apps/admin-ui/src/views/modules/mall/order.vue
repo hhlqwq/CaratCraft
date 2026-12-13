@@ -66,38 +66,33 @@
         </el-alert>
         <el-table v-loading="loading" :data="dataList" border style="width: 100%">
             <inline-reminder-column :queue="reminders" :loading="loading" @reload="getDataList(1)" />
-            <el-table-column label="订单与时间" min-width="172">
-                <template #default="{row}">
-                    <div>{{ row.orderSn }}</div><small>{{ row.addTime }}</small>
-                </template>
-            </el-table-column>
-            <el-table-column label="顾客" min-width="122">
-                <template #default="{row}">
-                    <div>{{ row.userNickname }}</div><small>{{ row.mobile }}</small>
-                </template>
-            </el-table-column>
-            <el-table-column label="商品与服务" min-width="174">
+            <el-table-column label="商品与订单" min-width="246">
                 <template #default="{row}">
                     <div class="order-product">
                         <el-image
                             v-if="row.coverGoodsImage"
                             :src="row.coverGoodsImage"
-                            fit="cover"
+                            fit="contain"
                         />
                         <div>
                             <div>{{ row.coverGoodsName || businessName(row.businessKind) }}</div>
-                            <small>{{ businessName(row.businessKind) }}</small>
+                            <small>{{ row.orderSn }}</small>
+                            <small>{{ row.addTime }}</small>
                         </div>
                     </div>
                 </template>
             </el-table-column>
-            <el-table-column
-                prop="actualPrice"
-                header-align="center"
-                align="center"
-                label="实付金额"
-                width="94"
-            ></el-table-column>
+            <el-table-column label="顾客" min-width="122">
+                <template #default="{row}">
+                    <div>{{ row.userNickname || '未设置昵称' }}</div><small>{{ row.mobile }}</small>
+                </template>
+            </el-table-column>
+            <el-table-column label="订单金额" min-width="113" align="right">
+                <template #default="{row}">
+                    <strong>{{ row.actualPrice == null ? '待核对' : '¥' + row.actualPrice }}</strong>
+                    <div><small>{{ businessName(row.businessKind) }}</small></div>
+                </template>
+            </el-table-column>
             <el-table-column label="订单进度" min-width="142">
                 <template #default="{row}">
                     <el-tag size="small" :type="orderStatusType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
@@ -769,12 +764,13 @@ export default {
     gap: 10px;
 }
 .order-product .el-image {
-    flex: 0 0 40px;
-    width: 40px;
-    height: 40px;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
     border-radius: 5px;
 }
 .order-product small {
+    display:block; overflow-wrap:anywhere;
     color: var(--studio-muted);
 }
 </style>

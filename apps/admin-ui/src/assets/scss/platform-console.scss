@@ -1,6 +1,8 @@
 .platform-console {
     color: #273b36;
     --platform-border: #e1e8e5;
+    .platform-toolbar > .el-form--inline {margin:0;}
+    .platform-toolbar > .el-form--inline .el-form-item {max-width:100%;}
     .platform-toolbar,
     .platform-section-heading {
         display: flex;
@@ -33,7 +35,9 @@
     }
     .platform-metric {
         border: 1px solid var(--platform-border);
-        padding: 18px;
+        padding: clamp(12px,1vw,18px);
+        min-width:0;
+        overflow-wrap:anywhere;
         border-radius: 6px;
     }
     .platform-metric-label {
@@ -113,15 +117,15 @@
     }
     .el-table .cell {
         word-break: normal;
-        overflow-wrap: normal;
+        overflow-wrap: anywhere;
     }
     .platform-nowrap,
     .platform-nowrap .cell {
         white-space: nowrap;
     }
     .el-pagination {
-        margin-top: 18px;
-        justify-content: flex-end;
+        margin-top: 0;
+        justify-content: safe flex-end;
     }
     .el-form--inline .el-form-item {
         margin-right: 16px;

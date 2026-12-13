@@ -5,6 +5,22 @@
             <div>
                 <el-button :aria-expanded="advanced" @click="toggleAdvanced">{{ advanced ? '收起更多设置' : '更多设置' }}</el-button>
                 <el-button :disabled="loading" :aria-expanded="previewOpen" @click="previewOpen = !previewOpen">{{ previewOpen ? '收起手机预览' : '打开手机预览' }}</el-button>
+                <el-button
+                    v-if="!disabled"
+                    type="primary"
+                    :disabled="
+                        videoUploading ||
+                        imageUploading ||
+                        imageJobs.length > 0 ||
+                        loading ||
+                        optionsLoading ||
+                        !!loadError ||
+                        !!optionsError
+                    "
+                    :loading="saving"
+                    @click="dataFormSubmit"
+                    >{{ isTemplate ? '保存模板资料' : form.goods.isOnSale === 1 ? '保存修改' : '保存草稿' }}</el-button
+                >
             </div>
         </div>
         <el-alert
@@ -26,7 +42,7 @@
             <el-tab-pane label="图片与商品内容" name="base">
                 <el-alert
                     v-if="!disabled && !isTemplate && form.goods.isOnSale !== 1"
-                    title="草稿可暂缺主图和珍珠参数。上架前须补齐本店实拍主图、珍珠来源、成品品类和有效规格。定制模板请在 DIY 定制管理中编辑。"
+                    title="上架前补齐实拍主图、珍珠来源、品类和销售规格。未填完整可先存草稿。"
                     type="info"
                     :closable="false"
                     class="mb10"
@@ -148,7 +164,6 @@
                     <el-row :gutter="20">
                         <el-col :span="12">
                             <el-form-item label="实物主图" prop="primaryPicUrl">
-                                <span v-if="!form.goods.primaryPicUrl">待上传图片</span>
                                 <el-img
                                     v-model="form.goods.primaryPicUrl"
                                     :disabled="disabled"
@@ -161,7 +176,7 @@
                                     v-model="form.goods.listPicUrl"
                                     :disabled="disabled"
                                 ></el-img>
-                                <span v-if="!form.goods.listPicUrl">沿用商品主图，也可上传单独的列表图。</span>
+                                <span v-if="!form.goods.listPicUrl">留空沿用主图</span>
                             </el-form-item>
                         </el-col>
                     </el-row>
@@ -596,24 +611,6 @@
             </el-tab-pane>
         </el-tabs>
 
-        <div class="dialog-footer">
-            <el-button
-                v-if="!disabled"
-                type="primary"
-                :disabled="
-                    videoUploading ||
-                    imageUploading ||
-                    imageJobs.length > 0 ||
-                    loading ||
-                    optionsLoading ||
-                    !!loadError ||
-                    !!optionsError
-                "
-                :loading="saving"
-                @click="dataFormSubmit"
-                >{{ isTemplate ? '保存模板资料' : form.goods.isOnSale === 1 ? '保存修改' : '保存草稿' }}</el-button
-            >
-        </div>
         </div>
         <aside v-if="previewOpen && !loading && !loadError" class="product-preview-pane" aria-label="商品手机预览">
             <div class="product-preview-heading">
@@ -1402,8 +1399,19 @@ export default {
 .product-editor-actions {
     display: flex;
     justify-content: space-between;
-    margin-bottom:14px;
+    margin-bottom:10px;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
 }
+.product-editor-actions > div {display:flex; gap:8px; flex-wrap:wrap;}
+.product-editor-actions .el-button + .el-button {margin:0;}
+.product-basics :deep(.el-form-item) {margin-bottom:16px;}
+.product-identity :deep(.el-input-number) {width:100%;}
+.product-fields :deep(.el-form-item__label) {margin-bottom:4px;}
+.product-fields :deep(.el-alert) {padding:6px 10px;}
+.product-media {padding:12px 14px 0; margin-bottom:12px; background:var(--el-fill-color-lighter); border-radius:8px;}
+.product-identity,.product-media {min-width:0;}
 .product-workspace {min-width:0; display:grid; gap:22px;}
 .product-fields {min-width:0;}
 .product-basics {display:grid; gap:16px; align-items:start;}
@@ -1412,34 +1420,26 @@ export default {
 .product-preview-heading span,.editor-help {font-size:13px; color:var(--el-text-color-secondary);}
 @media (min-width:1041px) and (min-height:610px) {
     .product-editor,.product-fields,.product-preview-pane {display:flex; flex-direction:column; height:100%; min-height:0;}
-    .product-editor-actions,.dialog-footer {flex:none;}
+    .product-editor-actions {flex:none;}
     .product-workspace {flex:1; min-height:0; grid-template-rows:minmax(0,1fr);}
     .product-fields :deep(.el-tabs) {display:flex; flex-direction:column; min-height:0; flex:1;}
     .product-fields :deep(.el-tabs__content) {flex:1; min-height:0; overflow:auto;}
     .product-preview-pane :deep(.phone-preview) {flex:1; min-height:0; height:auto;}
     .product-workspace.with-preview {grid-template-columns:minmax(0,1fr) minmax(280px,34%);}
-    .product-editor .dialog-footer {position:static; padding:10px 0 0;}
+    .product-fields :deep(.el-tabs__content) {scroll-padding-block:16px;}
 }
 @media (min-width:1180px) {
     .product-workspace.with-preview {grid-template-columns:minmax(0,1fr) minmax(312px, min(35%,382px)); align-items:start;}
     .product-preview-pane {min-width:0;}
 }
-@media (min-width:1500px) {
-    .product-basics {grid-template-columns:minmax(0,1fr) minmax(210px,38%);}
+.product-fields {container-type:inline-size;}
+@container (min-width:800px) {
+    .product-basics {grid-template-columns:minmax(0,1fr) minmax(280px,34%);}
 }
 @media (max-width:1040px), (max-height:609px) and (max-width:1179px) {
     .product-preview-pane {grid-row:1; width:min(100%,420px); margin:auto;}
 }
-.dialog-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    display: flex;
-    justify-content: flex-end;
-    padding: 12px 0;
-    background: var(--el-bg-color);
-    border-top: 1px solid var(--el-border-color-lighter);
-}
+
 .gallery-empty {
     display: grid;
     min-height: 132px;

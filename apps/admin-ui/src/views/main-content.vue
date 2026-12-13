@@ -1,15 +1,15 @@
 <template>
     <main class="studio-content">
-        <el-breadcrumb separator="/" v-if="$route.meta.parent">
-            <el-breadcrumb-item
-                v-if="$route.meta.parent"
-                :to="{name: $route.meta.parent, query: $route.query}"
-            >
-                {{ $route.meta.parentTitle }}
-            </el-breadcrumb-item>
-        </el-breadcrumb>
-        <header v-if="$route.meta.title && $route.name !== 'home'" class="studio-page-heading">
-            <h1 class="studio-page-title">{{ $route.meta.title }}</h1>
+        <header v-if="$route.meta.parent || ($route.meta.title && $route.name !== 'home')" class="studio-page-heading">
+            <el-breadcrumb separator="/" v-if="$route.meta.parent">
+                <el-breadcrumb-item
+                    v-if="$route.meta.parent"
+                    :to="{name: $route.meta.parent, query: $route.query}"
+                >
+                    {{ $route.meta.parentTitle }}
+                </el-breadcrumb-item>
+            </el-breadcrumb>
+                <h1 v-if="$route.meta.title && $route.name !== 'home'" class="studio-page-title">{{ $route.meta.title }}</h1>
         </header>
         <iframe
             v-if="$route.meta.iframeUrl"
@@ -43,9 +43,15 @@ export default {
     padding: 12px 16px 14px;
 }
 .studio-content .el-breadcrumb {
-    margin-bottom: 9px;
+    margin:0;
+    padding-right:14px;
+    border-right:1px solid var(--studio-edge);
 }
 .studio-page-heading {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 14px;
+    align-items:center;
     margin-bottom: 9px;
 }
 .studio-page-heading p {

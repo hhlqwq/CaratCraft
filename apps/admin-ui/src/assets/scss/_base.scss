@@ -632,14 +632,24 @@ body,
         --el-table-row-hover-bg-color: #eff5f1;
         --el-table-header-text-color: #40544a;
         --el-table-border-color: var(--studio-edge);
-        font-size: 13px;
+        font-size: 14px;
+        small {font-size:13px; color:var(--studio-muted);}
     }
 
     .el-table .el-table__cell {
         padding-block: 9px;
     }
 
-    .el-table td.el-table-fixed-column--right .cell,
+    .el-table td.el-table-fixed-column--right .cell {
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        justify-content:center;
+        gap:6px 10px;
+
+        .el-button + .el-button {margin-left:0;}
+    }
+
     .studio-nowrap .cell {
         white-space: nowrap;
     }
@@ -716,7 +726,7 @@ body,
 .site-wrapper .el-pagination {
     max-width: 100%;
     overflow-x: auto;
-    justify-content: flex-end;
+    justify-content: safe flex-end;
 }
 
 /* 商家界面统一留白和浏览层级, 平台页面继续使用现有布局. */
@@ -770,7 +780,7 @@ body,
     }
 
     .studio-content {
-        padding: 24px 28px 32px;
+        padding: clamp(12px,1.3vw,20px) clamp(16px,1.6vw,26px);
 
         > .el-card:not(.studio-workbench-frame) {
             background: var(--studio-surface);
