@@ -34,10 +34,8 @@ Page({
                 {title: '退换货与退款', url: '/pages/ucenter/aftersales/index'},
                 {title: '维修与改款', url: '/pages/ucenter/care/index'},
             ]},
-            {title: '我的权益', icon: 'choice', links: [
+            {title: '常用服务', links: [
                 {title: '优惠券', url: '/pages/ucenter/coupon/coupon'},
-            ]},
-            {title: '常用服务', icon: 'shoping', links: [
                 {title: '浏览记录', url: '/pages/ucenter/footprint/footprint'},
             ]},
             {title: '客户服务', icon: 'topic', contact: true, links: [

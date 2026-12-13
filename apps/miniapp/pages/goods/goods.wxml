@@ -1,3 +1,10 @@
+<template name="quantity">
+    <view class="studio-stepper">
+        <button aria-label="减少数量" bindtap="cutNumber" disabled="{{number <= 1 || submitting}}">−</button>
+        <text class="studio-stepper-value">{{number}}</text>
+        <button aria-label="增加数量" bindtap="addNumber" disabled="{{!selectedProduct || number >= selectedStock || submitting}}">+</button>
+    </view>
+</template>
 <consumer-state wx:if="{{goodsError}}" title="商品暂不可查看" detail="{{goodsError}}" action="重新加载" bindaction="getGoodsInfo" />
 <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取商品" />
 <view wx:else class="product-page">
@@ -11,12 +18,24 @@
     <view class="product-content">
         <view class="product-intro">
             <navigator wx:if="{{brand.name}}" class="studio-note" url="/pages/brandDetail/brandDetail?id={{brand.id}}">{{brand.name}}</navigator>
-            <view class="studio-title">{{goods.name}}</view>
+            <view class="product-headline">
+                <view class="studio-title">{{goods.name}}</view>
+                <button wx:if="{{gallery.length || goods.primaryPicUrl || goods.listPicUrl}}" class="photo-link" bindtap="previewGallery"
+                        data-url="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl}}">看大图</button>
+            </view>
             <view wx:if="{{purchaseMode === 'STANDARD'}}" class="product-price">¥{{selectedProduct ? selectedProduct.retailPrice : goods.retailPrice}}</view>
             <view wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-note">设计后查看参考估价</view>
             <view wx:if="{{goods.goodsBrief}}" class="product-description">{{goods.goodsBrief}}</view>
         </view>
-        <button wx:if="{{purchaseMode === 'STANDARD'}}" class="product-spec studio-row" bindtap="switchAttrPop">
+        <view wx:if="{{purchaseMode === 'STANDARD' && !variableSpecs && selectedProduct}}" class="product-units studio-row">
+            <view>
+                <view class="product-label">{{selectedStock ? '购买数量' : '暂时缺货'}}</view>
+                <view wx:if="{{checkedSpecText}}" class="studio-note">{{checkedSpecText}}</view>
+                <view wx:if="{{number > 1 && selectedTotal}}" class="product-subtotal">小计 ¥{{selectedTotal}}</view>
+            </view>
+            <template wx:if="{{selectedStock}}" is="quantity" data="{{number,submitting,selectedProduct,selectedStock}}" />
+        </view>
+        <button wx:elif="{{purchaseMode === 'STANDARD'}}" class="product-spec studio-row" bindtap="switchAttrPop">
             <view class="product-options">
                 <text class="product-label">{{variableSpecs ? '规格与数量' : '购买数量'}}</text>
                 <text class="product-choice">{{selectedProduct ? (selectedStock ? (checkedSpecText ? checkedSpecText + ' · ' : '') + number + ' 件' : '暂时缺货') : '请选择规格'}}</text>
@@ -24,7 +43,7 @@
             <text class="product-link">{{selectedProduct ? '更改' : '选择'}} ›</text>
         </button>
         <view class="product-section product-support">
-            <view><view class="product-label">配送与售后</view>
+            <view><view class="product-label">{{delivery || purchaseMode === 'CUSTOM' ? '配送与售后' : '咨询这件首饰'}}</view>
                 <view wx:if="{{delivery && purchaseMode === 'STANDARD'}}" class="studio-note">{{delivery.dispatchDays > 0 ? '预计 ' + delivery.dispatchDays + ' 天内发货' : '发货安排详见店铺说明'}}{{delivery.description ? ' · ' + delivery.description : ''}}</view>
                 <view wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-note">制作安排与费用以商家正式报价为准。</view>
             </view>
@@ -89,9 +108,11 @@
     <view wx:if="{{!openAttr}}" class="studio-dock product-dock">
         <button class="studio-icon-tap" bindtap="closeAttrOrCollect" aria-label="{{userHasCollect ? '取消收藏' : '收藏商品'}}" aria-pressed="{{!!userHasCollect}}">
             <image class="studio-heart" src="{{collectBackImage}}" mode="aspectFit" />
+            <text>{{userHasCollect ? '已收藏' : '收藏'}}</text>
         </button>
         <button class="studio-icon-tap" bindtap="openCartPage" aria-label="购物车">
             <image class="studio-icon" src="/static/images/studio-icons/shop.png" mode="aspectFit" />
+            <text>购物车</text>
             <text wx:if="{{cartGoodsCount}}" class="product-cart-count">{{cartGoodsCount > 99 ? '99+' : cartGoodsCount}}</text>
         </button>
         <block wx:if="{{purchaseMode === 'STANDARD'}}">
@@ -128,11 +149,7 @@
             </view>
         </block>
         <view class="studio-row sku-quantity"><view class="product-label">数量</view>
-            <view class="studio-stepper">
-                <button aria-label="减少数量" bindtap="cutNumber" disabled="{{number <= 1 || submitting}}">−</button>
-                <text class="studio-stepper-value">{{number}}</text>
-                <button aria-label="增加数量" bindtap="addNumber" disabled="{{!selectedProduct || number >= selectedStock || submitting}}">+</button>
-            </view>
+            <template is="quantity" data="{{number,submitting,selectedProduct,selectedStock}}" />
         </view>
     </scroll-view>
     <view class="studio-row sku-total"><text>合计</text><text class="studio-price">{{selectedTotal ? '¥' + selectedTotal : '—'}}</text></view>
