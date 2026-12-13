@@ -942,7 +942,7 @@ Page({
         }
         if (replacing && arrangementOptionIds[index] === id) {
             wx.showToast({title: '已在使用这款材料', icon: 'none'});
-            this.setData({editMode: 'insert', panelAnchor: 'editor-selection'});
+            this.setData({editMode: 'insert', panelAnchor: 'editor-materials'});
             return;
         }
         const count = dedicated || replacing ? 1 : Number(this.data.addCount);
@@ -957,7 +957,7 @@ Page({
         try {
             const next = arrangement.edit(arrangementOptionIds, replacing ? 'replace' : 'insert', index, id, count);
             return this.applyCandidate(next, {activeIndex: replacing ? index : index + count,
-                editMode: 'insert', showBatch: false, materialsExpanded: false, addCount: 1, panelAnchor: 'editor-selection'});
+                editMode: 'insert', showBatch: false, materialsExpanded: false, addCount: 1, panelAnchor: 'editor-materials'});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -983,7 +983,7 @@ Page({
             activeName: node.name,
             activeType: node.type,
             drawerOpen: true,
-            panelAnchor: 'editor-selection',
+            panelAnchor: 'editor-materials',
             accessoryView: '',
             editMode: 'insert',
             activeGroupType: node.type,
@@ -1145,6 +1145,7 @@ Page({
     /** 取消点选和替换, 不改动作品. */
     clearSelection() {
         this.setData({activeIndex: -1, activeName: '', activeType: '', activeMaterial: null, editMode: 'insert'});
+        this.refreshActiveGroup();
     },
 
     /** 按需显示本次数量. */
@@ -1207,7 +1208,7 @@ Page({
 
     /** 从全屏点选返回同一个实例的精细编辑. */
     editFullscreenSelection() {
-        this.setData({previewFullscreen: false, drawerOpen: true, panelAnchor: 'editor-selection'});
+        this.setData({previewFullscreen: false, drawerOpen: true, panelAnchor: 'editor-materials'});
     },
 
     /** 调整使用链身的搭配间距和整体位置, 撤回与材料排列共享历史. */
@@ -1335,24 +1336,6 @@ Page({
             layoutSpacingMm: this.data.layoutSpacingMm,
             layoutOffsetMm: this.data.layoutOffsetMm,
         };
-    },
-
-    /** 在当前实例左右选择移动方向, 不调整其他材料的规格. */
-    chooseMove() {
-        const index = this.data.activeIndex;
-        if (index < 0 || this.data.saving || this.data.checkingEdit) return;
-        const directions = [];
-        if (index > 0) directions.push(['left', '向前移一位']);
-        if (index < this.data.arrangementNodes.length - 1) directions.push(['right', '向后移一位']);
-        if (!directions.length) return;
-        wx.showActionSheet({
-            itemList: directions.map((item) => item[1]),
-            success: ({tapIndex}) => {
-                if (this.data.activeIndex === index && directions[tapIndex]) {
-                    this.editInstance({currentTarget: {dataset: {action: directions[tapIndex][0]}}});
-                }
-            },
-        });
     },
 
     /** 按实例索引操作, 清空经确认后仍可撤回. */

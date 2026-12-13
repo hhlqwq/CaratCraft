@@ -80,14 +80,14 @@
         <view class="design-stage {{previewFullscreen ? 'design-stage-fullscreen' : materialsExpanded ? 'design-stage-aside' : ''}}">
             <view class="design-camera-tools" wx:if="{{flowStage === 'edit'}}">
                 <button class="design-camera-button" bindtap="toggleFullscreen">
-                    <text class="camera-icon" aria-hidden="true">{{previewFullscreen ? '×' : '⛶'}}</text>{{previewFullscreen ? '退出全屏' : '全屏'}}
+                    <image class="camera-icon" aria-hidden="true" src="/static/images/studio-icons/edit-{{previewFullscreen ? 'exit' : 'full'}}.svg" />{{previewFullscreen ? '退出全屏' : '全屏'}}
                 </button>
                 <button class="design-camera-button {{previewPanMode ? 'design-camera-active' : ''}}" bindtap="togglePreviewPan">
-                    <text class="camera-icon" aria-hidden="true">✥</text>{{previewPanMode ? '平移中' : '平移'}}
+                    <image class="camera-icon" aria-hidden="true" src="/static/images/studio-icons/edit-pan.svg" />{{previewPanMode ? '平移中' : '平移'}}
                 </button>
-                <button class="design-camera-button" bindtap="resetPreview"><text class="camera-icon" aria-hidden="true">↻</text>复位</button>
-                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↶</text>撤销</button>
-                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↷</text>重做</button>
+                <button class="design-camera-button" bindtap="resetPreview"><image class="camera-icon" aria-hidden="true" src="/static/images/studio-icons/edit-reset.svg" />复位</button>
+                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}"><image class="camera-icon" aria-hidden="true" src="/static/images/studio-icons/edit-undo.svg" />撤销</button>
+                <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}"><image class="camera-icon" aria-hidden="true" src="/static/images/studio-icons/edit-redo.svg" />重做</button>
             </view>
             <necklace-3d class="design-live-preview" id="design-preview" obscured="{{materialsExpanded || !!materialInfo || !!editConflict}}" capture-enabled interactive-tools="{{flowStage === 'edit'}}"
                 fullscreen="{{previewFullscreen}}" compact="{{flowStage === 'confirm'}}" read-only="{{flowStage === 'confirm'}}"
@@ -117,26 +117,30 @@
             </scroll-view>
                 <button class="drawer-close" bindtap="toggleMaterialSpace" aria-expanded="{{materialsExpanded}}">{{materialsExpanded ? '看作品' : '展开'}}</button>
             </view>
-        <scroll-view wx:if="{{drawerOpen || basisEditing}}"
-                     class="editor-scroll design-drawer" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
-        <view id="editor-selection" class="design-selection" wx:if="{{activeMaterial && drawerOpen && !basisEditing}}">
-            <view class="selection-material">
+        <view class="design-selection" wx:if="{{activeMaterial && drawerOpen && !basisEditing}}">
+            <button class="selection-material" bindtap="clearSelection" disabled="{{checkingEdit || saving}}" aria-label="取消选中{{activeMaterial.name}}">
             <product-photo wx:if="{{activeMaterial.photo}}" class="design-selection-photo" src="{{activeMaterial.photo}}"
                            label="{{activeMaterial.name}}" mode="aspectFit" />
             <view class="design-selection-copy">
-                <view class="studio-note">{{editMode === 'replace' ? '正在替换' : '已选中'}}</view>
+                <view class="studio-note">{{editMode === 'replace' ? '替换中' : '取消选中'}}</view>
                 <view class="design-selection-name">{{activeMaterial.name}}</view>
             </view>
-            </view>
+            </button>
             <view class="selection-actions">
-            <button class="design-action" data-mode="{{editMode === 'replace' ? 'insert' : 'replace'}}" bindtap="setEditMode"
+            <button class="design-action replace-action" data-mode="{{editMode === 'replace' ? 'insert' : 'replace'}}" bindtap="setEditMode"
                     disabled="{{saving || checkingEdit}}">{{editMode === 'replace' ? '取消' : '替换'}}</button>
-            <button wx:if="{{activeType !== 'chain' && activeType !== 'clasp'}}" class="design-action" bindtap="chooseMove"
-                    disabled="{{saving || checkingEdit}}">移动</button>
+            <block wx:if="{{activeType !== 'chain' && activeType !== 'clasp'}}">
+                <button class="design-action" data-action="left" bindtap="editInstance"
+                        disabled="{{saving || checkingEdit || activeIndex <= 0}}">前移</button>
+                <button class="design-action" data-action="right" bindtap="editInstance"
+                        disabled="{{saving || checkingEdit || activeIndex >= arrangementNodes.length - 1}}">后移</button>
+            </block>
             <button class="design-action design-remove" data-action="remove" bindtap="editInstance"
                     disabled="{{saving || checkingEdit}}">删除</button>
             </view>
         </view>
+        <scroll-view wx:if="{{drawerOpen || basisEditing}}"
+                     class="editor-scroll design-drawer" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
         <view id="basis-edit" wx:if="{{basisEditing}}" class="basis-inline">
             <view class="basis-title">调整链材和长度</view>
             <template is="basis-form" data="{{basisChains,basisChainFamily,basisChainLengths,basisClasps,basisChain,basisClasp,basisBusy,basisRange,basisChoices,basisTarget,basisError,basisShowLengthGuide}}" />
@@ -170,12 +174,12 @@
                         <view class="option-thumb">
                             <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
                             <view wx:else class="option-placeholder">未配图片</view>
+                            <text wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitLabel}}</text>
                             <text wx:if="{{option.usedCount}}" class="option-usage">×{{option.usedCount}}</text>
                         </view>
                         <view class="option-name">{{option.gridName}}</view>
-                        <view class="option-spec" wx:if="{{option.gridSize || activeGroupType === 'pearl' || option.fitHint || option.photoLabel}}">
+                        <view class="option-spec" wx:if="{{option.gridSize || activeGroupType === 'pearl' || option.photoLabel}}">
                             <text wx:if="{{option.gridSize || activeGroupType === 'pearl'}}">{{option.gridSize || option.sizeLabel}}</text>
-                            <text wx:if="{{option.fitHint}}" class="option-fit-note">{{option.fitLabel}}</text>
                             <text wx:if="{{option.photoLabel}}">{{option.photoLabel}}</text>
                         </view>
                     </button>

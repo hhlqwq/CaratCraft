@@ -129,7 +129,7 @@ function pearlTint(color) {
     if (/大溪地|黑|black/i.test(color)) return [0.49, 0.59, 0.60];
     if (/澳白/i.test(color)) return [1, 0.98, 0.94];
     if (/Akoya白|Akoya 海水/i.test(color)) return [0.97, 0.97, 1];
-    if (/金珠|羽黄金|黄|gold|yellow/i.test(color)) return [1, 0.65, 0.24];
+    if (/金珠|金色|羽黄金|黄|gold|yellow/i.test(color)) return [1, 0.65, 0.24];
     if (/橙|orange/i.test(color)) return [1, 0.61, 0.38];
     if (/粉|pink/i.test(color)) return [1, 0.74, 0.80];
     if (/紫|purple|lavender/i.test(color)) return [0.86, 0.66, 1];
