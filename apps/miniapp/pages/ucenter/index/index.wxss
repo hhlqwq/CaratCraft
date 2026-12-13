@@ -1,33 +1,40 @@
 @import "../../../styles/studio.wxss";
 
-.account-identity {margin:0 -12px 14px; padding:0 12px 4px; background:linear-gradient(120deg,#f6ebe0,#fffaf3 62%,#f6e9d9); border-radius:0 0 22px 22px;}
-.account-profile {width:100%; min-height:84px; background:transparent; border-radius:0; padding:15px 0; margin:0; text-align:left; line-height:1.35;}
-.account-profile .studio-group {flex:1; min-width:0;}
-.profile-link {display:flex; flex:none; align-items:center; gap:7px; font-size:15px; color:#794622;}
+.studio-page.account-page {background:#fffbf6;}
+.account-identity {position:relative; margin:0 -16px 15px; padding:0 16px 1px; background:#fffbf6; isolation:isolate;}
+.profile-silk {position:absolute; top:0; right:0; width:65%; height:126px;}
+.account-profile {position:relative; display:flex; width:calc(100% + 32px); min-height:126px; margin:0 -16px;
+    padding:18px 16px 22px; text-align:left; line-height:1.4; border-radius:0;
+    background:linear-gradient(90deg,#fbefe1 35%,#fbefe1ed 48%,transparent 78%);}
+.account-profile .studio-group {min-width:0; gap:13px; max-width:86%;}
+.account-profile .studio-title {font-size:24px; overflow-wrap:anywhere;}
+.profile-link {width:fit-content; padding:3px 8px 3px 0; background:#fbefe1cc; border-radius:14px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:7px; font-size:15px; color:#653b24;}
+.profile-link text {padding:3px 8px; border-radius:12px; font-size:14px; background:#f1ddc6;}
+.account-avatar {width:63px; height:63px; border-radius:50%; border:2px solid #fffaf4; background:#efe8de; flex:none;}
+.account-shortcuts {position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:-9px -5px 0;
+    background:#fffbf6; padding-top:9px; border-radius:16px 16px 0 0;}
 .account-shortcuts.with-address {grid-template-columns:repeat(4,minmax(0,1fr));}
-.account-profile .studio-title {font-size:22px; overflow-wrap:anywhere;}
-.account-avatar {width:56px; height:56px; border-radius:50%; background:#efe8de; flex:none;}
-.account-shortcuts {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:2px 0; margin:0 0 12px;}
 .account-shortcuts navigator,.account-shortcuts button,.order-shortcuts navigator {display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:66px; gap:7px; padding:0 4px; margin:0; background:transparent; color:#5b4336; font-size:15px; text-align:center;}
 .account-shortcuts image,.order-shortcuts image {width:28px; height:28px;}
 .account-design {margin:4px 0 12px;}
-.account-resume,.account-design-empty {min-height:69px; padding:8px 12px; border-radius:8px; background:#efe5db;}
-.account-preview {width:60px; height:60px; border-radius:6px; background:#fffaf4; flex:none; overflow:hidden;}
+.account-resume,.account-design-empty {min-height:69px; padding:8px 12px; border-radius:14px; background:linear-gradient(100deg,#f0e1d0,#f9f0e6);}
+.account-preview {width:76px; height:64px; border-radius:6px; background:#fffaf4; flex:none; overflow:hidden;}
 .account-resume .studio-caption,.account-design-empty .studio-caption {margin-top:0;}
-.account-services {display:grid; gap:12px;}
+.account-services {display:grid; gap:14px; padding:4px 0;}
 .account-module {min-width:0;}
 .account-module .studio-section-title {color:#624632;}
 .account-identity .account-profile .studio-group > view {min-width:0;}
 .service-links {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:22px;}
 .account-module .studio-navline {border:0; font-size:16px; min-height:46px; padding:6px 2px;}
 .account-activity {margin:18px 0;}
-.account-paths {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px;}
+.account-paths {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px;}
 .account-paths navigator {display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:12px;
-    background:#fffaf4; border-radius:12px; color:#4d3023; justify-content:space-between;}
-.path-title {font-size:17px; font-weight:600; line-height:1.4;}
+    background:#f8efe5; border-radius:14px; color:#4d3023; justify-content:space-between;}
+.path-title image {height:21px; width:21px; flex:none;}
+.path-title {display:flex; align-items:center; gap:7px; font-size:17px; font-weight:600; line-height:1.4;}
 .path-hint,.account-new {font-size:15px; color:#755342; line-height:1.4;}
 .account-new {color:#833e0d; font-weight:600;}
-.account-paths navigator:first-child {background:#efe1d2;}
+.account-paths navigator:first-child {background:#f7ebdf;}
 .account-module .studio-section-title {margin-bottom:2px; font-size:20px;}
 @media(max-width:350px) {
     .account-shortcuts navigator,.account-shortcuts button {padding-inline:0; font-size:14px;}

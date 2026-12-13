@@ -1,23 +1,26 @@
 <view class="studio-page account-page">
     <view class="account-identity">
-    <button class="account-profile studio-row" bindtap="openAccount">
-        <view class="studio-group">
-            <image class="account-avatar" src="{{avatarUrl}}" mode="aspectFill" />
-            <view>
-                <view class="studio-title">{{signedIn ? nicknameText : '微信登录'}}</view>
-                <view class="studio-note">{{signedIn ? (memberLevel || '编辑个人资料') : '登录后继续设计、查看报价与订单'}}</view>
+        <image class="profile-silk" src="/static/images/brand/atelier-campaign.jpg" mode="aspectFill" aria-hidden="true" />
+        <button class="account-profile studio-row" bindtap="openAccount">
+            <view class="studio-group">
+                <image class="account-avatar" src="{{avatarUrl}}" mode="aspectFill" />
+                <view>
+                    <view class="studio-title">{{signedIn ? nicknameText : '微信登录'}}</view>
+                    <view class="profile-link">
+                        <text wx:if="{{signedIn && memberLevel}}">{{memberLevel}}</text>
+                        {{signedIn ? '个人资料' : '查看设计、报价与订单'}} <view class="studio-arrow"></view>
+                    </view>
+                </view>
             </view>
-        </view>
-        <view class="profile-link">{{signedIn ? '个人资料' : '去登录'}} <view class="studio-arrow"></view></view>
-    </button>
+        </button>
 
-    <view class="account-shortcuts {{signedIn ? 'with-address' : ''}}">
-        <navigator url="/pages/cart/cart"><image src="/static/images/studio-icons/cart.png" mode="aspectFit" />购物车</navigator>
-        <navigator wx:if="{{signedIn}}" url="/pages/ucenter/design/design"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</navigator>
-        <button wx:else bindtap="openAccount"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</button>
-        <navigator url="/pages/ucenter/collect/collect"><image src="/static/images/studio-icons/heart.svg" mode="aspectFit" />我的收藏</navigator>
-        <navigator wx:if="{{signedIn}}" url="/pages/ucenter/address/address"><image src="/static/images/studio-icons/order-shipping.png" mode="aspectFit" />收货地址</navigator>
-    </view>
+        <view class="account-shortcuts {{signedIn ? 'with-address' : ''}}">
+            <navigator url="/pages/cart/cart"><image src="/static/images/studio-icons/cart.png" mode="aspectFit" />购物车</navigator>
+            <navigator wx:if="{{signedIn}}" url="/pages/ucenter/design/design"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</navigator>
+            <button wx:else bindtap="openAccount"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</button>
+            <navigator url="/pages/ucenter/collect/collect"><image src="/static/images/studio-icons/heart.svg" mode="aspectFit" />我的收藏</navigator>
+            <navigator wx:if="{{signedIn}}" url="/pages/ucenter/address/address"><image src="/static/images/studio-icons/order-shipping.png" mode="aspectFit" />收货地址</navigator>
+        </view>
     </view>
     <block wx:if="{{signedIn}}">
         <view class="account-design" wx:if="{{!latestDesign || latestDesign.status === 'DRAFT'}}">
@@ -46,12 +49,12 @@
             <view class="studio-section-title">购买与定制</view>
             <view class="account-paths">
                 <navigator url="/pages/ucenter/customRequests/index">
-                    <view class="path-title">定制与报价</view>
+                    <view class="path-title"><image src="/static/images/studio-icons/gem.png" mode="aspectFit" />定制与报价</view>
                     <text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认 ›</text>
-                    <text wx:else class="path-hint">查看申请进度 ›</text>
+                    <text wx:else class="path-hint">查看设计与报价 ›</text>
                 </navigator>
                 <navigator url="{{commerceMode === 'ONLINE' ? '/pages/ucenter/order/order' : '/pages/ucenter/purchaseIntents/index'}}">
-                    <view class="path-title">购买记录</view>
+                    <view class="path-title"><image src="/static/images/studio-icons/shop.png" mode="aspectFit" />购买记录</view>
                     <text class="path-hint">{{commerceMode === 'ONLINE' ? '查看订单' : '联系进度与订单'}} ›</text>
                 </navigator>
 

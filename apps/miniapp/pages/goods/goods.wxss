@@ -1,17 +1,22 @@
 @import "../../styles/studio.wxss";
 
-.product-page {background:#f9f5ef; min-height:100vh; padding-bottom:calc(108px + env(safe-area-inset-bottom));}
-.product-gallery,.gallery-photo {display:block; width:100%; height:min(88vw, 45vh, 480px); background:#eedfd0;}
+.product-page {background:#fffaf5; min-height:100vh; padding-bottom:calc(108px + env(safe-area-inset-bottom));}
+.product-portrait {position:relative; padding:12px 16px 0; background:linear-gradient(#f8f0e7,#fffaf5);}
+.product-gallery,.gallery-photo {display:block; width:100%; height:min(calc(100vw - 32px), 46vh, 490px);
+    background:#f4ebdf; overflow:hidden; border-radius:16px;}
 .product-content {padding:0 16px;}
-.product-intro {padding:11px 0 13px;}
-.product-headline {display:flex; align-items:flex-start; gap:12px; justify-content:space-between;}
+.product-intro {padding:10px 0 12px;}
+.product-headline {display:flex; justify-content:space-between; align-items:center; gap:12px;}
 .product-headline .studio-title {min-width:0; overflow-wrap:anywhere;}
-.photo-link {flex:none; margin:0; min-height:44px; padding:0 2px; background:transparent; font-size:15px; color:#844c25;}
+.photo-link {display:flex; align-items:center; justify-content:center; gap:6px; width:fit-content; margin:0; flex:none;
+    padding:0; min-height:44px; font-size:15px; background:transparent; color:#694530;}
+.photo-link image {width:19px; height:19px;}
+.photo-link text {margin-right:6px;}
 .product-units {padding:8px 0; gap:8px; min-height:52px;}
 .product-units .studio-stepper {flex:none;}
 .product-subtotal {color:#814819; font-size:16px; margin-top:4px; font-weight:600;}
-.product-intro .studio-title {font-size:24px; margin:5px 0 8px;}
-.product-price {font-size:23px; line-height:1.2; color:#5b3a2e; font-weight:650; font-variant-numeric:tabular-nums;}
+.product-intro .studio-title {font-size:24px; margin:0 0 8px; line-height:1.35;}
+.product-price {font-size:24px; line-height:1.2; color:#5b3a2e; font-weight:650; font-variant-numeric:tabular-nums;}
 .product-description {font-size:16px; line-height:1.6; color:#5b4336; overflow-wrap:anywhere; margin-top:9px;}
 .product-spec {width:100%; min-height:54px; padding:9px 13px; margin:0; border-radius:8px; background:#f2e7db; text-align:left;}
 .product-options {display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; min-width:0;}
