@@ -1,17 +1,16 @@
 @import "../../styles/brand-home.wxss";
 
-.inspiration-nav {display: flex; padding: 0 14px; gap: 5px; justify-content: space-between; background: #f9f5ef;}
+.inspiration-nav {display: flex; padding: 0 14px; gap: 5px; justify-content: space-between; background: #fffaf5;}
 .inspiration-nav button {
-    min-height: 44px; margin: 0; padding: 0 4px; border-radius: 0; background: transparent; color: #71584a; font-size: 14px;
+    min-height: 44px; margin: 0; padding: 0 4px; border-radius: 0; background: transparent; color: #71584a; font-size: 15px;
 }
 .inspiration-nav .active {color: #603915; font-weight: 650; box-shadow: inset 0 -2px #9d6a3c;}
 .inspiration-mast {position: relative; min-height:clamp(204px, 57vw, 315px); padding-bottom:12px; overflow: hidden; background: #ebddcf;}
 .inspiration-mast-photo {position: absolute; width: 100%; height: 100%; inset: 0;}
-.inspiration-mast-photo.wear-focus {transform:scale(1.24); transform-origin:100% 56%;}
 .inspiration-mast::after {content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #fbf1e6ee 0%, #fbf1e684 36%, transparent 71%);}
-.inspiration-mast-copy {position: relative; padding: 16px 0 0 16px; max-width:56%; z-index: 1;}
+.inspiration-mast-copy {position: relative; padding: clamp(20px,7vw,45px) 0 0 6vw; max-width:56%; z-index: 1;}
 .inspiration-mast-copy view:not(.brand-arrow) {font: 700 clamp(24px,7vw,34px)/1.18 "Songti SC",STSong,serif; color: #4b2e20;}
-.inspiration-mast-copy text {display: block; font-size: 14px; color: #6c4a38; margin: 10px 0;}
+.inspiration-mast-copy text {display: block; font-size: 15px; color: #6c4a38; margin: 11px 0 14px;}
 .inspiration-grid {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px 9px;}
 .inspiration-item {min-width: 0;}
 .inspiration-photo {height: 44vw; max-height: 255px; background: #eee0d4;}
@@ -21,11 +20,11 @@
 .inspiration-lead {
     grid-column:1 / -1;
     display:grid;
-    grid-template-columns:46% minmax(0,1fr);
+    grid-template-columns:48% minmax(0,1fr);
     column-gap:14px;
     border-radius:14px;
     overflow:hidden;
-    background:linear-gradient(110deg,#f1e4d6,#fffaf4);
+    background:linear-gradient(110deg,#f1e4d6,#faf0e6);
     padding-right:10px;
     align-items:center;
 }
@@ -34,7 +33,7 @@
 .inspiration-lead .inspiration-copy {min-width:0; align-self:end;}
 .inspiration-lead .inspiration-card-actions {padding:0; align-self:start;}
 .inspiration-lead .inspiration-byline {row-gap:2px;}
-.inspiration-lead .inspiration-action {display:block; font-size:15px; font-weight:600; margin-top:6px;}
+.inspiration-lead .inspiration-action {display:inline-flex; align-items:center; font-size:15px; font-weight:600; margin-top:9px; padding:6px 14px; border-radius:20px; background:#fffaf5; color:#78441f;}
 .inspiration-remove {color: #873c2b;}
 .empty-inspiration {display:flex; width:fit-content; margin:0 auto;}
 .inspiration-footer {padding: 18px 0; display: flex; justify-content: center;}
@@ -42,7 +41,7 @@
 .inspiration-byline {display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:5px;}
 .inspiration-byline image {width:19px; height:19px; border-radius:50%; background:#f0e7de;}
 .inspiration-byline text,.inspiration-date {font-size:14px; color:#6f584a; overflow-wrap:anywhere;}
-.inspiration-date {margin:2px 0 0 24px;}
+.inspiration-byline .inspiration-date {flex-basis:100%; color:#796052;}
 .inspiration-lead .inspiration-copy {padding-top:10px;}
 .inspiration-interaction[aria-pressed="true"] {font-weight:700; color:#864016;}
 .inspiration-like-icon {width:30rpx; height:30rpx; margin-inline-end:8rpx; vertical-align:middle;}
@@ -51,6 +50,6 @@
 .inspiration-wear-intro text {font-size:14px; color:#6f584a;}
 
 .inspiration-card .brand-caption {font-size:16px;}
-.inspiration-lead .brand-caption {font:700 19px/1.4 "Songti SC", STSong, serif; margin-top:0;}
+.inspiration-lead .brand-caption {font:700 21px/1.4 "Songti SC", STSong, serif; margin-top:0;}
 .inspiration-card-actions {display:flex; gap:16px; padding-inline:8px;}
 .inspiration-item:not(.inspiration-lead) .inspiration-card-actions {padding-inline:0;}

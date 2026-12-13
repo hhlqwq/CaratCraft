@@ -36,7 +36,7 @@
                     </div>
                 </div>
                 <div v-if="page === 'DIY'" class="design-actions">
-                    <span class="pill">选款开始搭配 ›</span><span class="pill secondary">自由搭配</span>
+                    <span class="pill">选款设计 ›</span><span class="pill secondary">自由搭配</span>
                 </div>
                 <div v-if="rail.length" class="category-rail" :style="{gridTemplateColumns: 'repeat(' + rail.length + ', minmax(0, 1fr))'}">
                     <div v-for="[label, path] in rail" :key="label"><img :src="path" alt="" /><span>{{ label }}</span></div>
@@ -45,12 +45,13 @@
                     <section v-for="shelf in shelves" :key="shelf.title">
                         <header v-if="shelf.title" class="shelf-title">
                             <h3>{{ shelf.title }}</h3>
-                            <small v-if="shelf.link">{{ shelf.link }} ›</small>
+                            <small v-if="shelf.illustrated">款式示意</small>
+                            <div v-if="shelf.catalog" class="origin">
+                                <b>全部来源</b><span>淡水</span><span>海水</span>
+                            </div>
+                            <small v-else-if="shelf.link">{{ shelf.link }} ›</small>
                         </header>
-                        <div v-if="page === 'SHOP' && ['精选设计','在售成品'].includes(shelf.title)" class="origin">
-                            <b>全部来源</b><span>淡水珍珠</span><span>海水珍珠</span>
-                        </div>
-                        <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY', 'shop-banner': page === 'SHOP'}">
+                        <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY', 'shop-banner': page === 'SHOP', 'shop-studio': page === 'SHOP' && shelf.banner.photo === '/static/images/brand/design-parts-banner.jpg'}">
                             <img :src="shelf.banner.photo" alt="" />
                             <div class="banner-copy">
                                 <h3>{{ shelf.banner.title }}<br v-if="shelf.banner.secondLine" />{{ shelf.banner.secondLine }}</h3>
@@ -61,20 +62,21 @@
                         <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'design-shelf':page === 'DIY'}, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
-                                <div class="thumb">
+                                <div class="thumb" :class="{'style-guide':item.shortTitle}">
                                     <img v-if="item.photo" :src="item.photo" :alt="item.name" />
                                     <span v-else>图片待上传</span>
                                 </div>
                                 <div class="caption">
-                                    <span><span v-for="(word, part) in photos.titleParts(item.name)" :key="part" class="jewel-word">{{ word }}</span></span>
+                                    <span><span v-for="(word, part) in photos.titleParts(item.shortTitle || item.name)" :key="part" class="jewel-word">{{ word }}</span></span>
                                     <small v-if="shelf.style === 'inspiration'">{{ item.author }} · {{ item.date }}</small>
-                                    <small v-if="item.note && (shelf.style !== 'diy-tiles' || shelf.items.length === 1) && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
+                                    <small v-if="item.note && !shelf.illustrated && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
                                     <span v-if="shelf.style === 'inspiration'" class="preview-like">查看搭配 ›　点赞{{ item.likes > 0 ? ' ' + item.likes : '' }}</span>
                                     <strong v-if="item.price != null">¥{{ item.price }}</strong>
                                 </div>
                             </article>
                         </div>
                         <p v-else-if="shelf.empty">{{ shelf.empty }}</p>
+                        <div v-if="shelf.catalog && shelf.link" class="catalog-more">{{ shelf.link }} ›</div>
                     </section>
                     <div v-if="page === 'SHOP' && shopPromotions.length" class="promotion">
                         <h3>店铺推荐</h3>
@@ -229,7 +231,7 @@ const inspiration = computed(() => posts.value.map((row) => {
 const shelves = computed(() => {
     if (props.page === 'DIY') return [
         {title: '灵感模板', link: templates.value.length > 3 ? '查看更多' : '', items: templateCards.value,
-            style: 'diy-tiles', empty: '店铺暂未开放项链定制。'},
+            style: 'diy-tiles', illustrated: templateCards.value.length > 0 && templateCards.value.every((item) => item.photoNote), empty: '店铺暂未开放项链定制。'},
         {title: '', banner: pageSlides('DIY_BANNER')[0]},
     ].filter((row) => row.title || row.banner);
     if (props.page === 'INSPIRATION') return [{title: '本期灵感', link: '我的分享',
@@ -237,7 +239,7 @@ const shelves = computed(() => {
             ? '当前工作室未对外展示，无法预览公开作品' : '这一类作品暂未发布'}];
     const remaining = productCards.value.filter((item) => !showcase.value.some((row) => row.id === item.id));
     return [
-        {title: showcase.value.length ? '精选设计' : '在售成品', link: remaining.length ? '查看全部' : '',
+        {title: showcase.value.length ? '精选设计' : '在售成品', catalog: true, link: showcase.value.length && remaining.length ? '浏览更多首饰' : '',
             items: showcase.value, style: 'shop-tiles', empty: !productCards.value.length ? '这个品类暂没有在售首饰。' : ''},
         {title: '', banner: pageSlides('SHOP_BANNER')[0]},
         {title: '灵感穿搭', link: '更多灵感',
@@ -289,8 +291,8 @@ onBeforeUnmount(() => {
 .brand-tools { margin-inline-start: auto; display: flex; gap: 8px; }
 .brand-tools img { width: 16px; height: 16px; }
 .hero, .banner { position: relative; overflow: hidden; background: #efe2d3; }
-.hero { height: clamp(167px, 46cqw, 260px); }
-.hero.tall { height: clamp(208px, 60cqw, 350px); }
+.hero { height: clamp(174px, 53cqw, 330px); }
+.hero.tall { height: clamp(202px, 56cqw, 351px); }
 .hero.inspiration-hero { height: clamp(190px, 57cqw, 315px); }
 .hero > img, .banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero-side {display:flex; align-items:center; background:#f2e5d9;}
@@ -310,7 +312,7 @@ onBeforeUnmount(() => {
 .dots button { width: 32px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; }
 .dots i { display: inline-block; width: 5px; height: 5px; border-radius: 5px; background: #b79880; }
 .dots [aria-pressed=true] i { width: 15px; background: #67442f; }
-.design-actions { display: grid; grid-template-columns: 1.55fr 1fr; gap: 8px; padding: 4px 13px; text-align: center; background: #f8f0e7; }
+.design-actions { display: grid; grid-template-columns: 1.24fr 1fr; gap: 8px; padding: 4px 13px; text-align: center; background: #f8f0e7; }
 .category-rail { display: grid; text-align: center; padding: 7px 8px; border-bottom: 1px solid #eee2d5; font-size: 14px; color: #71584a; }
 .category-rail img { display: block; margin: 0 auto 4px; width: 30px; height: 30px; object-fit: contain; }
 .text-rail { grid-template-columns: repeat(4, 1fr); padding: 12px 8px; }
@@ -319,22 +321,22 @@ onBeforeUnmount(() => {
 .content section, .promotion { margin-top: 15px; }
 .content h3 { font-size: 20px; }
 .shelf-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-.origin {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; min-height:34px; margin-bottom:8px;
-    border-bottom:1px solid #e7dbce; font-size:14px; color:#71584a; text-align:center; align-items:center;}
-.origin small {display:none;}
-.origin b {display:grid; place-items:center; min-height:44px; color:#673917; box-shadow:inset 0 -2px #986234;}
+.origin {display:flex; gap:10px; align-items:center; color:#71584a; font-size:14px;}
+.origin b {padding:5px 9px; border-radius:18px; color:#673917; background:#f1e0cf;}
+.catalog-more {padding:12px 0; text-align:center; color:#765033; font-size:15px;}
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
 .design-shelf article:only-child {grid-column:1/-1; display:grid; grid-template-columns:46% 1fr; align-items:center; gap:15px;}
 .cards.design-shelf, .cards.shop-tiles, .cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .thumb { display: grid; place-items: center; height: 27cqw; border-radius: 7px; overflow: hidden; background: #eedfd0; font-size: 11px; }
+.thumb.style-guide img {object-fit:cover;}
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
 
 .cards.single-feature {grid-template-columns:minmax(0,1fr);}
 .cards.single-feature .thumb {height:60cqw;}
 .diy-tiles .thumb { height: min(44cqw, 244px); }
-@container (min-width:356px) {
+@container (min-width:300px) {
     .cards.design-shelf:has(article:nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr));}
-    .design-shelf:has(article:nth-child(3)) .thumb {height:29cqw;}
+    .design-shelf:has(article:nth-child(3)) .thumb {height:25cqw;}
 }
 @container (min-width:375px) {
     .cards.shop-tiles:has(article:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -361,6 +363,10 @@ onBeforeUnmount(() => {
 .shop-banner .banner-copy {width:auto; padding:14px 16px;}
 .shop-banner .banner-copy small {font-size:14px;}
 .shop-banner .banner-copy span {font-size:15px; line-height:1.4;}
+.shop-studio {align-items:center; min-height:clamp(146px,41cqw,258px);}
+.shop-studio > img {position:absolute; height:100%;}
+.shop-studio .banner-copy {display:grid; justify-items:start; align-self:stretch; align-content:center; width:56%; background:linear-gradient(90deg,#fff4e8df,#fff4e800);}
+.shop-studio .banner-copy span {display:inline-block; background:#5b3726; border-radius:20px; padding:8px 12px; color:white;}
 .banner-copy span { display: block; font-size: 11px; margin-top: 7px; color: #724526; }
 .promotion img { display: block; width: 100%; height: 61cqw; object-fit: contain; background: #f0e7de; border-radius: 7px; }
 .promotion-photos { position: relative; }

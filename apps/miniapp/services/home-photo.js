@@ -26,14 +26,30 @@ function titleParts(name) {
     return String(name || '').split(/(淡水|海水|满串|珍珠|单珠|吊坠|项链|手链|耳饰|戒指|混搭|绿玉髓|巴洛克|银色|金色|多颗珍珠|不同扣头|三珠)/).filter(Boolean);
 }
 
-/** 设计模板沿用同编号实拍, 品牌页优先展示三类代表结构. */
+// 款式示意仅用于预置模板的选款入口. 商家改图或改名后仍使用自己发布的内容.
+const styleGuides = [
+    {cover: 'full-strand', names: ['淡水珍珠满串项链', '钢丝淡水小珠满串'], title: '经典满串', photo: 'style-strand'},
+    {cover: 'gourd-pendant', names: ['单珠吊坠项链', 'O 字链单颗吊坠'], title: '单珠吊坠', photo: 'style-drop'},
+    {cover: 'mixed-beads', names: ['多珠混搭项链', '多颗珍珠与不同扣头'], title: '三珠混搭', photo: 'style-trio'},
+    {cover: 'center-pearl', names: ['淡水满串单珠吊坠项链', '钢丝满串与中央单珠吊坠'], title: '满串吊坠', photo: 'style-center'},
+    {cover: 'golden-pendant', names: ['肖邦链三石扣金珠项链', '肖邦链与三钻金珠'], title: '金珠吊坠', photo: 'style-golden'},
+    {cover: 'through-chain', names: ['肖邦链双珠项链', '肖邦链直接穿双珠'], title: '双珠穿链', photo: 'style-duo'},
+    {cover: 'positioning-beads', names: ['定位珠与隔珠混搭项链', 'O 字链定位珠及隔珠混搭'], title: '金白混搭', photo: 'style-spacer'},
+];
+
+/** 保留真实款式编号、名称和封面供编辑使用, 区分选款示意与实拍. */
 function presentTemplate(item, origin) {
-    const names = ['full-strand', 'gourd-pendant', 'mixed-beads'];
-    const notes = ['连续串珠', '链式单珠吊坠', '珍珠与金属隔珠'];
     const cover = typeof item.cover === 'string' ? item.cover : '';
-    const rank = names.indexOf(referenceName(cover, origin));
-    return {...item, titleParts: titleParts(item.name), cardPhoto: homePhoto(cover, origin), photoNote: notes[rank] || '',
-        rank: rank >= 0 ? rank : names.length + (cover ? 0 : 1)};
+    const known = referenceName(cover, origin);
+    const rank = styleGuides.findIndex((style) => style.cover === known);
+    const style = styleGuides[rank];
+    const illustrated = item.referenceSample === true && !!style && style.names.includes(item.name);
+    return {
+        ...item, titleParts: titleParts(item.name), shortTitle: illustrated ? style.title : '',
+        cardPhoto: illustrated ? '/static/images/brand/' + style.photo + '.jpg' : homePhoto(cover, origin),
+        photoNote: illustrated ? '款式示意' : '',
+        rank: rank >= 0 && rank < 3 ? rank : 3 + (cover ? 0 : 1),
+    };
 }
 
 /** 仅在公开可用的款式内应用运营排序, 其余维持代表结构顺序. */

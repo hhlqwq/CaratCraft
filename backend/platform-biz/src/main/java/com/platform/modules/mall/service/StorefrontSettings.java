@@ -398,7 +398,7 @@ public class StorefrontSettings {
     /** 允许明确列出的品牌内置图参加同一首页运营流程. */
     private boolean builtInCampaignPhoto(String url) {
         return url != null && List.of(
-                        "diy-campaign.jpg", "atelier-campaign.jpg", "shop-campaign.jpg",
+                        "diy-campaign.jpg", "atelier-campaign.jpg", "shop-campaign.jpg", "shop-strand.jpg",
                         "editorial-pearl-bracelet.jpg", "inspiration-wear.jpg", "editorial-gourd-pendant.jpg",
                         "design-parts-banner.jpg", "gold-pearl-study.jpg")
                 .stream()

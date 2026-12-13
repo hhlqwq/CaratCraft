@@ -32,7 +32,7 @@ Page({
             }
             const items = response.data.map((item) => presentTemplate(item, api.ApiOrigin))
                 .sort((a, b) => a.rank - b.rank);
-            this.setData({items, loading: false});
+            this.setData({items, loading: false, illustratedShelf: items.every((item) => item.photoNote)});
         } catch (error) {
             if (version === this.readVersion) this.setData({error: error.message, loading: false});
         }

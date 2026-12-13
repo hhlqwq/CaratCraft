@@ -1,7 +1,7 @@
 /* 消费者首页统一的暖白表面、深咖啡动作和香槟金细节. */
 .brand-home {
     min-height: 100vh;
-    background: #f9f5ef;
+    background: #fffaf5;
     color: #40291f;
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
     box-sizing: border-box;
@@ -78,7 +78,7 @@
     white-space: nowrap;
 }
 .brand-rail-item + .brand-rail-item {border-left: 1px solid #e8dacd;}
-.brand-photo {display: block; overflow: hidden; border-radius: 9px; background: #f0e7de;}
+.brand-photo {display: block; overflow: hidden; border-radius: 12px; background: #f4ece4;}
 .brand-caption {display: block; margin-top: 6px; color: #40291f; font-weight: 600; font-size: 14px; line-height: 1.45;}
 .jewel-word {display:inline-block; max-width:100%; overflow-wrap:anywhere;}
 .brand-card-link {min-width: 0; display: block;}

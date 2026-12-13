@@ -9,7 +9,7 @@ const root = path.join(__dirname, '../..');
 const miniapp = path.join(root, 'apps/miniapp');
 const base = path.join(miniapp, 'components/product-photo');
 const bundled = require(path.join(base, 'bundled.js'));
-const {homePhoto} = require(path.join(miniapp, 'services/home-photo.js'));
+const {homePhoto, presentTemplate} = require(path.join(miniapp, 'services/home-photo.js'));
 
 /** 捕获组件状态与微信文件回调, 无登录和网络. */
 function loadComponent() {
@@ -82,6 +82,32 @@ test('首页裁片只用于准确对应的参考照片', () => {
     assert.ok(fs.existsSync(path.join(miniapp, editorial.slice(1))));
     assert.equal(homePhoto('/upload/full-strand.webp', origin), '/upload/full-strand.webp');
     assert.equal(homePhoto('https://other.test' + original, origin), 'https://other.test' + original);
+});
+
+test('七套样例模板的示意图只出现在原封面和名称匹配的选款入口', () => {
+    const preset = require('../../backend/platform-biz/src/main/resources/catalog/reference-jewelry-014.json');
+    const ledger = require('../../legal/project-assets.json');
+    const seen = new Set();
+    for (const row of preset.templates) {
+        const origin = 'https://example.test';
+        const cover = origin + '/static/images/reference-jewelry/' + row.photo + '.webp';
+        const sample = {name: row.name, referenceSample: true, cover};
+        const item = presentTemplate(sample, origin);
+        assert.equal(item.photoNote, '款式示意');
+        assert.equal(item.cover, cover);
+        assert.equal(presentTemplate({...sample, name: row.legacyName}, origin).cardPhoto, item.cardPhoto);
+        assert.notEqual(homePhoto(cover, origin), item.cardPhoto);
+        for (const variant of [{name: '店主改款'}, {referenceSample: false}, {cover: '/upload/custom.jpg'}]) {
+            const custom = presentTemplate({...sample, ...variant}, origin);
+            assert.equal(custom.cardPhoto, homePhoto(variant.cover || cover, origin));
+            assert.equal(custom.photoNote, '');
+        }
+        const record = ledger.find((entry) => entry.file === 'apps/miniapp' + item.cardPhoto);
+        assert.ok(record.purpose.includes(row.code));
+        assert.equal(record.sha256, createHash('sha256').update(fs.readFileSync(path.join(root, record.file))).digest('hex'));
+        seen.add(item.cardPhoto);
+    }
+    assert.equal(seen.size, 7);
 });
 
 test('私有预览写入失败后可重试，更换照片会移除本地预览', () => {

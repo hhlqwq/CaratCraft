@@ -1,10 +1,10 @@
 <view class="brand-home diy-home">
     <view class="diy-mast">
-    <brand-header id="diy-header" subtitle="珠宝设计工作室" brand-name="{{storefront.name || '珍会玩'}}" logo="{{storefront.logoUrl || ''}}" />
+        <brand-header id="diy-header" subtitle="珠宝设计工作室" brand-name="{{storefront.name || '珍会玩'}}" logo="{{storefront.logoUrl || ''}}" />
         <brand-campaign wx:if="{{slides.length}}" id="home-campaign" slides="{{slides}}" tall bindaction="campaignAction" />
         <view class="diy-actions">
             <button class="brand-action" bindtap="startDesign">
-                <image class="brand-icon" src="/static/images/studio-icons/pencil-light.png" mode="aspectFit" />选款开始搭配<view class="brand-arrow"></view>
+                <image class="brand-icon" src="/static/images/studio-icons/pencil-light.png" mode="aspectFit" />选款设计<view class="brand-arrow"></view>
             </button>
             <button class="brand-action brand-action-secondary" data-id="{{styles[0].goodsId}}" data-free="{{true}}"
                     disabled="{{loading || error || !styles.length}}" bindtap="openStyle">自由搭配</button>
@@ -26,7 +26,10 @@
     <view class="brand-content">
         <view id="diy-templates" class="brand-section">
             <view class="brand-section-head">
-                <view class="brand-section-title">灵感模板</view>
+                <view class="shelf-heading">
+                    <view class="brand-section-title">灵感模板</view>
+                    <text wx:if="{{illustratedShelf && !loading && !error}}" class="diy-photo-note">款式示意</text>
+                </view>
                 <button wx:if="{{styles.length > 3 && !loading}}" class="brand-link" bindtap="showAllStyles">
                     查看更多<view class="brand-arrow"></view>
                 </button>
@@ -38,11 +41,14 @@
                 <button class="diy-template brand-card-link" wx:for="{{featured}}"
                         wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">
                     <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo diy-template-photo"
-                                   src="{{item.cardPhoto}}" label="{{item.name}}" mode="aspectFit" />
+                                   src="{{item.cardPhoto}}" label="{{item.name}}" mode="{{item.photoNote ? 'aspectFill' : 'aspectFit'}}" />
                     <view wx:else class="brand-photo diy-template-photo brand-empty">作品图片待上传</view>
                     <view class="template-intro">
-                        <view class="brand-caption" aria-label="{{item.name}}"><text class="jewel-word" wx:for="{{item.titleParts}}" wx:for-item="word" wx:key="index">{{word}}</text></view>
-                        <text wx:if="{{item.photoNote && featured.length === 1}}" class="diy-photo-note">{{item.photoNote}}</text>
+                        <view class="brand-caption" aria-label="{{item.name}}">
+                            <text wx:if="{{item.shortTitle}}">{{item.shortTitle}}</text>
+                            <block wx:else><text class="jewel-word" wx:for="{{item.titleParts}}" wx:for-item="word" wx:key="index">{{word}}</text></block>
+                        </view>
+                        <text wx:if="{{item.photoNote && !illustratedShelf}}" class="diy-photo-note">{{item.photoNote}}</text>
                         <view wx:if="{{featured.length === 1}}" class="brand-link">开始搭配 <view class="brand-arrow"></view></view>
                     </view>
                 </button>

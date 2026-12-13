@@ -1459,10 +1459,10 @@
   },
   {
     "file": "apps/miniapp/static/images/brand/diy-campaign.jpg",
-    "sha256": "9f2462a797672b36ccee8b2e4fba8a40cdff3a003cd3d0f1d3d1b4352f2a9bcb",
-    "source": "OpenAI ImageGen 生成，珍会玩最终视觉评审构图",
-    "purpose": "DIY 或商城的品牌宣传概念图，不对应具体成品、材料或设计快照",
-    "change": "缩至 864 像素宽并压缩为 JPEG，移除图像元数据"
+    "sha256": "0c9f4f9f6a156679c992dd8284e42ee4338ca3007cfb3326e04b73354587f033",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "DIY 首页花形吊坠主视觉，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
   },
   {
     "file": "apps/miniapp/static/images/brand/shop-campaign.jpg",
@@ -1824,12 +1824,10 @@
   },
   {
     "file": "apps/miniapp/static/images/brand/inspiration-wear.jpg",
-    "sha256": "cc7c922d0e6223601201c3aca718ea55651ce7832c5ae90ee093e8913f58eff6",
-    "source": "https://www.pexels.com/photo/woman-in-white-top-wearing-a-pearl-necklace-7253664/",
-    "author": "cottonbro studio",
-    "license": "https://www.pexels.com/license/",
-    "purpose": "灵感首页的实际佩戴摄影，不作为本店成品或作品图片",
-    "change": "缩放、JPEG 转码并去除照片元数据"
+    "sha256": "d0117cb1fae54d349bc923b1aaa9d5148abe3f403876c530956267d97a2e7a13",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "灵感首页佩戴主题，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
   },
   {
     "file": "apps/miniapp/static/images/studio-icons/order-payment.png",
@@ -1894,20 +1892,72 @@
   },
   {
     "file": "apps/miniapp/static/images/brand/design-parts-banner.jpg",
-    "sha256": "d1ffc5cc89bfa7b2bc449293bacd59982969560739c41cd3cd61a83c60ee1d21",
-    "source": "商家提供的《小程序问题整理》图 12",
-    "author": "商家资料提供方",
-    "license": "本项目参考用途",
-    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
-    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
+    "sha256": "c3b2912ec5c6f3dcd8594c15a6ac2d1067950c0c83e4362cf6a0d9246c0efdbb",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "商城自由搭配横幅，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
   },
   {
     "file": "apps/miniapp/static/images/brand/gold-pearl-study.jpg",
-    "sha256": "28396af46e06a39efdd85e3efd52167eea6cfdcfac0b3d8b83166b00ca8967c5",
-    "source": "商家提供的《小程序问题整理》图 14",
-    "author": "商家资料提供方",
-    "license": "本项目参考用途",
-    "purpose": "商家参考样例的实物款式或材料外观，实际库存、规格及来源以商家资料为准。",
-    "change": "按同一件首饰原始照片取景，等比缩小、去除照片元数据。"
+    "sha256": "39ff3e185560c120f6f8e540cc377c63053898ee09743c8b99c7928f8742d1fb",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "DIY 搭配灵感横幅，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/shop-strand.jpg",
+    "sha256": "9f2462a797672b36ccee8b2e4fba8a40cdff3a003cd3d0f1d3d1b4352f2a9bcb",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "商城第二张轮播, 原 DIY 珍珠项链主视觉，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-strand.jpg",
+    "sha256": "e84153040eda8937294195819f2dfbda1a06c91e03751ebe62503a431504c228",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T01 连续串珠款式示意，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-drop.jpg",
+    "sha256": "9846f254e533eca3b62a7bee9f604f2ba6782e47e426174516547bc28d4ea603",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T03 单珠吊坠款式示意，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-trio.jpg",
+    "sha256": "97dd79ec2b651da273b07f97a493035cfe41aa13cd9340635d3b15ae690fe270",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T07 三珠混搭款式示意，仅供选款或宣传，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-center.jpg",
+    "sha256": "2ab1e7f62b58008cac40e31f91378c1e8593d9154dd0eb56f3b8beb9bbe5944d",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T02 满串吊坠款式示意，仅供选款，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-golden.jpg",
+    "sha256": "693c2bd97582620b4979285e7bc300f85a3a47f1493453685d3aa79f5aa5dcd1",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T04 三石扣金珠款式示意，仅供选款，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-duo.jpg",
+    "sha256": "3ce101787762f38043e652602c390904464e8435210460ba1f8060d19d466986",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T05 双珠穿链款式示意，仅供选款，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
+  },
+  {
+    "file": "apps/miniapp/static/images/brand/style-spacer.jpg",
+    "sha256": "b00a29efcc6d1e587e3dca66d459b394486e1758e54fb2f336385f5d84140228",
+    "source": "OpenAI ImageGen 生成，珍会玩品牌素材",
+    "purpose": "REF014-T06 定位珠与隔珠款式示意，仅供选款，不作商品实拍、材料照片或设计快照",
+    "change": "等比缩小并压缩为 JPEG"
   }
 ]

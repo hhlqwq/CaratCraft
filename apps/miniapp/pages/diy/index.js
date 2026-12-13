@@ -100,7 +100,8 @@ Page({
     /** 只在已公开的款式内应用商家的推荐顺序. */
     refreshFeatured() {
         const {styles, storefront} = this.data;
-        this.setData({featured: featuredTemplates(styles, (storefront.templateRecommendations || []).map((row) => row.id))});
+        const featured = featuredTemplates(styles, (storefront.templateRecommendations || []).map((row) => row.id));
+        this.setData({featured, illustratedShelf: featured.length > 0 && featured.every((item) => item.photoNote)});
     },
 
     /** 进入已注册的选款页, 避免页面定位失败导致按钮没有反馈. */

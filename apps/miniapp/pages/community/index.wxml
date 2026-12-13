@@ -10,7 +10,7 @@
         <view><view class="brand-section-title">成品佩戴</view><text>看珍珠在不同领口和场合的搭配。</text></view>
     </view>
     <view wx:if="{{!mine && !favorites && !kind}}" class="inspiration-mast">
-        <image class="inspiration-mast-photo {{hero.photo === '/static/images/brand/inspiration-wear.jpg' ? 'wear-focus' : ''}}" src="{{hero.photo}}" mode="aspectFill" aria-hidden="true" />
+        <image class="inspiration-mast-photo" src="{{hero.photo}}" mode="aspectFill" aria-hidden="true" />
         <view class="inspiration-mast-copy">
             <view>{{hero.title}}</view><view wx:if="{{hero.secondLine}}">{{hero.secondLine}}</view>
             <text>{{hero.subtitle}}</text>
@@ -37,9 +37,11 @@
                         <view wx:else class="brand-photo inspiration-photo brand-empty">作品图片待补充</view>
                         <view class="inspiration-copy">
                             <view class="brand-caption">{{item.title}}</view>
-                            <view class="inspiration-byline"><image src="{{item.avatar}}" mode="aspectFill" /><text>{{item.author}}</text></view>
-                            <view wx:if="{{item.publishedDate}}" class="inspiration-date">{{item.publishedDate}}</view>
                             <view wx:if="{{index === 0 && item.content}}" class="inspiration-note brand-muted">{{item.content}}</view>
+                            <view class="inspiration-byline">
+                                <image src="{{item.avatar}}" mode="aspectFill" /><text>{{item.author}}</text>
+                                <text wx:if="{{item.publishedDate}}" class="inspiration-date">{{item.publishedDate}}</text>
+                            </view>
                             <text wx:if="{{mine}}" class="brand-muted">{{item.statusText}}</text>
                             <text wx:elif="{{item.canRecreate}}" class="inspiration-action">查看同款 ›</text>
                             <text wx:else class="inspiration-action">查看搭配 ›</text>

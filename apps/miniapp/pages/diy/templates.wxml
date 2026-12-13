@@ -1,14 +1,21 @@
 <view class="brand-home brand-content template-page">
-    <view wx:if="{{items.length}}" class="template-lead">点选喜欢的款式，换上自己的搭配。</view>
+    <view wx:if="{{items.length && !loading && !error}}" class="template-lead">
+        选一款开始搭配
+        <text wx:if="{{illustratedShelf}}" class="template-label">款式示意</text>
+    </view>
     <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取定制款式" />
     <consumer-state wx:elif="{{error}}" kind="error" title="款式暂时无法显示" detail="{{error}}" action="重试" bind:action="readTemplates" />
     <consumer-state wx:elif="{{!items.length}}" title="店铺暂未开放定制款式" />
     <view wx:else class="brand-card-grid templates-grid">
         <navigator wx:for="{{items}}" wx:key="goodsId" url="/pages/designer/designer?goodsId={{item.goodsId}}">
-            <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo template-photo" src="{{item.cardPhoto}}" mode="aspectFit" label="{{item.name}}" />
+            <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo template-photo" src="{{item.cardPhoto}}" mode="{{item.photoNote ? 'aspectFill' : 'aspectFit'}}" label="{{item.name}}" />
             <view wx:else class="brand-photo brand-empty template-photo">图片待补充</view>
+            <view wx:if="{{item.photoNote && !illustratedShelf}}" class="template-note">{{item.photoNote}}</view>
             <view class="template-caption">
-                <view class="brand-caption"><text class="jewel-word" wx:for="{{item.titleParts}}" wx:for-item="word" wx:key="index">{{word}}</text></view>
+                <view class="brand-caption" aria-label="{{item.name}}">
+                    <text wx:if="{{item.shortTitle}}">{{item.shortTitle}}</text>
+                    <block wx:else><text class="jewel-word" wx:for="{{item.titleParts}}" wx:for-item="word" wx:key="index">{{word}}</text></block>
+                </view>
                 <view class="template-enter" aria-hidden="true"><view class="brand-arrow"></view></view>
             </view>
         </navigator>

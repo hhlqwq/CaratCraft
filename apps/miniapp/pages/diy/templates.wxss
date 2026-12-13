@@ -1,10 +1,13 @@
 @import "../../styles/brand-home.wxss";
 
 .template-page {padding-bottom:calc(24px + env(safe-area-inset-bottom));}
-.template-lead {font-size:16px; line-height:1.5; color:#614333; padding:12px 0 18px;}
+.template-label {font:400 14px/1.4 sans-serif; color:#755545;}
+.template-lead {display:flex; align-items:baseline; justify-content:space-between; font:650 23px/1.4 "Songti SC", STSong, serif; padding:14px 0 18px;}
+.template-note {position:absolute; top:8px; left:8px; font-size:14px; padding:3px 8px; background:#fffbf3e6;
+    color:#694a36; border-radius:12px; line-height:1.35;}
 .templates-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 12px;}
-.templates-grid navigator {min-width:0;}
-.template-photo {height:calc(50vw - 22px); max-height:320px; border-radius:14px;}
+.templates-grid navigator {min-width:0; position:relative;}
+.template-photo {height:calc(42vw - 18px); max-height:320px; border-radius:14px;}
 .template-caption {display:flex; align-items:center; gap:5px; margin-top:8px;}
 .template-caption .brand-caption {flex:1; margin:0; font-size:16px; text-wrap:balance;}
 .template-enter {display:flex; align-items:center; justify-content:center; width:26px; height:26px;

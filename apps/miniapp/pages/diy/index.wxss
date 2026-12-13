@@ -3,29 +3,30 @@
 .diy-actions {
     position: relative;
     display: grid;
-    grid-template-columns: 1.55fr 1fr;
+    grid-template-columns: 1.24fr 1fr;
     gap: 8px;
-    padding: 8px 16px 2px;
-    background: linear-gradient(#f2e6db, #f8f0e7);
+    padding: 9px 16px 3px;
+    background: linear-gradient(#f7ebdf, #fff8f0);
 }
 .diy-actions .brand-action {width: 100%; min-height: 49px; padding: 0 8px; font-size: 16px; font-weight: 650;}
+.diy-actions .brand-action:first-child {background:linear-gradient(115deg,#79513b,#46291f); border:none;}
 .diy-actions .brand-icon {width: 19px; height: 19px;}
-.diy-rail {grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 8px 6px; background: #f8f0e7; border-bottom: 1px solid #f0e3d7;}
+.diy-rail {grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 8px 6px; background: #fff8f0;}
 .diy-contact {border-left: 1px solid #e8dacd;}
 .diy-template {margin: 0; padding: 0; background: transparent; text-align: left; line-height: inherit;}
 .template-shelf {grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px;}
 .single-template {grid-template-columns:minmax(0,1fr);}
 .single-template .diy-template {display:grid; grid-template-columns:46% minmax(0,1fr); gap:15px; align-items:center; grid-column:1 / -1;}
 .template-trio {grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px;}
-.template-trio .diy-template-photo {height:clamp(85px,29vw,198px);}
+.template-trio .diy-template-photo {height:clamp(82px,25vw,186px); border-radius:13px;}
 .template-trio .diy-template {align-self:start;}
 .template-intro {text-wrap:balance; overflow-wrap:anywhere;}
 @media(max-width:355px) {
-    .template-trio {grid-template-columns:repeat(2,minmax(0,1fr));}
-    .template-trio .diy-template-photo {height:42vw;}
-    .template-trio .diy-template:last-child {grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:9px;}
+    .template-trio {gap:6px;}
+    .template-trio .diy-template .brand-caption {font-size:15px;}
+    .shelf-heading .brand-section-title {font-size:20px;}
 }
-.diy-template-photo {height: 44vw; max-height: 244px; background: #eedfd0;}
+.diy-template-photo {height: 44vw; max-height: 244px; background: #f3eae1;}
 .diy-inspiration {
     position: relative;
     display: grid;
@@ -36,7 +37,7 @@
     background: #efe1d4;
     border-radius: 10px;
 }
-.diy-inspiration-copy {display: flex; justify-content: center; flex-direction: column; padding: 13px; z-index: 1; background:linear-gradient(90deg,#fff7ef 0%,#fff7efe6 74%,transparent);}
+.diy-inspiration-copy {display: flex; justify-content: center; flex-direction: column; padding: 13px; z-index: 1; background:linear-gradient(90deg,#fff7efb8,transparent);}
 .diy-inspiration-copy .brand-section-title {font-size: 21px;}
 .diy-inspiration image {display: block; position: absolute; inset: 0; width: 100%; height: 100%;}
 .diy-guide-mask {position: fixed; z-index: 1000; inset: 0; background: #36221466; display: flex; align-items: flex-end;}
@@ -51,7 +52,10 @@
 
 .diy-mast {overflow: hidden; border-radius: 0 0 24px 24px; background: #f2e6db;}
 .diy-rail .brand-rail-item {min-height: 53px;}
-.diy-home .brand-section {margin-top: 14px;}
+.shelf-heading {display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+.diy-home .brand-section {margin-top: 17px;}
+.diy-home .diy-inspiration {margin-top:22px;}
+.diy-template .template-intro {padding:2px 3px 0;}
 .diy-home .brand-section-head {min-height: 37px; margin-bottom: 7px;}
 .diy-photo-note {display: block; color: #715d50; margin-top: 2px; font-size: 14px; line-height: 1.35;}
-.diy-template .brand-caption {font-size: 15px; line-height: 1.4; font-weight: 600;}
+.diy-template .brand-caption {font-size: 16px; line-height: 1.4; font-weight: 550;}
