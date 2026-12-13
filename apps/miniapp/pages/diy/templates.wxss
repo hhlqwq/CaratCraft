@@ -1,7 +1,16 @@
 @import "../../styles/brand-home.wxss";
 
-.template-page {padding-top: 8px;}
-.templates-grid {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 12px;}
-.template-photo {height: 44vw; max-height: 280px;}
-
-@import "../../styles/consumer-records.wxss";
+.template-page {padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+.template-lead {font-size:16px; line-height:1.5; color:#614333; padding:12px 0 18px;}
+.templates-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 12px;}
+.templates-grid navigator {min-width:0;}
+.template-photo {height:calc(50vw - 22px); max-height:320px; border-radius:14px;}
+.template-caption {display:flex; align-items:center; gap:5px; margin-top:8px;}
+.template-caption .brand-caption {flex:1; margin:0; font-size:16px; text-wrap:balance;}
+.template-enter {display:flex; align-items:center; justify-content:center; width:26px; height:26px;
+    background:#f1e5d7; color:#764327; border-radius:50%;}
+.template-enter .brand-arrow {margin-right:3px;}
+@media(min-width:640px) {
+    .templates-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+    .template-photo {height:30vw;}
+}
