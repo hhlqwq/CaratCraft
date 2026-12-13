@@ -453,7 +453,14 @@
     padding: 16rpx 26rpx;
 }
 
-.part-sheet {
+.conflict-sheet.part-sheet {
+    left:50%;
+    bottom:50%;
+    transform:translate(-50%, 50%);
+    width:calc(100% - 32px);
+    max-width:420px;
+    border-radius:20px;
+    padding:18px;
     box-sizing: border-box;
     max-height: 85vh;
     display: flex;
@@ -466,7 +473,7 @@
 .part-heading {flex:none; font-size:19px; font-weight:600; margin-bottom:12px;}
 .part-title {min-width:0; overflow-wrap:anywhere;}
 .part-body {min-height:0; max-height:54vh; overflow-wrap:anywhere;}
-.part-image {display:block; width:100%; height:min(50vw,26vh); background:#f6efe7; border-radius:12px; overflow:hidden;}
+.part-image {display:block; width:100%; height:min(68vw,33vh); background:#f6efe7; border-radius:12px; overflow:hidden;}
 .part-facts {margin:10px 0 2px; font-weight:600;}
 .part-hint {margin-top:6px; color:#913e18;}
 .part-credit {font-size:14px; color:#71594b; padding-top:5px; word-break:break-all;}
@@ -570,6 +577,7 @@
 /* 编辑区域沿视口排列, 材料抽屉和确认明细各自滚动. */
 .editor-shell {height:100%; display:flex; flex-direction:column; overflow:hidden;}
 .design-stage {flex:none; min-height:0;}
+.design-stage-aside {position:absolute; left:-200vw; width:100%; visibility:hidden; pointer-events:none;}
 .design-stage-fullscreen {display:flex; flex-direction:column; flex:1; background:#eadecf;}
 .design-live-preview {display:block; width:100%;}
 .design-stage-fullscreen .design-live-preview {flex:1; min-height:0; height:0;}
@@ -592,7 +600,7 @@
 .editor-workspace {flex:1; min-height:0; display:flex; flex-direction:column; background:#fffaf4;}
 .editor-workspace[hidden] {display:none;}
 .category-row {display:flex; align-items:center; flex:none; background:#fffaf4;}
-.drawer-close {flex:none; min-width:48px; min-height:46px; margin:0; padding:0 6px; font-size:14px; color:#805024; background:#f6eadd;}
+.drawer-close {flex:none; font-weight:600; min-width:48px; min-height:46px; margin:0; padding:0 6px; font-size:14px; color:#805024; background:#f6eadd;}
 .category-row .design-categories {min-width:0; flex:1; box-sizing:border-box;}
 .design-categories .group-tab {padding:0 8px;}
 .design-drawer-handle {margin:auto auto 0; min-height:44px; background:transparent; color:#5b3a2e; gap:8px;}
@@ -611,7 +619,11 @@
 .editor-scroll {flex:1; min-height:0; height:0; box-sizing:border-box;}
 .design-drawer {padding-bottom:10px;}
 .design-drawer .material-card {background:#fffaf4; padding:0 12px 10px;}
-.material-actions {justify-content:space-between; margin:0; padding:0;}
+.material-actions {justify-content:flex-start; margin:0; padding:0; min-height:44px;}
+.material-actions .tool {flex:none; padding:0 4px; font-size:14px;}
+.material-actions .fold-options {color:#705849;}
+.material-actions .more-options {font-weight:600;}
+.material-actions .material-hint {margin-right:auto; line-height:1.35;}
 .material-hint {font-size:14px; margin:0;}
 .material-actions .more-options, .extras-toggle {min-height:44px; font-size:14px; color:#5b3a2e;}
 .extras-toggle {margin:0 12px;}
@@ -624,6 +636,7 @@
 .option-thumb {position:relative; border-radius:10px; overflow:hidden; background:#f6eee6;}
 .option-selected .option-thumb::after {content:""; position:absolute; inset:0; border:2px solid #925322; border-radius:10px;}
 .option-image,.option-placeholder {display:block; width:100%; height:clamp(54px,15vw,84px);}
+.materials-large .option-image,.materials-large .option-placeholder {height:clamp(80px,25vw,132px);}
 .option-usage {position:absolute; right:2px; top:2px; padding:2px 5px; border-radius:8px; font-size:13px; background:#fffaf4; color:#693e23;}
 .option-selected .option-usage {background:#86512d; color:#fff;}
 .option-name {margin:5px 0 1px; text-wrap:balance;}
@@ -636,9 +649,17 @@
 @media(min-width:480px) {.design-material-grid {grid-template-columns:repeat(auto-fill,minmax(103px,1fr));}}
 @media(max-width:355px) {.design-material-grid {column-gap:6px;} .option-metadata {font-size:14px;}}
 .variant-strip .instance {min-height:44px; padding:0 12px; font-size:15px; line-height:44px;}
-.confirm-toggle {width:100%; margin:0; padding:0; min-height:46px; text-align:left; font-size:16px; background:transparent; color:#784921;}
+.confirm-toggle {display:flex; justify-content:space-between; width:100%; margin:0; padding:0; min-height:46px; text-align:left; font-size:16px; background:transparent; color:#784921;}
 .design-confirm .confirm-total text {font-size:22px;}
-.design-contact {padding:12px 0;}
+.confirm-heading,.contact-heading {display:flex; align-items:center; justify-content:space-between; gap:5px 10px; flex-wrap:wrap;}
+.confirm-heading .basis-title,.contact-heading .basis-label {margin:0;}
+.confirm-measures {display:flex; flex-wrap:wrap; gap:5px 14px; margin:9px 0 4px; color:#5b3a2e; font-size:16px;}
+.confirm-total {font-size:15px;}
+.contact-heading {font-size:16px;}
+.contact-methods {display:grid; grid-template-columns:1.3fr 1fr; gap:10px;}
+.contact-methods button {margin:0; padding:0 6px; min-height:46px; font-size:16px; border-radius:24px; color:#603d27; background:#f3e6d8; line-height:1.3;}
+.contact-methods button:first-child {background:#664330; color:#fffaf4;}
+.contact-heading .contact-change {margin:0; font-size:16px; padding:0 8px; background:#f4e8db; color:#673a20; border-radius:22px; min-height:44px;}
 .design-contact label {display:flex; min-height:48px; align-items:center; font-size:16px;}
 @media(max-width:360px) {
     .design-camera-button {padding:0 1px; font-size:14px;}
@@ -657,10 +678,10 @@
 .confirm-spec {display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid #e7dbcf; color:#6f584a;}
 .confirm-spec text {color:#5b3a2e; font-weight:650;}
 .design-confirm textarea {width:100%; box-sizing:border-box; padding:9px; min-height:68px; height:78px;
-    border:1px solid #e7dbcf; border-radius:8px; margin-top:7px; background:#fffdfa; font-size:14px;}
+    border:1px solid #e7dbcf; border-radius:8px; margin-top:7px; background:#fffdfa; font-size:16px;}
 .confirm-materials {margin:10px 0; background:#faf1e7; padding:1px 10px 7px; border-radius:9px;}
 .confirm-line {display:grid; grid-template-columns:45px minmax(0,1fr) auto; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #e7d9cb;}
 .confirm-line product-photo {width:44px; height:44px; overflow:hidden; border-radius:6px; background:#efe4d8;}
 .confirm-line > view {grid-column:2; min-width:0; font-size:14px; color:#40291f; overflow-wrap:anywhere;}
-.confirm-line text {font-size:13px; color:#6f584a;}
+.confirm-line text {font-size:15px; color:#6f584a;}
 .design-contact {display:grid; gap:6px; padding:6px 0;}

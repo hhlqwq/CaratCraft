@@ -122,6 +122,7 @@ function initialDesignerState() {
         previewFullscreen: false,
         previewPanMode: false,
         drawerOpen: true,
+        materialsExpanded: false,
         accessoryView: '',
         activeMaterial: null,
         basisShowLengthGuide: false,
@@ -742,6 +743,7 @@ Page({
         }
         for (const option of basisChains) option.familyFirst = firstByName.get(option.name) === option.id;
         this.setData({
+            materialsExpanded: false,
             basisEditing: editing,
             drawerOpen: true,
             basisShowLengthGuide: false,
@@ -955,7 +957,7 @@ Page({
         try {
             const next = arrangement.edit(arrangementOptionIds, replacing ? 'replace' : 'insert', index, id, count);
             return this.applyCandidate(next, {activeIndex: replacing ? index : index + count,
-                editMode: 'insert', showBatch: false, addCount: 1, panelAnchor: 'editor-selection'});
+                editMode: 'insert', showBatch: false, materialsExpanded: false, addCount: 1, panelAnchor: 'editor-selection'});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
         }
@@ -1177,7 +1179,12 @@ Page({
 
     /** 隐藏或展开材料区, 选中的实例和镜头继续保留. */
     toggleDrawer() {
-        this.setData({drawerOpen: !this.data.drawerOpen});
+        this.setData({drawerOpen: !this.data.drawerOpen, materialsExpanded: false});
+    },
+
+    /** 展开材料区时保留画布节点和抽屉位置, 返回搭配时不重置视角. */
+    toggleMaterialSpace() {
+        this.setData({materialsExpanded: !this.data.materialsExpanded});
     },
 
     /** 全屏和普通编辑共享同一画布, 不重新载入作品. */
@@ -1808,7 +1815,7 @@ Page({
             });
             return;
         }
-        this.setData({flowStage: 'confirm', basisEditing: false, confirmAnchor: '', showMaterials: false});
+        this.setData({flowStage: 'confirm', materialsExpanded: false, basisEditing: false, confirmAnchor: '', showMaterials: false});
         this.selectAccountPhone();
     },
 

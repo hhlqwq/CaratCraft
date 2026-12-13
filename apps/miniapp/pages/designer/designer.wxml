@@ -77,7 +77,7 @@
         </view>
     </view>
     <view class="editor-shell {{previewFullscreen ? 'editor-shell-fullscreen' : ''}} {{flowStage === 'confirm' ? 'editor-shell-confirm' : ''}}" wx:if="{{goodsId && !loadingConfig && !resolvingDefaults && !configError && flowStage !== 'basis'}}">
-        <view class="design-stage {{previewFullscreen ? 'design-stage-fullscreen' : ''}}">
+        <view class="design-stage {{previewFullscreen ? 'design-stage-fullscreen' : materialsExpanded ? 'design-stage-aside' : ''}}">
             <view class="design-camera-tools" wx:if="{{flowStage === 'edit'}}">
                 <button class="design-camera-button" bindtap="toggleFullscreen">
                     <text class="camera-icon" aria-hidden="true">{{previewFullscreen ? '×' : '⛶'}}</text>{{previewFullscreen ? '退出全屏' : '全屏'}}
@@ -89,7 +89,7 @@
                 <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="undoArrangement" disabled="{{!canUndo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↶</text>撤销</button>
                 <button wx:if="{{!previewFullscreen}}" class="design-camera-button" bindtap="redoArrangement" disabled="{{!canRedo || saving || checkingEdit}}"><text class="camera-icon" aria-hidden="true">↷</text>重做</button>
             </view>
-            <necklace-3d class="design-live-preview" id="design-preview" obscured="{{!!materialInfo || !!editConflict}}" capture-enabled interactive-tools="{{flowStage === 'edit'}}"
+            <necklace-3d class="design-live-preview" id="design-preview" obscured="{{materialsExpanded || !!materialInfo || !!editConflict}}" capture-enabled interactive-tools="{{flowStage === 'edit'}}"
                 fullscreen="{{previewFullscreen}}" compact="{{flowStage === 'confirm'}}" read-only="{{flowStage === 'confirm'}}"
                 option-ids="{{arrangementOptionIds}}" groups="{{componentGroups}}"
                 length-rules="{{lengthRules}}" spacing-mm="{{layoutSpacingMm}}" offset-mm="{{layoutOffsetMm}}"
@@ -115,7 +115,7 @@
                 <button class="group-tab {{activeGroupType === 'accessory' && !accessoryView ? 'group-tab-active' : ''}}" data-type="accessory" bindtap="switchGroup">配饰</button>
                 <button class="group-tab {{activeGroupType === 'clasp' ? 'group-tab-active' : ''}}" data-type="clasp" bindtap="switchGroup">尾扣</button>
             </scroll-view>
-                <button class="drawer-close" bindtap="toggleDrawer">收起</button>
+                <button class="drawer-close" bindtap="toggleMaterialSpace" aria-expanded="{{materialsExpanded}}">{{materialsExpanded ? '看作品' : '展开'}}</button>
             </view>
         <scroll-view wx:if="{{drawerOpen || basisEditing}}"
                      class="editor-scroll design-drawer" scroll-y scroll-into-view="{{panelAnchor}}" bindscroll="clearPanelAnchor">
@@ -145,9 +145,10 @@
         <view id="editor-materials" class="material-card" wx:if="{{!basisEditing}}">
             <view class="material-actions">
                 <text class="material-hint" wx:if="{{checkingEdit}}">正在核对尺寸与库存…</text>
-                <text class="material-hint" wx:elif="{{editMode === 'replace'}}">点同类材料，只替换当前这一件。</text>
+                <text class="material-hint" wx:elif="{{editMode === 'replace'}}">点图替换选中材料</text>
                 <text class="material-hint" wx:elif="{{addCount > 1}}">下次添加 {{addCount}} {{activeGroupType === 'pearl' ? '颗' : '件'}}</text>
-                <text class="material-hint" wx:else>{{activeGroupType === 'clasp' || activeGroupType === 'chain' ? '点选要使用的款式' : '点图添加 · 图片仅供参考'}}</text>
+                <text class="material-hint" wx:else>{{activeGroupType === 'clasp' || activeGroupType === 'chain' ? '点图选用' : '点图添加'}}</text>
+                <button wx:if="{{!materialsExpanded}}" class="tool fold-options" bindtap="toggleDrawer">收起材料</button>
                 <button class="tool more-options" bindtap="toggleBatch" wx:if="{{editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">{{showBatch ? '收起数量' : '批量添加'}}</button>
             </view>
             <label class="add-count" wx:if="{{showBatch && editMode === 'insert' && (activeGroupType === 'pearl' || activeGroupType === 'accessory')}}">一次添加<input adjust-position="{{false}}" class="copy-count" type="number" maxlength="4" value="{{addCount}}" bindinput="changeAddCount" disabled="{{saving || checkingEdit}}" /></label>
@@ -160,7 +161,7 @@
                         data-variant="{{item}}" bindtap="selectMaterialVariant">{{item}}</button>
             </scroll-view>
             <view wx:if="{{!activeOptions.length}}" class="material-hint">当前没有可选材料</view>
-            <view class="design-material-grid">
+            <view class="design-material-grid {{materialsExpanded ? 'materials-large' : ''}}">
                 <view class="option {{option.editing ? 'option-selected' : ''}}"
                             wx:for="{{activeOptions}}" wx:for-item="option" wx:key="id"
                             data-id="{{option.id}}">
@@ -281,35 +282,48 @@
 
     <scroll-view wx:if="{{flowStage === 'confirm'}}" class="editor-scroll confirm-scroll" scroll-y scroll-into-view="{{confirmAnchor}}">
         <view class="design-confirm">
-            <view class="confirm-heading"><view class="basis-title">确认你的作品</view><text class="basis-muted">请核对搭配，商家确认后提供正式报价。</text></view>
+            <view class="confirm-heading">
+                <view class="basis-title">确认作品</view>
+                <view class="confirm-total">参考估价 <text>¥{{quote.totalPrice}}</text></view>
+            </view>
+            <view class="confirm-measures">
+                <text wx:if="{{estimatedLengthCm}}">成品 {{estimatedLengthCm}} cm</text>
+                <text>珍珠 {{pearlCount}} 颗</text>
+                <text wx:if="{{wearingClearanceCm !== ''}}">佩戴余量 {{wearingClearanceCm}} cm</text>
+            </view>
+            <view class="basis-muted">提交后由商家报价，无需付款。</view>
             <view wx:if="{{quote.evaluationAllowed}}" class="basis-warning" role="status">
                 <view>可提交制作评估</view>
                 <view>{{quote.sizing.notice}}</view>
             </view>
-            <view wx:if="{{estimatedLengthCm}}" class="confirm-spec">预计成品 <text>{{estimatedLengthCm}} cm</text></view>
-            <view wx:if="{{wearingClearanceCm !== ''}}" class="confirm-spec">佩戴余量 <text>{{wearingClearanceCm}} cm</text></view>
-            <view class="confirm-spec">珍珠 <text>{{pearlCount}} 颗</text></view>
-            <view class="confirm-spec confirm-total">参考估价 <text>¥{{quote.totalPrice}}</text></view>
-            <view class="design-contact" id="design-contact">
-                <view class="basis-label">定制联系方式</view>
-                <view wx:if="{{designPhone}}" class="confirm-spec">联系号码 <text>{{designPhone}}</text></view>
-                <button class="secondary" bindtap="chooseDesignPhone" disabled="{{saving}}">{{designPhone ? '更换本次号码' : '填写手机号'}}</button>
-                <button wx:if="{{!designPhone}}" class="secondary" open-type="getPhoneNumber" bindgetphonenumber="authorizeDesignPhone"
-                        loading="{{authorizingDesign}}" disabled="{{authorizingDesign || saving}}">使用微信手机号</button>
-                <checkbox-group wx:if="{{designPhone}}" id="design-contact-consent" bindchange="allowDesignContact">
-                    <label><checkbox value="agree" checked="{{designContactConsent}}" disabled="{{saving}}" />同意商家就本次定制联系我</label>
-                </checkbox-group>
-                <view wx:if="{{designPhoneError}}" class="basis-warning" role="status">{{designPhoneError}}</view>
-            </view>
             <view class="confirm-materials">
-                <button class="confirm-toggle" bindtap="toggleMaterials">{{showMaterials ? '收起材料明细 −' : '查看材料和用量 ＋'}}</button>
+                <button class="confirm-toggle" bindtap="toggleMaterials" aria-expanded="{{showMaterials}}">
+                    <text>{{showMaterials ? '收起明细' : '用料和费用'}}</text>
+                    <text>{{showMaterials ? '−' : '查看明细 ›'}}</text>
+                </button>
+                <view wx:if="{{showMaterials && quote.basePrice != null}}" class="confirm-spec">参考加工费 <text>¥{{quote.basePrice}}</text></view>
                 <view wx:if="{{showMaterials}}" class="confirm-line" wx:for="{{confirmationLines}}" wx:key="optionId">
                     <product-photo wx:if="{{item.photo}}" class="confirm-photo" src="{{item.photo}}" label="{{item.title}}" />
                     <view><view>{{item.title}}</view><text>{{item.size ? item.size + ' · ' : ''}}{{item.usage}}</text></view>
                     <text>¥{{item.linePrice}}</text>
                 </view>
             </view>
-            <view class="confirm-spec" wx:if="{{quote.basePrice != null}}">参考加工费 <text>¥{{quote.basePrice}}</text></view>
+            <view class="design-contact" id="design-contact">
+                <view class="contact-heading">
+                    <view class="basis-label">联系方式</view>
+                    <text wx:if="{{designPhone}}">{{designPhone}}</text>
+                    <button wx:if="{{designPhone}}" bindtap="chooseDesignPhone" disabled="{{saving}}" class="contact-change">更换号码</button>
+                </view>
+                <view class="contact-methods" wx:if="{{!designPhone}}">
+                    <button open-type="getPhoneNumber" bindgetphonenumber="authorizeDesignPhone"
+                            loading="{{authorizingDesign}}" disabled="{{authorizingDesign || saving}}">使用微信手机号</button>
+                    <button bindtap="chooseDesignPhone" disabled="{{authorizingDesign || saving}}">手动填写</button>
+                </view>
+                <checkbox-group wx:if="{{designPhone}}" id="design-contact-consent" bindchange="allowDesignContact">
+                    <label><checkbox value="agree" checked="{{designContactConsent}}" disabled="{{saving}}" />同意商家就本次定制联系我</label>
+                </checkbox-group>
+                <view wx:if="{{designPhoneError}}" class="basis-warning" role="status">{{designPhoneError}}</view>
+            </view>
             <label class="basis-label">备注（选填）<textarea value="{{notes}}" maxlength="200" bindinput="inputNotes" placeholder="告诉商家你在意的细节" disabled="{{saving}}" /></label>
         </view>
     </scroll-view>
@@ -338,7 +352,7 @@
                 <view wx:if="{{materialInfo.facts}}">{{materialInfo.facts}}</view>
                 <view class="part-hint" wx:if="{{materialInfo.hint}}">{{materialInfo.hint}}</view>
                 <view class="part-hint" wx:if="{{materialInfo.referenceOnly}}">该规格待商家确认，暂不可下单。</view>
-                <view wx:if="{{materialInfo.photo}}" class="part-credit">{{materialInfo.photoKind}} · 材质、尺寸和珠孔以商家确认为准</view>
+                <view wx:if="{{materialInfo.photo}}" class="part-credit">{{materialInfo.photoKind}} · 规格以商家确认为准</view>
                 <view class="part-credit" wx:if="{{materialInfo.credit}}">{{materialInfo.credit}}</view>
             </scroll-view>
             <view class="part-actions">
