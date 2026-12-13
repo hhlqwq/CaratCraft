@@ -1,9 +1,12 @@
 Page({
-    data: {phone: '', consent: false, error: '', target: '需求'},
+    data: {phone: '', consent: false, error: '', target: '需求', resume: false},
 
     /** 从可用入口确定本次联系用途. */
     onLoad(options) {
-        this.setData({target: options?.from === 'design' ? '定制申请' : '购买需求'});
+        this.setData({
+            target: options?.from === 'design' ? '定制申请' : '购买需求',
+            resume: options?.resume === '1',
+        });
     },
 
     /** 输入过程中只保留手机号数字. */

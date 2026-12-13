@@ -1,7 +1,6 @@
 const util = require('../../../utils/util.js');
 const api = require('../../../config/api.js');
 
-/** 我的设计页面 / My designs page. */
 /** 只换算快照的展示单位, 不改动原始毫米值. */
 function lengthLabel(sizing) {
     const finished = Number(sizing?.estimatedFinishedLengthMm);
@@ -18,7 +17,6 @@ Page({
         signedIn: false,
         page: 1,
         total: 0,
-        payingSnapshotId: 0,
     },
 
     /** 页面显示时读取当前用户的设计快照 / Loads the current user's design snapshots. */
@@ -48,17 +46,16 @@ Page({
                     const submitted = item.request?.snapshotVersion === item.version;
                     return {
                         id: item.id,
-                        title: configuration.designName || '定制项链',
+                        title: configuration.designName || item.goodsName || '定制项链',
                         goodsId: item.goodsId,
                         version: item.version,
                         sizing,
                         lengthLabel: lengthLabel(sizing),
                         previewPng: configuration.previewThumbnailPng || '',
-                        hasPreview: Boolean(configuration.previewPng),
                         request: item.request,
                         submitted,
                         canContinue: item.status === 'DRAFT',
-                        canPay: item.status === 'DRAFT' && !item.request && Boolean(sizing && sizing.ready === true),
+                        canReview: item.status === 'DRAFT' && !item.request && Boolean(sizing && sizing.ready === true),
                         canViewOrder: item.status === 'ORDERED' && Boolean(item.orderId),
                         orderId: Number(item.orderId || 0),
                         statusText: this.getStatusText(item.status),
@@ -140,42 +137,13 @@ Page({
         }
     },
 
-    /** 跳转到设计器继续编辑 / Opens the designer for editing. */
+    /** 申请前进入原有确认页, 复用重新估价、联系方式和主动同意流程. */
     continueDesign(event) {
-        const goodsId = Number(event.currentTarget.dataset.goodsId || 0);
-        const snapshotId = Number(event.currentTarget.dataset.snapshotId || 0);
-        if (!goodsId || !snapshotId) {
-            wx.showToast({title: '缺少商品信息', icon: 'none'});
-            return;
-        }
-        wx.navigateTo({url: '/pages/designer/designer?snapshotId=' + snapshotId});
-    },
-
-    /** 通过设计编号提交申请或打开已有申请. */
-    submitRequest(event) {
-        const snapshotId = event.currentTarget.dataset.snapshotId;
-        if (!snapshotId || this.data.payingSnapshotId) {
-            return;
-        }
-        const draft = this.data.designList.find((item) => item.id === Number(snapshotId));
-        if (!draft?.hasPreview) {
-            this.continueDesign(event);
-            return;
-        }
-        this.setData({payingSnapshotId: snapshotId});
-        util.request(api.CustomRequests, {snapshotId, snapshotVersion: draft.version}, 'POST', 'application/json')
-            .then(function (response) {
-                if (response.code !== 0) {
-                    throw new Error(response.msg || '提交申请失败');
-                }
-                wx.navigateTo({url: '/pages/ucenter/customRequests/index?id=' + response.data.id + '&submitted=1'});
-            })
-            .catch(function (error) {
-                wx.showToast({title: error.message || '提交申请失败', icon: 'none'});
-            })
-            .finally(() => {
-                this.setData({payingSnapshotId: 0});
-            });
+        const {snapshotId, review} = event.currentTarget.dataset;
+        const draft = this.data.designList.find((item) => Number(item.id) === Number(snapshotId));
+        if (!draft?.canContinue || !Number.isSafeInteger(Number(snapshotId)) || Number(snapshotId) <= 0) return;
+        const suffix = review && draft.canReview ? '&review=1' : '';
+        wx.navigateTo({url: '/pages/designer/designer?snapshotId=' + snapshotId + suffix});
     },
 
     /** 打开设计已经关联的订单 / Opens the order related to a submitted design. */

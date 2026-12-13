@@ -6,32 +6,27 @@
     <consumer-state wx:elif="{{!designList.length}}" title="暂无已保存设计" detail="可从 DIY 首页开始设计。" />
     <navigator wx:if="{{signedIn && !loading && !loadError && !designList.length}}" class="record-button primary" open-type="switchTab" url="/pages/diy/index">开始搭配</navigator>
     <view wx:for="{{designList}}" wx:key="id" class="design-jewel">
-        <view class="design-image">
-            <product-photo wx:if="{{item.previewPng}}" class="record-cover" snapshot="{{item.previewPng}}" />
-            <view wx:else class="record-note">此版本没有保存三维预览</view>
-        </view>
-        <view class="design-jewel-content">
-            <view class="record-head"><view class="record-section-title">{{item.title}}</view>
-                <view class="record-status">{{item.submitted ? '已提交' : item.statusText}}</view></view>
-            <view class="record-subtitle">{{item.createTime}}</view>
-            <navigator wx:if="{{item.request}}" class="record-line" url="/pages/ucenter/customRequests/index?id={{item.request.id}}">
-                查看定制申请 #{{item.request.id}}{{!item.submitted ? ' · 当前草稿有新版本' : ''}}
-            </navigator>
-            <view wx:if="{{item.sizing}}" class="record-note">{{item.lengthLabel}}</view>
-            <view wx:if="{{item.sizing.notice}}" class="record-note">{{item.sizing.notice}}</view>
-            <view class="record-money">{{item.priceText}}</view>
-            <view class="record-actions">
-                <button wx:if="{{item.canContinue}}" class="record-button" size="mini" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
-                <button wx:if="{{item.canContinue}}" class="record-button primary" size="mini"
-                    data-goods-id="{{item.goodsId}}" data-snapshot-id="{{item.id}}"
-                    bindtap="continueDesign">继续搭配</button>
-                <button wx:if="{{item.canPay}}" class="record-button" size="mini"
-                    loading="{{payingSnapshotId === item.id}}" disabled="{{payingSnapshotId > 0}}"
-                    data-goods-id="{{item.goodsId}}" data-snapshot-id="{{item.id}}"
-                    bindtap="submitRequest">提交定制申请</button>
-                <button wx:if="{{item.canViewOrder}}" class="record-button" size="mini"
-                    data-order-id="{{item.orderId}}" bindtap="viewOrder">查看订单</button>
+        <view class="design-summary {{item.previewPng ? 'with-picture' : ''}}">
+            <product-photo wx:if="{{item.previewPng}}" class="design-image" snapshot="{{item.previewPng}}" label="{{item.title}}" />
+            <view>
+                <view class="record-section-title">{{item.title}}</view>
+                <view class="record-number">{{item.createTime}}</view>
+                <view wx:if="{{item.sizing}}" class="record-subtitle">{{item.lengthLabel}}</view>
+                <view class="design-facts">
+                    <text wx:if="{{item.priceText !== '--'}}" class="record-money">估价 {{item.priceText}}</text>
+                    <text class="design-stage">{{item.submitted ? '已提交' : item.statusText}}</text>
+                </view>
             </view>
+        </view>
+        <view wx:if="{{item.sizing.notice}}" class="record-note">{{item.sizing.notice}}</view>
+        <navigator wx:if="{{item.request}}" class="record-line" url="/pages/ucenter/customRequests/index?id={{item.request.id}}">
+            查看定制申请 #{{item.request.id}}{{!item.submitted ? ' · 当前草稿有新版本' : ''}} ›
+        </navigator>
+        <view class="record-actions" wx:if="{{item.canContinue || item.canViewOrder}}">
+            <button wx:if="{{item.canContinue}}" class="design-remove" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
+            <button wx:if="{{item.canContinue}}" class="record-button {{item.canReview ? '' : 'primary'}}" data-snapshot-id="{{item.id}}" bindtap="continueDesign">继续搭配</button>
+            <button wx:if="{{item.canReview}}" class="record-button primary" data-review="{{true}}" data-snapshot-id="{{item.id}}" bindtap="continueDesign">申请定制</button>
+            <button wx:if="{{item.canViewOrder}}" class="record-button" data-order-id="{{item.orderId}}" bindtap="viewOrder">查看订单</button>
         </view>
     </view>
     <button class="record-button design-more" wx:if="{{designList.length < total}}" loading="{{loading}}" bindtap="loadMore">加载更多</button>

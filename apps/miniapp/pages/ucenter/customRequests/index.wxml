@@ -21,7 +21,7 @@
         </view>
     </block>
     <block wx:elif="{{detail}}">
-        <view class="record-hero"><text class="record-title">{{detail.goodsName || '定制项链'}}</text>
+        <view class="record-hero"><text class="record-title">{{detail.design.designName || detail.goodsName || '定制项链'}}</text>
             <view class="record-head"><text class="record-number">申请 #{{detail.request.id}}<text wx:if="{{detail.request.designRevision}}"> · 设计第 {{detail.request.designRevision}} 版</text></text><text class="record-status">{{detail.request.statusText}}</text></view>
         </view>
         <view class="design-record-hero">

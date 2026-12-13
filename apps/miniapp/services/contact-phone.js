@@ -60,9 +60,9 @@ function exchange(requestKey, code) {
 }
 
 /** 只将号码通过页面间事件交还当次交易, 不写 URL 或本地存储. */
-function openForm(entry, onContact) {
+function openForm(entry, onContact, resume = false) {
     const token = wx.getStorageSync('token') || '';
-    return wx.navigateTo({url: '/pages/contact-details/index?from=' + entry,
+    return wx.navigateTo({url: '/pages/contact-details/index?from=' + entry + (resume ? '&resume=1' : ''),
         events: {contact: (value) => {
             if (token && token === wx.getStorageSync('token')) onContact(value);
         }},

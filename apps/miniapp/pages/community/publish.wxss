@@ -1,9 +1,14 @@
 @import "../../styles/studio.wxss";
 
-.publish-page {padding:22px 16px calc(86px + env(safe-area-inset-bottom));}
-.publish-heading {margin-bottom:16px;}
-.publish-heading > text {font:700 29px/1.25 "Songti SC",STSong,serif; color:#40291f;}
-.publish-heading > view,.publish-note {color:#6f584a; font-size:14px; line-height:1.55; margin-top:6px;}
+.publish-page {display:flex; flex-direction:column; height:100vh; overflow:hidden;}
+.publish-scroll {flex:1; min-height:0; height:0;}
+.publish-form {padding:12px 16px 22px;}
+.publish-actions.studio-dock {position:static; flex:none; flex-direction:column;}
+.publish-form label {display:block; padding:12px 0; line-height:1.55;}
+.publish-note {font-size:15px; color:#6f584a; line-height:1.5; margin-top:6px;}
+.design-entry-text .publish-note {font-size:14px;}
+.design-cover {flex:none;}
+.design-cover .design-selection {padding:0 16px;}
 .publish-kind {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px;
     min-height:48px; border-radius:10px; color:#5b3a2e; font-size:16px; background:#f1e7dc;}
 .publish-label {display:block; font-size:16px; color:#40291f; font-weight:650; margin:13px 0 7px;}
@@ -12,12 +17,12 @@
 .design-choice {position:relative; display:block; padding:0; min-width:0; width:100%; margin:0;
     color:#40291f; background:#fffaf4; text-align:left; border-radius:11px; overflow:hidden;}
 .design-choice.selected {box-shadow:inset 0 0 0 2px #9d6737; background:#f2e3d2;}
-.design-thumb {display:block; width:100%; height:clamp(90px,35vw,176px); background:#f1e6da;}
+.design-thumb {display:block; width:100%; height:clamp(84px,26vw,128px); background:#f1e6da;}
 .design-thumb-empty {display:grid; place-items:center; font-size:14px; color:#6f584a;}
 .design-entry-text {display:grid; gap:4px; padding:9px; white-space:normal; font-size:15px;}
 .design-state {position:absolute; right:8px; top:8px; padding:3px 7px; border-radius:11px; color:#fffaf4; background:#5b3a2e;}
-.design-cover {margin:13px 0; border-radius:12px; overflow:hidden;}
-.design-cover-label {padding:10px; color:#5b3a2e; font-weight:650; background:#f1e4d6;}
+.design-selection {display:flex; justify-content:space-between; gap:8px; align-items:center;}
+.design-selection .studio-link {margin:0 0 0 auto; min-height:44px;}
 .story-fields .consumer-field {width:100%; font-size:16px;}
 .content-input {min-height:104px;}
 .post-images {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0;}

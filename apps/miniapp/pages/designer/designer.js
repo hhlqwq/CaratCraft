@@ -597,7 +597,19 @@ Page({
                     this.setArrangement(initialIds, false);
                     this.refreshActiveGroup();
                 } else {
-                    this.updateArrangement(initialIds, false);
+                    const review = this._reviewDraft && restoredConfiguration && !publicMaterials;
+                    this._reviewDraft = false;
+                    const refreshed = this.updateArrangement(initialIds, false);
+                    if (review) {
+                        // 仅本次草稿的估价返回时进入确认页, 离页、换号或手动编辑后不抢占操作.
+                        const quoteSeq = this._quoteSeq;
+                        refreshed.then(() => {
+                            if (!this._unloaded && quoteSeq === this._quoteSeq && configSeq === this._configSeq &&
+                                !this.data.quoteError && this.data.flowStage === 'edit' && !this.data.basisEditing) {
+                                this.submitDesign();
+                            }
+                        });
+                    }
                 }
                 this._savedDesign = this.designFingerprint();
                 this.syncExitProtection();
@@ -1854,7 +1866,7 @@ Page({
             this.setData({manualDesignPhone: phone, designPhone: contact.mask(phone), designPhoneGrant: '',
                 useAccountPhone: false, designContactConsent: true, designPhoneError: ''});
             this.submitAfterContact = resume === true;
-        });
+        }, resume === true);
     },
 
     /** 通过真实微信回调验证定制电话, 切换账号或离开时丢弃结果. */
@@ -1899,6 +1911,7 @@ Page({
         const snapshotId = positiveId(options?.snapshotId);
         const postId = positiveId(options?.postId);
         this._entry = {goodsId, snapshotId, postId};
+        this._reviewDraft = snapshotId && !postId && options?.review === '1';
         this._sourcePost = positiveId(options?.sourcePostId);
         this._freeStyle = options?.free === '1';
         this.loadEntry();

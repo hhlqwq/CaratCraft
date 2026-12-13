@@ -1,10 +1,12 @@
 @import "../../../styles/consumer-records.wxss";
 
-.design-jewel {margin-bottom:22px; background:#fffaf4; border-radius:15px; overflow:hidden;}
-.design-image {position:relative; display:grid; place-items:center; min-height:104px; background:#f1e6da;}
-.design-image .record-cover {margin:0; height:clamp(165px,55vw,295px); border-radius:0;}
-.design-jewel-content {padding:15px;}
-.design-jewel-content .record-section-title {font-size:18px; margin:0;}
-.design-jewel-content .record-subtitle {margin-top:5px;}
-.design-jewel-content .record-money {font-size:17px; margin-top:8px;}
+.design-jewel {padding:10px 0 17px; margin-bottom:9px; border-bottom:1px solid #e6d9cb;}
+.design-summary.with-picture {display:grid; grid-template-columns:clamp(86px,28vw,126px) minmax(0,1fr); align-items:center; gap:13px;}
+.design-image {display:block; width:100%; aspect-ratio:1; background:#f0e5d9; border-radius:12px; overflow:hidden;}
+.design-jewel .record-section-title {font-size:18px; line-height:1.35; margin-bottom:3px; overflow-wrap:anywhere;}
+.design-jewel .record-subtitle {margin-top:4px;}
+.design-facts {display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; align-items:center; margin-top:5px;}
+.design-stage {font-size:14px; color:#805024;}
+.design-remove {margin:0 auto 0 0; padding:0 6px 0 0; min-height:44px; background:transparent; color:#735f53; font-size:15px;}
+.design-jewel .record-button {min-width:84px; flex:1; max-width:112px; padding:8px 6px;}
 .design-more {width:100%;}

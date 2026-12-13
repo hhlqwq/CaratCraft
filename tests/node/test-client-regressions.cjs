@@ -605,3 +605,24 @@ test('上传图片同源地址可以在小程序显示', () => {
     assert.equal(data.data.listPicUrl, '/static/images/logo.png');
     assert.equal(data.data.name, '/upload/这是商品名称');
 });
+
+test('草稿只有具备申请条件且主动选择核对时才进入确认页', () => {
+    let page;
+    const urls = [];
+    load('apps/miniapp/pages/ucenter/design/design.js', {
+        '../../../config/api.js': {},
+        '../../../utils/util.js': {},
+    }, {
+        Page: (definition) => { page = definition; },
+        wx: {navigateTo: ({url}) => urls.push(url)},
+    });
+    page.data.designList = [{id: 8, canContinue: true, canReview: true}, {id: 9, canContinue: true}];
+    for (const [snapshotId, review] of [[8, true], [8, false], [9, true], [10, true]]) {
+        page.continueDesign({currentTarget: {dataset: {snapshotId, review}}});
+    }
+    assert.deepEqual(urls, [
+        '/pages/designer/designer?snapshotId=8&review=1',
+        '/pages/designer/designer?snapshotId=8',
+        '/pages/designer/designer?snapshotId=9',
+    ]);
+});

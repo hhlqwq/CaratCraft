@@ -12,6 +12,8 @@ Page({
         images: [],
         designs: [],
         visibleDesigns: 6,
+        choosing: false,
+        formAnchor: '',
 
         selectedDesignId: '',
         coverScene: {},
@@ -60,10 +62,9 @@ Page({
                 });
                 this.setData({
                     designs: designs.map((row) => ({
-                        snapshotThumb: this.designThumbnail(row),
                         ...row,
+                        ...this.designSummary(row),
                         key: String(row.id),
-                        label: row.goodsName || '珍珠项链',
                         cover: /^\/upload\//.test(row.previewUrl || '')
                             ? api.ApiOrigin + row.previewUrl
                             : (/^https:\/\//i.test(row.previewUrl || '') ? row.previewUrl : ''),
@@ -81,13 +82,28 @@ Page({
                 this.setData({loadingDesigns: false});
             });
     },
-    /** 仅使用本人设计中已经保存的缩略图. */
-    designThumbnail(row) {
+    /** 用本人保存的名称和缩略图区分相同模板的作品, 不自动将私人标题发布到社区. */
+    designSummary(row) {
+        let config;
         try {
-            return JSON.parse(row.configurationJson || '{}').previewThumbnailPng || '';
+            config = JSON.parse(row.configurationJson || '{}');
         } catch {
-            return '';
+            config = null;
         }
+        return {
+            label: config?.designName || row.goodsName || '珍珠项链',
+            snapshotThumb: config?.previewThumbnailPng || '',
+        };
+    },
+
+    /** 收起列表并继续使用原作品. */
+    keepDesign() {
+        this.setData({choosing: false, formAnchor: 'publish-top'});
+    },
+
+    /** 展开选择时保留已填的标题和心得, 换作品后需要重新同意公开. */
+    changeDesign() {
+        if (!this.data.saving) this.setData({choosing: true, formAnchor: ''});
     },
 
     /** 逐步展开作品卡片, 保持本次选中的版本. */
@@ -98,7 +114,7 @@ Page({
     /** 改动内容后使用新发布键, 未修改的网络重试沿用原键. */
     changed() {
         this._requestKey = community.requestKey();
-        this.setData({error: ''});
+        this.setData({error: '', formAnchor: ''});
     },
     /** 标题和正文始终按纯文本提交. */
     input(event) {
@@ -113,17 +129,20 @@ Page({
     },
     /** 切换分享类型时不默认授权设计公开. */
     kind(event) {
-        this.setData({kindIndex: Number(event.detail.value), consent: false, images: []});
+        this.setData({kindIndex: Number(event.detail.value), consent: false, images: [], choosing: false, formAnchor: ''});
         this.changed();
     },
     /** 明确选择本人草稿后再次确认公开. */
     selectDesign(event) {
         const selectedDesignId = String(event.currentTarget.dataset.id);
-        if (this.data.saving || this.data.selectedDesignId === selectedDesignId ||
-            !this.data.designs.some((row) => row.key === selectedDesignId)) return;
-        this.setData({selectedDesignId, consent: false, designError: ''});
-        this.updateCoverScene();
+        if (this.data.saving || !this.data.designs.some((row) => row.key === selectedDesignId)) return;
+        if (this.data.selectedDesignId === selectedDesignId) {
+            this.keepDesign();
+            return;
+        }
         this.changed();
+        this.setData({selectedDesignId, choosing: false, formAnchor: 'publish-top', consent: false, designError: ''});
+        this.updateCoverScene();
     },
     /** 将保存的材料排列投影为公开封面, 不传入私人尺寸、刻字或用户资料. */
     updateCoverScene() {
@@ -223,11 +242,14 @@ Page({
     },
     /** 提交期间冻结编辑, 失败保留正文、图片和幂等键. */
     submit() {
-        if (this._submitted || this.data.saving || this.data.uploading || !community.loggedIn()) {
+        if ((this.data.kindIndex === 0 && this.data.choosing) || this._submitted || this.data.saving || this.data.uploading || !community.loggedIn()) {
             return;
         }
         if (!this.data.title.trim() || (this.data.kindIndex !== 0 && !this.data.content.trim())) {
-            this.setData({error: '请填写标题和正文'});
+            this.setData({
+                error: !this.data.title.trim() ? '请填写作品标题' : '请填写搭配心得',
+                formAnchor: !this.data.title.trim() ? 'story-title' : 'story-content',
+            });
             return;
         }
         const design = this.data.designs.find((row) => row.key === this.data.selectedDesignId);
@@ -237,7 +259,7 @@ Page({
                 return;
             }
             if (!this.data.consent) {
-                this.setData({error: '请确认同意公开所选设计的材料排列'});
+                this.setData({error: '请确认同意公开所选设计的材料排列', formAnchor: 'story-consent'});
                 return;
             }
         }

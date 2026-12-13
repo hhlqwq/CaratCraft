@@ -12,5 +12,5 @@
         </checkbox-group>
         <view wx:if="{{error}}" class="contact-error" role="alert">{{error}}</view>
     </view>
-    <button class="service-action" bindtap="continueSubmit">确认并继续提交</button>
+    <button class="service-action" bindtap="continueSubmit">{{resume ? '确认并继续提交' : '确认并返回'}}</button>
 </view>
