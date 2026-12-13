@@ -6,7 +6,7 @@
     </view>
     <consumer-state wx:if="{{loading && !comments.length}}" kind="loading" title="正在读取评价" />
     <consumer-state wx:elif="{{error}}" kind="error" title="评价暂时无法显示" detail="{{error}}" action="重试" bind:action="getCommentList" />
-    <consumer-state wx:elif="{{!comments.length}}" title="暂无已公开的评价" />
+    <consumer-state wx:elif="{{!comments.length}}" title="{{showType == 1 ? '暂无带图评价' : '暂无已公开的评价'}}" />
     <view wx:for="{{comments}}" wx:key="id" class="review-entry">
         <view class="record-head"><text class="record-section-title">{{item.userInfo.nickname || '顾客'}}</text><text class="record-number">{{item.addTimeText}}</text></view>
         <text class="record-read">{{item.content}}</text>

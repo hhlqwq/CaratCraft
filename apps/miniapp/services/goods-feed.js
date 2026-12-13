@@ -54,4 +54,34 @@ function readGoodsPage(page, filters, reset = true) {
     );
 }
 
-module.exports = {readGoodsPage};
+// 打开分类不改变价格排序, 选择后仅刷新商品, 不重复加载头图.
+const shelfFilters = {
+    /** 展开分类, 或在原分类内切换综合及价格排序. */
+    openSortFilter(event) {
+        const id = event.currentTarget.id;
+        if (id === 'categoryFilter') {
+            this.setData({categoryFilter: !this.data.categoryFilter});
+            return;
+        }
+        const byPrice = id === 'priceSort';
+        const ascending = this.data.currentSortType === 'price' && this.data.currentSortOrder === 'asc';
+        this.setData({
+            currentSortType: byPrice ? 'price' : 'default',
+            currentSortOrder: byPrice && !ascending ? 'asc' : 'desc',
+            categoryFilter: false,
+        });
+        return this.getGoodsList();
+    },
+
+    /** 依据绑定按钮而非内层文字确定分类, 保留当前排序. */
+    selectCategory(event) {
+        const item = this.data.filterCategory[event.currentTarget.dataset.categoryIndex];
+        if (!item) return;
+        this.setData({categoryFilter: false});
+        if (Number(item.id) === Number(this.data.categoryId)) return;
+        this.setData({categoryId: item.id});
+        return this.getGoodsList();
+    },
+};
+
+module.exports = {readGoodsPage, shelfFilters};

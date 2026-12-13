@@ -15,10 +15,10 @@
         <view class="record-tabs">
             <button class="record-tab {{currentSortType === 'default' || currentSortType === 'id' ? 'active' : ''}}" bindtap="openSortFilter" id="defaultSort">综合</button>
             <button class="record-tab {{currentSortType === 'price' ? 'active' : ''}}" bindtap="openSortFilter" id="priceSort">价格{{currentSortType === 'price' ? (currentSortOrder === 'asc' ? ' ↑' : ' ↓') : ''}}</button>
-            <button class="record-tab {{currentSortType === 'category' ? 'active' : ''}}" bindtap="openSortFilter" id="categoryFilter">分类</button>
+            <button wx:if="{{filterCategory.length > 1 || categoryId}}" class="record-tab {{categoryFilter || categoryId ? 'active' : ''}}" bindtap="openSortFilter" id="categoryFilter">{{categoryFilter ? '收起分类' : '分类'}}</button>
         </view>
         <view wx:if="{{categoryFilter}}" class="record-region">
-            <button wx:for="{{filterCategory}}" wx:key="id" class="{{item.checked ? 'current' : ''}}" data-category-index="{{index}}" bindtap="selectCategory">{{item.name}}</button>
+            <button wx:for="{{filterCategory}}" wx:key="id" class="{{item.id == categoryId ? 'current' : ''}}" data-category-index="{{index}}" bindtap="selectCategory">{{item.name}}</button>
         </view>
     </view>
 </template>

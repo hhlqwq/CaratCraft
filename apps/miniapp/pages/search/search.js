@@ -1,4 +1,4 @@
-const {readGoodsPage} = require('../../services/goods-feed.js');
+const {readGoodsPage, shelfFilters} = require('../../services/goods-feed.js');
 const {readPage, withPageReads, invalidatePageRead} = require('../../services/page-read.js');
 const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
@@ -126,12 +126,13 @@ Page(
         },
         /** 将点击的建议词设为当前搜索词并执行搜索. */
         onKeywordTap(event) {
-            this.getSearchResult(event.target.dataset.keyword);
+            this.getSearchResult(event.currentTarget.dataset.keyword);
         },
         /** 按当前关键词发起商品搜索并更新列表状态. */
         getSearchResult(keyword) {
+            invalidatePageRead(this, 'SearchHelper');
             this.setData({
-                keyword: keyword,
+                keyword: String(keyword || '').trim(),
                 page: 1,
                 categoryId: 0,
                 goodsList: [],
@@ -139,62 +140,7 @@ Page(
 
             this.getGoodsList();
         },
-        /** 切换排序或筛选条件并重新加载商品列表. */
-        openSortFilter(event) {
-            const currentId = event.currentTarget.id;
-            switch (currentId) {
-                case 'categoryFilter':
-                    this.setData({
-                        categoryFilter: !this.data.categoryFilter,
-                        currentSortOrder: 'asc',
-                    });
-                    break;
-                case 'priceSort': {
-                    let tmpSortOrder = 'asc';
-                    if (this.data.currentSortOrder == 'asc') {
-                        tmpSortOrder = 'desc';
-                    }
-                    this.setData({
-                        currentSortType: 'price',
-                        currentSortOrder: tmpSortOrder,
-                        categoryFilter: false,
-                    });
-
-                    this.getGoodsList();
-                    break;
-                }
-                default:
-                    //综合排序
-                    this.setData({
-                        currentSortType: 'default',
-                        currentSortOrder: 'desc',
-                        categoryFilter: false,
-                    });
-                    this.getGoodsList();
-            }
-        },
-        /** 应用当前分类筛选并刷新商品列表. */
-        selectCategory(event) {
-            const currentIndex = event.target.dataset.categoryIndex;
-            const filterCategory = this.data.filterCategory;
-            let currentCategory = null;
-            for (const key in filterCategory) {
-                if (key == currentIndex) {
-                    filterCategory[key].selected = true;
-                    currentCategory = filterCategory[key];
-                } else {
-                    filterCategory[key].selected = false;
-                }
-            }
-            this.setData({
-                filterCategory: filterCategory,
-                categoryFilter: false,
-                categoryId: currentCategory.id,
-                page: 1,
-                goodsList: [],
-            });
-            this.getGoodsList();
-        },
+        ...shelfFilters,
         /** 响应键盘确认并执行当前关键词搜索. */
         onKeywordConfirm(event) {
             this.getSearchResult(event.detail?.value ?? this.data.keyword);

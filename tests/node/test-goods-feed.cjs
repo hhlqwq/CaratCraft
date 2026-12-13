@@ -25,7 +25,7 @@ function fixture() {
                     },
     };
     vm.runInNewContext(fs.readFileSync('apps/miniapp/services/goods-feed.js', 'utf8'), context);
-    const page = shared.module.exports.withPageReads({data: {goodsList: []}});
+    const page = shared.module.exports.withPageReads({data: {goodsList: []}, ...context.module.exports.shelfFilters});
     page.setData = (values) => Object.assign(page.data, values);
     page.onLoad({});
     return {
@@ -90,4 +90,26 @@ test('商品列表拒绝损坏分页格式', async () => {
     assert.equal(await first, false);
     assert.ok(f.page.data.readError);
     assert.equal(f.page._goodsFeed.page, 0);
+});
+
+/** 打开分类不能无声切换价格排序, 点击分类内文字与按钮效果相同. */
+test('筛选分类保留价格排序且不重复请求', () => {
+    const {page} = fixture();
+    let reads = 0;
+    page.getGoodsList = () => reads++;
+    page.setData({filterCategory: [{id: 0}, {id: 7}], categoryId: 0});
+    const price = {currentTarget: {id: 'priceSort'}};
+    page.openSortFilter(price);
+    page.openSortFilter(price);
+    page.openSortFilter({currentTarget: {id: 'categoryFilter'}});
+    assert.equal(page.data.currentSortOrder, 'desc');
+    assert.equal(reads, 2);
+    const second = {target: {}, currentTarget: {dataset: {categoryIndex: 1}}};
+    page.selectCategory(second);
+    page.selectCategory(second);
+    assert.equal(page.data.categoryId, 7);
+    assert.equal(page.data.currentSortType, 'price');
+    assert.equal(page.data.currentSortOrder, 'desc');
+    assert.equal(page.data.categoryFilter, false);
+    assert.equal(reads, 3);
 });

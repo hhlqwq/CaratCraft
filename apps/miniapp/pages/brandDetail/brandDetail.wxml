@@ -5,7 +5,8 @@
     <product-photo wx:if="{{brand.appListPicUrl}}" class="shelf-banner" src="{{brand.appListPicUrl}}" />
     <consumer-state wx:if="{{readLoading && !goodsList.length}}" kind="loading" title="正在读取在售首饰" />
     <consumer-state wx:elif="{{readError}}" kind="error" title="在售首饰暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
-    <consumer-state wx:elif="{{!goodsList.length}}" title="暂无在售首饰" />
+    <consumer-state wx:elif="{{!goodsList.length}}" title="此品牌暂无在售首饰" />
+    <navigator wx:if="{{!goodsList.length && !readError && !readLoading}}" class="record-button primary" url="/pages/catalog/catalog">浏览全部成品</navigator>
     <template is="catalog-shelf" data="{{goodsList:goodsList}}" />
     <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
 </view>

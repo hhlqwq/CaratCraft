@@ -7,11 +7,17 @@
                 bindconfirm="onKeywordConfirm" placeholder="{{defaultKeyword.keyword || '输入商品或款式名称'}}" />
             <button wx:if="{{keyword}}" class="search-clear" bindtap="clearKeyword" aria-label="清除关键词">×</button>
         </view>
-        <button class="record-button primary search-submit" bindtap="onKeywordConfirm">搜索</button>
+        <button class="record-button primary search-submit" bindtap="onKeywordConfirm">{{keyword ? '搜索' : '看全部'}}</button>
     </view>
     <consumer-state wx:if="{{readError}}" kind="error" title="搜索暂时不可用" detail="{{readError}}" action="重试" bind:action="retryRead" />
     <consumer-state wx:elif="{{readLoading && !goodsList.length}}" kind="loading" title="正在搜索" />
     <block wx:if="{{!searchStatus}}">
+        <navigator wx:if="{{!keyword && !hotKeyword.length && !historyKeyword.length && !readLoading && !readError}}"
+                   class="search-browse" url="/pages/catalog/catalog">
+            <text class="record-section-title">按品类选购</text>
+            <text class="record-subtitle">项链、耳饰、手链、戒指</text>
+            <view class="studio-arrow"></view>
+        </navigator>
         <view wx:if="{{!keyword && historyKeyword.length}}" class="search-cues">
             <view class="record-head"><text class="record-section-title">搜索历史</text><button class="record-button inline" bindtap="clearHistory">清除</button></view>
             <view class="record-region"><button wx:for="{{historyKeyword}}" wx:key="*this" data-keyword="{{item}}" bindtap="onKeywordTap">{{item}}</button></view>
@@ -26,7 +32,7 @@
         </view>
     </block>
     <block wx:else>
-        <template is="catalog-filters" data="{{currentSortType,currentSortOrder,categoryFilter,filterCategory}}" />
+        <template is="catalog-filters" data="{{currentSortType,currentSortOrder,categoryFilter,filterCategory,categoryId}}" />
         <template is="catalog-shelf" data="{{goodsList:goodsList}}" />
         <consumer-state wx:if="{{!goodsList.length && !readError && !readLoading}}" title="没有找到这类首饰" detail="可以换一个名称或查看其他分类。" />
     </block>

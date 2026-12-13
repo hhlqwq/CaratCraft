@@ -1,11 +1,12 @@
 <import src="../../styles/catalog-shelf.wxml" />
 <view class="records">
     <view class="record-hero"><text class="record-title">近期上新</text></view>
-    <product-photo wx:if="{{bannerInfo.imgUrl}}" class="shelf-banner" src="{{bannerInfo.imgUrl}}" label="{{bannerInfo.name}}" />
-    <template is="catalog-filters" data="{{currentSortType,currentSortOrder,categoryFilter,filterCategory}}" />
+    <product-photo wx:if="{{bannerInfo.imgUrl && goodsList.length}}" class="shelf-banner" src="{{bannerInfo.imgUrl}}" label="{{bannerInfo.name}}" />
+    <template wx:if="{{goodsList.length || categoryId}}" is="catalog-filters" data="{{currentSortType,currentSortOrder,categoryFilter,filterCategory,categoryId}}" />
     <consumer-state wx:if="{{readLoading && !goodsList.length}}" kind="loading" title="正在读取首饰" />
     <consumer-state wx:elif="{{readError}}" kind="error" title="首饰暂时无法显示" detail="{{readError}}" action="重试" bind:action="retryRead" />
-    <consumer-state wx:elif="{{!goodsList.length}}" title="暂无首饰" />
+    <consumer-state wx:elif="{{!goodsList.length}}" title="{{categoryId ? '这个分类暂时没有首饰' : '暂时没有新品'}}" />
+    <navigator wx:if="{{!goodsList.length && !readLoading && !readError}}" class="record-button primary" url="/pages/catalog/catalog">浏览全部成品</navigator>
     <template is="catalog-shelf" data="{{goodsList:goodsList}}" />
     <view class="record-actions"><merchant-contact inline="{{true}}" /></view>
 </view>

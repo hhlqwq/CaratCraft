@@ -57,7 +57,7 @@
         </view>
         <view class="product-section">
             <view class="studio-row"><view class="studio-section-title">评价{{comment.count > 0 ? ' · ' + comment.count : ''}}</view>
-                <navigator wx:if="{{comment.count}}" class="studio-link" url="/pages/comment/comment?valueId={{goods.id}}&amp;typeId=0">查看全部</navigator>
+                <navigator wx:if="{{comment.count}}" class="studio-link" url="{{'/pages/comment/comment?valueId=' + goods.id + '&typeId=0'}}">查看全部</navigator>
             </view>
             <block wx:if="{{comment.count && comment.data}}">
                 <view class="product-review studio-row">

@@ -1,4 +1,4 @@
-const {readGoodsPage} = require('../../services/goods-feed.js');
+const {readGoodsPage, shelfFilters} = require('../../services/goods-feed.js');
 const {readPage, withPageReads} = require('../../services/page-read.js');
 const util = require('../../utils/util.js');
 const api = require('../../config/api.js');
@@ -57,49 +57,6 @@ Page(
             this.getData();
         },
 
-        /** 切换排序或筛选条件并重新加载商品列表. */
-        openSortFilter(event) {
-            const currentId = event.currentTarget.id;
-            switch (currentId) {
-                case 'categoryFilter':
-                    this.setData({
-                        categoryFilter: !this.data.categoryFilter,
-                        currentSortType: 'category',
-                        currentSortOrder: 'asc',
-                    });
-                    break;
-                case 'priceSort': {
-                    let tmpSortOrder = 'asc';
-                    if (this.data.currentSortOrder == 'asc') {
-                        tmpSortOrder = 'desc';
-                    }
-                    this.setData({
-                        currentSortType: 'price',
-                        currentSortOrder: tmpSortOrder,
-                        categoryFilter: false,
-                    });
-
-                    this.getData();
-                    break;
-                }
-                default:
-                    //综合排序
-                    this.setData({
-                        currentSortType: 'default',
-                        currentSortOrder: 'desc',
-                        categoryFilter: false,
-                    });
-                    this.getData();
-            }
-        },
-        /** 应用当前分类筛选并刷新商品列表. */
-        selectCategory(event) {
-            const currentIndex = event.target.dataset.categoryIndex;
-            this.setData({
-                categoryFilter: false,
-                categoryId: this.data.filterCategory[currentIndex].id,
-            });
-            this.getData();
-        },
+        ...shelfFilters,
     })
 );

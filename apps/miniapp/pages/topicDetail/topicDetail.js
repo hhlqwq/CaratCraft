@@ -39,9 +39,9 @@ Page(
         },
         /** 初始化专题详情状态并读取页面所需数据. */
         onLoad(options) {
-            this.setData({
-                id: parseInt(options.id),
-            });
+            const id = Number(options?.id);
+            if (!Number.isSafeInteger(id) || id <= 0) return;
+            this.setData({id});
 
             readPage(
                 this,
@@ -50,11 +50,11 @@ Page(
                 (res) => {
                     if (res.code === 0) {
                         this.setData({
-                            topic: res.data,
+                            topic: res.data || {},
                         });
 
                         /* 使用微信原生富文本组件显示HTML, 不再分发旧解析库. */
-                        this.setData({topicDetailHtml: res.data.content || ''});
+                        this.setData({topicDetailHtml: res.data?.content || ''});
                     }
                 }
             );
@@ -66,7 +66,7 @@ Page(
                 (res) => {
                     if (res.code === 0) {
                         this.setData({
-                            topicList: res.data,
+                            topicList: (res.data || []).filter((item) => Number(item.id) !== id),
                         });
                     }
                 }
