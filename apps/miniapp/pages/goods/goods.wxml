@@ -8,7 +8,7 @@
 <consumer-state wx:if="{{goodsError}}" title="商品暂不可查看" detail="{{goodsError}}" action="重新加载" bindaction="getGoodsInfo" />
 <consumer-state wx:elif="{{loading}}" kind="loading" title="正在读取商品" />
 <view wx:else class="product-page">
-    <swiper wx:if="{{gallery.length > 1}}" class="product-gallery" indicator-dots indicator-active-color="#5b3a2e">
+    <swiper wx:if="{{gallery.length > 1}}" class="product-gallery" bindchange="onGalleryChange" indicator-dots indicator-active-color="#5b3a2e">
         <swiper-item wx:for="{{gallery}}" wx:key="id">
             <product-photo thumbnail="{{true}}" class="gallery-photo" src="{{item.imgUrl}}" label="{{goods.name}}" bindtap="previewGallery" data-url="{{item.imgUrl}}" />
         </swiper-item>
@@ -20,8 +20,7 @@
             <navigator wx:if="{{brand.name}}" class="studio-note" url="/pages/brandDetail/brandDetail?id={{brand.id}}">{{brand.name}}</navigator>
             <view class="product-headline">
                 <view class="studio-title">{{goods.name}}</view>
-                <button wx:if="{{gallery.length || goods.primaryPicUrl || goods.listPicUrl}}" class="photo-link" bindtap="previewGallery"
-                        data-url="{{gallery.length ? gallery[0].imgUrl : goods.primaryPicUrl || goods.listPicUrl}}">看大图</button>
+                <button wx:if="{{gallery.length || goods.primaryPicUrl || goods.listPicUrl}}" class="photo-link" bindtap="previewGallery">看大图</button>
             </view>
             <view wx:if="{{purchaseMode === 'STANDARD'}}" class="product-price">¥{{selectedProduct ? selectedProduct.retailPrice : goods.retailPrice}}</view>
             <view wx:elif="{{purchaseMode === 'CUSTOM'}}" class="studio-note">设计后查看参考估价</view>

@@ -17,6 +17,7 @@ Page({
         submitting: false,
         collecting: false,
         gallery: [],
+        galleryIndex: 0,
         attribute: [],
         issueList: [],
         questions: [],
@@ -157,7 +158,8 @@ Page({
                 goods: detail.info,
                 purchaseMode,
                 openAttr: purchaseMode === 'STANDARD' && this.data.openAttr,
-                gallery: detail.gallery || [],
+                gallery: (detail.gallery || []).filter((photo) => photo?.imgUrl),
+                galleryIndex: 0,
                 attribute: pearlCatalog.parameters(detail.info).concat(detail.attribute || []),
                 issueList: detail.issue || [],
                 comment: detail.comment || {},
@@ -526,6 +528,13 @@ Page({
     addToCart() {
         return this.submitPurchase(false);
     },
+    /** 同步轮播位置, 让看大图与直接点击当前图片打开同一张原图. */
+    onGalleryChange(event) {
+        const index = event.detail.current;
+        if (Number.isInteger(index) && this.data.gallery[index] && index !== this.data.galleryIndex) {
+            this.setData({galleryIndex: index});
+        }
+    },
     /** 支持主图完整预览, 只预览页面实际展示的图片. */
     previewGallery(event) {
         const photoUrl = (url) => {
@@ -537,7 +546,8 @@ Page({
         const gallery = this.data.gallery.map((photo) => photo.imgUrl).filter(Boolean);
         const fallback = this.data.goods.primaryPicUrl || this.data.goods.listPicUrl;
         const urls = (gallery.length ? gallery : fallback ? [fallback] : []).map(photoUrl);
-        const current = photoUrl(event.currentTarget.dataset.url || '');
+        const tapped = event.currentTarget.dataset.url;
+        const current = tapped ? photoUrl(tapped) : urls[this.data.galleryIndex] || urls[0];
         if (urls.includes(current)) wx.previewImage({urls, current});
     },
 

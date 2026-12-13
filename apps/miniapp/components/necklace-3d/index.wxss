@@ -77,5 +77,10 @@
 .scene-toolbar-compact .caption {font-size: 14px; color: #504746;}
 .limitation-compact {font-size: 13px; padding: 3rpx 18rpx;}
 
-.scene-editor {height: clamp(138px, 36vh, 410px); background: #eadecf;}
-.scene-editor.scene-fullscreen {height: 100%;}
+/* 短屏为工具、选中操作、首行选材和安全区留位, 不随点选反复改变画布大小. */
+.scene-editor {
+    height: clamp(138px, 36vh, 410px);
+    max-height: max(138px, calc(100vh - 440px - env(safe-area-inset-bottom)));
+    background: #eadecf;
+}
+.scene-editor.scene-fullscreen {height: 100%; max-height: none;}
