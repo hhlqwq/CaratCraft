@@ -124,17 +124,24 @@
             </view>
             <block wx:else>
                 <view class="design-selection" wx:if="{{activeMaterial}}">
-                    <button class="selection-material" bindtap="clearSelection" disabled="{{checkingEdit || saving}}" aria-label="取消选中{{activeMaterial.name}}">
+                    <button class="selection-material" bindtap="clearSelection" disabled="{{checkingEdit || saving}}" aria-label="{{activeGroupType === 'pearl' && pendantIndex >= 0 ? '更换吊珠' : '取消选中' + activeMaterial.name}}">
                         <product-photo wx:if="{{activeMaterial.photo}}" class="design-selection-photo" src="{{activeMaterial.photo}}" label="{{activeMaterial.name}}" mode="aspectFit" />
                         <view class="design-selection-copy">
-                            <view class="design-selection-name">{{activeMaterial.gridName}}<text wx:if="{{activeMaterial.attached}}" class="linked-note">已挂好</text></view>
-                            <view class="selection-note"><text wx:if="{{activeMaterial.gridSize}}">{{activeMaterial.gridSize}}</text><text>{{editMode === 'replace' ? '点图替换' : '取消选中'}}</text></view>
+                            <view class="design-selection-name">{{activeMaterial.gridName}}<text wx:if="{{activeMaterial.attached && !replacingDrop}}" class="linked-note">已挂好</text></view>
+                            <view class="selection-note">
+                                <text wx:if="{{activeMaterial.gridSize}}">{{activeMaterial.gridSize}}</text>
+                                <text wx:if="{{activeType === 'pearl' && activeGroupType === 'pearl'}}">{{replacingDrop ? '点图换吊珠' : editMode === 'replace' ? '点图换这颗' : '点图加珠'}}</text>
+                                <text wx:else>{{editMode === 'replace' ? '点图替换' : '取消选中'}}</text>
+                            </view>
                         </view>
                     </button>
                     <view class="selection-actions">
-                        <button class="design-action replace-action" data-mode="{{editMode === 'replace' ? 'insert' : 'replace'}}" bindtap="setEditMode"
-                                disabled="{{saving || checkingEdit}}">{{editMode === 'replace' ? '取消' : '替换'}}</button>
-                        <block wx:if="{{activeType !== 'chain' && activeType !== 'clasp'}}">
+                        <button class="design-action replace-action {{activeType === 'pearl' && editMode === 'replace' ? 'add-pearl' : ''}}" data-mode="{{editMode === 'replace' ? 'insert' : 'replace'}}" bindtap="setEditMode"
+                                disabled="{{saving || checkingEdit}}">
+                            <text wx:if="{{activeType === 'pearl' && activeGroupType === 'pearl'}}">{{editMode === 'replace' ? '添加珍珠' : '换这颗'}}</text>
+                            <text wx:else>{{editMode === 'replace' ? '取消' : '替换'}}</text>
+                        </button>
+                        <block wx:if="{{activeType !== 'chain' && activeType !== 'clasp' && activeIndex !== pendantIndex}}">
                             <button class="design-action" data-action="left" bindtap="editInstance" disabled="{{saving || checkingEdit || activeIndex <= 0}}">前移</button>
                             <button class="design-action" data-action="right" bindtap="editInstance" disabled="{{saving || checkingEdit || activeIndex >= arrangementNodes.length - 1}}">后移</button>
                         </block>
@@ -166,7 +173,7 @@
                         class="instance {{activeMaterialVariant === item ? 'instance-active' : ''}}"
                         data-variant="{{item}}" bindtap="selectMaterialVariant">{{item}}</button>
             </scroll-view>
-            <view wx:if="{{!activeOptions.length}}" class="material-hint">{{pairing ? '可以移除这个扣头，或稍后再选。' : replacingDrop ? '暂时没有合适的珍珠，点取消保留原搭配。' : '当前没有可选材料'}}</view>
+            <view wx:if="{{!activeOptions.length}}" class="material-hint">{{pairing ? '可以移除这个扣头，或稍后再选。' : replacingDrop ? '暂无适合这个扣头的珍珠，已保留原搭配。' : '当前没有可选材料'}}</view>
             <view class="design-material-grid {{materialsExpanded ? 'materials-large' : ''}}">
                 <view class="option {{option.editing ? 'option-selected' : ''}}"
                             wx:for="{{activeOptions}}" wx:for-item="option" wx:key="id"

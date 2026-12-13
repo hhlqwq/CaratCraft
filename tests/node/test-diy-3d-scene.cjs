@@ -252,10 +252,11 @@ test('连续编辑和撤回后，3D 与列表顺序和定制申请输入一致',
     assert.equal(page.data.activeIndex, -1);
     page.pickPreview({detail: {index: 3, optionId: 8}});
     assert.equal(page.data.activeIndex, 3);
-    assert.equal(page.data.editMode, 'insert');
-    page.setEditMode({currentTarget: {dataset: {mode: 'replace'}}});
+    assert.equal(page.data.editMode, 'replace');
     await page.selectOption({currentTarget: {dataset: {id: 9}}});
-    assert.equal(page.data.editMode, 'insert');
+    assert.equal(page.data.editMode, 'replace');
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [15, 8, 9, 9, 21]);
+    page.setEditMode({currentTarget: {dataset: {mode: 'insert'}}});
     await page.selectOption({currentTarget: {dataset: {id: 8}}});
     await page.editInstance({currentTarget: {dataset: {action: 'copy'}}});
     await page.editInstance({currentTarget: {dataset: {action: 'left'}}});

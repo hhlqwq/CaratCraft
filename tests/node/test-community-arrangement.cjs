@@ -51,7 +51,7 @@ async function matchingEditor(stock = 2) {
             request: async () => ({code: 0, data: {sizing: {capacityReady: true}}}),
         },
         '../../services/necklace-arrangement.js': arrangement,
-    }, {getStorageSync: () => ''});
+    }, {getStorageSync: () => '', showToast: () => {}});
     page._sessionToken = '';
     page.data.componentGroups = [
         {type: 'accessory', options: [
@@ -89,6 +89,40 @@ test('自动定位缺珠的扣头, 只列出已核对且库存足够的珍珠, �
     assert.equal(page.data.pairing, true);
     page.redoArrangement();
     assert.equal(page.data.emptyHangers.length, 0);
+});
+
+test('单珠吊坠按穿针试换同一位置, 仅显式加珠使用链端条件, 撤销后仍可换吊珠', async () => {
+    const page = await matchingEditor(1);
+    page.data.componentGroups.push({type: 'chain', options: [
+        {id: 9, name: '银链', componentType: 'chain', materialParams: '{"endDiameterMm":0.8}'},
+    ]});
+    page.data.componentGroups.find((group) => group.type === 'pearl').options.push({
+        id: 10, componentType: 'pearl', name: '水滴珠', materialParams: '{"holeDiameterMm":0.7}',
+    });
+    await page.updateArrangement([9, 1, 3, 2], false, {activeIndex: -1, activeGroupType: 'pearl'});
+    assert.equal(page.data.activeIndex, 2);
+    assert.equal(page.data.replacingDrop, true);
+    assert.deepEqual(Array.from(page.data.activeOptions, (item) => item.id), [3, 10]);
+    await page.selectOption({currentTarget: {dataset: {id: 3}}});
+    assert.equal(page.data.canUndo, false);
+    assert.equal(page.data.editMode, 'replace');
+    page.selectIndex(0);
+    page.switchGroup({currentTarget: {dataset: {type: 'pearl'}}});
+    assert.equal(page.data.activeIndex, 2);
+    const drop = {currentTarget: {dataset: {id: 10}}};
+    page.showMaterialInfo(drop);
+    assert.equal(page.data.materialInfo.action, '换成这款');
+    await page.applyMaterialInfo(drop);
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [9, 1, 10, 2]);
+    assert.equal(page.data.replacingDrop, true);
+    page.setEditMode({currentTarget: {dataset: {mode: 'insert'}}});
+    assert.equal(page.data.activeOptions.find((item) => item.id === 3).cannotThread, true);
+    await page.selectOption({currentTarget: {dataset: {id: 6}}});
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [9, 1, 10, 6, 2]);
+    page.undoArrangement();
+    assert.equal(page.data.replacingDrop, true);
+    page.redoArrangement();
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [9, 1, 10, 6, 2]);
 });
 
 test('同一颗珠子可挂扣但不能直穿粗链, 未测量和临界尺寸保留服务端校验', async () => {
