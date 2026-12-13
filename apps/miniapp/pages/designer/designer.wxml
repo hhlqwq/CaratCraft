@@ -172,13 +172,13 @@
                             wx:for="{{activeOptions}}" wx:for-item="option" wx:key="id"
                             data-id="{{option.id}}">
                     <button class="option-add" data-id="{{option.id}}" bindtap="selectOption"
-                            aria-label="{{(pairing ? '挂上' : editMode === 'replace' ? '换成' : '添加') + option.displayName + (option.usedCount ? '，已用' + option.usedCount : '')}}">
-                        <view class="option-thumb">
-                            <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" mode="aspectFit"></product-photo>
+                            aria-label="{{(option.cannotThread ? '不适合直穿，查看原因' : pairing ? '挂上' : editMode === 'replace' ? '换成' : '添加') + option.displayName + (option.usedCount ? '，已用' + option.usedCount : '')}}">
+                        <view class="option-thumb {{activeGroupType === 'pearl' ? 'pearl-thumb' : ''}}">
+                            <product-photo wx:if="{{option.assetUrl}}" class="option-image" src="{{option.assetUrl}}" label="{{option.displayName}}" mode="aspectFit"></product-photo>
                             <view wx:else class="option-placeholder">未配图片</view>
                             <text wx:if="{{option.fitHint && !pairing && !replacingDrop}}" class="option-fit-note">{{option.fitLabel}}</text>
                             <text wx:if="{{pairing}}" class="pair-add" aria-hidden="true">＋</text>
-                            <text wx:if="{{option.usedCount}}" class="option-usage">×{{option.usedCount}}</text>
+                            <text wx:if="{{option.usedCount}}" class="option-usage">已用 {{option.usedCount}}</text>
                         </view>
                         <view class="option-name">{{option.gridName}}</view>
                         <view class="option-spec" wx:if="{{option.gridSize || activeGroupType === 'pearl' || option.photoLabel}}">
@@ -366,7 +366,10 @@
                 <view wx:if="{{materialInfo.photo}}" class="part-credit">{{materialInfo.photoKind}} · 规格以商家确认为准</view>
                 <view class="part-credit" wx:if="{{materialInfo.credit}}">{{materialInfo.credit}}</view>
             </scroll-view>
-            <view class="part-actions">
+            <view class="part-actions" wx:if="{{materialInfo.cannotThread}}">
+                <button class="part-use part-reselect" bindtap="closeMaterialInfo">返回换一款</button>
+            </view>
+            <view wx:else class="part-actions">
                 <button class="part-back" bindtap="closeMaterialInfo">返回选材</button>
                 <button class="part-use" disabled="{{materialInfo.soldOut || saving || checkingEdit}}"
                         bindtap="applyMaterialInfo" data-id="{{materialInfo.id}}">{{materialInfo.soldOut ? '无库存' : materialInfo.action}}</button>

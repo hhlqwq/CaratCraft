@@ -55,31 +55,38 @@ function materialName(option, params) {
 
 /** 已登记的尺寸用于选材提示, 缺项和最终工艺仍由服务端校验. */
 function materialFitHint(option, carrier, hanger) {
-    if (!carrier) return '';
+    if (!carrier) return {};
     const part = object(option.materialParams);
-    if (option.componentType !== 'pearl' &&
-        !(option.componentType === 'accessory' && part.lengthRole === 'INLINE')) return '';
-    const base = object(carrier.materialParams);
-    const pin = hanger?.componentType === 'accessory' ? object(hanger.materialParams).hangerPinDiameterMm : null;
-    if (option.componentType === 'pearl' && pin > 0 && part.lengthRole !== 'INLINE') {
-        return part.holeDiameterMm == null ? '扣头配合尺寸待确认'
-            : part.holeDiameterMm < pin ? '珠孔小于扣头穿针，建议换扣头' : '可配当前扣头';
+    const pearl = option.componentType === 'pearl';
+    if (!pearl && !(option.componentType === 'accessory' && part.lengthRole === 'INLINE')) return {};
+    const pin = arrangement.hangerPin(hanger);
+    if (pearl && pin && part.lengthRole !== 'INLINE') {
+        if (!Number.isFinite(part.holeDiameterMm)) return {fitLabel: '尺寸待确认', fitHint: '扣头配合尺寸待确认'};
+        return part.holeDiameterMm < pin
+            ? {fitLabel: '扣针过粗', fitHint: '珠孔小于扣头穿针，建议换扣头'}
+            : {fitLabel: '可配当前扣头', fitHint: '可配当前扣头'};
     }
-    if (part.lengthRole === 'HANGING') return '';
+    if (part.lengthRole === 'HANGING') return {};
+    const base = object(carrier.materialParams);
     const wire = base.carrierKind === 'WIRE';
     const width = wire ? base.wireDiameterMm : base.endDiameterMm;
-    if (part.holeDiameterMm == null || width == null) return wire ? '穿孔或钢丝直径待确认' : '穿孔或链端尺寸待确认';
-    if (part.holeDiameterMm < width) return '孔径不足，建议更换材料';
-    return '';
+    if (!Number.isFinite(part.holeDiameterMm) || !Number.isFinite(width) || part.holeDiameterMm <= 0 || width <= 0) {
+        return {fitLabel: '尺寸待确认', fitHint: wire ? '穿孔或钢丝直径待确认' : '穿孔或链端尺寸待确认'};
+    }
+    if (part.holeDiameterMm >= width) return {};
+    return {
+        cannotThread: true,
+        fitLabel: '不适合直穿',
+        fitHint: wire ? '穿孔太小，穿不过这根钢丝。请换一款孔更大的材料。'
+            : '穿孔太小，穿不过这条链的链头。请换一款孔更大的材料。',
+    };
 }
 
 /** 网格仅显示简短的适配结论与参考图类型, 详情保留完整说明和来源. */
 function optionHints(option, carrier, active) {
-    const fitHint = materialFitHint(option, carrier, active);
-    const fitLabel = fitHint.includes('不足') ? '孔径不足' : fitHint.includes('待确认')
-        ? '尺寸待确认' : fitHint.includes('小于') ? '扣针过粗' : fitHint;
     const photoLabel = /三维|结构/.test(option.photoKind || '') ? option.photoKind : '';
-    return {fitHint, fitLabel, photoLabel, ...materialCaption(option)};
+    return {fitHint: '', fitLabel: '', cannotThread: false, ...materialFitHint(option, carrier, active),
+        photoLabel, ...materialCaption(option)};
 }
 
 /** 选中栏和材料格共用短名称与完整规格, 避免毫米单位单独折行. */
@@ -972,6 +979,7 @@ Page({
         const id = Number(event.currentTarget.dataset.id);
         const option = this.data.activeOptions.find((item) => Number(item.id) === id);
         if (!option) return;
+        if (option.cannotThread) return this.showMaterialInfo(event);
         const {activeIndex, activeType, activeGroupType, arrangementNodes, arrangementOptionIds} = this.data;
         const dedicated = activeGroupType === 'chain' || activeGroupType === 'clasp';
         const extender = arrangement.isExtender(option);
@@ -1194,7 +1202,7 @@ Page({
                     editing: Number(option.id) === Number(active?.id),
                     wireOption: current.type === 'chain' && object(option.materialParams).carrierKind === 'WIRE',
                     wireCost: wireLine?.optionId === option.id ? wireLine.linePrice : null,
-                    ...optionHints(option, carrier, replacingDrop ? holder : active),
+                    ...optionHints(option, carrier, replacingDrop ? holder : pairing ? active : null),
                     ...additionalCapacity(option, current.type, this.data.lengthRules, this.data.quote.sizing,
                         counts.get(Number(option.id)) || 0),
                 })),
@@ -1222,6 +1230,7 @@ Page({
                 : option.priceDelta != null ? '¥' + option.priceDelta : '待估价',
             photoKind: option.photoKind || '外形参考',
             credit: [option.photoCredit, option.photoSource, option.photoLicense].filter(Boolean).join(' · '),
+            cannotThread: option.cannotThread,
             hint: option.fitHint || '', referenceOnly: !!option.referenceOnly,
             used: option.usedCount ? '已用 ' + option.usedCount + option.instanceUnit : '',
             soldOut: option.stockCapacity === 0,
@@ -1236,7 +1245,7 @@ Page({
     /** 从详情选用时复用网格入口的原有工艺、数量和库存校验. */
     applyMaterialInfo(event) {
         const info = this.data.materialInfo;
-        if (!info || info.soldOut || Number(info.id) !== Number(event.currentTarget.dataset.id)) return;
+        if (!info || info.cannotThread || info.soldOut || Number(info.id) !== Number(event.currentTarget.dataset.id)) return;
         this.closeMaterialInfo();
         return this.selectOption(event);
     },

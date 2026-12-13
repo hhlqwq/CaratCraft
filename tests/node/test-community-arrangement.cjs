@@ -91,6 +91,25 @@ test('自动定位缺珠的扣头, 只列出已核对且库存足够的珍珠, �
     assert.equal(page.data.emptyHangers.length, 0);
 });
 
+test('同一颗珠子可挂扣但不能直穿粗链, 未测量和临界尺寸保留服务端校验', async () => {
+    const page = await matchingEditor();
+    page.data.componentGroups.push({type: 'chain', options: [
+        {id: 9, name: '银链', componentType: 'chain', materialParams: '{"endDiameterMm":0.8}'},
+    ]});
+    await page.updateArrangement([9, 1, 3, 1, 2], false);
+    assert.equal(page.data.pairing, true);
+    assert.equal(page.data.activeOptions.find((option) => option.id === 3).cannotThread, false);
+    page.deferPairing();
+    page.switchGroup({currentTarget: {dataset: {type: 'pearl'}}});
+    const blocked = (id) => page.data.activeOptions.find((option) => option.id === id).cannotThread;
+    assert.equal(blocked(5), false);
+    assert.equal(blocked(6), false);
+    assert.equal(blocked(3), true);
+    page.selectOption({currentTarget: {dataset: {id: 3}}});
+    assert.equal(page.data.materialInfo.cannotThread, true);
+    assert.deepEqual(Array.from(page.data.arrangementOptionIds), [9, 1, 3, 1, 2]);
+});
+
 test('没有合适的珍珠时可暂缓, 确认时重新定位, 移除空扣不影响尾扣和原配对', async () => {
     const page = await matchingEditor(1);
     assert.equal(page.data.activeOptions.length, 0);
