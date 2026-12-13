@@ -58,7 +58,7 @@
     min-height: 48px;
     line-height: 1.3;
 }
-.service-action[disabled] {
-    color: #6f584a;
-    background: #eee8e1;
+button.service-action[disabled] {
+    color: #705e52;
+    background: #ece1d5;
 }

@@ -1,12 +1,15 @@
 <view class="records has-dock">
-    <view class="record-hero"><text class="record-title">确认支付</text><text class="record-subtitle">核对订单金额，通过微信支付。</text></view>
+    <view wx:if="{{orderId}}" class="record-hero"><text class="record-title">确认支付</text><text class="record-subtitle">核对订单金额，通过微信支付。</text></view>
     <consumer-state wx:if="{{loading}}" kind="loading" title="正在核对订单" />
-    <consumer-state wx:elif="{{error}}" kind="error" title="暂时无法读取订单" detail="{{error}}" action="重试" bind:action="loadOrder" />
+    <consumer-state wx:elif="{{error}}" kind="error" title="暂时无法读取订单" detail="{{error}}" action="{{orderId ? '重试' : '查看我的订单'}}" bind:action="recoverPayment" />
     <view wx:else class="payment-amount">
         <text class="record-subtitle">本次支付</text>
         <text class="record-money">¥{{actualPrice}}</text>
         <text class="record-subtitle">微信支付</text>
-        <text wx:if="{{!payable}}" class="record-note">当前订单不可支付，可到订单详情查看原因。</text>
+        <text wx:if="{{!payable}}" class="record-note">请到订单详情核对当前状态。</text>
     </view>
-    <view class="record-dock"><button class="record-button primary" bindtap="startPay" loading="{{paying}}" disabled="{{loading || paying || !payable || !!error}}">确认支付</button></view>
+    <view wx:if="{{orderId && !loading && !error}}" class="record-dock">
+        <navigator wx:if="{{!payable}}" class="record-button primary" open-type="redirect" url="/pages/ucenter/orderDetail/orderDetail?id={{orderId}}">查看订单详情</navigator>
+        <button wx:else class="record-button primary" bindtap="startPay" loading="{{paying}}" disabled="{{loading || paying || !payable || !!error}}">确认支付</button>
+    </view>
 </view>

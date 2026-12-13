@@ -17,7 +17,7 @@
     </view>
     <view wx:if="{{token && !historical && history.length}}" class="record-card">
         <text class="record-section-title">我的确认记录</text>
-        <navigator wx:for="{{history}}" wx:key="index" class="record-line" url="/pages/ucenter/legal/index?kind={{item.kind}}&amp;version={{item.version}}">
+        <navigator wx:for="{{history}}" wx:key="index" class="record-line" url="{{'/pages/ucenter/legal/index?kind=' + item.kind + '&version=' + item.version}}">
             <text>{{item.kind === 'TERMS' ? '用户协议' : item.kind === 'PRIVACY' ? '隐私政策' : '定制购买须知'}} · {{item.version}}</text><text class="record-number">{{item.accepted_at}}</text>
         </navigator>
     </view>

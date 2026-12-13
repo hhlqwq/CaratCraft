@@ -13,7 +13,7 @@ Page(
         },
         /** 初始化优惠券选择状态并读取页面所需数据. */
         onLoad(options) {
-            this.setData({buyType: options.buyType, checkoutId: options.checkoutId || ''});
+            this.setData({buyType: options.buyType || 'cart', checkoutId: options.checkoutId || ''});
             this.loadListData();
         },
 

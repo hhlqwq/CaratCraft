@@ -9,12 +9,13 @@
     flex: none;
     margin: 0;
     padding: 0 16rpx;
-    color: #294d3e;
+    color: #75431f;
     background: #fffdf9;
-    border: 1rpx solid #abb9ad;
-    border-radius: 10rpx;
-    font-size:14px;
-    line-height: 86rpx;
+    border: 1px solid #cdb49e;
+    border-radius: 10px;
+    height:48px;
+    font-size:15px;
+    line-height:1.35;
 }
 .send-code[disabled] { color: #67746a; background: #edece5; }
 .mobile-form-error {

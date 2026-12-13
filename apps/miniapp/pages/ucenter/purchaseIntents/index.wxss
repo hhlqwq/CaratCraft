@@ -5,3 +5,4 @@
 
 .trade-records navigator.record-card {border:0; background:transparent; padding:14px 0; border-radius:0; border-block-end:1px solid #e7dbcf;}
 .trade-records .record-card .record-money {font-size:17px;}
+.record-item.trade-line-text {grid-template-columns:minmax(0,1fr);}

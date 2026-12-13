@@ -172,3 +172,13 @@ test('支付页面读取结果核对账号', async () => {
     assert.equal(f.page.data.actualPrice, '');
     assert.equal(f.page.data.payable, false);
 });
+
+/** 失效的付款链接只能返回本人的订单, 不能重新触发支付. */
+test('缺少订单号时付款页返回订单列表', async () => {
+    const f = fixture('pay');
+    await f.page.onLoad({});
+    f.page.recoverPayment();
+    assert.deepEqual(f.navigation, ['/pages/ucenter/order/order']);
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.paymentCount(), 0);
+});

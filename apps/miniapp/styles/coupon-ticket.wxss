@@ -1,0 +1,11 @@
+/* 我的优惠券和结算选择共享金额、使用门槛及有效时间的阅读顺序. */
+.coupon-ticket,.coupon-choice {display:grid; grid-template-columns:minmax(78px,26%) minmax(0,1fr);
+    width:100%; gap:13px; align-items:center; margin:0 0 14px; padding:14px 12px;
+    background:#fffaf4; color:#40291f; text-align:left; border-radius:12px; line-height:1.45;}
+.coupon-ticket-value {align-self:stretch; display:flex; flex-direction:column; justify-content:center;
+    align-items:center; gap:4px; padding:8px 3px; color:#76451e; background:#f2e1cd; border-radius:9px; font-size:15px;}
+.coupon-amount {font-size:24px; font-weight:700; line-height:1.25; overflow-wrap:anywhere; max-width:100%;}
+.coupon-title {display:block; font-size:17px; font-weight:620; overflow-wrap:anywhere;}
+.coupon-condition {font-size:15px; color:#69442e; margin:4px 0;}
+.coupon-expiry {display:block; color:#705c50; font-size:14px; font-variant-numeric:tabular-nums;}
+.coupon-use {display:block; color:#805024; font-size:15px; margin-top:4px;}

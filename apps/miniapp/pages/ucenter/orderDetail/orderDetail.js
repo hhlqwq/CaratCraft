@@ -25,7 +25,7 @@ Page({
         this._sessionToken = wx.getStorageSync('token') || '';
         const id = Number(options.id);
         if (!Number.isSafeInteger(id) || id <= 0) {
-            this.setData({error: '订单标识无效, 请从本人订单重新进入'});
+            this.setData({error: '此链接已失效，请从我的订单重新进入。'});
             return;
         }
         this.focusService = options.focus === 'service';

@@ -49,7 +49,7 @@
                 <text wx:if="{{refund.reason}}" class="record-note">申请原因 · {{refund.reason}}</text>
             </block>
             <navigator wx:if="{{orderInfo.orderType !== 'S' && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301)}}"
-                class="record-button order-care" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;subject={{careSubject}}&amp;standard={{customization ? '0' : '1'}}">实物退换、维修与改款 ›</navigator>
+                class="record-button order-care" url="{{'/pages/ucenter/care/index?orderId=' + orderInfo.id + '&subject=' + careSubject + '&standard=' + (customization ? '0' : '1')}}">实物退换、维修与改款 ›</navigator>
             <view wx:if="{{!refundError && !loading && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 201 || orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301) && (!refund.status || refund.status === 'NONE')}}" class="record-field">
                 <input class="consumer-field" maxlength="200" placeholder="请说明退换或退款原因" value="{{refundReason}}" bindinput="changeRefundReason" />
                 <button class="record-button" loading="{{refundSubmitting}}" disabled="{{refundSubmitting || writing || paying}}" bindtap="requestRefund">申请退换货或退款</button>
@@ -58,7 +58,7 @@
         </view>
         <view wx:if="{{legalDocuments.length}}" class="record-card">
             <text class="record-section-title">下单时确认的协议</text>
-            <navigator wx:for="{{legalDocuments}}" wx:key="kind" class="record-line" url="/pages/ucenter/legal/index?kind={{item.kind}}&amp;version={{item.version}}">{{item.title}} · 版本 {{item.version}}</navigator>
+            <navigator wx:for="{{legalDocuments}}" wx:key="kind" class="record-line" url="{{'/pages/ucenter/legal/index?kind=' + item.kind + '&version=' + item.version}}">{{item.title}} · 版本 {{item.version}}</navigator>
         </view>
         <view wx:if="{{handleOption.cancel || handleOption.confirm || handleOption.pay}}" class="record-dock">
             <button wx:if="{{handleOption.cancel}}" class="record-button" disabled="{{loading || writing || paying}}" bindtap="cancelOrder">取消订单</button>

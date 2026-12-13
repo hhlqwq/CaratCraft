@@ -77,7 +77,7 @@
                         <text>已阅读并同意定制购买须知</text>
                     </label>
                 </checkbox-group>
-                <navigator class="checkout-link checkout-terms" url="/pages/ucenter/legal/index?kind=CUSTOM_PURCHASE&amp;version={{customTerms.version}}">查看购买须知 ›</navigator>
+                <navigator class="checkout-link checkout-terms" url="{{'/pages/ucenter/legal/index?kind=CUSTOM_PURCHASE&version=' + customTerms.version}}">查看购买须知 ›</navigator>
             </view>
         </view>
         <view wx:if="{{attempted && issue && issue.target !== 'merchant-terms' && issue.target !== 'merchant-payment'}}"

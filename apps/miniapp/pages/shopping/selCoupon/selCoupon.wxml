@@ -9,12 +9,12 @@
                     data-item="{{item}}" bindtap="tapCoupon">
                 <view class="coupon-ticket-value"><text>省</text><text class="coupon-amount">¥{{item.typeMoney}}</text></view>
                 <view class="coupon-ticket-copy">
-                    <view class="studio-caption">{{item.name}}</view>
-                    <view class="studio-note">满 ¥{{item.minGoodsAmount}} 可用</view>
-                    <view class="studio-note">有效至 {{item.useEndDate}}</view>
+                    <view class="coupon-title">{{item.name}}</view>
+                    <view wx:if="{{item.minGoodsAmount != null}}" class="coupon-condition">{{item.minGoodsAmount > 0 ? '满 ¥' + item.minGoodsAmount + ' 可用' : '无最低消费限制'}}</view>
+                    <view wx:if="{{item.useEndDate}}" class="coupon-expiry">{{item.useEndDate}} 到期</view>
                     <view wx:if="{{item.enabled !== 1}}" class="studio-note">当前结算不可用</view>
+                    <text wx:else class="coupon-use">使用此券 ›</text>
                 </view>
-                <view wx:if="{{item.enabled === 1}}" class="studio-arrow" aria-hidden="true"></view>
             </button>
         </view>
         <view class="studio-dock"><button class="studio-secondary" bindtap="noUseCoupon">不使用优惠券</button></view>

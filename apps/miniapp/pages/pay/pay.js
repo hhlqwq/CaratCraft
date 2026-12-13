@@ -10,7 +10,7 @@ Page({
         this._sessionToken = wx.getStorageSync('token') || '';
         const id = Number(options.orderId);
         if (!Number.isSafeInteger(id) || id <= 0) {
-            this.setData({error: '订单标识无效, 请从本人订单重新进入'});
+            this.setData({error: '此链接已失效，请从我的订单重新进入。'});
             return;
         }
         this.setData({orderId: id});
@@ -32,6 +32,11 @@ Page({
             });
         }
         this._sessionToken = token;
+    },
+    /** 无订单上下文时从本人订单重新选择, 读取失败仅重试查询. */
+    recoverPayment() {
+        if (this.data.orderId) return this.loadOrder();
+        wx.redirectTo({url: '/pages/ucenter/order/order'});
     },
     /** 明确读取本人订单并核对可支付状态, 不信任路由金额. */
     loadOrder() {
