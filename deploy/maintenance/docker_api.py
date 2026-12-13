@@ -59,13 +59,12 @@ def inspect(service):
     return data
 
 
-def prune_build_cache(identifier, days):
-    """只请求 Docker 回收单条过期、未共享且未使用的构建记录."""
-    if not re.fullmatch(r"[a-z0-9]{12,64}", identifier) or days != 7:
+def prune_build_cache(identifier):
+    """只请求 Docker 回收已确认的单条私有闲置构建记录."""
+    if not re.fullmatch(r"[a-z0-9]{12,64}", identifier):
         raise ValueError("构建缓存清理范围无效")
     # Engine 把 id 转成正则, private 是布尔选择器. BuildKit 本身拒绝移除仍在用的记录.
-    filters = {"id": {f"^{identifier}$": True}, "type": {"regular": True},
-               "private": {}, "until": {f"{days * 24}h": True}}
+    filters = {"id": {f"^{identifier}$": True}, "type": {"regular": True}, "private": {}}
     query = urlencode({"filters": json.dumps(filters)})
     connection = DockerConnection()
     try:

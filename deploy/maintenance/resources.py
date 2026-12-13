@@ -30,7 +30,7 @@ CACHE_MARKER = re.compile(
 )
 CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
 ARCHIVE_DAYS = 3
-CACHE_DAYS = 7
+LOCAL_IMAGE_DAYS = 7
 CACHE_TARGET_BYTES = 8 * 1024 ** 3
 LOCAL_SERVICES = {"platform-admin": "业务后端", "nginx": "管理端", "maintenance": "维护服务"}
 TEST_TAG = re.compile(r"caratcraft-(?:v014-(?:(?:http|platform)-(?:backend|ui)|wechat-backend|platform-maintenance):temp"
@@ -163,7 +163,7 @@ def image_actions(images, protected, historic_images, installed):
                             "label": tags[0], "impact": "本地重用时需重新导入或构建。"})
         elif local and installed and not release and type(row.get("Created")) is int and row["Created"] > 0:
             created = datetime.fromtimestamp(row["Created"], timezone.utc)
-            until = created + timedelta(days=CACHE_DAYS)
+            until = created + timedelta(days=LOCAL_IMAGE_DAYS)
             if until > now:
                 protect(reasons, "recent", size, until)
                 continue
@@ -374,13 +374,13 @@ def legacy_java(row, by_id):
     return True
 
 
-def cache_expiry(row):
+def cache_last_used(row):
     """缺少可比较时间时不允许回收."""
     try:
         last = row.get("LastUsedAt") or row.get("CreatedAt")
         used = datetime.fromisoformat(last.replace("Z", "+00:00"))
         if used.tzinfo and used.year > 1970:
-            return used.astimezone(timezone.utc) + timedelta(days=CACHE_DAYS)
+            return used.astimezone(timezone.utc)
     except (ValueError, TypeError, AttributeError, OverflowError):
         pass
     return None
@@ -432,14 +432,13 @@ def cache_actions(cache):
         ids = [entry["ID"] for entry in reversed(group)]
         grouped.update(ids)
         size = sum(max(0, entry.get("Size") or 0) for entry in group)
-        dates = [cache_expiry(entry) for entry in group]
-        until = max(dates) if all(dates) else None
-        if not until or until > now or not size:
-            reason = "recentOrUnverified" if size else "noReclaimableBytes"
+        dates = [cache_last_used(entry) for entry in group]
+        used = max(dates) if all(dates) else None
+        if not used or used > now or not size:
+            reason = "invalidTime" if size else "noReclaimableBytes"
             for entry in group:
-                protect(protected, reason, max(0, entry.get("Size") or 0), until)
+                protect(protected, reason, max(0, entry.get("Size") or 0))
             continue
-        used = until - timedelta(days=CACHE_DAYS)
         source = "后端" if java else "管理端"
         result.append({"kind": "cache", "id": row["ID"], "cacheIds": ids, "bytes": size,
                        "lastUsed": used.isoformat(),
@@ -527,7 +526,7 @@ def cleanup(payload, secret):
                     # 从叶节点开始, 只提交签名清单中的精确 ID, 禁止全局清理或自动扩大范围.
                     released = 0
                     for identifier in row["cacheIds"]:
-                        amount = docker_api.prune_build_cache(identifier, CACHE_DAYS)
+                        amount = docker_api.prune_build_cache(identifier)
                         if amount is None:
                             results.append({"label": row["label"], "state": "SKIPPED",
                                             "releasedBytes": released, "reason": "依赖或使用状态已变化，后续步骤已停止"})

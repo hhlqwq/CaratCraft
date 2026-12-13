@@ -34,7 +34,7 @@
             <div v-if="category === 'cache' && scan.cacheTargetBytes" class="cache-target">
                 <div>
                     <strong>项目私有构建缓存 {{ bytes(projectCache) }} · 建议保留 {{ bytes(scan.cacheTargetBytes) }}</strong>
-                    <p>{{ excess ? '超出建议值 ' + bytes(excess) + '，优先勾选最久未用的缓存。' : '当前未超过建议值。' }}只列出整组闲置满 7 天的记录，不会自动删除。</p>
+                    <p>{{ excess ? '超出建议值 ' + bytes(excess) + '，优先勾选最久未用的缓存。' : '当前未超过建议值。' }}项目独占且未在使用的缓存可随时勾选。清理后下次构建可能耗时更长。</p>
                 </div>
                 <el-button v-if="suggested.length" :disabled="busy" @click="selectSuggested">勾选建议项 · {{ bytes(suggestedSize) }}</el-button>
             </div>
@@ -117,7 +117,7 @@ const reasons = {
     dependencyMount: ['依赖缓存', '保留已下载的依赖'],
     linked: ['仍有关联步骤', '其他构建步骤需要使用'],
     untaggedInput: ['源码或复制记录', '不能单凭文件名确认归属'],
-    recentOrUnverified: ['近期使用或时间不明', '同组所有步骤都要满 7 天'],
+    invalidTime: ['使用时间异常', '请检查构建时间和系统时钟'],
     noReclaimableBytes: ['没有可释放空间', '无需清理'],
     unknown: ['无法确认项目归属', '不操作其他项目的资源'],
 };
@@ -156,8 +156,7 @@ const protectionRows = computed(() => {
 });
 const protectedCount = computed(() => protectionRows.value.reduce((total,item) => total + item.count, 0));
 const categorySize = computed(() => rows.value.reduce((total,item) => total + item.bytes, 0));
-const projectCache = computed(() => category.value === 'cache' ?
-    categorySize.value + (scan.value?.cacheProtection?.recentOrUnverified?.bytes || 0) : 0);
+const projectCache = computed(() => category.value === 'cache' ? categorySize.value : 0);
 const excess = computed(() => Math.max(0, projectCache.value - (scan.value?.cacheTargetBytes || 0)));
 const suggested = computed(() => {
     if (!excess.value) return [];

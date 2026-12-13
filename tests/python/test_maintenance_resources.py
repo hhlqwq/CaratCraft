@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import uuid
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/maintenance"))
 import resources
@@ -50,13 +51,33 @@ class ResourceCleanupTests(unittest.TestCase):
         self.assertEqual(actions[0]["cacheIds"], [r["ID"] for r in records[-3:][::-1]])
         self.assertEqual(actions[0]["bytes"], 30)
         self.assertEqual(protected["untaggedInput"]["count"], 5)
+        with patch.dict(records[6], {"LastUsedAt": datetime.now(timezone.utc).isoformat()}):
+            self.assertEqual(resources.cache_actions(records)[0][0]["cacheIds"], actions[0]["cacheIds"])
         for index, change in [(0, {"Description": "COPY other /workspace"}), (6, {"InUse": True}),
-                              (7, {"Shared": True}), (6, {"LastUsedAt": datetime.now(timezone.utc).isoformat()}),
+                              (7, {"Shared": True}), (6, {"LastUsedAt": "invalid"}),
+                              (6, {"LastUsedAt": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()}),
                               (7, {"Description": "other"}), (5, {"Type": "exec.cachemount"})]:
             with patch.dict(records[index], change):
                 self.assertFalse(resources.cache_actions(records)[0])
         self.assertFalse(resources.cache_actions(records[5:])[0])
         self.assertFalse(resources.cache_actions(records + [{**records[-1], "ID": "othercache001"}])[0])
+
+    def test_private_cache_uses_exact_id_without_retention_period(self):
+        """只检查发给模拟引擎的过滤条件, 不连接 Docker."""
+        identifier = "cache00000001"
+        with patch.object(resources.docker_api, "DockerConnection") as factory:
+            connection = factory.return_value
+            response = connection.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b'{"CachesDeleted":["cache00000001"],"SpaceReclaimed":42}'
+            self.assertEqual(resources.docker_api.prune_build_cache(identifier), 42)
+            method, url = connection.request.call_args.args
+            self.assertEqual(method, "POST")
+            filters = json.loads(parse_qs(urlsplit(url).query)["filters"][0])
+            self.assertEqual(filters, {"id": {"^cache00000001$": True}, "private": {}, "type": {"regular": True}})
+            with self.assertRaises(ValueError):
+                resources.docker_api.prune_build_cache(".*")
+            connection.request.assert_called_once()
 
     def test_cache_cleanup_only_uses_confirmed_steps(self):
         """模拟引擎拒绝子步骤后禁止继续, 复查签名变化时不触发任何操作."""
@@ -70,7 +91,7 @@ class ResourceCleanupTests(unittest.TestCase):
             form = {"plan": preview["plan"], "expires": preview["expires"], "selected": ["cache:" + item["id"]]}
             prune.return_value = None
             self.assertEqual(resources.cleanup(form, secret)["counts"]["SKIPPED"], 1)
-            prune.assert_called_once_with("cache00000002", 7)
+            prune.assert_called_once_with("cache00000002")
             prune.reset_mock()
             prune.side_effect = [12, 42]
             self.assertEqual(resources.cleanup(form, secret)["reportedBytes"], 54)
