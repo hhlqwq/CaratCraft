@@ -15,8 +15,16 @@
 .diy-template {margin: 0; padding: 0; background: transparent; text-align: left; line-height: inherit;}
 .template-shelf {grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px;}
 .single-template {grid-template-columns:minmax(0,1fr);}
-.single-template .diy-template,.template-shelf .diy-template:nth-child(3) {display:grid; grid-template-columns:46% minmax(0,1fr); gap:15px; align-items:center; grid-column:1 / -1;}
-.template-shelf .diy-template:nth-child(3) .diy-template-photo {height:32vw;}
+.single-template .diy-template {display:grid; grid-template-columns:46% minmax(0,1fr); gap:15px; align-items:center; grid-column:1 / -1;}
+.template-trio {grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px;}
+.template-trio .diy-template-photo {height:clamp(85px,29vw,198px);}
+.template-trio .diy-template {align-self:start;}
+.template-intro {text-wrap:balance; overflow-wrap:anywhere;}
+@media(max-width:355px) {
+    .template-trio {grid-template-columns:repeat(2,minmax(0,1fr));}
+    .template-trio .diy-template-photo {height:42vw;}
+    .template-trio .diy-template:last-child {grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:9px;}
+}
 .diy-template-photo {height: 44vw; max-height: 244px; background: #eedfd0;}
 .diy-inspiration {
     position: relative;

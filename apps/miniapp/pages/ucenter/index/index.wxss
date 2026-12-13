@@ -1,5 +1,6 @@
 @import "../../../styles/studio.wxss";
 
+.account-identity {margin:0 -12px 14px; padding:0 12px 4px; background:linear-gradient(120deg,#f6ebe0,#fffaf3 62%,#f6e9d9); border-radius:0 0 22px 22px;}
 .account-profile {width:100%; min-height:84px; background:transparent; border-radius:0; padding:15px 0; margin:0; text-align:left; line-height:1.35;}
 .account-profile .studio-group {flex:1; min-width:0;}
 .profile-link {display:flex; flex:none; align-items:center; gap:7px; font-size:15px; color:#794622;}
@@ -11,18 +12,22 @@
 .account-shortcuts image,.order-shortcuts image {width:28px; height:28px;}
 .account-design {margin:4px 0 12px;}
 .account-resume,.account-design-empty {min-height:69px; padding:8px 12px; border-radius:8px; background:#efe5db;}
-.account-preview {width:52px; height:52px; border-radius:6px; background:#fffaf4; flex:none; overflow:hidden;}
+.account-preview {width:60px; height:60px; border-radius:6px; background:#fffaf4; flex:none; overflow:hidden;}
 .account-resume .studio-caption,.account-design-empty .studio-caption {margin-top:0;}
-.account-module {margin-top:18px;}
+.account-services {display:grid; gap:12px;}
+.account-module {min-width:0;}
+.account-module .studio-section-title {color:#624632;}
+.account-identity .account-profile .studio-group > view {min-width:0;}
 .service-links {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:22px;}
 .account-module .studio-navline {border:0; font-size:16px; min-height:46px; padding:6px 2px;}
 .account-activity {margin:18px 0;}
 .account-paths {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px;}
 .account-paths navigator {display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:12px;
-    background:#fffaf4; border-radius:12px; color:#4d3023;}
+    background:#fffaf4; border-radius:12px; color:#4d3023; justify-content:space-between;}
 .path-title {font-size:17px; font-weight:600; line-height:1.4;}
 .path-hint,.account-new {font-size:15px; color:#755342; line-height:1.4;}
-.account-new {color:#8b410e; font-weight:600;}
+.account-new {color:#833e0d; font-weight:600;}
+.account-paths navigator:first-child {background:#efe1d2;}
 .account-module .studio-section-title {margin-bottom:2px; font-size:20px;}
 @media(max-width:350px) {
     .account-shortcuts navigator,.account-shortcuts button {padding-inline:0; font-size:14px;}
@@ -34,7 +39,7 @@
 .contact-row-inline {display:flex; align-items:center;}
 .account-logout {width:100%; margin-top:21px;}
 .profile-editor {gap:10px;}
-.avatar-picker {flex-direction:column; gap:6px; margin:0 auto; padding:8px; background:transparent; font-size:13px; color:#5b3a2e;}
+.avatar-picker {flex-direction:column; gap:6px; margin:0 auto; padding:8px; background:transparent; font-size:14px; color:#5b3a2e;}
 .avatar-picker image {width:64px; height:64px; border-radius:50%;}
-.profile-hint {font-size:13px; line-height:1.45; color:#6f584a;}
+.profile-hint {font-size:14px; line-height:1.45; color:#6f584a;}
 .profile-actions {display:grid; grid-template-columns:1fr 1fr; gap:8px;}

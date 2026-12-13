@@ -45,11 +45,10 @@
                     <section v-for="shelf in shelves" :key="shelf.title">
                         <header v-if="shelf.title" class="shelf-title">
                             <h3>{{ shelf.title }}</h3>
-                            <small v-if="shelf.link && shelf.title !== '精选设计'">{{ shelf.link }} ›</small>
+                            <small v-if="shelf.link">{{ shelf.link }} ›</small>
                         </header>
                         <div v-if="page === 'SHOP' && ['精选设计','在售成品'].includes(shelf.title)" class="origin">
                             <b>全部来源</b><span>淡水珍珠</span><span>海水珍珠</span>
-                            <small v-if="shelf.link">{{ shelf.link }} ›</small>
                         </div>
                         <div v-if="shelf.banner" class="banner" :class="{'diy-banner': page === 'DIY', 'shop-banner': page === 'SHOP'}">
                             <img :src="shelf.banner.photo" alt="" />
@@ -62,14 +61,14 @@
                         <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'design-shelf':page === 'DIY'}, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
-                                <div class="thumb" :class="{cover: item.cover && !['inspiration', 'shop-tiles', 'products'].includes(shelf.style)}">
+                                <div class="thumb">
                                     <img v-if="item.photo" :src="item.photo" :alt="item.name" />
                                     <span v-else>图片待上传</span>
                                 </div>
                                 <div class="caption">
-                                    <span>{{ item.name }}</span>
+                                    <span><span v-for="(word, part) in photos.titleParts(item.name)" :key="part" class="jewel-word">{{ word }}</span></span>
                                     <small v-if="shelf.style === 'inspiration'">{{ item.author }} · {{ item.date }}</small>
-                                    <small v-if="item.note && shelf.style !== 'diy-tiles' && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
+                                    <small v-if="item.note && (shelf.style !== 'diy-tiles' || shelf.items.length === 1) && (shelf.style !== 'inspiration' || index === 0)">{{ item.note }}</small>
                                     <span v-if="shelf.style === 'inspiration'" class="preview-like">查看搭配 ›　点赞{{ item.likes > 0 ? ' ' + item.likes : '' }}</span>
                                     <strong v-if="item.price != null">¥{{ item.price }}</strong>
                                 </div>
@@ -224,7 +223,7 @@ const inspiration = computed(() => posts.value.map((row) => {
     }
     const photo = photos.publicPictures(pictures, window.location.origin, assets.currentAssetAddress)[0];
     const author = row.official ? '珍会玩' : row.authorNickname || '珍会玩用户';
-    return {...row, name: row.title, photo: props.page === 'SHOP' ? photo : photos.homePhoto(photo, window.location.origin),
+    return {...row, name: row.title, photo: photos.homePhoto(photo, window.location.origin),
         author, date: typeof row.createTime === 'string' ? row.createTime.slice(0, 10) : '', note: row.content};
 }));
 const shelves = computed(() => {
@@ -325,20 +324,28 @@ onBeforeUnmount(() => {
 .origin small {display:none;}
 .origin b {display:grid; place-items:center; min-height:44px; color:#673917; box-shadow:inset 0 -2px #986234;}
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
-.design-shelf article:only-child,.design-shelf article:nth-child(3) {grid-column:1/-1; display:grid; grid-template-columns:46% 1fr; align-items:center; gap:15px;}
+.design-shelf article:only-child {grid-column:1/-1; display:grid; grid-template-columns:46% 1fr; align-items:center; gap:15px;}
 .cards.design-shelf, .cards.shop-tiles, .cards.products, .cards.inspiration { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .thumb { display: grid; place-items: center; height: 27cqw; border-radius: 7px; overflow: hidden; background: #eedfd0; font-size: 11px; }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
-.thumb.cover img { object-fit: cover; }
+
 .cards.single-feature {grid-template-columns:minmax(0,1fr);}
 .cards.single-feature .thumb {height:60cqw;}
 .diy-tiles .thumb { height: min(44cqw, 244px); }
-.diy-tiles article:nth-child(3) .thumb {height:32cqw;}
+@container (min-width:356px) {
+    .cards.design-shelf:has(article:nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr));}
+    .design-shelf:has(article:nth-child(3)) .thumb {height:29cqw;}
+}
+@container (min-width:375px) {
+    .cards.shop-tiles:has(article:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr));}
+    .shop-tiles:has(article:nth-child(3):last-child) .thumb {height:29cqw;}
+}
 .shop-tiles .thumb, .products .thumb, .inspiration .thumb { height: 44cqw; }
-.inspiration .lead { grid-column: 1 / -1; display:grid; grid-template-columns:46% minmax(0,1fr); gap:13px; align-items:center; }
+.inspiration .lead { grid-column: 1 / -1; display:grid; grid-template-columns:46% minmax(0,1fr); gap:13px; align-items:center; background:linear-gradient(110deg,#f1e4d6,#fffaf4); border-radius:14px; padding-right:10px; }
 .inspiration .lead .thumb { height:clamp(156px,45cqw,260px); }
 .inspiration .lead .caption { padding:0; font-size:18px; }
 .caption { display: grid; gap: 3px; padding: 4px 0; font-size: 14px; color: #503223; }
+.jewel-word {display:inline-block; max-width:100%; overflow-wrap:anywhere;}
 .caption small { color: #715d50; }
 .inspiration .caption small {
     display: -webkit-box;

@@ -25,10 +25,16 @@
 .shop-origin-switch .shop-origin-current {color:#673917; box-shadow:inset 0 -2px #986234; font-weight:600;}
 .shop-tile {height: 27vw; max-height: 182px;}
 .shop-tile-wide {height:clamp(135px,46vw,265px);}
-.shop-jewel-copy {padding:3px 0 5px;}
+.shop-jewel-copy {display:flex; flex-direction:column; flex:1; padding:2px 1px 6px;}
+.shop-showcase .brand-card-link,.shop-products .brand-card-link {display:flex; flex-direction:column;}
+.shop-jewel-copy .brand-caption {flex:1; text-wrap:balance; overflow-wrap:anywhere;}
+@media(min-width:375px) {
+    .shop-showcase.shop-three {grid-template-columns:repeat(3,minmax(0,1fr));}
+    .shop-three .shop-tile-wide {height:min(29vw,210px);}
+}
 .shop-price {display: block; color: #503223; margin-top: 3px; font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 650;}
 .shop-showcase {grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px;}
-.shop-showcase .brand-caption, .shop-products .brand-caption {font-size:15px; line-height:1.45;}
+.shop-showcase .brand-caption, .shop-products .brand-caption {font-size:16px; line-height:1.4;}
 .shop-one-feature {grid-template-columns:minmax(0,1fr);}
 .shop-one-feature .shop-tile-wide {height:clamp(185px,60vw,320px);}
 .shop-products {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 10px;}

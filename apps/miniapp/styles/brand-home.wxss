@@ -80,6 +80,7 @@
 .brand-rail-item + .brand-rail-item {border-left: 1px solid #e8dacd;}
 .brand-photo {display: block; overflow: hidden; border-radius: 9px; background: #f0e7de;}
 .brand-caption {display: block; margin-top: 6px; color: #40291f; font-weight: 600; font-size: 14px; line-height: 1.45;}
+.jewel-word {display:inline-block; max-width:100%; overflow-wrap:anywhere;}
 .brand-card-link {min-width: 0; display: block;}
 .brand-card-grid {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
 .brand-arrow {width: 6px; height: 6px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg); flex: none;}

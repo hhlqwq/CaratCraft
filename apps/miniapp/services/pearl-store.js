@@ -1,7 +1,7 @@
 const util = require('../utils/util.js');
 const api = require('../config/api.js');
 const community = require('./community.js');
-const {homePhoto, shopSelection} = require('./home-photo.js');
+const {homePhoto, titleParts, shopSelection} = require('./home-photo.js');
 const {publicSlides} = require('./home-campaign.js');
 
 /** 为商城与历史分类入口创建独立筛选状态, 共用相同商品服务. */
@@ -201,12 +201,12 @@ function pearlStore(isStoreHome) {
             const {goods, isStoreHome, source, type, storefront} = this.data;
             const showcase = isStoreHome && !type && !source
                 ? shopSelection(goods, (storefront.recommendations || []).map((entry) => entry.id))
-                    .map((row) => ({...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin)}))
+                    .map((row) => ({...row, titleParts: titleParts(row.name), photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin)}))
                 : [];
             const used = new Set(showcase.map((row) => Number(row.id)));
             const visibleGoods = goods.filter((row) => !used.has(Number(row.id)));
             this.setData({showcase, heroShownInShowcase: goods.some((row) => Number(row.id) === Number(storefront.heroGoodsId)), visibleGoods: isStoreHome ? visibleGoods.map((row) => ({
-                ...row, photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin),
+                ...row, titleParts: titleParts(row.name), photo: homePhoto(row.primaryPicUrl || row.listPicUrl, api.ApiOrigin),
             })) : visibleGoods});
         },
 

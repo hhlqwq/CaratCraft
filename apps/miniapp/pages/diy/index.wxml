@@ -34,15 +34,15 @@
             <consumer-state wx:if="{{loading}}" kind="loading" title="正在读取定制款式" />
             <consumer-state wx:elif="{{error}}" kind="error" title="款式暂时无法显示" detail="{{error}}" action="重试" bind:action="loadStyles" />
             <consumer-state wx:elif="{{!styles.length}}" title="店铺暂未开放项链定制" />
-            <view wx:else class="brand-card-grid template-shelf {{featured.length === 1 ? 'single-template' : ''}}">
+            <view wx:else class="brand-card-grid template-shelf {{featured.length === 1 ? 'single-template' : featured.length === 3 ? 'template-trio' : ''}}">
                 <button class="diy-template brand-card-link" wx:for="{{featured}}"
                         wx:key="goodsId" data-id="{{item.goodsId}}" bindtap="openStyle">
                     <product-photo wx:if="{{item.cardPhoto}}" class="brand-photo diy-template-photo"
                                    src="{{item.cardPhoto}}" label="{{item.name}}" mode="aspectFit" />
                     <view wx:else class="brand-photo diy-template-photo brand-empty">作品图片待上传</view>
                     <view class="template-intro">
-                        <text class="brand-caption">{{item.name}}</text>
-                        <text wx:if="{{item.photoNote && index === 2}}" class="diy-photo-note">{{item.photoNote}}</text>
+                        <view class="brand-caption" aria-label="{{item.name}}"><text class="jewel-word" wx:for="{{item.titleParts}}" wx:for-item="word" wx:key="index">{{word}}</text></view>
+                        <text wx:if="{{item.photoNote && featured.length === 1}}" class="diy-photo-note">{{item.photoNote}}</text>
                         <view wx:if="{{featured.length === 1}}" class="brand-link">开始搭配 <view class="brand-arrow"></view></view>
                     </view>
                 </button>

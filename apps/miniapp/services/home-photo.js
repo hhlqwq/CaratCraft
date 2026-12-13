@@ -1,6 +1,5 @@
 const retouched = new Set([
-    'baroque-ring', 'center-pearl', 'full-strand', 'gourd-pendant',
-    'green-pendant', 'mixed-beads', 'pearl-bracelet', 'positioning-beads', 'silver-earrings', 'silver-pendant',
+    'full-strand', 'gourd-pendant', 'pearl-bracelet', 'green-pendant',
 ]);
 
 /** 只从本项目静态路径或本站来源识别经过确认的原图. */
@@ -14,7 +13,17 @@ function referenceName(value, origin) {
 function homePhoto(cover, origin) {
     const url = typeof cover === 'string' ? cover : '';
     const name = referenceName(url, origin);
-    return retouched.has(name) ? '/static/images/brand/editorial-' + name + '.jpg' : url;
+    if (retouched.has(name)) return '/static/images/brand/editorial-' + name + '.jpg';
+    // 旧缩略图带有明显的羽化边框, 改用同编号原始实拍, 不处理商家自有图片.
+    if (['baroque-ring', 'center-pearl', 'mixed-beads', 'positioning-beads', 'silver-earrings', 'silver-pendant'].includes(name)) {
+        return '/static/images/reference-jewelry/' + name + '.jpg';
+    }
+    return url;
+}
+
+/** 保留商品原名, 在窄列中优先按材料和款式断行, 避免拆开单珠和绿玉髓等词组. */
+function titleParts(name) {
+    return String(name || '').split(/(淡水|海水|满串|珍珠|单珠|吊坠|项链|手链|耳饰|戒指|混搭|绿玉髓|巴洛克|银色|金色|多颗珍珠|不同扣头|三珠)/).filter(Boolean);
 }
 
 /** 设计模板沿用同编号实拍, 品牌页优先展示三类代表结构. */
@@ -23,7 +32,7 @@ function presentTemplate(item, origin) {
     const notes = ['连续串珠', '链式单珠吊坠', '珍珠与金属隔珠'];
     const cover = typeof item.cover === 'string' ? item.cover : '';
     const rank = names.indexOf(referenceName(cover, origin));
-    return {...item, cardPhoto: homePhoto(cover, origin), photoNote: notes[rank] || '',
+    return {...item, titleParts: titleParts(item.name), cardPhoto: homePhoto(cover, origin), photoNote: notes[rank] || '',
         rank: rank >= 0 ? rank : names.length + (cover ? 0 : 1)};
 }
 
@@ -59,4 +68,4 @@ function publicPictures(images, origin, normalize) {
         .map((url) => normalize(url, origin));
 }
 
-module.exports = {homePhoto, presentTemplate, featuredTemplates, shopSelection, publicPictures};
+module.exports = {homePhoto, titleParts, presentTemplate, featuredTemplates, shopSelection, publicPictures};

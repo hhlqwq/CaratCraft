@@ -1,4 +1,5 @@
 <view class="studio-page account-page">
+    <view class="account-identity">
     <button class="account-profile studio-row" bindtap="openAccount">
         <view class="studio-group">
             <image class="account-avatar" src="{{avatarUrl}}" mode="aspectFill" />
@@ -16,6 +17,7 @@
         <button wx:else bindtap="openAccount"><image src="/static/images/studio-icons/drafts.png" mode="aspectFit" />我的设计</button>
         <navigator url="/pages/ucenter/collect/collect"><image src="/static/images/studio-icons/heart.svg" mode="aspectFit" />我的收藏</navigator>
         <navigator wx:if="{{signedIn}}" url="/pages/ucenter/address/address"><image src="/static/images/studio-icons/order-shipping.png" mode="aspectFit" />收货地址</navigator>
+    </view>
     </view>
     <block wx:if="{{signedIn}}">
         <view class="account-design" wx:if="{{!latestDesign || latestDesign.status === 'DRAFT'}}">
@@ -46,7 +48,7 @@
                 <navigator url="/pages/ucenter/customRequests/index">
                     <view class="path-title">定制与报价</view>
                     <text wx:if="{{waitingQuotes > 0}}" class="account-new">{{waitingQuotes}} 份待确认 ›</text>
-                    <text wx:else class="path-hint">看申请进度 ›</text>
+                    <text wx:else class="path-hint">查看申请进度 ›</text>
                 </navigator>
                 <navigator url="{{commerceMode === 'ONLINE' ? '/pages/ucenter/order/order' : '/pages/ucenter/purchaseIntents/index'}}">
                     <view class="path-title">购买记录</view>
@@ -63,6 +65,7 @@
         </view>
     </block>
 
+    <view class="account-services">
     <view class="account-module" wx:for="{{menuGroups}}" wx:key="title">
         <view class="studio-section-title">{{item.title}}</view>
         <view class="service-links">
@@ -74,6 +77,7 @@
         </navigator>
         </view>
         <view wx:if="{{item.contact}}" class="studio-navline contact-row-inline"><merchant-contact inline="{{true}}" row="{{true}}" /></view>
+    </view>
     </view>
     <button class="account-logout studio-secondary" wx:if="{{signedIn}}" bindtap="exitLogin">退出登录</button>
 

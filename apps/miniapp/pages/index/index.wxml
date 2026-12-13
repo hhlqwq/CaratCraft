@@ -5,7 +5,7 @@
                        src="{{item.photo || item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" mode="aspectFit" />
         <view wx:else class="brand-photo shop-tile shop-tile-wide brand-empty">商品图待上传</view>
         <view class="shop-jewel-copy">
-            <text class="brand-caption">{{item.name}}</text>
+            <view class="brand-caption" aria-label="{{item.name}}"><text class="jewel-word" wx:for="{{item.titleParts}}" wx:for-item="word" wx:key="index">{{word}}</text></view>
             <text wx:if="{{item.retailPrice != null}}" class="shop-price">¥{{item.retailPrice}}</text>
         </view>
     </navigator>
@@ -35,7 +35,7 @@
                             data-field="source" data-id="{{item.id}}" bindtap="selectFilter" aria-label="{{item.name}}">{{item.id ? (item.id === 'SEAWATER' ? '海水珍珠' : '淡水珍珠') : '全部来源'}}</button>
                 </view>
             </view>
-            <view wx:if="{{showcase.length}}" class="brand-card-grid shop-showcase {{showcase.length === 1 ? 'shop-one-feature' : ''}}">
+            <view wx:if="{{showcase.length}}" class="brand-card-grid shop-showcase {{showcase.length === 1 ? 'shop-one-feature' : showcase.length === 3 ? 'shop-three' : ''}}">
                 <block wx:for="{{showcase}}" wx:key="id"><template is="jewelry-card" data="{{item}}" /></block>
             </view>
             <view wx:if="{{(type || source) && visibleGoods.length}}" class="brand-card-grid shop-products">
@@ -67,7 +67,7 @@
             </view>
             <view class="brand-card-grid">
                 <navigator class="brand-card-link" wx:for="{{inspiration}}" wx:key="id" url="/pages/community/detail?id={{item.id}}">
-                    <product-photo class="brand-photo shop-tile" src="{{item.images[0]}}" label="{{item.title}}" mode="aspectFit" />
+                    <product-photo class="brand-photo shop-tile" thumbnail="{{true}}" src="{{item.images[0]}}" label="{{item.title}}" mode="aspectFit" />
                     <text class="brand-caption">{{item.title}}</text>
                 </navigator>
             </view>
