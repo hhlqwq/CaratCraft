@@ -46,15 +46,17 @@
             <input class="consumer-field care-field" placeholder="物流公司" maxlength="60" data-form="logistics" data-field="carrier" bindinput="field" />
             <input class="consumer-field care-field" placeholder="物流单号" maxlength="60" data-form="logistics" data-field="tracking" bindinput="field" />
             <input class="consumer-field care-field" placeholder="实付运费（元）" type="digit" data-form="logistics" data-field="freight" bindinput="field" />
-            <input class="consumer-field care-field" placeholder="寄回说明" maxlength="100" data-form="logistics" data-field="note" bindinput="field" />
+            <input class="consumer-field care-field" placeholder="寄回说明（必填）" maxlength="100" data-form="logistics" data-field="note" bindinput="field" />
             <button class="record-button primary" data-step="SHIP_IN" disabled="{{acting || !logistics.tracking || !logistics.note}}" bindtap="process">提交寄回物流</button>
         </view>
         <view wx:if="{{detail.offer}}" class="record-card">
             <view class="record-head"><view class="record-section-title">服务方案</view><view class="record-section-title">¥{{detail.offer.total}}</view></view>
             <view>{{detail.offer.plan}}</view>
             <view wx:for="{{detail.offer.materials}}" wx:key="index" class="record-line">{{item.usage === 'ADD' ? '新增 ' : item.usage === 'REPLACE' ? '更换 ' : ''}}{{item.description}} × {{item.quantity}} {{item.unit || ''}} · 单价 ¥{{item.unitPrice}}</view>
-            <view class="record-line">材料 ¥{{detail.offer.materialTotal}}　加工 ¥{{detail.offer.labor}}</view>
-            <view class="record-line">寄回 ¥{{detail.offer.inbound}}　寄出 ¥{{detail.offer.outbound}}</view>
+            <view class="record-line"><text>材料费</text><text>¥{{detail.offer.materialTotal}}</text></view>
+            <view class="record-line"><text>加工费</text><text>¥{{detail.offer.labor}}</text></view>
+            <view class="record-line"><text>寄回商家运费</text><text>¥{{detail.offer.inbound}}</text></view>
+            <view class="record-line"><text>寄给我的运费</text><text>¥{{detail.offer.outbound}}</text></view>
             <block wx:if="{{detail.status === 'QUOTED'}}">
                 <checkbox-group wx:if="{{detail.kind === 'RESTYLE'}}" bindchange="setWaiver" class="record-line">
                     <label><checkbox color="#905722" value="waive" />我不需要商家退回拆下的旧配件</label>

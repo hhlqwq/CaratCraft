@@ -31,7 +31,7 @@
     border:1px solid transparent;
     border-radius:22px;
     box-sizing:border-box;
-    font-size:14px;
+    font-size:15px;
     font-weight:600;
     line-height:1.32;
     text-align:center;
@@ -42,9 +42,9 @@
 .studio-link {justify-content:flex-start; padding:0; background:transparent; color:#5b3a2e;}
 .studio-arrow {width:7px; height:7px; margin:0 3px; border-top:1px solid currentColor; border-right:1px solid currentColor; transform:rotate(45deg); flex:none;}
 .studio-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; row-gap:18px;}
-.studio-photo {display:block; width:100%; height:52vw; overflow:hidden; border-radius:3px; background:#f0ece6;}
+.studio-photo {display:block; width:100%; height:min(45vw,280px); overflow:hidden; border-radius:10px; background:#f0ece6;}
 .studio-photo-empty {display:flex; align-items:center; justify-content:center; color:#6f584a; font-size:14px;}
-.studio-caption {font-size:14px; font-weight:570; color:#40291f; line-height:1.35; margin-top:8px;}
+.studio-caption {font-size:16px; overflow-wrap:anywhere; font-weight:570; color:#40291f; line-height:1.35; margin-top:8px;}
 .studio-navline {min-height:44px; border-bottom:1px solid #e2dad2; color:#40291f; line-height:1.4; font-size:15px;}
 .studio-price {color:#40291f; font-weight:650; font-variant-numeric:tabular-nums;}
 .studio-tag {color:#2f5947; font-size:14px; font-weight:600;}

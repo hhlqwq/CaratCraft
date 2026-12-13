@@ -3,7 +3,8 @@
 .order-record {display:block; padding:15px 0; margin-bottom:18px; border-bottom:1px solid #e9ddd0;}
 .order-record .record-item {grid-template-columns:78px minmax(0,1fr); border:0;}
 .order-record .record-thumb {width:78px; height:78px;}
-.order-record-footer {display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:7px;}
+.order-record-footer {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:7px;}
 .order-record-footer .record-note {margin-top:0;}
 .order-record-footer .record-money {font-size:19px;}
-.order-detail-link {font-size:15px; color:#795235;}
+.order-links {display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-left:auto;}
+.order-detail-link {display:flex; align-items:center; min-height:44px; font-size:16px; color:#795235;}

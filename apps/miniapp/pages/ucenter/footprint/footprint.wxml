@@ -10,7 +10,7 @@
         <view wx:for="{{item.items}}" wx:for-item="row" wx:key="id" class="footprint-item">
             <button class="archive-product" data-id="{{row.id}}" bindtap="openItem" disabled="{{actionBusy}}">
                 <product-photo thumbnail="{{true}}" class="archive-image" src="{{row.listPicUrl}}" label="{{row.name}}" />
-                <view><text class="archive-name">{{row.name}}</text><text class="record-money">¥{{row.retailPrice}}</text></view>
+                <view><text class="archive-name">{{row.name}}</text><text class="record-money">{{row.retailPrice == null ? '价格待确认' : '¥' + row.retailPrice}}</text></view>
             </button>
             <button class="archive-link" data-id="{{row.id}}" bindtap="deleteItem" disabled="{{actionBusy}}" aria-label="{{'移除 ' + row.name + ' 的浏览记录'}}">移除记录</button>
         </view>

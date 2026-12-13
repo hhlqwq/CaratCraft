@@ -3,7 +3,7 @@
     <consumer-state wx:elif="{{error}}" kind="error" title="订单暂时无法显示" detail="{{error}}" action="{{orderId ? '重试' : '返回订单'}}" bind:action="recoverDetail" />
     <block wx:elif="{{orderInfo.id}}">
         <view class="record-hero">
-            <text class="record-title">{{orderInfo.orderStatusText || '订单详情'}}</text>
+            <text class="record-title">{{orderInfo.orderStatusText || '我的订单'}}</text>
             <text class="record-subtitle">订单 {{orderInfo.orderSn}}<text wx:if="{{orderInfo.addTime}}"> · {{orderInfo.addTime}}</text></text>
         </view>
         <view class="record-card">
@@ -27,23 +27,31 @@
             <view wx:if="{{customization.engraving}}" class="record-line"><text>刻字</text><text>{{customization.engraving}}</text></view>
         </view>
         <view wx:if="{{orderInfo.orderType !== 'S'}}" class="order-section">
-            <text class="record-section-title">收货信息</text><text>{{orderInfo.consignee}} · {{orderInfo.mobile}}</text>
+            <text class="record-section-title">收货信息</text>
+            <text>{{orderInfo.consignee || '未记录收货人'}}{{orderInfo.mobile ? ' · ' + orderInfo.mobile : ''}}</text>
             <text class="record-subtitle">{{orderInfo.fullRegion}} {{orderInfo.address}}</text>
+            <view wx:if="{{orderInfo.shippingNo}}" class="record-line"><text>{{orderInfo.shippingName || '物流单号'}}</text><text user-select>{{orderInfo.shippingNo}}</text></view>
+            <text wx:if="{{orderInfo.postscript}}" class="record-note">订单备注 · {{orderInfo.postscript}}</text>
         </view>
         <view class="order-section">
             <text class="record-section-title">费用明细</text>
             <view class="record-line"><text>商品小计</text><text>{{orderInfo.goodsPrice != null && orderInfo.goodsPrice !== '' ? '¥' + orderInfo.goodsPrice : '未记录'}}</text></view>
             <view class="record-line"><text>运费</text><text>{{orderInfo.freightPrice != null && orderInfo.freightPrice !== '' ? '¥' + orderInfo.freightPrice : '未记录'}}</text></view>
+            <view wx:if="{{orderInfo.couponPrice > 0}}" class="record-line"><text>优惠券抵扣</text><text>−¥{{orderInfo.couponPrice}}</text></view>
+            <view wx:if="{{orderInfo.fullCutPrice > 0}}" class="record-line"><text>满减</text><text>−¥{{orderInfo.fullCutPrice}}</text></view>
             <view class="record-line"><text>{{orderInfo.payStatus === 2 ? '实付金额' : '订单金额'}}</text><text class="record-money">{{orderInfo.actualPrice != null && orderInfo.actualPrice !== '' ? '¥' + orderInfo.actualPrice : '未记录'}}</text></view>
         </view>
-        <view class="record-card">
+        <view id="order-service" class="record-card">
             <text class="record-section-title">售后与咨询</text>
             <consumer-state wx:if="{{refundError}}" kind="error" title="售后进度暂时无法显示" detail="{{refundError}}" action="重试" bind:action="getOrderDetail" />
-            <text wx:if="{{refund.label}}" class="record-status">{{refund.label}}</text>
+            <block wx:elif="{{refund.label}}">
+                <text class="record-status">{{refund.label}}</text>
+                <text wx:if="{{refund.reason}}" class="record-note">申请原因 · {{refund.reason}}</text>
+            </block>
             <navigator wx:if="{{orderInfo.orderType !== 'S' && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301)}}"
-                class="record-line" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;subject={{careSubject}}&amp;standard={{customization ? '0' : '1'}}">实物退换、维修与改款 ›</navigator>
+                class="record-button order-care" url="/pages/ucenter/care/index?orderId={{orderInfo.id}}&amp;subject={{careSubject}}&amp;standard={{customization ? '0' : '1'}}">实物退换、维修与改款 ›</navigator>
             <view wx:if="{{!refundError && !loading && orderInfo.payStatus === 2 && (orderInfo.orderStatus === 201 || orderInfo.orderStatus === 300 || orderInfo.orderStatus === 301) && (!refund.status || refund.status === 'NONE')}}" class="record-field">
-                <input class="consumer-field" maxlength="200" placeholder="填写退款或退货理由" value="{{refundReason}}" bindinput="changeRefundReason" />
+                <input class="consumer-field" maxlength="200" placeholder="请说明退换或退款原因" value="{{refundReason}}" bindinput="changeRefundReason" />
                 <button class="record-button" loading="{{refundSubmitting}}" disabled="{{refundSubmitting || writing || paying}}" bindtap="requestRefund">申请退换货或退款</button>
             </view>
             <merchant-contact inline="{{true}}" />

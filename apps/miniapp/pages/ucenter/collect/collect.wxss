@@ -2,10 +2,11 @@
 
 .favorites-page {padding-top: 18px;}
 .favorites-grid {margin-top: 18px;}
+.favorite-item {display:flex; flex-direction:column; min-width:0; justify-content:space-between;}
 .favorite-product {display: block; padding: 0; margin: 0; background: transparent; text-align: left; line-height: 1.4;}
 .favorite-product .studio-photo {height: 43vw; max-height: 238px; border-radius: 8px;}
 .favorite-product .studio-price {margin-top: 4px;}
-.favorite-empty {display: grid; justify-items: center; gap: 16px; padding: 60px 0;}
+.favorite-empty {display: grid; justify-items: center; gap: 8px; padding: 32px 0;}
 
 .favorite-product {width:100%; color:#40291f;}
 .favorite-product .studio-caption {display:block; font-size:16px; line-height:1.45;}

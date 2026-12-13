@@ -4,12 +4,13 @@
     <consumer-state wx:elif="{{error}}" kind="error" title="定制申请暂不可读取" detail="{{error}}" action="重新加载" bindaction="load" />
     <block wx:elif="{{!id}}">
         <consumer-state wx:if="{{!rows.length}}" title="暂无定制申请" detail="完成设计后，可以提交给商家评估制作。" />
-        <view wx:for="{{rows}}" wx:key="id" class="record-card custom-list-row" data-id="{{item.id}}" bindtap="open">
+        <navigator wx:if="{{!rows.length}}" class="record-button primary" open-type="switchTab" url="/pages/diy/index">去设计项链</navigator>
+        <view wx:for="{{rows}}" wx:key="id" role="button" aria-label="{{(item.goodsName || '定制项链') + '，查看申请详情'}}" class="record-card custom-list-row" data-id="{{item.id}}" bindtap="open">
             <view class="custom-record-body">
                 <product-photo wx:if="{{item.previewThumbnailPng}}" class="record-thumb" snapshot="{{item.previewThumbnailPng}}" label="设计预览" />
                 <view class="custom-grow">
                     <text class="record-item-title">{{item.goodsName || '定制项链'}}</text>
-                    <text class="record-item-meta">{{item.submittedAt}} · #{{item.id}}</text>
+                    <text class="record-item-meta">{{item.submittedAt || '提交时间未记录'}} · #{{item.id}}</text>
                     <text wx:if="{{item.quoteAmount != null}}" class="record-money">正式报价 ¥{{item.quoteAmount}}</text>
                 </view>
             </view>
@@ -36,7 +37,7 @@
             <view class="record-head"><text>正式报价 · 第 {{detail.quote.version}} 版</text>
                 <text class="quote-total">¥{{detail.quote.details.totalPrice}}</text>
             </view>
-            <view class="quote-terms">预计制作 {{detail.quote.details.productionDays}} 天</view>
+            <view class="quote-terms">{{detail.quote.details.productionDays ? '预计制作 ' + detail.quote.details.productionDays + ' 天' : '制作时间待确认'}}</view>
             <view wx:if="{{!detail.purchaseIntent && !detail.request.orderId && !detail.quote.expired}}" class="quote-terms">有效至 {{detail.quote.expiresAt}}</view>
             <view wx:if="{{detail.design.referenceEstimate != null}}" class="record-note">提交时参考估价 ¥{{detail.design.referenceEstimate}}</view>
             <view wx:if="{{detail.quote.details.instructions}}" class="record-subtitle">{{detail.quote.details.instructions}}</view>

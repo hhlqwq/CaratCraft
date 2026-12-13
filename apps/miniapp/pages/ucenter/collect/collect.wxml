@@ -10,7 +10,7 @@
                 <text class="studio-caption">{{item.name}}</text>
             </button>
             <view class="favorite-meta">
-                <text class="studio-price">¥{{item.retailPrice}}</text>
+                <text class="studio-price">{{item.retailPrice == null ? '价格待确认' : '¥' + item.retailPrice}}</text>
                 <button class="favorite-heart" aria-label="{{'取消收藏 ' + item.name}}" data-index="{{index}}"
                     bindtap="removeCollect" disabled="{{changing}}">
                     <image class="studio-heart" src="/static/images/studio-icons/heart-active.svg" mode="aspectFit" />

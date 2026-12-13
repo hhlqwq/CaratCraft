@@ -1,10 +1,11 @@
 <template name="catalog-shelf">
     <view class="shelf-grid">
         <navigator wx:for="{{goodsList}}" wx:key="id" class="shelf-product" url="/pages/goods/goods?id={{item.id}}">
-            <product-photo class="shelf-photo" src="{{item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" />
+            <product-photo class="shelf-photo" thumbnail="{{true}}" mode="aspectFit" src="{{item.primaryPicUrl || item.listPicUrl}}" label="{{item.name}}" />
             <view class="shelf-product-copy">
                 <text class="shelf-name">{{item.name}}</text>
                 <text wx:if="{{item.retailPrice != null}}" class="record-money">¥{{item.retailPrice}}</text>
+                <text wx:else class="record-note">价格待确认</text>
             </view>
         </navigator>
     </view>

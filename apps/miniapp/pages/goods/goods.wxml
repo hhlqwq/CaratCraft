@@ -95,8 +95,8 @@
             <view class="studio-section-title">你可能也喜欢</view>
             <view class="studio-grid product-related">
                 <navigator wx:for="{{relatedGoods}}" wx:key="id" url="/pages/goods/goods?id={{item.id}}">
-                    <product-photo class="product-related-photo" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" />
-                    <view class="studio-caption">{{item.name}}</view><view class="studio-price">¥{{item.retailPrice}}</view>
+                    <product-photo class="product-related-photo" thumbnail="{{true}}" src="{{item.primaryPicUrl || item.listPicUrl || ''}}" label="{{item.name}}" />
+                    <view class="studio-caption">{{item.name}}</view><view class="studio-price">{{item.retailPrice == null ? '价格待确认' : '¥' + item.retailPrice}}</view>
                 </navigator>
             </view>
         </view>
@@ -130,7 +130,7 @@
         <button class="studio-link" bindtap="closeAttrOrCollect" disabled="{{submitting}}">关闭</button>
     </view>
     <view class="studio-group sku-product">
-        <product-photo class="sku-photo" src="{{goods.primaryPicUrl || goods.listPicUrl || ''}}" label="{{goods.name}}" />
+        <product-photo class="sku-photo" thumbnail="{{true}}" src="{{goods.primaryPicUrl || goods.listPicUrl || ''}}" label="{{goods.name}}" />
         <view><view class="product-label">{{goods.name}}</view><view class="studio-price">¥{{selectedProduct ? selectedProduct.retailPrice : goods.retailPrice}}</view>
             <view class="studio-note">{{selectedProduct ? (selectedStock ? '有货' : '该规格暂时缺货') : '请选择可用规格'}}</view>
         </view>

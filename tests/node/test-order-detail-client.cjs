@@ -9,6 +9,7 @@ function fixture() {
     let page;
     let token = 'A';
     const calls = [];
+    const scrolls = [];
     const confirmations = [];
     let request = (url, data) =>
         Promise.resolve({
@@ -28,6 +29,7 @@ function fixture() {
         },
         wx: {
             getStorageSync: () => token,
+            pageScrollTo: ({selector}) => scrolls.push(selector),
             showModal: (value) => confirmations.push(value),
             showToast() {},
         },
@@ -54,11 +56,15 @@ function fixture() {
         fs.readFileSync('apps/miniapp/pages/ucenter/orderDetail/orderDetail.js', 'utf8'),
         context
     );
-    page.setData = (values) => Object.assign(page.data, values);
+    page.setData = (values, callback) => {
+        Object.assign(page.data, values);
+        callback?.();
+    };
     return {
         page,
         calls,
         confirmations,
+        scrolls,
         setToken: (value) => {
             token = value;
         },
@@ -67,6 +73,19 @@ function fixture() {
         },
     };
 }
+
+/** 售后入口只定位一次, 普通详情和刷新不抢滚动位置, 进入页面不能发起退款. */
+test('订单售后入口只定位服务区且只发起读取', async () => {
+    const f = fixture();
+    await f.page.onLoad({id: 8, focus: 'service'});
+    assert.deepEqual(f.scrolls, ['#order-service']);
+    await f.page.getOrderDetail();
+    assert.deepEqual(f.scrolls, ['#order-service']);
+    assert.deepEqual(f.calls.map(([url]) => url), ['detail', 'refund', 'detail', 'refund']);
+    const normal = fixture();
+    await normal.page.onLoad({id: 8});
+    assert.deepEqual(normal.scrolls, []);
+});
 
 /** 读取失败结束加载并保留明确重试入口. */
 test('订单详情两路读取失败均明确收尾', async () => {

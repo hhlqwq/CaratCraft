@@ -56,12 +56,12 @@
     </view>
     <view class="product-grid">
         <navigator wx:for="{{visibleGoods}}" wx:key="id" class="product-card" url="/pages/goods/goods?id={{item.id}}">
-            <product-photo wx:if="{{item.listPicUrl || item.primaryPicUrl}}" class="product-image"
-                    src="{{item.listPicUrl || item.primaryPicUrl}}" mode="aspectFit" />
+            <product-photo wx:if="{{item.listPicUrl || item.primaryPicUrl}}" class="product-image" thumbnail="{{true}}" label="{{item.name}}"
+                    src="{{item.primaryPicUrl || item.listPicUrl}}" mode="aspectFit" />
             <view wx:else class="product-image image-pending">待上传图片</view>
             <view class="product-copy">
                 <text class="product-name">{{item.name}}</text>
-                <text class="price">¥ {{item.retailPrice}}</text>
+                <text class="price">{{item.retailPrice == null ? '价格待确认' : '¥' + item.retailPrice}}</text>
             </view>
         </navigator>
     </view>

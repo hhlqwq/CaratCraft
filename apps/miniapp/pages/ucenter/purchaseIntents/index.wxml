@@ -22,6 +22,7 @@
             </block>
             <view wx:if="{{detail.updatedAt}}" class="trade-fact"><text>最近更新</text><text>{{detail.updatedAt}}</text></view>
             <view class="trade-fact"><text>付款状态</text><text>本次提交未收款</text></view>
+            <merchant-contact inline="{{true}}" row="{{true}}" label="联系商家" />
         </view>
         <view class="record-card">
             <text class="record-section-title">购买内容</text>
@@ -38,7 +39,7 @@
             <view wx:if="{{!detail.snapshot.quote && detail.snapshot.freight != null}}" class="record-line">
                 <text>运费</text><text>{{detail.snapshot.freight > 0 ? '¥' + detail.snapshot.freight : '免运费'}}</text>
             </view>
-            <view class="record-line"><text>核对金额</text><text class="record-money">¥{{detail.amount}}</text></view>
+            <view class="record-line"><text>核对金额</text><text class="record-money">{{detail.amount == null ? '金额待核对' : '¥' + detail.amount}}</text></view>
         </view>
         <view class="record-actions">
             <button wx:if="{{detail.canCancel}}" class="record-button" bindtap="cancel" disabled="{{actionBusy}}">撤回需求</button>
@@ -47,6 +48,7 @@
     </block>
     <block wx:elif="{{!id}}">
         <consumer-state wx:if="{{!rows.length}}" title="暂无联系记录" detail="提交购买需求后，可在这里查看商家联系进度。" />
+        <navigator wx:if="{{!rows.length}}" class="record-button primary" open-type="switchTab" url="/pages/index/index">去商城选购</navigator>
         <navigator wx:for="{{rows}}" wx:key="id" class="record-card" url="/pages/ucenter/purchaseIntents/index?id={{item.id}}">
             <view class="record-head"><text class="record-section-title">{{item.goodsName}}</text><text class="record-status">{{item.label}}</text></view>
             <view class="record-line"><text class="record-number">{{item.createdAt}}</text><text class="record-money">{{item.amount != null ? '¥' + item.amount : '金额待核对'}} ›</text></view>

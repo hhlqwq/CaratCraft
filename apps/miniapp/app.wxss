@@ -3,7 +3,7 @@ page {
     background:#f9f5ef;
     color:#40291f;
     font-family:"PingFang SC","Microsoft YaHei",sans-serif;
-    font-size:15px;
+    font-size:16px;
     line-height:1.5;
 }
 view,image,text,navigator,button,input,textarea,scroll-view {box-sizing:border-box;}
@@ -22,8 +22,10 @@ button {
 }
 button::after {border:0;}
 button[disabled] {color:#867467; background:#eee7df; opacity:1;}
-input,textarea {font-family:inherit; color:#40291f;}
-.consumer-field {display:block; box-sizing:border-box; padding:11px 13px; min-height:44px; border:1px solid #ded0c3; border-radius:8px; background:#fffaf4; line-height:1.45;}
+input,textarea {font-family:inherit; font-size:16px; color:#40291f;}
+button[size="mini"] {display:inline-flex; align-items:center; justify-content:center; min-height:44px; line-height:1.35; font-size:15px;}
+button[plain] {border-color:#d9c7b9;}
+.consumer-field {display:block; box-sizing:border-box; padding:10px 13px; min-height:48px; border:1px solid #ded0c3; border-radius:8px; background:#fffaf4; line-height:1.45;}
 .consumer-shade {position:fixed; inset:0; z-index:19; background:rgba(51,33,26,.42);}
 .consumer-sheet {position:fixed; z-index:20; bottom:0; left:0; right:0; max-height:86vh; box-sizing:border-box; display:flex; flex-direction:column; background:#fffaf4; padding:14px 16px calc(12px + env(safe-area-inset-bottom)); border-radius:16px 16px 0 0;}
 .display-none {display:none!important;}

@@ -28,6 +28,7 @@ Page({
             this.setData({error: '订单标识无效, 请从本人订单重新进入'});
             return;
         }
+        this.focusService = options.focus === 'service';
         this.setData({orderId: id});
         return this.getOrderDetail();
     },
@@ -95,10 +96,11 @@ Page({
                     RETRY: '退款对账中',
                     SUCCEEDED: '退款已完成',
                     REJECTED: '审核未通过',
+                    FAILED: '退款未成功，请联系商家',
                     MANUAL_REVIEW: '需商家处理退款异常',
                 };
                 const value = res.data || {};
-                this.setData({refund: {...value, label: names[value.status] || ''}});
+                this.setData({refund: {...value, label: names[value.status] || (value.status && value.status !== 'NONE' ? '售后进度待核对' : '')}});
             })
             .catch((error) => {
                 if (current()) {
@@ -107,7 +109,12 @@ Page({
             });
         return Promise.all([order, refund]).finally(() => {
             if (current()) {
-                this.setData({loading: false});
+                this.setData({loading: false}, () => {
+                    // 等待订单和退款状态都渲染完成后只定位一次, 不干扰后续提交和刷新.
+                    if (!this.focusService || !current() || this.data.error || !this.data.orderInfo.id) return;
+                    this.focusService = false;
+                    wx.pageScrollTo({selector: '#order-service', duration: 180});
+                });
             }
         });
     },

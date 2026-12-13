@@ -1,6 +1,6 @@
 page {
-    background: #fffdfa;
-    color: #272123;
+    background: #f9f5ef;
+    color: #40291f;
 }
 
 .catalog-page {
@@ -45,39 +45,43 @@ page {
     width: 100%;
 }
 
-.filters {
-    margin-bottom: 24rpx;
+.catalog-selection {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #f9f5ef;
+    padding-bottom: 10px;
 }
-
 .filter-row {
-    display: flex;
-    gap: 12rpx;
-    margin-top: 14rpx;
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 4px;
 }
-
+.source-row {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    margin-bottom: 6px;
+    border-bottom: 1px solid #e8dbcc;
+}
 .chip {
-    background: #fff;
-    border: 1rpx solid #e7e0df;
-    border-radius: 12rpx;
-    color: #655b60;
-    flex: 1;
-    font-size:14px;
-    line-height: 66rpx;
+    background: transparent;
+    color: #705646;
+    min-height: 44px;
+    border-radius: 22px;
+    font-size: 15px;
+    line-height: 1.3;
     margin: 0;
-    min-width: 0;
-    padding: 0 4rpx;
+    padding: 0 3px;
 }
-
-.source-row .chip {
-    font-size: 28rpx;
-    line-height: 78rpx;
-}
-
 .chip.selected {
-    background: #f1e6d8;
-    border-color: #5b3a2e;
-    color: #5b3a2e;
+    background: #5b3a2e;
+    color: #fffaf4;
     font-weight: 600;
+}
+.source-row .chip.selected {
+    background: transparent;
+    border-radius: 0;
+    color: #6d3b19;
+    box-shadow: inset 0 -2px #9d6436;
 }
 
 .chip::after,
@@ -93,15 +97,17 @@ page {
 }
 
 .product-card {
-    background: #fff;
-    border: 1rpx solid #e7e0df;
-    border-radius: 6rpx;
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .product-image {
     display: block;
-    height: 300rpx;
+    aspect-ratio: 1;
+    background: #f0e6db;
+    border-radius: 10px;
+    overflow: hidden;
     width: 100%;
 }
 
@@ -117,12 +123,14 @@ page {
 .product-copy {
     display: grid;
     gap: 5rpx;
-    padding: 15rpx 17rpx 19rpx;
+    padding: 8px 0;
+    grid-template-rows: 1fr auto;
+    flex: 1;
 }
 
 .product-name {
-    color: #272123;
-    font-size: 27rpx;
+    color: #40291f;
+    font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
 }
@@ -141,7 +149,7 @@ page {
 
 .price {
     color: #5b3a2e;
-    font-size: 27rpx;
+    font-size: 16px;
     font-weight: 600;
 }
 
@@ -196,22 +204,18 @@ page {
     justify-content: space-between;
     align-items: center;
     padding: 0 18rpx;
-    color: #244b3d;
+    color: #5b3a2e;
     background: #f1e6d8;
-    font-size: 27rpx;
+    font-size: 16px;
 }
 .path-arrow {
     font-size: 36rpx;
 }
 .collection-heading {
-    font-size: 39rpx;
-    color: #272123;
+    font:600 21px/1.4 "Songti SC",STSong,serif;
+    color: #40291f;
     margin-bottom: 12rpx;
     font-weight: 600;
-}
-.source-row .chip.selected {
-    background: #265345;
-    color: #fff;
 }
 .home-inspiration {
     margin-top: 42rpx;
@@ -321,31 +325,27 @@ page {
 }
 
 .shop-feature-copy .feature-name {
-    color: #272123;
+    color: #40291f;
     font-size: 43rpx;
     font-weight: 650;
     line-height: 1.2;
     margin: 14rpx 0 18rpx;
     overflow-wrap: anywhere;
 }
-.catalog-page .intro {position: sticky; top: 0; z-index: 5; background: #fffdfa;}
+.catalog-page .intro {position: sticky; top: 0; z-index: 5; background: #f9f5ef;}
 .shop-cart {display: flex; align-items: center; min-height: 44px; color: #5b3a2e; font-weight: 600; white-space: nowrap;}
-.shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #5b3a2e; color: #fffdfa; font-size: 13px;}
+.shop-cart-count {margin-left: 6rpx; padding: 3rpx 9rpx; border-radius: 99rpx; background: #5b3a2e; color: #fffdfa; font-size: 14px;}
 
 .catalog-page .intro {gap: 12rpx; padding: 0 0 8rpx; margin-bottom: 12rpx;}
 .catalog-utilities {flex: 0 0 auto; gap: 16rpx;}
 .catalog-utilities .search {min-height: 44px; display: flex; align-items: center; box-sizing: border-box;}
-.filter-row {flex-wrap: wrap; gap: 8rpx;}
-.chip {flex: 0 0 auto; min-height: 44px; line-height: 44px; white-space: nowrap; padding: 0 14rpx;}
-.source-row .chip {line-height: 44px; font-size:14px;}
 .shop-feature {grid-template-columns: minmax(0, 1fr);}
 .shop-feature product-photo {grid-row: 1; height: 338rpx;}
 .shop-feature-copy {padding: 20rpx 24rpx;}
 .shop-feature-copy .feature-name {font-size: 33rpx; margin: 4rpx 0;}
-.product-name {display: block; min-height: 2.8em; white-space: normal; overflow-wrap: anywhere;}
+.product-name {display: block; white-space: normal; overflow-wrap: anywhere;}
 
 .catalog-selection {padding-top:10px; margin-bottom:12px;}
 .collection-heading {display:flex; justify-content:space-between; align-items:center; gap:10px;}
 .catalog-find {display:flex; align-items:center; min-height:44px; color:#795235; font-size:15px;}
-.catalog-selection .chip {min-height:44px; font-size:15px;}
 .product-copy .price {font-size:17px;}
