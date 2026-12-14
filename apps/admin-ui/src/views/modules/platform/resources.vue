@@ -20,11 +20,16 @@
         <section v-if="result" class="platform-panel" role="status">
             <h3>本次清理结果</h3>
             <p>成功 {{ result.counts.SUCCEEDED }} · 失败 {{ result.counts.FAILED }} · 跳过 {{ result.counts.SKIPPED }} · 待核对 {{ result.counts.UNKNOWN }}</p>
-            <p>可归属释放 {{ bytes(result.reportedBytes) }}<template v-if="result.diskChangeBytes != null"> · 清理前后Docker 磁盘可用空间净变化 {{ result.diskChangeBytes < 0 ? '减少 ' : '增加 ' }}{{ bytes(Math.abs(result.diskChangeBytes)) }}</template></p>
+            <p v-if="result.diskChangeBytes != null">Docker 可用空间净{{ result.diskChangeBytes < 0 ? '减少' : '增加' }} <strong>{{ bytes(Math.abs(result.diskChangeBytes)) }}</strong></p>
+            <p v-else>未取得清理后的磁盘读数，请重新盘点。</p>
+            <p v-if="result.items.some(row => row.releasedBytes != null)">已返回释放量的项目合计 {{ bytes(result.reportedBytes) }}</p>
+            <p v-if="result.items.some(row => row.state === 'SUCCEEDED' && row.releasedBytes == null)" class="platform-muted">
+                镜像移除后，共享文件可能仍由其他镜像或构建缓存使用。Docker 不单独报告这类资源释放的空间。
+            </p>
             <el-table :data="result.items" max-height="350">
                 <el-table-column prop="label" label="资源" />
                 <el-table-column label="结果"><template #default="{row}">{{ states[row.state] || (row.success ? '已清理' : '失败') }}{{ row.reason ? ' · ' + row.reason : '' }}</template></el-table-column>
-                <el-table-column label="可归属释放"><template #default="{row}">{{ row.releasedBytes == null ? '—' : bytes(row.releasedBytes) }}</template></el-table-column>
+                <el-table-column label="单项释放"><template #default="{row}">{{ row.releasedBytes == null ? (row.state === 'SUCCEEDED' ? '未单独统计' : '—') : bytes(row.releasedBytes) }}</template></el-table-column>
             </el-table>
         </section>
         <section v-if="scan" class="platform-panel">
@@ -33,8 +38,8 @@
             </el-tabs>
             <div v-if="category === 'cache' && scan.cacheTargetBytes" class="cache-target">
                 <div>
-                    <strong>项目私有构建缓存 {{ bytes(projectCache) }} · 建议保留 {{ bytes(scan.cacheTargetBytes) }}</strong>
-                    <p>{{ excess ? '超出建议值 ' + bytes(excess) + '，优先勾选最久未用的缓存。' : '当前未超过建议值。' }}项目独占且未在使用的缓存可随时勾选。清理后下次构建可能耗时更长。</p>
+                    <strong>可清理缓存 {{ bytes(cacheSize) }} · 受保护 {{ bytes(Math.max(0, scan.cacheBytes - cacheSize)) }}</strong>
+                    <p>建议保留 {{ bytes(scan.cacheTargetBytes) }} 以便下次构建。可优先选择最久未用的缓存，也可以全选本分类。清理不影响当前服务。</p>
                 </div>
                 <el-button v-if="suggested.length" :disabled="busy" @click="selectSuggested">勾选建议项 · {{ bytes(suggestedSize) }}</el-button>
             </div>
@@ -55,7 +60,9 @@
                     <template #header><el-checkbox :model-value="allChecked" :indeterminate="someChecked && !allChecked" :disabled="!visibleRows.length || busy" aria-label="全选本页" @change="togglePage" /></template>
                     <template #default="{row}"><el-checkbox :model-value="picked.has(keyOf(row))" :disabled="busy" :aria-label="row.label" @change="toggle(row, $event)" /></template>
                 </el-table-column>
-                <el-table-column prop="label" label="资源" min-width="165" sortable="custom" />
+                <el-table-column prop="label" label="资源" min-width="185" sortable="custom">
+                    <template #default="{row}">{{ row.label }}<small v-if="row.lastUsed" class="resource-last-used">上次使用 {{ localTime(row.lastUsed) }}</small></template>
+                </el-table-column>
                 <el-table-column label="资源大小" prop="bytes" min-width="112" sortable="custom"><template #default="{row}">{{ bytes(row.bytes) }}</template></el-table-column>
                 <el-table-column prop="impact" label="影响范围" min-width="230" />
                 <el-table-column label="详情" width="95"><template #default="{row}"><el-button link @click="details = row">查看编号</el-button></template></el-table-column>
@@ -111,7 +118,7 @@ const categories = {archive:'历史归档', image:'Docker 镜像', cache:'构建
 const reasons = {
     container: ['已有容器引用', '运行中及已停止的容器均保留'],
     protected: ['安装与回退保护', '对应版本及任务见历史归档'],
-    recent: ['近期构建', '创建满 7 天后复查'],
+    recent: ['旧版维护服务保留', '请检查维护服务版本'],
     external: ['仓库引用或标识不明', '无法确认独占使用'],
     sharedOrInUse: ['共享或使用中', '避免影响其他构建'],
     dependencyMount: ['依赖缓存', '保留已下载的依赖'],
@@ -156,14 +163,15 @@ const protectionRows = computed(() => {
 });
 const protectedCount = computed(() => protectionRows.value.reduce((total,item) => total + item.count, 0));
 const categorySize = computed(() => rows.value.reduce((total,item) => total + item.bytes, 0));
-const projectCache = computed(() => category.value === 'cache' ? categorySize.value : 0);
-const excess = computed(() => Math.max(0, projectCache.value - (scan.value?.cacheTargetBytes || 0)));
+const cacheSize = computed(() => (scan.value?.candidates || []).reduce(
+    (total, row) => total + (row.kind === 'cache' ? row.bytes : 0), 0));
+const excess = computed(() => category.value === 'cache' ? Math.max(0, cacheSize.value - (scan.value?.cacheTargetBytes || 0)) : 0);
 const suggested = computed(() => {
-    if (!excess.value) return [];
+    if (!excess.value) {return [];}
     let remaining = excess.value;
     const oldest = [...rows.value].sort((a, b) => a.lastUsed.localeCompare(b.lastUsed));
     return oldest.filter((row) => {
-        if (remaining <= 0) return false;
+        if (remaining <= 0) {return false;}
         remaining -= row.bytes;
         return true;
     });
@@ -172,8 +180,8 @@ const suggestedSize = computed(() => suggested.value.reduce((total,item) => tota
 /** 按建议容量替换缓存勾选项, 其他分类不变, 仍须核对并确认. */
 function selectSuggested() {
     const next = new Set(picked.value);
-    for (const row of rows.value) next.delete(keyOf(row));
-    for (const row of suggested.value) next.add(keyOf(row));
+    for (const row of rows.value) {next.delete(keyOf(row));}
+    for (const row of suggested.value) {next.add(keyOf(row));}
     picked.value = next;
 }
 const visibleRows = computed(() => rows.value.slice((page.value - 1) * 12, page.value * 12));
@@ -185,16 +193,16 @@ function keyOf(row) { return row.kind + ':' + row.id; }
 /** 保留跨分类选择, 执行前逐批复核保护情况. */
 function toggle(row, checked) {
     const next = new Set(picked.value);
-    if (checked) next.add(keyOf(row));
-    if (!checked) next.delete(keyOf(row));
+    if (checked) {next.add(keyOf(row));}
+    if (!checked) {next.delete(keyOf(row));}
     picked.value = next;
 }
 /** 分类分页只批量操作眼前显示的资源. */
 function togglePage(checked) {
     const next = new Set(picked.value);
     for (const row of visibleRows.value) {
-        if (checked) next.add(keyOf(row));
-        else next.delete(keyOf(row));
+        if (checked) {next.add(keyOf(row));}
+        else {next.delete(keyOf(row));}
     }
     picked.value = next;
 }
@@ -205,7 +213,7 @@ const selectionSummary = computed(() => Object.entries(categories).map(([key, la
 }).filter(Boolean).join('、'));
 const usage = computed(() => [
     {label:'镜像', size:scan.value.imageBytes, note:scan.value.imageCount + ' 个镜像 · ' + scan.value.containerCount + ' 个容器'},
-    {label:'构建缓存', size:scan.value.cacheBytes, note:scan.value.cacheCount + ' 条记录'},
+    {label:'构建缓存', size:scan.value.cacheBytes, note:scan.value.cacheCount + ' 条 · 可清理 ' + bytes(cacheSize.value)},
     {label:'升级任务', size:scan.value.upgradeBytes, note:'含受保护的备份'},
     {label:'日志和归档', size:scan.value.logBytes, note:'按保留策略管理'},
 ]);
@@ -213,8 +221,8 @@ const usage = computed(() => [
 function toggleAll() {
     const next = new Set(picked.value);
     for (const row of rows.value) {
-        if (categoryChecked.value) next.delete(keyOf(row));
-        else next.add(keyOf(row));
+        if (categoryChecked.value) {next.delete(keyOf(row));}
+        else {next.add(keyOf(row));}
     }
     picked.value = next;
 }
@@ -226,7 +234,7 @@ function sameCandidate(original, current) {
 function chooseSort(value) { sort.value = value; page.value = 1; }
 /** 重新获取带签名的只读清单. */
 async function load() {
-    if (busy.value) return;
+    if (busy.value) {return;}
     busy.value = true;
     error.value = '';
     scan.value = null;
@@ -244,7 +252,7 @@ async function load() {
 }
 /** 仅提交最后确认窗口中展示的资源, 结束后自动复盘. */
 async function clean() {
-    if (busy.value || !review.value || !selection.value.length) return;
+    if (busy.value || !review.value || !selection.value.length) {return;}
     const confirmed = selection.value.slice();
     const availableBefore = scan.value.availableBytes;
     const items = [];
@@ -256,7 +264,7 @@ async function clean() {
     let failureText = '';
     try {
         for (let i = 0; i < confirmed.length;) {
-            if (i > 0 || current.expires <= Date.now() / 1000) current = await platformRequest('resource-preview');
+            if (i > 0 || current.expires <= Date.now() / 1000) {current = await platformRequest('resource-preview');}
             const eligible = new Map(current.candidates.map((row) => [keyOf(row), row]));
             // 每次只提交一组关联缓存, 避免慢操作阻塞其他批次.
             const batch = confirmed.slice(i, i + (confirmed[i].kind === 'cache' ? 1 : executionBatch))
@@ -264,16 +272,16 @@ async function clean() {
             i += batch.length;
             const approved = batch.filter((row) => sameCandidate(row, eligible.get(keyOf(row))));
             for (const row of batch) {
-                if (!approved.includes(row)) items.push({label: row.label, state: 'SKIPPED', reason: '资源或保护条件已变化'});
+                if (!approved.includes(row)) {items.push({label: row.label, state: 'SKIPPED', reason: '资源或保护条件已变化'});}
             }
             if (approved.length) {
                 const {plan, expires} = current;
                 try {
-                    const reply = await platformRequest('resource-cleanup', {selected: approved.map(keyOf), plan, expires}, {timeout: batch[0].kind === 'cache' ? 205000 : 95000});
+                    const reply = await platformRequest('resource-cleanup', {selected: approved.map(keyOf), plan, expires}, {timeout: batch[0].kind === 'cache' ? 340000 : 95000});
                     items.push(...reply.items);
                     reportedBytes += reply.reportedBytes || 0;
                 } catch (failure) {
-                    for (const row of approved) items.push({label: row.label, state: 'UNKNOWN', reason: '本批结果未返回，请重新盘点核对'});
+                    for (const row of approved) {items.push({label: row.label, state: 'UNKNOWN', reason: '本批结果未返回，请重新盘点核对'});}
                     processed.value += batch.length;
                     throw failure;
                 }
@@ -282,7 +290,7 @@ async function clean() {
         }
     } catch (failure) {
         failureText = failure.message;
-        for (const row of confirmed.slice(processed.value)) items.push({label: row.label, state: 'SKIPPED', reason: '此前批次中断，未提交'});
+        for (const row of confirmed.slice(processed.value)) {items.push({label: row.label, state: 'SKIPPED', reason: '此前批次中断，未提交'});}
     }
     finally {
         busy.value = false;
@@ -294,7 +302,7 @@ async function clean() {
         counts: Object.fromEntries(Object.keys(states).map((state) => [state, items.filter((row) => row.state === state).length])),
         diskChangeBytes: scan.value ? scan.value.availableBytes - availableBefore : null,
     };
-    if (failureText) error.value = failureText;
+    if (failureText) {error.value = failureText;}
 }
 watch(category, () => { page.value = 1; });
 onMounted(load);
@@ -325,4 +333,5 @@ summary {cursor:pointer; padding:6px 0;}
 .cleanup-footer {position:sticky; bottom:0; z-index:3; background:#fff; padding:10px 0; border-top:1px solid var(--el-border-color-lighter);}
 .cleanup-footer strong {margin-right:10px;}
 .resource-id {display:block; overflow-wrap:anywhere;}
+.resource-last-used {display:block; color:var(--el-text-color-regular);}
 </style>

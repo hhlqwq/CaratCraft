@@ -30,7 +30,6 @@ CACHE_MARKER = re.compile(
 )
 CACHE_ID = re.compile(r"[a-z0-9]{12,64}")
 ARCHIVE_DAYS = 3
-LOCAL_IMAGE_DAYS = 7
 CACHE_TARGET_BYTES = 8 * 1024 ** 3
 LOCAL_SERVICES = {"platform-admin": "业务后端", "nginx": "管理端", "maintenance": "维护服务"}
 TEST_TAG = re.compile(r"caratcraft-(?:v014-(?:(?:http|platform)-(?:backend|ui)|wechat-backend|platform-maintenance):temp"
@@ -45,6 +44,19 @@ JAVA_OUTPUTS = (
     "COPY deploy/HealthCheck.java /workspace/healthcheck/HealthCheck.java",
     "mount / from exec /bin/sh -c javac -d /workspace/healthcheck /workspace/healthcheck/HealthCheck.java",
 )
+RUNTIME_COPIES = (
+    "COPY --from=builder --chown=caratcraft:caratcraft /workspace/backend/platform-admin/target/platform-admin.jar /app/platform-admin.jar",
+    "COPY --from=builder --chown=caratcraft:caratcraft /workspace/backend/platform-api/target/platform-api.jar /app/platform-api.jar",
+    "COPY --chown=caratcraft:caratcraft legal/ /app/legal/",
+    "COPY --from=builder --chown=caratcraft:caratcraft /workspace/healthcheck/HealthCheck.class /app/healthcheck/HealthCheck.class",
+    "COPY release.json /app/release.json",
+)
+RUNTIME_USERS = {
+    "mount / from exec /bin/sh -c groupadd --system " + group + "caratcraft && useradd --system "
+    + user + "--gid caratcraft --home-dir /app caratcraft && mkdir -p /data/uploads "
+    "&& chown -R caratcraft:caratcraft /app /data/uploads"
+    for group, user in (("", ""), ("--gid 999 ", "--uid 999 "))
+}
 
 
 
@@ -136,6 +148,39 @@ def protect(groups, reason, size, until=None):
         bucket["nextCheck"] = min(bucket.get("nextCheck", value), value)
 
 
+def archived_build(identifier, labels, tags):
+    """只认领早期无标签本地镜像, 逐条核对固定构建历史, 不接收外部镜像名称."""
+    version = labels.get(VERSION_LABEL)
+    if (docker_api.PROJECT != "platform-wxshop" or tags or not IMAGE_ID.fullmatch(identifier)
+            or version not in {"0.1.0", "0.1.3", "0.1.4", "0.1.8"} or labels.get(SOURCE_LABEL) != "workspace"
+            or labels.get("org.opencontainers.image.revision") != "archive" or "com.docker.compose.project" in labels):
+        return None
+    try:
+        history = docker_api.request("/images/" + identifier + "/history")
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if not isinstance(history, list) or not all(isinstance(step, dict) for step in history):
+        return None
+    steps = [step.get("CreatedBy") for step in history]
+    backend = [step.replace("--from=builder ", "") + " # buildkit" for step in RUNTIME_COPIES]
+    admin = [
+        "COPY release.json /usr/share/nginx/html/release.json # buildkit", "EXPOSE [80/tcp]",
+        "COPY legal/ /usr/share/nginx/html/legal/ # buildkit",
+        "COPY apps/miniapp/static/images/ /usr/share/nginx/html/static/images/ # buildkit",
+        "COPY /workspace/dist/ /usr/share/nginx/html/ # buildkit",
+        "COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf # buildkit",
+    ]
+    marker = "LABEL org.opencontainers.image.revision=archive io.caratcraft.source-digest=workspace"
+    prefix = [backend[4], "EXPOSE [8080/tcp 8081/tcp]", "USER caratcraft", *reversed(backend[:4])]
+    if steps[:7] == prefix and steps[8:10] == ["WORKDIR /app", marker]:
+        service = "platform-admin"
+    elif steps[:7] == [*admin, marker]:
+        service = "nginx"
+    else:
+        return None
+    return {"service": service, "version": version, "revision": "archive", "digest": "workspace"}
+
+
 def image_actions(images, protected, historic_images, installed):
     """以镜像 ID 为准排除运行和回退引用, 区分旧发行与本机构建残留."""
     actions, reasons = [], {}
@@ -161,16 +206,21 @@ def image_actions(images, protected, historic_images, installed):
         elif len(tags) == 1 and ARCHIVE_TAG.fullmatch(tags[0]):
             actions.append({"kind": "image", "id": identifier, "tag": tags[0], "bytes": size,
                             "label": tags[0], "impact": "本地重用时需重新导入或构建。"})
-        elif local and installed and not release and type(row.get("Created")) is int and row["Created"] > 0:
+        elif installed and not release and type(row.get("Created")) is int and row["Created"] > 0:
+            local = local or archived_build(identifier, labels, tags)
+            if not local:
+                protect(reasons, "unknown", size)
+                continue
             created = datetime.fromtimestamp(row["Created"], timezone.utc)
-            until = created + timedelta(days=LOCAL_IMAGE_DAYS)
-            if until > now:
-                protect(reasons, "recent", size, until)
+            if created > now:
+                protect(reasons, "invalidTime", size)
                 continue
             name = LOCAL_SERVICES.get(local.get("service"), "隔离验证")
+            evidence = ("旧版本地构建标记和完整复制步骤一致" if "version" in local
+                        else local.get("tag") or "已核对本项目、服务、源码摘要与提交标记")
             actions.append({"kind": "image", "id": identifier, "build": local, "bytes": size,
-                            "label": f"{name} · {created.date()}",
-                            "protection": local.get("tag") or "已核对本项目、服务、源码摘要与提交标记",
+                            "label": f"{name} {local.get('version', '')} · {created.date()}",
+                            "protection": evidence,
                             "impact": "闲置构建镜像，复用时需要重新构建。"})
         else:
             protect(reasons, "unknown", size)
@@ -407,6 +457,36 @@ def cache_group(root, children, java):
     return group
 
 
+def runtime_group(root, by_id, children):
+    """核对本项目运行用户和连续的双服务复制步骤, 不移除父层或不明分支."""
+    if docker_api.PROJECT != "platform-wxshop":
+        return None
+    parents = cache_parents(root)
+    if len(parents) != 1:
+        return None
+    parent = by_id.get(parents[0], {})
+    if " ".join(build_step(parent).split()) not in RUNTIME_USERS:
+        return None
+    group = []
+    step = root
+    count = 7 if build_step(root).startswith("[stage-1 4/7]") else 8
+    for index, command in enumerate(RUNTIME_COPIES[:count - 3], start=4):
+        if (not private_record(step) or len(cache_parents(step)) != 1
+                or " ".join(build_step(step).split()) != f"[stage-1 {index}/{count}] {command}"):
+            return None
+        group.append(step)
+        linked = children.get(step["ID"], [])
+        if index == count:
+            return None if linked else group
+        # 旧任务的发行清单层可能已单独回收, 双服务、协议和健康检查四步仍须全部吻合.
+        if index == 7 and not linked:
+            return group
+        if len(linked) != 1:
+            return None
+        step = linked[0]
+    return None
+
+
 def cache_actions(cache):
     """识别可精确选择的私有构建组, 每个缓存只计入一个分类."""
     now = datetime.now(timezone.utc)
@@ -417,14 +497,16 @@ def cache_actions(cache):
             children.setdefault(parent, []).append(row)
     result, protected, grouped = [], {}, set()
     for row in cache:
-        if not private_record(row):
+        if not private_record(row) or row["ID"] in grouped:
             continue
         description = row.get("Description") or ""
         match = CACHE_MARKER.search(description)
-        if not match and not legacy_java(row, by_id):
+        runtime = description.startswith(("[stage-1 4/7] COPY --from=builder --chown=caratcraft:",
+                                          "[stage-1 4/8] COPY --from=builder --chown=caratcraft:"))
+        if not runtime and not match and not legacy_java(row, by_id):
             continue
         java = not match or bool(match[1])
-        group = cache_group(row, children, java)
+        group = runtime_group(row, by_id, children) if runtime else cache_group(row, children, java)
         if not group:
             protect(protected, "linked", max(0, row.get("Size") or 0))
             grouped.add(row["ID"])
@@ -439,11 +521,13 @@ def cache_actions(cache):
             for entry in group:
                 protect(protected, reason, max(0, entry.get("Size") or 0))
             continue
-        source = "后端" if java else "管理端"
+        source = "后端打包" if runtime else "后端编译" if java else "管理端编译"
+        evidence = ("项目运行用户、双服务程序和后续打包步骤均匹配" if runtime else
+                    "项目专用构建标记" if match else "旧版后端编译命令、Maven 配置及四个业务模块输入均匹配")
         result.append({"kind": "cache", "id": row["ID"], "cacheIds": ids, "bytes": size,
                        "lastUsed": used.isoformat(),
-                       "label": f"{source}构建 · {used.date()}",
-                       "protection": "项目专用构建标记" if match else "旧版后端编译命令、Maven 配置及四个业务模块输入均匹配",
+                       "label": f"{source} · {used.date()}",
+                       "protection": evidence,
                        "impact": f"仅回收本次构建的 {len(ids)} 条私有缓存，下次可能需要重新编译。"})
     for row in cache:
         if row.get("ID") in grouped:
@@ -512,7 +596,9 @@ def cleanup(payload, secret):
                     image = docker_api.request("/images/" + row["id"] + "/json")
                     labels = image.get("Config", {}).get("Labels") or {}
                     if "build" in row:
-                        unchanged = not image.get("RepoDigests") and local_build(labels, image_tags(image)) == row["build"]
+                        tags = image_tags(image)
+                        build = local_build(labels, tags) or archived_build(row["id"], labels, tags)
+                        unchanged = not image.get("RepoDigests") and build == row["build"]
                     elif "release" in row:
                         unchanged = matches_historic_image(image, row["release"], labels)
                     else:
@@ -536,7 +622,10 @@ def cleanup(payload, secret):
                         continue
                 results.append({"label": row["label"], "state": "SUCCEEDED", "success": True, "releasedBytes": released})
             except (OSError, RuntimeError, ValueError):
-                results.append({"label": row["label"], "state": "FAILED", "success": False})
+                results.append({"label": row["label"], "state": "FAILED", "success": False,
+                                "releasedBytes": released if row["kind"] == "cache" else None,
+                                "reason": "部分步骤已回收，请重新盘点" if row["kind"] == "cache" and released
+                                else "未能确认释放，请重新盘点"})
         counts = {state: sum(row["state"] == state for row in results) for state in ("SUCCEEDED", "SKIPPED", "FAILED")}
         return {"items": results, "counts": counts,
                 "reportedBytes": sum(row.get("releasedBytes") or 0 for row in results),

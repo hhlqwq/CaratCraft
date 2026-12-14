@@ -19,7 +19,7 @@ class ResourceCleanupTests(unittest.TestCase):
     """验证预览、执行及受保护升级产物的保留条件."""
 
     def test_old_build_needs_all_image_labels_and_no_references(self):
-        """镜像必须具有唯一项目归属, 回退、其他部署、未知标签和近期构建都保留."""
+        """不设固定等待期, 仍保护回退、其他部署、未知标签及异常时间."""
         labels = {"com.docker.compose.project": resources.docker_api.PROJECT,
                   "com.docker.compose.service": "nginx",
                   resources.SOURCE_LABEL: "f" * 64, "org.opencontainers.image.revision": "a" * 40}
@@ -27,13 +27,53 @@ class ResourceCleanupTests(unittest.TestCase):
                 "Containers": 0, "Size": 1024, "SharedSize": 512}
         choices, _ = resources.image_actions([base], set(), {}, True)
         self.assertEqual(choices[0]["bytes"], 512)
+        now = int(resources.time.time())
+        self.assertTrue(resources.image_actions([{**base, "Created": now}], set(), {}, True)[0])
         for changes in ({"Containers": 1}, {"RepoTags": ["not-this-project:old"]},
-                        {"RepoDigests": ["repo@other"]}, {"Created": int(resources.time.time())},
+                        {"RepoDigests": ["repo@other"]}, {"Created": now + 600},
                         {"Labels": dict(labels, **{"com.docker.compose.project": "other"})},
                         {"Labels": {resources.SOURCE_LABEL: "f" * 64}}):
             self.assertFalse(resources.image_actions([{**base, **changes}], set(), {}, True)[0])
         self.assertFalse(resources.image_actions([base], {base["Id"]}, {}, True)[0])
         self.assertFalse(resources.image_actions([base], set(), {}, False)[0])
+
+    def test_legacy_image_requires_verified_copy_history(self):
+        """旧构建的通用标签不构成归属证明, 每一步都必须匹配."""
+        labels = {resources.SOURCE_LABEL: "workspace", resources.VERSION_LABEL: "0.1.4",
+                  "org.opencontainers.image.revision": "archive"}
+        row = {"Id": "sha256:" + "b" * 64, "Labels": labels, "Created": 1, "Containers": 0}
+        history = [{"CreatedBy": command} for command in (
+            "COPY release.json /usr/share/nginx/html/release.json # buildkit", "EXPOSE [80/tcp]",
+            "COPY legal/ /usr/share/nginx/html/legal/ # buildkit",
+            "COPY apps/miniapp/static/images/ /usr/share/nginx/html/static/images/ # buildkit",
+            "COPY /workspace/dist/ /usr/share/nginx/html/ # buildkit",
+            "COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf # buildkit",
+            "LABEL org.opencontainers.image.revision=archive io.caratcraft.source-digest=workspace")]
+        with patch.object(resources.docker_api, "request", return_value=history) as read:
+            self.assertFalse(resources.image_actions([row], {row["Id"]}, {}, True)[0])
+            self.assertFalse(resources.image_actions([row], set(), {}, False)[0])
+            read.assert_not_called()
+            self.assertEqual(resources.image_actions([row], set(), {}, True)[0][0]["build"]["service"], "nginx")
+            history[3]["CreatedBy"] = "COPY other"
+            self.assertFalse(resources.image_actions([row], set(), {}, True)[0])
+
+    def test_runtime_cache_must_be_private_linear_and_project_owned(self):
+        """仅允许完整双服务链, 共享父层不得被选中, 任一陌生分支或使用中步骤都阻断."""
+        for total in (7, 8):
+            steps = [next(iter(resources.RUNTIME_USERS))] + [
+                f"[stage-1 {index}/{total}] {command}"
+                for index, command in enumerate(resources.RUNTIME_COPIES[:total - 3], start=4)]
+            records = [{"ID": f"layer{index:010d}", "Type": "regular", "Description": command,
+                        "Parents": [f"layer{index - 1:010d}"] if index else [], "Shared": index == 0,
+                        "InUse": False, "Size": 10, "CreatedAt": datetime.now(timezone.utc).isoformat()}
+                       for index, command in enumerate(steps)]
+            actions, _ = resources.cache_actions(records)
+            self.assertEqual(actions[0]["cacheIds"], [item["ID"] for item in records[:0:-1]])
+            for index, replacement in [(0, {"Description": "other"}), (2, {"Shared": True}),
+                                       (3, {"InUse": True}), (4, {"Description": "other"})]:
+                with patch.dict(records[index], replacement):
+                    self.assertFalse(resources.cache_actions(records)[0])
+            self.assertFalse(resources.cache_actions(records + [{**records[2], "ID": "unexpected0001"}])[0])
 
     def test_java_build_group_proves_inputs_and_protects_dependencies(self):
         """旧编译记录核对父步骤及所有子步骤, 签名只覆盖逆序列出的精确缓存组."""
