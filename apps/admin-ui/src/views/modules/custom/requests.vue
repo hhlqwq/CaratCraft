@@ -43,8 +43,8 @@
             <el-table-column label="处理状态" min-width="135">
                 <template #default="{row}">
                     <span v-if="row.reminder?.state === 'PENDING'" class="request-dot" title="待办提醒"></span>
-                    <el-tag :type="tones[row.status] || 'info'" effect="light">
-                        {{ row.hasIntent ? '已提交购买需求' : row.quoteExpired && ['QUOTED','ACCEPTED'].includes(row.status) ? '报价已过期' : states[row.status] || '待核对' }}
+                    <el-tag :type="statusTone(row)" effect="light">
+                        {{ statusText(row) }}
                     </el-tag>
                     <div v-if="row.orderId">订单 #{{ row.orderId }}</div>
                 </template>
@@ -69,13 +69,34 @@
             <header class="detail-route-heading">
                 <el-button text :disabled="saving" @click="backToList">返回定制申请</el-button>
                 <strong>定制申请 #{{ selected }}</strong>
-                <el-tag v-if="detail" :type="tones[detail.request.status] || 'info'">{{ states[detail.request.status] }}</el-tag>
+                <el-tag v-if="detail" :type="statusTone(detailStatus)">{{ statusText(detailStatus) }}</el-tag>
+                <div v-if="expiredReminder" class="expiry-action">
+                    <span>{{ expiredReminder.state === 'IGNORED' ? '本次过期已读' : '本次过期仍在待办中' }}</span>
+                    <el-button link type="primary" :disabled="saving || reminders.busy" @click="changeExpiry()">
+                        {{ expiredReminder.state === 'IGNORED' ? '恢复提醒' : '关闭提醒' }}
+                    </el-button>
+                </div>
+                <el-button v-if="expiryError" link type="danger" :disabled="reminders.busy" @click="syncExpiry(detailSequence, false)">
+                    提醒未同步，重试
+                </el-button>
             </header>
             <el-alert v-if="error" :title="error" type="error" :closable="false" />
             <div v-if="detail" class="detail-layout">
                 <aside class="detail-artwork">
                     <h2>{{ detail.goodsName || '定制项链' }}</h2>
-                    <p>提交设计 · 第 {{ detail.request.designRevision }} 版</p>
+                    <p>设计第 {{ detail.request.designRevision }} 版</p>
+                    <section class="contact-summary">
+                        <div class="contact-line">
+                            <span>顾客</span><strong>{{ detail.customerName || '未设置昵称' }}</strong>
+                            <router-link v-if="isAuth('mall:customer:list')" :to="{name:'mall-customers', query:{customerId: detail.request.userId, org: detail.request.organization}}">客户档案</router-link>
+                        </div>
+                        <div v-if="detail.canViewContact" class="contact-line">
+                            <span>定制联系</span><strong>{{ fullPhone || detail.contactMasked || '未留联系号码' }}</strong>
+                            <el-button v-if="detail.contactMasked && !fullPhone && isAuth('custom:request:review')" link type="primary" @click="showPhone">查看号码</el-button>
+                            <small v-if="fullPhone">{{ {MANUAL:'顾客填写', WECHAT:'微信核验', ACCOUNT:'账号联系方式'}[detail.contactSource] || '历史号码' }}</small>
+                        </div>
+                        <div v-if="detail.design.notes" class="customer-notes"><span>顾客备注</span> {{ detail.design.notes }}</div>
+                    </section>
                     <request-jewel-preview :key="selected + ':' + detail.request.designRevision" :detail="detail" />
                     <div class="detail-length">
                         <div v-if="detail.estimate.sizing?.estimatedFinishedLengthMm">预计成品 <b>{{ detail.estimate.sizing.estimatedFinishedLengthMm / 10 }} cm</b></div>
@@ -83,19 +104,18 @@
                         <div v-if="detail.estimate.sizing?.wearingClearanceMm != null">佩戴余量 <b>{{ detail.estimate.sizing.wearingClearanceMm / 10 }} cm</b></div>
                         <div v-if="detail.estimate.sizing?.wireCutLengthMm">钢丝用量 <b>{{ detail.estimate.sizing.wireCutLengthMm }} mm</b></div>
                     </div>
-                    <section class="contact-summary">
-                        <div><span>顾客</span> <strong>{{ detail.customerName || '未设置昵称' }}</strong></div>
-                        <div v-if="detail.canViewContact"><span>联系号码</span> <strong>{{ fullPhone || detail.contactMasked || '未留联系号码' }}</strong>
-                            <small v-if="detail.contactMasked">{{ {MANUAL:'顾客填写', WECHAT:'微信核验', ACCOUNT:'账号联系方式'}[detail.contactSource] || '历史号码' }}</small>
-                            <el-button v-if="detail.contactMasked && !fullPhone && isAuth('custom:request:review')" text @click="showPhone">查看号码</el-button>
-                        </div>
-                        <router-link v-if="isAuth('mall:customer:list')" :to="{name:'mall-customers', query:{customerId: detail.request.userId, org: detail.request.organization}}">客户档案</router-link>
-                        <div v-if="detail.design.notes" class="customer-notes"><span>顾客备注</span> {{ detail.design.notes }}</div>
-                    </section>
                 </aside>
                 <div class="detail-business">
-                    <div v-if="detail.hasIntent" class="request-progress">
-                        <span>顾客已提交购买需求</span>
+                    <div v-if="detail.hasIntent || detail.request.orderId" class="request-progress">
+                        <div class="request-delivery">
+                            <strong v-if="detail.request.orderId">订单 {{ detail.shipping?.orderNumber || '#' + detail.request.orderId }}</strong>
+                            <strong v-else>购买需求{{ detail.purchaseIntentId ? ' #' + detail.purchaseIntentId : '' }} · {{ purchaseStates[detail.purchaseStatus] || '已提交' }}</strong>
+                            <template v-if="detail.shipping?.detail || detail.shipping?.name">
+                                <div class="delivery-line"><span>收货人</span><b>{{ detail.shipping.name || '未留姓名' }}</b><span>{{ detail.shipping.phone || '未留收货电话' }}</span></div>
+                                <div class="delivery-line"><span>收货地址</span><span>{{ detail.shipping.region }}{{ detail.shipping.detail || '未留详细地址' }}</span></div>
+                            </template>
+                            <div v-else>{{ detail.shipping ? '此记录未保存收货地址，请联系顾客核实' : '收货信息仅限有订单详情权限的员工查看' }}</div>
+                        </div>
                         <el-button v-if="detail.purchaseIntentId && isAuth('mall:order:list') && isAuth('mall:order:info')"
                             type="primary" @click="router.push({name:'mall-order', query:{intentId:detail.purchaseIntentId}})">查看购买需求</el-button>
                     </div>
@@ -282,6 +302,9 @@ import {isAuth} from '@/utils';
 import http from '@/utils/httpRequest';
 
 const reminders = useReminderQueue('custom');
+const expiredReminder = ref(null);
+const expiryError = ref(false);
+const purchaseStates = {PENDING:'待联系', CONTACTED:'已联系', CONFIRMED:'商家已确认'};
 
 const states = {
     SUBMITTED: '待审核',
@@ -317,6 +340,56 @@ const detailLoading = ref(false);
 const fullPhone = ref('');
 const selected = ref(0);
 const detail = ref(null);
+const detailStatus = computed(() => {
+    const current = detail.value;
+    if (!current) {return {};}
+    const quote = current.quotes.find((item) => item.version === current.request.quoteVersion &&
+        item.designRevision === current.request.designRevision);
+    return {...current.request, hasIntent: current.hasIntent, quoteExpired: quote?.expired};
+});
+
+/** 仅当前版本已过期且未转为交易的报价属于到期提醒. */
+function expiredQuote(row) {
+    return !row.hasIntent && !row.orderId && row.quoteExpired && ['QUOTED', 'ACCEPTED'].includes(row.status);
+}
+
+/** 列表和详情使用一致的交易进度和到期状态. */
+function statusText(row) {
+    if (row.hasIntent) {return '已提交购买需求';}
+    return expiredQuote(row) ? '报价已过期' : states[row.status] || '待核对';
+}
+
+/** 过期报价不沿用已确认的绿色标识. */
+function statusTone(row) {
+    return expiredQuote(row) ? 'warning' : tones[row.status] || 'info';
+}
+
+/** 详情加载成功后只标记本人当前过期提醒, 待审核和待重新报价不变. */
+async function syncExpiry(sequence, markRead) {
+    if (sequence !== detailSequence || !expiredQuote(detailStatus.value)) {return;}
+    const {id, revision} = detailStatus.value;
+    expiryError.value = false;
+    try {
+        const reminder = await reminders.readOne(id, revision);
+        if (sequence !== detailSequence) {return;}
+        expiredReminder.value = reminder;
+        if (markRead && reminder?.state === 'PENDING') {await changeExpiry();}
+    } catch {
+        if (sequence === detailSequence) {expiryError.value = true;}
+    }
+}
+
+/** 只更新本人的当前修订, 重新读取服务端状态后才显示已读. */
+async function changeExpiry() {
+    const sequence = detailSequence;
+    const row = expiredReminder.value;
+    if (!row || reminders.busy || !expiredQuote(detailStatus.value)) {return;}
+    const ok = await reminders.change({row, quiet:true});
+    if (ok) {load();}
+    if (sequence !== detailSequence) {return;}
+    if (ok) {await syncExpiry(sequence, false);}
+    else {expiryError.value = true;}
+}
 const tab = ref('materials');
 const error = ref('');
 const saving = ref(false);
@@ -429,6 +502,8 @@ async function load() {
 /** 打开单个申请并用当前制作明细填入报价编辑表单. */
 async function open(id, section = 'materials') {
     const sequence = ++detailSequence;
+    expiredReminder.value = null;
+    expiryError.value = false;
     selected.value = id;
     fullPhone.value = '';
     detailLoading.value = true;
@@ -462,6 +537,7 @@ async function open(id, section = 'materials') {
             instructions: previous?.instructions || '',
         };
         detail.value = result;
+        syncExpiry(sequence, true);
     } catch (failure) {
         if (sequence === detailSequence) {
             error.value = failure.response?.data?.msg || failure.message;
@@ -535,7 +611,7 @@ function loadRoute() {
 
 /** 沿用协议读取权限, 向有资格的商家显示真正缺失的发布配置. */
 async function loadPurchaseNotice() {
-    if (!isAuth('merchant:legal:read')) return;
+    if (!isAuth('merchant:legal:read')) {return;}
     purchaseNoticeMissing.value = false;
     try {
         const result = await request('', 'get', {url: '/merchant/legal/CUSTOM_PURCHASE'});
@@ -565,7 +641,8 @@ function viewRequest(id) {
 
 /** 回到原筛选, 清除私人联系号码. */
 function backToList() {
-    const {id, ...query} = route.query;
+    const query = {...route.query};
+    delete query.id;
     router.push({name: route.name, query});
 }
 
@@ -576,6 +653,8 @@ function loadDetailRoute(id) {
         return;
     }
     ++detailSequence;
+    expiredReminder.value = null;
+    expiryError.value = false;
     selected.value = 0;
     fullPhone.value = '';
     detail.value = null;
@@ -587,7 +666,7 @@ async function showPhone() {
     const revision = detail.value.request.revision;
     try {
         const result = await request('/' + id + '/contact');
-        if (id === selected.value && revision === detail.value?.request.revision) fullPhone.value = result.phone || '';
+        if (id === selected.value && revision === detail.value?.request.revision) {fullPhone.value = result.phone || '';}
     } catch (failure) {
         ElMessage.error(failure.response?.data?.msg || failure.message);
     }
@@ -681,7 +760,9 @@ function materialSize(row) {
     white-space: pre-wrap;
     color: var(--el-text-color-secondary);
 }
-.detail-route-heading {display:flex; align-items:center; gap:12px; padding:0 0 12px;}
+.detail-route-heading,.expiry-action {display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px;}
+.detail-route-heading {padding:0 0 12px;}
+.expiry-action {margin-left:auto; color:var(--el-text-color-regular);}
 .detail-layout {display:grid; grid-template-columns:minmax(258px, 31%) minmax(0,1fr); gap:18px; align-items:start;}
 .detail-artwork {position:sticky; top:10px; min-width:0;}
 .detail-artwork h2,.detail-artwork p {margin:0 0 8px;}
@@ -699,7 +780,13 @@ function materialSize(row) {
 .request-thumb-link img {flex:none; width:58px; height:58px; object-fit:contain; border-radius:5px; background:#f3ece4;}
 .request-thumb-link small,.request-phone {display:block; color:var(--el-text-color-secondary);}
 .quote-history-title {display:flex; align-items:center; gap:10px;}
-.contact-summary {display:flex; align-items:center; flex-wrap:wrap; gap:9px 18px; padding:12px; background:var(--el-fill-color-light); border-radius:6px; margin-bottom:10px;}
+.contact-summary {display:grid; gap:6px; margin:10px 0; line-height:1.6; overflow-wrap:anywhere;}
+.contact-line {display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px;}
+.contact-line a {margin-left:auto; color:var(--el-color-primary);}
+.request-delivery {flex:1; min-width:min(100%,220px); line-height:1.65; overflow-wrap:anywhere;}
+.delivery-line {display:flex; align-items:baseline; flex-wrap:wrap; gap:0 10px; color:var(--el-text-color-primary);}
+.delivery-line span:first-child {flex:none; width:4em; color:var(--el-text-color-regular);}
+.delivery-line span:last-child {flex:1; min-width:min(100%,110px);}
 .contact-summary span,.material-cell small {color:var(--el-text-color-secondary); margin-right:6px;}
 .request-progress {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
     padding:10px 16px; gap:8px; background:var(--el-color-primary-light-9); color:var(--el-color-primary);}

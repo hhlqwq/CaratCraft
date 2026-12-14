@@ -40,9 +40,10 @@ export function useReminderQueue(group, pending) {
         setMode,
         select,
         read,
+        readOne,
         change,
     });
-    if (queue.enabled && startsPending) setMode('PENDING');
+    if (queue.enabled && startsPending) {setMode('PENDING');}
     watch(() => [route.name, route.query.todo, route.query.intentStatus], () => {
         setMode(initialMode() ? 'PENDING' : 'ALL');
     }, {flush:'sync'});
@@ -60,13 +61,13 @@ export function useReminderQueue(group, pending) {
     function select(row, checked) {
         const target = row.reminder;
         queue.selected = queue.selected.filter((current) => current.id !== target.id);
-        if (checked) queue.selected.push(target);
+        if (checked) {queue.selected.push(target);}
     }
 
     /** 与原业务列表各自鉴权, 待办只用服务端返回编号缩小业务查询. */
     async function read(page, size, load, id = 'id') {
         const mode = queue.mode;
-        if (!queue.enabled) return load({page, limit:size});
+        if (!queue.enabled) {return load({page, limit:size});}
         let result;
         let states;
         if (mode === 'ALL') {
@@ -81,16 +82,7 @@ export function useReminderQueue(group, pending) {
             const ids = [...new Set(states.rows.map((item) => item.id))];
             result = ids.length ? await load({page:1, limit:size, reminderIds:ids.join(',')}) : {records:[]};
         }
-        const byId = new Map();
-        for (const {id: key, kind, revision, ignored} of states.rows) {
-            const target = byId.get(String(key)) || {id:key, state:'IGNORED', actions:[]};
-            const hidden = ignored === true || Number(ignored) === 1;
-            if (!hidden) target.state = 'PENDING';
-            if (!target.actions.some((item) => item.kind === kind && item.revision === revision)) {
-                target.actions.push({id:key, kind, revision, ignored:hidden});
-            }
-            byId.set(String(key), target);
-        }
+        const byId = groupReminders(states.rows);
         if (queue.mode === mode) {
             queue.selected = [];
             queue.total = mode === 'ALL' ? 0 : states.total;
@@ -102,12 +94,35 @@ export function useReminderQueue(group, pending) {
         };
     }
 
+    /** 详情只查询本人当前修订, 不依赖原列表的分页、筛选及缓存. */
+    async function readOne(id, revision) {
+        if (!queue.enabled || !id) {return null;}
+        const {rows} = await request({params:{mode:'ALL', ids:String(id)}});
+        const matching = rows.filter((item) => String(item.revision) === String(revision));
+        return groupReminders(matching).get(String(id)) || null;
+    }
+
+    /** 详情和列表按同一业务行合并多阶段的个人提醒. */
+    function groupReminders(rows) {
+        const byId = new Map();
+        for (const {id: key, kind, revision, ignored} of rows) {
+            const target = byId.get(String(key)) || {id:key, state:'IGNORED', actions:[]};
+            const hidden = ignored === true || Number(ignored) === 1;
+            if (!hidden) {target.state = 'PENDING';}
+            if (!target.actions.some((item) => item.kind === kind && item.revision === revision)) {
+                target.actions.push({id:key, kind, revision, ignored:hidden});
+            }
+            byId.set(String(key), target);
+        }
+        return byId;
+    }
+
     /** 单条、勾选和整个业务队列使用相同的忽略及恢复操作. */
-    async function change({row, all = false} = {}) {
-        if (queue.busy || !queue.enabled) return false;
+    async function change({row, all = false, quiet = false} = {}) {
+        if (queue.busy || !queue.enabled) {return false;}
         const targets = row ? [row] : queue.selected;
         const ignore = (row ? row.state : queue.mode) === 'PENDING';
-        if (!all && !targets.length) return false;
+        if (!all && !targets.length) {return false;}
         const label = ignore ? '忽略' : '恢复';
         queue.busy = true;
         if (all && !await ElMessageBox.confirm(
@@ -124,8 +139,8 @@ export function useReminderQueue(group, pending) {
                 .map(({id, kind, revision}) => ({id, kind, revision})));
             const outcome = await request({method:'post', data:{ignore, all, targets:actions}});
             if (outcome) {
-                if (outcome.updated) ElMessage.success(label + '操作完成');
-                else ElMessage.info('没有需要' + label + '的有效提醒');
+                if (!quiet && outcome.updated) {ElMessage.success(label + '操作完成');}
+                else if (!quiet) {ElMessage.info('没有需要' + label + '的有效提醒');}
                 notifyDashboardChange();
                 return true;
             }
@@ -142,10 +157,10 @@ export function useReminderQueue(group, pending) {
         try {
             const {data} = await http({url:'/mall/dashboard/reminders/queue/' + group,
                 loading:false, showError:false, ...options});
-            if (data?.code !== 0) throw new Error(data?.msg || '提醒暂时不可用');
+            if (data?.code !== 0) {throw new Error(data?.msg || '提醒暂时不可用');}
             return data.data;
         } catch (failure) {
-            throw new Error(failure.response?.data?.msg || failure.message || '提醒暂时不可用');
+            throw new Error(failure.response?.data?.msg || failure.message || '提醒暂时不可用', {cause:failure});
         }
     }
 

@@ -398,8 +398,14 @@ public class FormalCustomization {
                 ? designTitle(estimate) : configuration.getDesignName());
         var intent = activeIntent(row);
         result.put("hasIntent", intent != null);
-        if (intent != null && intentScope.permits(row.organization())) {
-            result.put("purchaseIntentId", intent.get("id"));
+        if (intentScope.permits(row.organization())) {
+            if (intent != null) {
+                result.put("purchaseIntentId", intent.get("id"));
+                result.put("purchaseStatus", intent.get("status"));
+            }
+            if (row.orderId() != null || intent != null) {
+                result.put("shipping", shippingForRequest(row, intent));
+            }
         }
         result.put("customerName", jdbc.queryForList("SELECT NICKNAME FROM WX_USER WHERE ID=?",
                 row.userId()).stream().findFirst().map(record -> record.get("NICKNAME")).orElse(""));
@@ -415,6 +421,28 @@ public class FormalCustomization {
             }
         }
         return result;
+    }
+
+    /** 只读取同工作室、同顾客本次交易的收货快照, 不从地址簿推断历史收件人. */
+    private Map<String, Object> shippingForRequest(Request row, Map<String, Object> intent) {
+        if (row.orderId() != null) {
+            return jdbc.queryForList("""
+                    SELECT consignee AS name, mobile AS phone,
+                           CONCAT_WS('',province,city,district) AS region, address AS detail, order_sn AS orderNumber
+                    FROM mall_order WHERE id=? AND user_id=? AND scope_org_no=?
+                    """, row.orderId(), row.userId(), row.organization()).stream()
+                    .findFirst().orElseGet(Map::of);
+        }
+        return jdbc.queryForList("""
+                SELECT JSON_UNQUOTE(JSON_EXTRACT(snapshot_json,'$.shippingAddress.name')) AS name,
+                       JSON_UNQUOTE(JSON_EXTRACT(snapshot_json,'$.shippingAddress.phone')) AS phone,
+                       JSON_UNQUOTE(JSON_EXTRACT(snapshot_json,'$.shippingAddress.region')) AS region,
+                       JSON_UNQUOTE(JSON_EXTRACT(snapshot_json,'$.shippingAddress.detail')) AS detail
+                FROM CC_PURCHASE_INTENT
+                WHERE id=? AND user_id=? AND active_design_id=? AND scope_org_no=?
+                  AND JSON_TYPE(JSON_EXTRACT(snapshot_json,'$.shippingAddress'))='OBJECT'
+                """, intent.get("id"), row.userId(), row.snapshotId(), row.organization()).stream()
+                .findFirst().orElseGet(Map::of);
     }
 
     /** 只有处理定制的岗位可查看完整号码, 调用方须以相同权限审计. */
