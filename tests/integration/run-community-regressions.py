@@ -93,7 +93,7 @@ def clean_stopped_run(run_id):
             raise RuntimeError("发现活动容器或归属不明确, 拒绝清理")
         for mount in item.get("Mounts", []):
             if (mount["Type"] != "bind" or mount["RW"]
-                    or mount["Destination"] != "/docker-entrypoint-initdb.d"
+                    or mount["Destination"] not in {"/docker-entrypoint-initdb.d", "/caratcraft-init"}
                     or Path(mount["Source"]).resolve() != (ROOT / "database/init").resolve()):
                 raise RuntimeError("发现预期外的挂载, 拒绝清理")
     if len(networks) > 1:
@@ -109,6 +109,17 @@ def clean_stopped_run(run_id):
     for identity in networks:
         docker(["network", "rm", identity])
     print(f"批次 {run_id}: 移除 {len(ids)} 个已停止测试容器和 {len(networks)} 个测试网络", flush=True)
+
+
+def mysql_entrypoint(image):
+    """与正式部署一致, 在隔离容器内复制并设置脚本权限, 避开宿主机挂载的执行位差异."""
+    return [
+        "--mount", f"type=bind,source={ROOT / 'database/init'},target=/caratcraft-init,readonly",
+        "--entrypoint", "/bin/sh", image, "-ec",
+        'cp /caratcraft-init/* /docker-entrypoint-initdb.d/; '
+        'chmod 0644 /docker-entrypoint-initdb.d/*; chmod 0755 /docker-entrypoint-initdb.d/*.sh; '
+        'exec docker-entrypoint.sh "$@"', "mysql-entrypoint",
+    ]
 
 
 def wait_for_mysql(identity, env):
@@ -205,11 +216,10 @@ def main():
     try:
         print("[1/4] 创建全新隔离MySQL和Redis, 不复用业务卷", flush=True)
         network = fixtures.create_network()
-        mysql_args = ["--network", network, "--tmpfs", "/var/lib/mysql",
-                      "--mount", "type=bind,source=" + str(ROOT / "database/init") + ",target=/docker-entrypoint-initdb.d,readonly"]
+        mysql_args = ["--network", network, "--tmpfs", "/var/lib/mysql"]
         for key in ("MYSQL_ROOT_PASSWORD", "MYSQL_DATABASE", "MYSQL_USER", "MYSQL_PASSWORD"):
             mysql_args.extend(["--env", key])
-        mysql = fixtures.start("caratcraft-mysql-" + run_id, [*mysql_args, args.mysql_image,
+        mysql = fixtures.start("caratcraft-mysql-" + run_id, [*mysql_args, *mysql_entrypoint(args.mysql_image),
                                "--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci",
                                "--default-authentication-plugin=mysql_native_password"], env)
         fixtures.start("caratcraft-redis-" + run_id, ["--network", "container:" + mysql,

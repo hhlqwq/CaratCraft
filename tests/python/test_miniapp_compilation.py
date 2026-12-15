@@ -16,7 +16,12 @@ class MiniappCompilationTest(unittest.TestCase):
         install = os.environ.get("CARATCRAFT_WECHAT_DEVTOOLS")
         if not install:
             raise unittest.SkipTest("需要显式设置已有CARATCRAFT_WECHAT_DEVTOOLS")
-        cls.compiler = Path(install) / "resources/app.asar.unpacked/node_modules/wcc-exec/wcc.exe"
+        root = Path(install)
+        if root.suffix == ".app":
+            root = root / "Contents"
+        resources = "resources" if os.name == "nt" else "Resources"
+        binary = "wcc.exe" if os.name == "nt" else "wcc"
+        cls.compiler = root / resources / "app.asar.unpacked/node_modules/wcc-exec" / binary
         if not cls.compiler.is_file():
             raise RuntimeError("指定微信WXML编译器不存在")
 

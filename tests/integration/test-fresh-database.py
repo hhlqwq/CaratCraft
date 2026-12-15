@@ -59,6 +59,7 @@ def verify(mysql, env):
 def main():
     """创建隔离MySQL, 验证结束后按资源归属清理, 不保留测试库."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mysql-image", default="mysql:8.0.36")
     parser.add_argument("--date", default=datetime.now().strftime("%Y-%m-%d"))
     args = parser.parse_args()
     datetime.strptime(args.date, "%Y-%m-%d")
@@ -72,8 +73,7 @@ def main():
         network = fixtures.create_network()
         mysql = fixtures.start("caratcraft-" + run, ["--network", network, "--tmpfs", "/var/lib/mysql",
             "--env", "MYSQL_ROOT_PASSWORD", "--env", "MYSQL_PASSWORD", "--env", "MYSQL_DATABASE", "--env", "MYSQL_USER",
-            "--mount", f"type=bind,source={ROOT / 'database/init'},target=/docker-entrypoint-initdb.d,readonly",
-            "mysql:8.0.36", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci",
+            *ISOLATED.mysql_entrypoint(args.mysql_image), "--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci",
             "--default-authentication-plugin=mysql_native_password"], env)
         ISOLATED.wait_for_mysql(mysql, env)
         report = verify(mysql, env)

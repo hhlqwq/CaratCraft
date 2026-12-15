@@ -117,8 +117,11 @@ test('客服入口按业务页面显示', () => {
     assert.ok(app.pages.includes('pages/ucenter/aftersales/index'));
     const supported = new Set([
         'pages/catalog/catalog', 'pages/designer/designer', 'pages/goods/goods',
-        'pages/ucenter/aftersales/index', 'pages/ucenter/index/index',
-        'pages/ucenter/order/order', 'pages/ucenter/orderDetail/orderDetail',
+        'pages/ucenter/aftersales/index', 'pages/ucenter/index/index', 'pages/ucenter/orderDetail/orderDetail',
+        'pages/diy/index', 'pages/category/category', 'pages/index/index', 'pages/brandDetail/brandDetail',
+        'pages/hotGoods/hotGoods', 'pages/newGoods/newGoods', 'pages/shopping/checkout/checkout',
+        'pages/ucenter/care/index', 'pages/ucenter/help/help', 'pages/ucenter/helpInfo/helpInfo',
+        'pages/ucenter/customRequests/index', 'pages/ucenter/purchaseIntents/index',
     ]);
     for (const route of app.pages) {
         for (const extension of ['js', 'json', 'wxml', 'wxss']) {
@@ -128,7 +131,7 @@ test('客服入口按业务页面显示', () => {
             );
         }
         const markup = fs.readFileSync(path.join(root, route + '.wxml'), 'utf8');
-        assert.equal(/<merchant-contact\s+inline=/.test(markup), supported.has(route), route);
+        assert.equal(/<merchant-contact\b[^>]*\sinline=/.test(markup), supported.has(route), route);
         assert.doesNotMatch(markup, /open-type="contact"/);
     }
 });
@@ -148,7 +151,7 @@ function refundsFixture() {
             Page: (value) => {
                 page = value;
             },
-            wx: {stopPullDownRefresh() {}},
+            wx: {getStorageSync: (key) => key === 'token' ? 'fixture' : '', stopPullDownRefresh() {}},
         }
     );
     page.data = JSON.parse(JSON.stringify(page.data));

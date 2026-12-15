@@ -106,7 +106,8 @@ class GoodsAggregateDatabaseTest {
                                 MallGoodsSpecificationDao.class),
                         mapped(new MallProductServiceImpl(), MallProductDao.class),
                         mapped(new MallAttributeServiceImpl(), MallAttributeDao.class),
-                        mapped(new MallSpecificationServiceImpl(), MallSpecificationDao.class));
+                        mapped(new MallSpecificationServiceImpl(), MallSpecificationDao.class),
+                        org.mockito.Mockito.mock(com.platform.modules.custom.service.FormalCustomization.class));
         var manager = new DataSourceTransactionManager(source);
         transactions = new TransactionTemplate(manager);
         var proxy = new ProxyFactory(target);

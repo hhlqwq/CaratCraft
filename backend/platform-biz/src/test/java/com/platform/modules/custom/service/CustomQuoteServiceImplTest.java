@@ -181,6 +181,9 @@ class CustomQuoteServiceImplTest {
         request.setArrangementOptionIds(java.util.List.of(1L, 3L));
         assertEquals(false, service.quote(request).get("checkoutReady"));
         request.setArrangementOptionIds(java.util.List.of(1L, 3L, 2L));
+        assertEquals(false, service.quote(request).get("checkoutReady"));
+        chain.setMaterialParams("{\"lengthMm\":440,\"endDiameterMm\":0.8}");
+        pearl.setMaterialParams("{\"diameterMm\":8,\"holeDiameterMm\":1.0,\"axialMm\":8}");
         assertEquals(true, service.quote(request).get("checkoutReady"));
         request.setArrangementOptionIds(java.util.List.of(1L, 3L, 2L, 3L));
         assertThrows(IllegalArgumentException.class, () -> service.quoteDraft(request));

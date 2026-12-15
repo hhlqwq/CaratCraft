@@ -34,12 +34,19 @@ class CustomerMaterialCatalogTest {
                 java.util.Map.of("pearl", 67L, "clasp", 4L, "accessory", 14L, "chain", 27L),
                 counts);
         assertEquals(112, options.stream().map(ComponentRules::key).distinct().count());
+        assertEquals(100, options.stream().filter(option -> option.getAssetUrl() != null).count());
         for (var option : options) {
             assertEquals(10, option.getGoodsId());
             assertEquals(0, option.getEnabled());
             assertEquals(0, option.getPriceDelta().signum());
             assertNull(option.getId());
-            assertNull(option.getAssetUrl());
+            if (option.getAssetUrl() == null) {
+                assertEquals("accessory", option.getComponentType());
+            } else {
+                assertTrue(option.getAssetUrl().startsWith("/static/images/material-reference/")
+                        || option.getAssetUrl().startsWith("/static/images/material-previews/"));
+                assertFalse(option.getAssetUrl().contains(".."));
+            }
             var params = JSON.parseObject(option.getMaterialParams());
             assertTrue(params.getBooleanValue("candidateOnly"));
             assertFalse(params.containsKey("diameterMm"));

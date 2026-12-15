@@ -73,11 +73,14 @@ public class JewelryReferenceCatalog {
                 "SELECT ORG_NO FROM SYS_ORG WHERE ORG_NO=? FOR UPDATE", String.class, shop);
         boolean installed = registered(SEED_KEY + shop);
         boolean displayed = installed && registered(DISPLAY_KEY + shop);
-        boolean photosReady = installed && registered(PHOTO_KEY + shop);
+        // 保留已写入的旧标记. 长工作室编码改用短前缀, 避免超出 PARAM_KEY 的 50 字符上限.
+        String photoKey = PHOTO_KEY + shop;
+        if (photoKey.length() > 50) photoKey = "caratcraft.ref.photos.001." + shop;
+        boolean photosReady = installed && registered(photoKey);
         if (displayed && photosReady) return false;
         if (installed && !photosReady) {
             fillCandidatePhotos(shop);
-            register(PHOTO_KEY + shop, "为停用的候选材料补齐空白参考图");
+            register(photoKey, "为停用的候选材料补齐空白参考图");
             if (displayed) return true;
         }
         boolean local = Set.of("local", "lan").contains(environment);
@@ -136,7 +139,7 @@ public class JewelryReferenceCatalog {
         register(SEED_KEY + shop, "预置商品与独立材料初始化");
         register(DISPLAY_KEY + shop, "预置目录展示更新");
         fillCandidatePhotos(shop);
-        register(PHOTO_KEY + shop, "为停用的候选材料补齐空白参考图");
+        register(photoKey, "为停用的候选材料补齐空白参考图");
         return true;
     }
 

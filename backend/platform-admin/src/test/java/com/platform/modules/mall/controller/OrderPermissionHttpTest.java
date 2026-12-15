@@ -17,9 +17,12 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.platform.PlatformAdminApplication;
 import com.platform.common.utils.AesUtil;
+import com.platform.modules.custom.service.FormalCustomization;
 import com.platform.modules.job.utils.ScheduleRunnable;
+import com.platform.modules.mall.service.PurchaseIntentService;
 import com.platform.modules.mall.service.WechatPaymentGateway;
 import com.platform.modules.sys.service.MailService;
+import com.platform.modules.sys.service.OrgActionScope;
 import com.platform.modules.sys.service.PlatformAccountBootstrap;
 import com.platform.modules.sys.service.SysUserService;
 import com.platform.modules.sys.service.SysUserTokenService;
@@ -68,6 +71,8 @@ class OrderPermissionHttpTest {
 
     @Autowired private TestRestTemplate http;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private FormalCustomization customization;
+    @Autowired private PurchaseIntentService purchases;
     @Autowired private SysUserService users;
     @Autowired private SysUserTokenService userTokens;
     @MockBean private WechatPaymentGateway gateway;
@@ -82,6 +87,14 @@ class OrderPermissionHttpTest {
                         "jdbc:mariadb://127\\.0\\.0\\.1:[0-9]+/caratcraft_init_audit_[0-9]{8}_[a-f0-9]{6}")) {
             throw new IllegalStateException("后台权限HTTP测试只允许工具生成的隔离库");
         }
+        // 参考目录在应用启动时校验工作室, 早于单条用例的初始化. 仅写入上面验证的随机隔离库.
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                url, "root", System.getenv("CARATCRAFT_DATABASE_TEST_PASSWORD"));
+        source.setDriverClassName("org.mariadb.jdbc.Driver");
+        new JdbcTemplate(source).update("""
+                INSERT INTO SYS_ORG(ORG_NO,ORG_NAME,STATUS,CREATE_TIME) VALUES ('QT-A','机构A',1,NOW())
+                ON DUPLICATE KEY UPDATE ORG_NO=ORG_NO
+                """);
         for (String name : List.of("master", "second")) {
             String prefix = "spring.datasource.dynamic.datasource." + name;
             registry.add(prefix + ".url", () -> url + "?sslMode=disable");
@@ -101,7 +114,7 @@ class OrderPermissionHttpTest {
     void seedFixtures() {
         jdbc.update(
                 "INSERT INTO SYS_ORG(ORG_NO,ORG_NAME,STATUS,CREATE_TIME)"
-                        + " VALUES('QT-A','机构A',1,NOW()),('QT-B','机构B',1,NOW())");
+                        + " VALUES('QT-B','机构B',1,NOW())");
         createAccount("ship");
         grantPreset("ship", "cc-job-fulfillment", "QT-A");
         createAccount("approve", "1802", "180201", "180105");
@@ -144,6 +157,45 @@ class OrderPermissionHttpTest {
                 LEGACY_JOB);
     }
 
+    /** 真实隔离库核对本人报价计数, 过期标志, 其他工作室隔离与取消后的引用释放. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void expiredPurchaseRequiresExplicitCancellation() {
+        var studio = new OrgActionScope(false, List.of("QT-A"));
+        var other = new OrgActionScope(false, List.of("QT-B"));
+        jdbc.update("""
+                INSERT INTO CC_CUSTOM_REQUEST
+                    (id,snapshot_id,user_id,goods_id,scope_org_no,status,revision,design_revision,quote_version)
+                VALUES (887711,887712,887713,887714,'QT-A','QUOTED',2,1,1)
+                """);
+        jdbc.update("INSERT INTO CC_CUSTOM_REQUEST_DESIGN(request_id,revision,snapshot_version,configuration_json)"
+                + " VALUES(887711,1,1,'{}')");
+        jdbc.update("""
+                INSERT INTO CC_CUSTOM_FORMAL_QUOTE(request_id,version,design_revision,details_json,amount,expires_at)
+                VALUES(887711,1,1,'{}',120,DATE_ADD(NOW(),INTERVAL 1 DAY))
+                """);
+        assertEquals(1, customization.waitingQuotes(887713));
+        assertEquals(887711, customization.mine(887713, 0).getFirst().request().id());
+        assertTrue(customization.mine(887713, 887711).isEmpty());
+        jdbc.update("UPDATE CC_CUSTOM_REQUEST SET status='ACCEPTED' WHERE id=887711");
+        jdbc.update("""
+                INSERT INTO CC_PURCHASE_INTENT(id,scope_org_no,user_id,request_key,request_digest,
+                    design_id,active_design_id,contact_phone,goods_name,amount,snapshot_json)
+                VALUES (887715,'QT-A',887713,'fixture',SHA2('fixture',256),887712,887712,'',
+                    '测试项链',120,'{"quote":{"formalQuoteVersion":1}}')
+                """);
+        assertEquals(0, customization.waitingQuotes(887713));
+        assertFalse(purchases.detail(887715, null, studio).containsKey("quoteExpired"));
+        jdbc.update("UPDATE CC_CUSTOM_FORMAL_QUOTE SET expires_at=NOW() WHERE request_id=887711");
+        var expired = purchases.detail(887715, null, studio);
+        assertEquals(true, expired.get("quoteExpired"));
+        assertEquals(887711L, expired.get("customRequestId"));
+        assertThrows(IllegalArgumentException.class, () -> purchases.detail(887715, null, other));
+        purchases.change(887715, null, studio, new PurchaseIntentService.Action(1, "CANCELLED", "同意重新报价"));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM CC_PURCHASE_INTENT WHERE active_design_id=887712", Integer.class));
+    }
+
     /** 清理本用例写入的合成行, 隔离库中其他业务用例的数据不参与清理. */
     @AfterEach
     void removeFixtures() {
@@ -163,7 +215,7 @@ class OrderPermissionHttpTest {
             jdbc.update("DELETE FROM SYS_USER WHERE USER_ID=?", id);
         }
         jdbc.update("DELETE FROM SYS_ROLE_ORG WHERE ORG_NO IN ('QT-A','QT-B')");
-        jdbc.update("DELETE FROM SYS_ORG WHERE ORG_NO IN ('QT-A','QT-B')");
+        jdbc.update("DELETE FROM SYS_ORG WHERE ORG_NO='QT-B'");
         jdbc.update(
                 "DELETE t FROM SYS_USER_TOKEN t JOIN SYS_USER u ON u.USER_ID=t.USER_ID"
                         + " WHERE u.USER_NAME='cc-created-by-test'");
@@ -544,11 +596,10 @@ class OrderPermissionHttpTest {
         verifyNoInteractions(gateway);
     }
 
-    /** 新账号须登记联系渠道并先改临时密码, 更换密码后旧令牌失效. */
+    /** 新账号使用一次性随机密码并先改密码, 更换密码后旧令牌失效. */
     @Test
     void employeeCanSignInThenResetAndChangePassword() {
         String username = "cc-created-by-test";
-        String initial = "123456";
         String reset = "Isolated-Reset-02!";
         String changed = "Isolated-Change-03!";
         send(
@@ -573,26 +624,17 @@ class OrderPermissionHttpTest {
                         "SELECT COUNT(*) FROM SYS_USER WHERE USER_NAME=?",
                         Integer.class,
                         username));
-        send(
-                "manager",
-                HttpMethod.POST,
-                "/sys/user/save",
-                Map.of("userName", username, "realName", "隔离员工", "sex", 0),
-                400);
-        send(
-                "manager",
-                HttpMethod.POST,
-                "/sys/user/save",
-                Map.of(
-                        "userName",
-                        username,
-                        "realName",
-                        "隔离员工",
-                        "sex",
-                        0,
-                        "email",
-                        "fixture@example.test"),
-                200);
+        String initial =
+                send(
+                                "manager",
+                                HttpMethod.POST,
+                                "/sys/user/save",
+                                Map.of("userName", username, "realName", "隔离员工", "sex", 0),
+                                200)
+                        .path("data")
+                        .path("temporaryPassword")
+                        .asText();
+        assertEquals(28, initial.length());
         String employeeId =
                 jdbc.queryForObject(
                         "SELECT USER_ID FROM SYS_USER WHERE USER_NAME=?", String.class, username);
@@ -642,10 +684,12 @@ class OrderPermissionHttpTest {
                 200);
         send("new-employee", HttpMethod.GET, "/mall/dashboard/summary", null, 401);
         tokens.put("new-employee", signIn(username, changed));
-        assertTrue(
+        // 无岗位员工只能看到经营模式, 不能看到业务入口或任何统计值.
+        var dashboard =
                 send("new-employee", HttpMethod.GET, "/mall/dashboard/summary", null, 200)
-                        .path("data")
-                        .isEmpty());
+                        .path("data");
+        assertEquals(1, dashboard.size());
+        assertTrue(List.of("CONTACT", "ONLINE").contains(dashboard.path("commerceMode").asText()));
         send("new-employee", HttpMethod.GET, "/mall/refund/list", null, 403);
         assertNotNull(
                 jdbc.queryForObject(
@@ -755,7 +799,8 @@ class OrderPermissionHttpTest {
             @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory)
             throws java.io.IOException {
         String original = "FixtureBootstrap123456ABC";
-        String replacement = "Fixture-Platform-Password";
+        String replacement = "Qz9!" + UUID.randomUUID().toString().substring(0, 18);
+        String merchantPassword = "Gt7!" + UUID.randomUUID().toString().substring(0, 18);
         assertEquals(
                 0,
                 jdbc.queryForObject(
@@ -824,16 +869,16 @@ class OrderPermissionHttpTest {
                             .path("data");
             String merchantId = issued.path("userId").asText();
             String temporary = issued.path("temporaryPassword").asText();
-            assertEquals(24, temporary.length());
+            assertEquals(28, temporary.length());
             tokens.put("tier-merchant", signIn("cc-tier-merchant", temporary));
             send("tier-merchant", HttpMethod.GET, "/mall/goods/list", null, 428);
             send(
                     "tier-merchant",
                     HttpMethod.POST,
                     "/sys/user/password",
-                    Map.of("password", temporary, "newPassword", "Merchant-Changed-Password"),
+                    Map.of("password", temporary, "newPassword", merchantPassword),
                     200);
-            tokens.put("tier-merchant", signIn("cc-tier-merchant", "Merchant-Changed-Password"));
+            tokens.put("tier-merchant", signIn("cc-tier-merchant", merchantPassword));
             send("tier-merchant", HttpMethod.GET, "/mall/goods/list", null, 200);
             send("tier-merchant", HttpMethod.GET, "/mall/refund/list", null, 200);
             send("tier-merchant", HttpMethod.POST, "/platform/merchant/create", Map.of(), 403);
@@ -1101,7 +1146,7 @@ class OrderPermissionHttpTest {
         assertEquals(
                 status,
                 response.getStatusCode().value(),
-                () -> method + " " + path + " " + payload);
+                () -> method + " " + path + " " + (payload == null ? "" : payload.path("msg").asText()));
         assertNotNull(payload);
         assertEquals(status == 200 ? 0 : status, payload.path("code").asInt(-1), path);
         return payload;

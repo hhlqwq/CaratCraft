@@ -199,7 +199,7 @@ class CommunityDatabaseTest {
         snapshot.setStatus("DRAFT");
         snapshot.setConfigurationJson("{\"engraving\":\"私密刻字\",\"height\":165}");
         snapshot.setPriceBreakdownJson(
-                "{\"arrangement\":[{\"position\":0,\"name\":\"澳白\",\"sizeMm\":9,\"optionId\":99,\"assetUrl\":\"/upload/private.png\"}],\"totalPrice\":999}");
+                "{\"arrangement\":[{\"position\":0,\"componentType\":\"pearl\",\"name\":\"澳白\",\"sizeMm\":9,\"optionId\":99,\"assetUrl\":\"/upload/private.png\"}],\"totalPrice\":999}");
         when(designs.getOwned(77L, owner)).thenReturn(snapshot);
         var request = request();
         request.setKind("DESIGN");

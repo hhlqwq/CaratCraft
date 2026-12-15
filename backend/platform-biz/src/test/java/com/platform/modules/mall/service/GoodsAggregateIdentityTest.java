@@ -48,7 +48,8 @@ class GoodsAggregateIdentityTest {
                         specifications,
                         products,
                         mock(MallAttributeService.class),
-                        mock(MallSpecificationService.class));
+                        mock(MallSpecificationService.class),
+                        org.mockito.Mockito.mock(com.platform.modules.custom.service.FormalCustomization.class));
         product = new MallProductEntity();
         product.setId(31);
         product.setGoodsId(10);

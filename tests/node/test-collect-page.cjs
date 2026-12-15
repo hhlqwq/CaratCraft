@@ -71,11 +71,9 @@ test('收藏确认防重及权威动作提示', async () => {
     const {page, calls, modals, messages} = fixture();
     calls[0].resolve({code: 0, data: [{valueId: 7}]});
     await settle();
-    page.touchStart({timeStamp: 0});
-    page.touchEnd({timeStamp: 500});
     const event = {currentTarget: {dataset: {index: 0}}};
-    page.openGoods(event);
-    page.openGoods(event);
+    page.removeCollect(event);
+    page.removeCollect(event);
     assert.equal(modals.length, 1);
     const toggle = modals[0].success({confirm: true});
     assert.equal(calls.length, 2);
@@ -96,9 +94,7 @@ test('收藏账号及确认生命周期隔离', async () => {
     page.onShow();
     calls[1].resolve({code: 0, data: [{valueId: 7}]});
     await settle();
-    page.touchStart({timeStamp: 0});
-    page.touchEnd({timeStamp: 500});
-    page.openGoods({currentTarget: {dataset: {index: 0}}});
+    page.removeCollect({currentTarget: {dataset: {index: 0}}});
     page.onUnload();
     await modals[0].success({confirm: true});
     assert.equal(calls.length, 2);
@@ -110,9 +106,7 @@ test('收藏写入失败后释放锁且只重读', async () => {
     const {page, calls, modals} = fixture();
     calls[0].resolve({code: 0, data: [{valueId: 7}]});
     await settle();
-    page.touchStart({timeStamp: 0});
-    page.touchEnd({timeStamp: 500});
-    page.openGoods({currentTarget: {dataset: {index: 0}}});
+    page.removeCollect({currentTarget: {dataset: {index: 0}}});
     const toggle = modals[0].success({confirm: true});
     calls[1].reject(new Error('timeout'));
     await toggle;
