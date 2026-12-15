@@ -99,4 +99,44 @@ function pendingHangers(ids, options) {
     return emptyHangerIndices(ids, options).length;
 }
 
-module.exports = {edit, describe, isExtender, pendingHangers, emptyHangerIndices, fitsHanger, hangerPin};
+/** 在业务排列中按整组移动吊珠, 跳过固定链材和尾扣. */
+function movement(ids, options, index, delta) {
+    const lookup = new Map(options.map((item) => [Number(item.id), item]));
+    const groups = [];
+    const slots = [];
+    for (let pos = 0; pos < ids.length; pos++) {
+        const option = lookup.get(ids[pos]);
+        if (['chain', 'clasp'].includes(option?.componentType)) continue;
+        const pin = hangerPin(option);
+        const group = [pos];
+        if (pin) {
+            if (!fitsHanger(lookup.get(ids[pos + 1]), pin)) return null;
+            group.push(++pos);
+        }
+        groups.push(group);
+        slots.push(...group);
+    }
+    const from = groups.findIndex((group) => group.includes(index));
+    const to = from + delta;
+    if (from < 0 || !groups[to]) return null;
+    [groups[from], groups[to]] = [groups[to], groups[from]];
+    const order = groups.flat();
+    const next = ids.slice();
+    for (let i = 0; i < order.length; i++) {
+        if (i && slots[i] !== slots[i - 1] + 1 && hangerPin(lookup.get(ids[order[i - 1]]))) {
+            // 旧稿可能将链材排在珠子之间, 只在跨越固定部件时整组移动.
+            const block = groups[to];
+            const start = block[0];
+            const adjacent = groups[from];
+            const moved = ids.slice();
+            const parts = moved.splice(start, block.length);
+            const at = delta < 0 ? adjacent[0] : adjacent[adjacent.length - 1] + 1 - block.length;
+            moved.splice(at, 0, ...parts);
+            return {ids: moved, index: at + block.indexOf(index)};
+        }
+        next[slots[i]] = ids[order[i]];
+    }
+    return {ids: next, index: slots[order.indexOf(index)]};
+}
+
+module.exports = {movement, edit, describe, isExtender, pendingHangers, emptyHangerIndices, fitsHanger, hangerPin};

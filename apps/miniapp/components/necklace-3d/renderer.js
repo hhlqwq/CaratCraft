@@ -167,10 +167,22 @@ function createRenderer(canvas) {
             shadowData = new Float32Array(required);
             upload(gl.ARRAY_BUFFER, scene.shadows, shadowData, gl.DYNAMIC_DRAW);
         }
-        const unitScale = VIEW_RADIUS / next.extent;
+        // 以成品上下边界取景, 吊坠占用的空间两端均分. 所有零件和拾取共用同一变换.
+        let top = -Infinity;
+        let bottom = Infinity;
+        for (const part of next.parts) {
+            const radius = part.extent || part.pickRadius || part.radius;
+            top = Math.max(top, part.point[1] + radius);
+            bottom = Math.min(bottom, part.point[1] - radius);
+        }
+        const mid = next.parts.length > 1 ? (top + bottom) / 2 : 0;
+        const fitExtent = next.parts.length < 2 ? next.extent : next.parts.reduce((bound, part) =>
+            Math.max(bound, Math.hypot(part.point[0], part.point[1] - mid, part.point[2])
+                + (part.extent || part.pickRadius || part.radius)), 12) * 1.03;
+        const unitScale = VIEW_RADIUS / fitExtent;
         parts = next.parts.map((part) => ({
             ...part,
-            point: part.point.map((coordinate) => coordinate * unitScale),
+            point: part.point.map((coordinate, axis) => (coordinate - (axis === 1 ? mid : 0)) * unitScale),
             radius: part.radius * unitScale,
             pickRadius: part.pickRadius ? part.pickRadius * unitScale : undefined,
         }));

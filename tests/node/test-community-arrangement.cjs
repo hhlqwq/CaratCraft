@@ -411,3 +411,19 @@ test('公开设计副本仅在详情创建只读三维材料', () => {
     assert.equal(JSON.parse(second.materialParams).diameterMm / JSON.parse(first.materialParams).diameterMm, 2);
     assert.equal(post.images[0], 'https://merchant.example/upload/owned.png');
 });
+
+test('多珠款前后移动保留两组吊珠和固定链扣位置', () => {
+    const options = [
+        {id: 1, componentType: 'chain'},
+        {id: 2, componentType: 'accessory', materialParams: '{"lengthRole":"HANGING","hangerPinDiameterMm":0.6}'},
+        {id: 3, componentType: 'pearl', materialParams: '{"holeDiameterMm":0.7}'},
+        {id: 4, componentType: 'pearl', materialParams: '{"holeDiameterMm":0.9}'},
+        {id: 5, componentType: 'clasp'},
+    ];
+    const ids = [1, 2, 3, 4, 2, 4, 5];
+    const move = arrangement.movement(ids, options, 2, 1);
+    assert.deepEqual(move, {ids: [1, 4, 2, 3, 2, 4, 5], index: 3});
+    assert.deepEqual(arrangement.movement(move.ids, options, 2, -1).ids, ids);
+    assert.equal(arrangement.movement(ids, options, 1, -1), null);
+    assert.equal(arrangement.movement(ids, options, 5, 1), null);
+});

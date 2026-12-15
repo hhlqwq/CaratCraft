@@ -8,6 +8,12 @@ const {materialPartPhoto, materialPhotoKind} = require('../../components/necklac
 function repairSeedPartImage(option) {
     option.assetUrl = materialPartPhoto(option.optionCode, option.assetUrl);
     option.photoKind = materialPhotoKind(option.assetUrl);
+    // 缩略图只替换编号和默认实拍路径均匹配的预置珍珠, 详情保留原图.
+    const seed = /^REF014-(P45|P70|P82|P95|P105|P110)$/.exec(option.optionCode || '');
+    const file = seed && seed[1].toLowerCase();
+    const path = '/static/images/material-previews/' + file;
+    option.modelThumb = seed && [path + '.jpg', path + '.webp'].includes(option.assetUrl)
+        ? '/static/images/material-previews/model-' + file + '.jpg' : '';
 }
 
 /** 读取商家规则, 保留缺失或不可解析状态. */
@@ -37,6 +43,30 @@ function fixedLengthWarning(mm, rules) {
     if (!(mm > 0 && min > 0 && max >= min) || (mm >= min && mm <= max)) return '';
     const limit = min === max ? '只支持 ' + inCm(min) : '支持 ' + inCm(min) + '–' + inCm(max);
     return '这款' + limit + ' cm，当前搭配为 ' + inCm(mm) + ' cm。请调整尾扣或链材。';
+}
+
+/** 仅按登记的来源、外形或名称分组, 不据颜色猜测产地. */
+function pearlCategory(option) {
+    const params = object(option.materialParams);
+    const label = (params.pearlSource || '') + option.name;
+    if (params.shape === '巴洛克' || label.includes('巴洛克')) return '巴洛克';
+    if (label.includes('淡水')) return '淡水珍珠';
+    if (label.includes('海水')) return '海水珍珠';
+    return params.variety || '其他珍珠';
+}
+
+/** 同名、同颜色和形状的可用商品规格才允许切换, 保留真实材料编号. */
+function sizesOf(active, options) {
+    const params = object(active.materialParams);
+    const name = materialCaption(active).gridName;
+    if (!params.diameterMm || !params.shape || !params.color) return [];
+    return options.filter((item) => {
+        const other = object(item.materialParams);
+        return !item.referenceOnly && other.diameterMm > 0 && other.shape === params.shape &&
+            other.color === params.color && other.variety === params.variety && materialCaption(item).gridName === name;
+    }).map((item) => ({id: item.id, label: materialCaption(item).gridSize || item.sizeLabel,
+        diameter: object(item.materialParams).diameterMm, current: item.id === active.id}))
+        .sort((a, b) => a.diameter - b.diameter);
 }
 
 /** 按真实穿孔或挂点尺寸读取页面交互所需的规格. */
@@ -95,7 +125,10 @@ function materialCaption(option) {
     const spec = name.match(/^(\S.*?)\s*(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*mm$/i);
     const gridName = spec ? spec[1].trim() : name;
     const gridSize = spec ? spec[2] + ' mm' : '';
-    return {gridName, gridSize};
+    const compact = option.componentType === 'pearl' && /^(淡水|海水).{2,}$/.test(gridName)
+        ? gridName.slice(2) : gridName;
+    const shortName = compact.replace(/^白色水滴珠$/, '水滴珠').replace(/^紫色近圆珠$/, '紫近圆珠');
+    return {gridName, gridSize, shortName};
 }
 
 /** 根据服务端剩余空间和配置时的库存计算可追加件数. */
@@ -495,7 +528,7 @@ Page({
                     option.visual = prior?.visual || res.data.visualVersions?.[option.id];
                     repairSeedPartImage(option);
                     const params = object(option.materialParams);
-                    option.materialVariant = params.variety || params.chainStyle?.replace(/^o字链$/i, 'O字链') ||
+                    option.materialVariant = option.componentType === 'pearl' ? pearlCategory(option) : params.variety || params.chainStyle?.replace(/^o字链$/i, 'O字链') ||
                         ((option.componentType === 'clasp' || option.componentType === 'accessory') ? option.name : '');
                     option.displayName = materialName(option, params);
                     if (option.componentType === 'clasp' && /^\/static\/images\/designer\/layers\/chain-/i.test(option.assetUrl || '')) {
@@ -989,7 +1022,12 @@ Page({
         ) : [];
         const replacing = dedicated ? fixedSlots.length > 0 :
             this.data.editMode === 'replace' && activeGroupType === activeType && activeIndex >= 0;
-        const index = dedicated ? (fixedSlots[0]?.index ?? -1) : activeIndex;
+        // 未选中时在基础链之后添加, 不拆开扣头和吊珠.
+        let index = dedicated ? (fixedSlots[0]?.index ?? -1) : activeIndex;
+        if (!dedicated && !replacing && !this.data.pairing) {
+            if (index < 0 && arrangementNodes[0]?.type === 'chain') index = 0;
+            if (this.data.activeMaterial?.hanger && arrangementNodes[index + 1]?.type === 'pearl') index++;
+        }
         if (fixedSlots.length > 1) {
             wx.showToast({title: '这份设计的固定部件重复，请先从明细中移除多余部件', icon: 'none'});
             return;
@@ -1197,18 +1235,30 @@ Page({
         });
         // 每个选项各占一类时不重复渲染同名按钮.
         const labels = [...new Set(options.map((option) => option.materialVariant).filter(Boolean))];
-        const variants = !pin && labels.length > 1 && labels.length < options.length ? labels : [];
+        const variants = labels.length > 1 && (current.type === 'pearl' || labels.length < options.length) ? labels : [];
         const variant = variants.includes(this.data.activeMaterialVariant) ? this.data.activeMaterialVariant : '';
         const carrier = list.find((group) => group.type === 'chain')?.options.find((option) => counts.has(Number(option.id)));
+        const ids = this.data.arrangementOptionIds;
+        const all = list.flatMap((group) => group.options);
+        const movable = active && !['chain', 'clasp'].includes(picked.type);
+        const sizes = current?.type === 'pearl' && picked?.type === 'pearl' && active &&
+            this.data.editMode === 'replace' ? sizesOf(active, options) : [];
         const wireLine = this.data.quote?.components?.find((row) => row.unit === 'mm');
         this.setData({
             pairing,
+            hasModelThumbs: options.some((option) => option.modelThumb),
             replacingDrop,
+            sizeChoices: sizes.length > 1 ? sizes : [],
+            canMoveLeft: !!movable && !!arrangement.movement(ids, all, picked.index, -1),
+            canMoveRight: !!movable && !!arrangement.movement(ids, all, picked.index, 1),
             activeMaterial: active ? {
                 name: active.displayName || active.name,
                 ...materialCaption(active),
+                size: materialCaption(active).gridSize || additionalCapacity(active, picked.type, this.data.lengthRules, this.data.quote?.sizing, 0).sizeLabel || '',
+                used: counts.get(Number(active.id)) || 0,
+                hanger: !!arrangement.hangerPin(active),
                 attached,
-                photo: active.assetUrl,
+                photo: active.modelThumb || active.assetUrl,
                 ...additionalCapacity(active, picked.type, this.data.lengthRules, this.data.quote?.sizing,
                     counts.get(Number(active.id)) || 0),
             } : null,
@@ -1332,7 +1382,7 @@ Page({
 
     /** 全屏和普通编辑共享同一画布, 不重新载入作品. */
     toggleFullscreen() {
-        this.setData({previewFullscreen: !this.data.previewFullscreen});
+        this.setData({previewFullscreen: !this.data.previewFullscreen, materialsExpanded: false});
     },
 
     /** 在独立工具行切换画布输入, 避免原生画布遮住操作. */
@@ -1508,15 +1558,25 @@ Page({
             if (index < 0 || index >= this.data.arrangementOptionIds.length) {
                 throw new Error('请先选中一个材料实例');
             }
-            const count = action === 'copy' ? Number(this.data.copyCount) : 1;
+            const count = action === 'copy' && !event.currentTarget.dataset.single ? Number(this.data.copyCount) : 1;
             const node = this.data.arrangementNodes[index];
             if ((node.type === 'clasp' || node.type === 'chain') &&
                 (action === 'copy' || action === 'left' || action === 'right')) {
                 throw new Error('请在材料栏切换链条或尾扣');
             }
-            const next = arrangement.edit(this.data.arrangementOptionIds, action, index, null, count);
-            const moved = action === 'left' ? index - 1 : action === 'right' ? index + 1 : index;
-            const activeIndex = action === 'copy' ? index + count : action === 'remove' ? -1 : moved;
+            const ids = this.data.arrangementOptionIds;
+            if (action === 'left' || action === 'right') {
+                const move = arrangement.movement(ids, this.data.componentGroups.flatMap((group) => group.options),
+                    index, action === 'left' ? -1 : 1);
+                if (!move) return;
+                return this.applyCandidate(move.ids, {activeIndex: move.index});
+            }
+            if (action === 'copy' && this.data.activeMaterial?.hanger) {
+                throw new Error('请从吊坠中选择新扣头并配珠');
+            }
+            const next = arrangement.edit(ids, action, index, null, count);
+            const neighbor = next[index] === ids[index] ? index : next[index - 1] === ids[index] ? index - 1 : -1;
+            const activeIndex = action === 'copy' ? index + count : action === 'remove' ? neighbor : index;
             return this.applyCandidate(next, {activeIndex});
         } catch (error) {
             wx.showToast({title: error.message, icon: 'none'});
