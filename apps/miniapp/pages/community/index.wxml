@@ -33,7 +33,7 @@
                       data-id="{{item.id}}" bindtap="open">
                     <view class="inspiration-card">
                         <product-photo wx:if="{{item.cover}}" class="brand-photo inspiration-photo" thumbnail="{{true}}" src="{{item.cover}}"
-                                       label="{{item.title}}" mode="aspectFit" />
+                                       label="{{item.title}}" mode="{{item.closeup ? 'aspectFill' : 'aspectFit'}}" />
                         <view wx:else class="brand-photo inspiration-photo brand-empty">作品图片待补充</view>
                         <view class="inspiration-copy">
                             <view class="brand-caption">{{item.title}}</view>

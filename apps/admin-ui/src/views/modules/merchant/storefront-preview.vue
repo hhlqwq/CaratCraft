@@ -62,7 +62,7 @@
                         <div v-else-if="shelf.items?.length" class="cards" :class="[shelf.style, {'design-shelf':page === 'DIY'}, {'single-feature': shelf.title === '精选设计' && shelf.items.length === 1}]">
                             <article v-for="(item, index) in shelf.items" :key="item.id || item.goodsId || index"
                                      :class="{'lead': shelf.style === 'inspiration' && index === 0 && item.photo}">
-                                <div class="thumb" :class="{'style-guide':item.shortTitle}">
+                                <div class="thumb" :class="{'style-guide':item.shortTitle || item.closeup}">
                                     <img v-if="item.photo" :src="item.photo" :alt="item.name" />
                                     <span v-else>图片待上传</span>
                                 </div>
@@ -225,7 +225,8 @@ const inspiration = computed(() => posts.value.map((row) => {
     }
     const photo = photos.publicPictures(pictures, window.location.origin, assets.currentAssetAddress)[0];
     const author = row.official ? '珍会玩' : row.authorNickname || '珍会玩用户';
-    return {...row, name: row.title, photo: photos.homePhoto(photo, window.location.origin),
+    const {cover, closeup} = photos.inspirationPhoto(photo, window.location.origin);
+    return {...row, name: row.title, photo: cover, closeup,
         author, date: typeof row.createTime === 'string' ? row.createTime.slice(0, 10) : '', note: row.content};
 }));
 const shelves = computed(() => {
@@ -343,8 +344,8 @@ onBeforeUnmount(() => {
     .shop-tiles:has(article:nth-child(3):last-child) .thumb {height:29cqw;}
 }
 .shop-tiles .thumb, .products .thumb, .inspiration .thumb { height: 44cqw; }
-.inspiration .lead { grid-column: 1 / -1; display:grid; grid-template-columns:46% minmax(0,1fr); gap:13px; align-items:center; background:linear-gradient(110deg,#f1e4d6,#fffaf4); border-radius:14px; padding-right:10px; }
-.inspiration .lead .thumb { height:clamp(156px,45cqw,260px); }
+.inspiration .lead { grid-column: 1 / -1; display:grid; grid-template-columns:48% minmax(0,1fr); gap:14px; align-items:center; background:linear-gradient(110deg,#f1e4d6,#fffaf4); border-radius:14px; padding-right:10px; }
+.inspiration .lead .thumb { height:100%; min-height:clamp(170px,48cqw,260px); }
 .inspiration .lead .caption { padding:0; font-size:18px; }
 .caption { display: grid; gap: 3px; padding: 4px 0; font-size: 14px; color: #503223; }
 .jewel-word {display:inline-block; max-width:100%; overflow-wrap:anywhere;}

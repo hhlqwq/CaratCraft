@@ -21,6 +21,15 @@ function homePhoto(cover, origin) {
     return url;
 }
 
+/** 灵感卡使用核过构图的同款近景, 用户上传图始终完整展示. */
+function inspirationPhoto(value, origin) {
+    const name = referenceName(value, origin);
+    if (name === 'positioning-beads' || name === 'silver-pendant') {
+        return {cover: '/static/images/brand/editorial-' + name + '.jpg', closeup: true};
+    }
+    return {cover: homePhoto(value, origin), closeup: false};
+}
+
 /** 保留商品原名, 在窄列中优先按材料和款式断行, 避免拆开单珠和绿玉髓等词组. */
 function titleParts(name) {
     return String(name || '').split(/(淡水|海水|满串|珍珠|单珠|吊坠|项链|手链|耳饰|戒指|混搭|绿玉髓|巴洛克|银色|金色|多颗珍珠|不同扣头|三珠)/).filter(Boolean);
@@ -84,4 +93,4 @@ function publicPictures(images, origin, normalize) {
         .map((url) => normalize(url, origin));
 }
 
-module.exports = {homePhoto, titleParts, presentTemplate, featuredTemplates, shopSelection, publicPictures};
+module.exports = {homePhoto, inspirationPhoto, titleParts, presentTemplate, featuredTemplates, shopSelection, publicPictures};

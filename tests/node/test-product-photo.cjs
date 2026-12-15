@@ -9,7 +9,7 @@ const root = path.join(__dirname, '../..');
 const miniapp = path.join(root, 'apps/miniapp');
 const base = path.join(miniapp, 'components/product-photo');
 const bundled = require(path.join(base, 'bundled.js'));
-const {homePhoto, presentTemplate} = require(path.join(miniapp, 'services/home-photo.js'));
+const {homePhoto, inspirationPhoto, presentTemplate} = require(path.join(miniapp, 'services/home-photo.js'));
 
 /** 捕获组件状态与微信文件回调, 无登录和网络. */
 function loadComponent() {
@@ -121,4 +121,15 @@ test('私有预览写入失败后可重试，更换照片会移除本地预览',
     assert.equal(component.data.current, calls[1].filePath);
     component.loadImage('/upload/photo.jpg', '');
     assert.deepEqual(removed, [calls[1].filePath]);
+});
+
+/** 预置近景和原图一一对应, 不按文件名覆盖顾客或商家上传的照片. */
+test('灵感缩略图仅使用同源同款近景', () => {
+    for (const name of ['positioning-beads', 'silver-pendant']) {
+        const result = inspirationPhoto('/static/images/reference-jewelry/' + name + '.jpg');
+        assert.equal(result.closeup, true);
+        assert.ok(fs.existsSync(path.join(miniapp, result.cover)));
+        const cover = '/upload/' + name + '.jpg';
+        assert.deepEqual(inspirationPhoto(cover), {cover, closeup: false});
+    }
 });

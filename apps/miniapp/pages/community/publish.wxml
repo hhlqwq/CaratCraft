@@ -22,10 +22,10 @@
                     <button wx:if="{{selectedDesignId}}" class="studio-link" disabled="{{saving}}" bindtap="keepDesign">保留原选择</button>
                 </view>
                 <consumer-state wx:if="{{loadingDesigns}}" kind="loading" title="正在读取我的设计" />
-                <consumer-state wx:elif="{{designError}}" kind="error" title="设计暂时无法显示" detail="{{designError}}" action="重试" bind:action="loadDesigns" />
-                <consumer-state wx:elif="{{!designs.length}}" title="暂无可分享的设计" detail="先在 DIY 保存一份设计，再回来分享。" />
+                <consumer-state wx:elif="{{designError && !designs.length && !hasMoreDesigns}}" kind="error" title="设计暂时无法显示" detail="{{designError}}" action="重试" bind:action="loadDesigns" />
+                <consumer-state wx:elif="{{!designs.length && !hasMoreDesigns}}" title="暂无可分享的设计" detail="先在 DIY 保存一份设计，再回来分享。" />
                 <view wx:if="{{designs.length}}" class="design-choices">
-                    <button wx:for="{{designs}}" wx:key="id" class="design-choice {{selectedDesignId === item.key ? 'selected' : ''}}" wx:if="{{index < visibleDesigns}}"
+                    <button wx:for="{{designs}}" wx:key="id" class="design-choice {{selectedDesignId === item.key ? 'selected' : ''}}"
                             data-id="{{item.key}}" bindtap="selectDesign" disabled="{{saving || loadingDesigns}}">
                         <product-photo class="design-thumb" wx:if="{{item.snapshotThumb || item.cover}}"
                             snapshot="{{item.snapshotThumb}}" src="{{item.cover}}" label="{{item.label}}" mode="aspectFit" />
@@ -34,8 +34,9 @@
                         <text class="design-state" wx:if="{{selectedDesignId === item.key}}">已选</text>
                     </button>
                 </view>
-                <button wx:if="{{designs.length > visibleDesigns}}" class="studio-link" bindtap="showMoreDesigns">显示更多设计</button>
-                <navigator wx:if="{{!designs.length && !loadingDesigns && !designError}}" class="studio-primary" open-type="switchTab" url="/pages/diy/index">去设计</navigator>
+                <text wx:if="{{designError && (designs.length || hasMoreDesigns)}}" class="publish-note">{{designError}}</text>
+                <button wx:if="{{hasMoreDesigns}}" disabled="{{loadingDesigns}}" class="studio-link" bindtap="showMoreDesigns">显示更多设计</button>
+                <navigator wx:if="{{!hasMoreDesigns && !designs.length && !loadingDesigns && !designError}}" class="studio-primary" open-type="switchTab" url="/pages/diy/index">去设计</navigator>
             </view>
             <block wx:else>
                 <view wx:if="{{kindIndex !== 0}}" class="post-images"><view class="upload-image" wx:for="{{images}}" wx:key="id"><image src="{{item.previewUrl}}" mode="aspectFill" /><button size="mini" data-id="{{item.id}}" bindtap="removeImage" disabled="{{uploading || saving}}">移除</button></view></view>

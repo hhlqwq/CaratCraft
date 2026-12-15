@@ -17,9 +17,19 @@
                     <strong v-else class="preview-price">¥{{ goods.retailPrice ?? '—' }}</strong>
                     <p v-if="goods.goodsBrief">{{ goods.goodsBrief }}</p>
                 </header>
-                <button v-if="!custom" class="spec-button" type="button" :aria-expanded="showSpecs"
+                <section v-if="!custom && !variableSpecs" ref="inlineQuantity" class="inline-quantity">
+                    <div class="preview-fact"><span>数量</span>
+                        <div class="preview-stepper">
+                            <button type="button" aria-label="减少数量" :disabled="quantity <= 1" @click="quantity--">−</button>
+                            <span>{{ quantity }}</span>
+                            <button type="button" aria-label="增加数量" :disabled="!stock || quantity >= stock" @click="quantity++">+</button>
+                        </div>
+                    </div>
+                    <div class="preview-fact variant-total"><strong>小计</strong><strong>{{ totalPrice === null ? '暂时缺货' : '¥' + totalPrice }}</strong></div>
+                </section>
+                <button v-else-if="!custom" class="spec-button" type="button" :aria-expanded="showSpecs"
                     @click="showSpecs = !showSpecs">
-                    <span>{{ variableSpecs ? '选择规格与数量' : '选择数量' }}<small v-if="chosenLabel">{{ chosenLabel }}</small></span>
+                    <span>选择规格与数量<small v-if="chosenLabel">{{ chosenLabel }}</small></span>
                     <span aria-hidden="true">{{ showSpecs ? '⌃' : '›' }}</span>
                 </button>
                 <section class="delivery" aria-label="配送与售后">
@@ -27,8 +37,8 @@
                     <p v-if="custom">制作安排与费用以商家正式报价为准。</p>
                     <p v-else-if="delivery?.revision > 0">{{ delivery.dispatchDays > 0 ? '预计 ' + delivery.dispatchDays + ' 天内发货' : '发货安排详见店铺说明' }}{{ delivery.description ? ' · ' + delivery.description : '' }}</p>
                 </section>
-                <div v-if="showSpecs && !custom" class="preview-backdrop" @click="showSpecs = false"></div>
-                <section v-if="showSpecs && !custom" class="preview-sheet" aria-label="规格与数量预览">
+                <div v-if="showSpecs && variableSpecs && !custom" class="preview-backdrop" @click="showSpecs = false"></div>
+                <section v-if="showSpecs && variableSpecs && !custom" class="preview-sheet" aria-label="规格与数量预览">
                     <header class="preview-fact"><h4>{{ variableSpecs ? '选择规格' : '选择数量' }}</h4>
                         <button class="preview-close" type="button" @click="showSpecs = false">关闭</button>
                     </header>
@@ -101,13 +111,13 @@
             <div class="phone-icon"><img :src="'/static/images/studio-icons/heart.svg'" alt="" /><span>收藏</span></div>
             <div class="phone-icon"><img :src="'/static/images/studio-icons/shop.png'" alt="" /><span>购物车</span></div>
             <template v-if="custom"><span class="primary">定制这款</span></template>
-            <template v-else><button type="button" @click="showSpecs = true">加入购物车</button><button type="button" class="primary" @click="showSpecs = true">立即购买</button></template>
+            <template v-else><button type="button" @click="previewChoice">加入购物车</button><button type="button" class="primary" @click="previewChoice">立即购买</button></template>
         </footer>
     </div>
 </template>
 
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {ElCarousel, ElCarouselItem} from 'element-plus';
 import {sanitizeHtml} from '@/components/rich-text-editor/index.vue';
 import pearlCatalog from 'storefront:pearl-catalog';
@@ -122,6 +132,13 @@ const delivery = ref(null);
 const questions = ref(null);
 const related = ref([]);
 const showSpecs = ref(false);
+const inlineQuantity = ref(null);
+
+/** 多规格展示选项, 唯一规格直接定位页内数量, 预览不发起购买. */
+function previewChoice() {
+    if (variableSpecs.value) showSpecs.value = true;
+    else inlineQuantity.value?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
 const picked = ref({});
 const quantity = ref(1);
 const requests = new AbortController();
@@ -151,6 +168,10 @@ const variantIndex = computed(() => sku.prepare(props.form.skuList, groups.value
 const specGroups = computed(() => sku.updateAvailability(groups.value, variantIndex.value));
 const product = computed(() => sku.findProduct(variantIndex.value, sku.selections(groups.value)));
 const stock = computed(() => sku.availableStock(product.value));
+// 商家编辑库存时同步纠正预览中已选数量.
+watch(stock, (available) => {
+    quantity.value = Math.max(1, Math.min(available || 1, quantity.value));
+});
 const totalPrice = computed(() => stock.value > 0 ? (Math.round(Number(product.value.retailPrice) * 100) * quantity.value / 100).toFixed(2) : null);
 const variableSpecs = computed(() => groups.value.some((group) => group.valueList.length > 1));
 const chosenLabel = computed(() => groups.value.filter((group) => group.valueList.length > 1)
@@ -197,6 +218,7 @@ onBeforeUnmount(() => requests.abort());
 </script>
 
 <style scoped>
+.inline-quantity {display:grid; gap:10px; padding:12px 0;}
 .phone-preview {position:relative; display:flex; flex-direction:column; width:100%; height:clamp(400px,calc(100dvh - 204px),780px);
     overflow:hidden; background:#f9f5ef; color:#40291f; border:1px solid #e4d6ca; border-radius:23px;}
 .phone-navigation {display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; align-items:center; min-height:44px;

@@ -11,7 +11,7 @@ Page({
         content: '',
         images: [],
         designs: [],
-        visibleDesigns: 6,
+        hasMoreDesigns: false,
         choosing: false,
         formAnchor: '',
 
@@ -34,17 +34,20 @@ Page({
         this.loadDesigns();
     },
     /** 获取本人设计供显式选择, 只分享已经保存的排列. */
-    loadDesigns() {
+    loadDesigns(append = false) {
+        append = append === true;
+        const page = append ? this._designPage + 1 : 1;
+        const limit = 6;
         if (this.data.loadingDesigns) return;
         this.setData({loadingDesigns: true, designError: ''});
         const requestedId = this.data.selectedDesignId;
-        return util.request(api.CustomizationList, {page: 1, limit: 100}, 'POST')
+        return util.request(api.CustomizationList, {page, limit}, 'POST', 'application/x-www-form-urlencoded')
             .then(async (res) => {
                 if (res.code !== 0 || !Array.isArray(res.data?.records)) {
                     throw new Error(res.msg || '设计加载失败');
                 }
                 const records = res.data.records.slice();
-                if (requestedId && !records.some((row) => String(row.id) === requestedId)) {
+                if (!append && requestedId && !records.some((row) => String(row.id) === requestedId)) {
                     const detail = await util.request(api.CustomizationDetail, {snapshotId: requestedId}, 'POST');
                     if (detail.code === 0 && detail.data?.status !== 'ARCHIVED' &&
                         String(detail.data?.id) === requestedId) {
@@ -60,21 +63,32 @@ Page({
                         return false;
                     }
                 });
-                this.setData({
-                    designs: designs.map((row) => ({
-                        ...row,
+                const rows = append ? this.data.designs.slice() : [];
+                const known = new Set(rows.map((row) => row.key));
+                if (!append) this._coverQuotes = new Map();
+                for (const row of designs) {
+                    const key = String(row.id);
+                    if (known.has(key)) continue;
+                    known.add(key);
+                    this._coverQuotes.set(key, row.priceBreakdownJson);
+                    rows.push({
+                        id: row.id, key, version: row.version, updateTime: row.updateTime,
                         ...this.designSummary(row),
-                        key: String(row.id),
                         cover: /^\/upload\//.test(row.previewUrl || '')
                             ? api.ApiOrigin + row.previewUrl
                             : (/^https:\/\//i.test(row.previewUrl || '') ? row.previewUrl : ''),
-                    })),
-                    selectedDesignId: designs.some((row) => String(row.id) === requestedId) ? requestedId : '',
-                    designError: requestedId && !designs.some((row) => String(row.id) === requestedId)
-                        ? '原设计无法分享，请选择其他已保存的珍珠设计。' : '',
+                    });
+                }
+                this._designPage = page;
+                const unavailable = requestedId && !known.has(requestedId);
+                this.setData({
+                    designs: rows,
+                    hasMoreDesigns: res.data.records.length > 0 && page * limit < Number(res.data.total),
+                    selectedDesignId: unavailable ? '' : requestedId,
+                    designError: unavailable ? '原设计无法分享，请选择其他已保存的珍珠设计。' : '',
                 });
+                if (!append) this.updateCoverScene();
             })
-            .then(() => this.updateCoverScene())
             .catch((error) => {
                 this.setData({designError: error.message});
             })
@@ -108,7 +122,7 @@ Page({
 
     /** 逐步展开作品卡片, 保持本次选中的版本. */
     showMoreDesigns() {
-        this.setData({visibleDesigns: this.data.visibleDesigns + 6});
+        return this.loadDesigns(true);
     },
 
     /** 改动内容后使用新发布键, 未修改的网络重试沿用原键. */
@@ -151,7 +165,7 @@ Page({
             this.setData({coverScene: {}});
             return;
         }
-        const quote = JSON.parse(selected.priceBreakdownJson || '{}');
+        const quote = JSON.parse(this._coverQuotes?.get(selected.key) || '{}');
         if (!Array.isArray(quote.arrangement) || !quote.arrangement.length) {
             this.setData({coverScene: {}});
             return;

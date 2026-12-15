@@ -1,7 +1,7 @@
 const community = require('../../services/community.js');
 const api = require('../../config/api.js');
 const util = require('../../utils/util.js');
-const {homePhoto} = require('../../services/home-photo.js');
+const {inspirationPhoto} = require('../../services/home-photo.js');
 const {publicSlides} = require('../../services/home-campaign.js');
 
 /** 社区公共信息流与本人审核进度, 不提供用户主页或评论入口. */
@@ -114,7 +114,7 @@ Page({
                 }
                 const records = data.records.map((entry) => {
                     const record = community.present(entry);
-                    return {...record, cover: homePhoto(record.images?.[0], api.ApiOrigin), likeReady: !token};
+                    return {...record, ...inspirationPhoto(record.images?.[0], api.ApiOrigin), likeReady: !token};
                 });
                 this.setData({
                     records: reset ? records : this.data.records.concat(records),
