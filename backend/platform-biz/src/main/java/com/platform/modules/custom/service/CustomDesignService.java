@@ -21,7 +21,7 @@ public interface CustomDesignService {
     CustomDesignSnapshotEntity getOwned(Long snapshotId, Long userId);
 
     /** 查询带订单关联的设计列表 / Lists owned designs with related orders. */
-    Map<String, Object> listOwnedWithOrders(Long userId, int page, int limit);
+    Map<String, Object> listOwnedWithOrders(Long userId, int page, int limit, boolean editableOnly);
 
     /** 读取顾客已确认且仍有效的正式报价. */
     Map<String, Object> quoteOwned(Long snapshotId, Long userId);

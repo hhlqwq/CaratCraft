@@ -263,3 +263,21 @@ test('定制购买分别处理商家未发布和顾客待确认，并保留报�
     await submit;
     assert.deepEqual(f.navigation, ['/pages/ucenter/purchaseIntents/index?id=56&submitted=1']);
 });
+
+/** 地址和须知未变时不重复勾选, 报价更新后必须核对新费用及授权. */
+test('同一报价刷新保留同意，新报价重新确认', async () => {
+    const f = fixture();
+    f.page.setData({designSnapshotId: 88, checkoutId: 'accepted-quote'});
+    for (const [index, version] of [2, 2, 3].entries()) {
+        const reading = f.page.getCheckoutInfo();
+        f.resolveCheckout(f.calls[index], '99.00', {
+            commerceMode: 'CONTACT', checkedAddress: {id: 12, telNumber: '13800000000'},
+            designSnapshotId: 88, designQuote: {formalQuoteVersion: version}, customPurchaseTerms: {version: 7},
+        });
+        await reading;
+        assert.equal(f.page.data.contactConsent, index === 1);
+        assert.equal(f.page.data.customTermsVersion, index === 1 ? 7 : 0);
+        f.page.allowContact({detail: {value: ['agree']}});
+        f.page.acceptCustomTerms({detail: {value: ['agree']}});
+    }
+});

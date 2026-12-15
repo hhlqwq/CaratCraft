@@ -70,6 +70,7 @@ public class CustomDesignServiceImpl implements CustomDesignService {
         if (request == null || request.getGoodsId() == null) {
             throw new IllegalArgumentException("请选择定制商品");
         }
+        if (request.getDraftId() != null) formal.requireDraftChange(request.getDraftId(), userId, false);
         CustomDesignSnapshotEntity snapshot =
                 request.getDraftId() == null
                         ? new CustomDesignSnapshotEntity()
@@ -152,6 +153,8 @@ public class CustomDesignServiceImpl implements CustomDesignService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void archive(Long id, Long userId, Long version) {
+        if (id == null) throw new IllegalArgumentException("请选择设计");
+        formal.requireDraftChange(id, userId, true);
         if (version == null
                 || snapshotDao.update(
                                 null,
@@ -180,7 +183,7 @@ public class CustomDesignServiceImpl implements CustomDesignService {
 
     /** 批量装配设计与订单关联, 避免列表逐条查询 / Batch assembles design-order relations. */
     @Override
-    public Map<String, Object> listOwnedWithOrders(Long userId, int page, int limit) {
+    public Map<String, Object> listOwnedWithOrders(Long userId, int page, int limit, boolean editableOnly) {
         if (page < 1 || limit < 1 || limit > 100) {
             throw new IllegalArgumentException("分页参数不正确");
         }
@@ -191,6 +194,11 @@ public class CustomDesignServiceImpl implements CustomDesignService {
                         new LambdaQueryWrapper<CustomDesignSnapshotEntity>()
                                 .eq(CustomDesignSnapshotEntity::getUserId, userId)
                                 .ne(CustomDesignSnapshotEntity::getStatus, "ARCHIVED")
+                                .eq(editableOnly, CustomDesignSnapshotEntity::getStatus, "DRAFT")
+                                .notInSql(editableOnly, CustomDesignSnapshotEntity::getId,
+                                        "SELECT snapshot_id FROM CC_CUSTOM_REQUEST WHERE snapshot_id IS NOT NULL"
+                                                + " AND status NOT IN ('CHANGES','DECLINED')")
+                                .orderByDesc(CustomDesignSnapshotEntity::getUpdateTime)
                                 .orderByDesc(CustomDesignSnapshotEntity::getId));
         List<CustomDesignSnapshotEntity> snapshots = selectedPage.getRecords();
         Map<Long, Integer> orderIdsBySnapshot = new HashMap<>();

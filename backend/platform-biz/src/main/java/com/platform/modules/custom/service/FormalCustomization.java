@@ -231,11 +231,38 @@ public class FormalCustomization {
                 .stream().findFirst().orElse(null);
     }
 
-    /** 本人页面只返回自己的申请, 不需要运营权限. */
-    public List<Summary> mine(long userId) {
+    /** 按申请编号倒序翻页, 仅查询本人所在工作室. */
+    public List<Summary> mine(long userId, long beforeId) {
+        if (beforeId < 0) throw new IllegalArgumentException("申请编号无效");
         return jdbc.query(
-                REQUEST_SUMMARIES + " WHERE r.user_id=? AND r.scope_org_no=? ORDER BY r.id DESC LIMIT 50",
-                (row, index) -> summary(row, false), userId, organizations.defaultOrganization());
+                REQUEST_SUMMARIES + " WHERE r.user_id=? AND r.scope_org_no=? AND r.id<? ORDER BY r.id DESC LIMIT 50",
+                (row, index) -> summary(row, false), userId, organizations.defaultOrganization(),
+                beforeId == 0 ? Long.MAX_VALUE : beforeId);
+    }
+
+    /** 个人中心只取当前版本待确认的有效报价数, 不传输设计缩略图. */
+    public int waitingQuotes(long userId) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM CC_CUSTOM_REQUEST r
+                JOIN CC_CUSTOM_FORMAL_QUOTE q ON q.request_id=r.id AND q.version=r.quote_version
+                    AND q.design_revision=r.design_revision
+                WHERE r.user_id=? AND r.scope_org_no=? AND r.status='QUOTED' AND q.expires_at>NOW()
+                    AND NOT EXISTS (SELECT 1 FROM CC_PURCHASE_INTENT i WHERE i.user_id=r.user_id
+                        AND i.scope_org_no=r.scope_org_no AND i.active_design_id=r.snapshot_id)
+                """, Integer.class, userId, organizations.defaultOrganization());
+    }
+
+    /** 与提交申请保持相同的加锁顺序, 仅退回修改的申请可原地续编. */
+    public void requireDraftChange(long snapshotId, long userId, boolean archive) {
+        lockSnapshot(snapshotId, userId);
+        Request row = bySnapshot(snapshotId, userId, true);
+        if (row == null) return;
+        requireOwner(row, userId);
+        if (archive) throw new IllegalArgumentException("该设计已关联定制申请，需保留原记录");
+        if (!List.of("CHANGES", "DECLINED").contains(row.status())) {
+            throw new IllegalArgumentException("原设计已提交，请在我的设计中另存搭配");
+        }
+        requireEditable(row);
     }
 
     /** 私人设计列表按本人的已提交版本关联申请, 仅返回当前工作室的链接. */
@@ -385,6 +412,31 @@ public class FormalCustomization {
         return result;
     }
 
+    /** 仅展示该次修订绑定的正式报价或相同版本快照, 不读取顾客后续私人修改. */
+    private Map<String, Object> submittedEstimate(Request row) {
+        String json = jdbc.queryForList("""
+                SELECT details_json FROM CC_CUSTOM_FORMAL_QUOTE
+                WHERE request_id=? AND version=? AND design_revision=?
+                """, String.class, row.id(), row.quoteVersion(), row.designRevision())
+                .stream().findFirst().orElse(null);
+        if (json == null) {
+            var snapshot = designs.selectById(row.snapshotId());
+            if (snapshot != null && snapshot.getUserId().equals(row.userId())
+                    && snapshot.getVersion() == designVersion(row)) {
+                json = snapshot.getPriceBreakdownJson();
+            }
+        }
+        var display = new java.util.LinkedHashMap<String, Object>();
+        if (json != null && !json.isBlank()) {
+            Map<?, ?> saved = JsonContract.read(json, Map.class);
+            for (String field : List.of("components", "arrangement", "basePrice", "sizing", "totalPrice")) {
+                if (saved.containsKey(field)) display.put(field, saved.get(field));
+            }
+        }
+        display.put("checkoutReady", false);
+        return display;
+    }
+
     /** 商家查看已提交副本和当下制作校验, 私人草稿不在此接口读取. */
     public Map<String, Object> staffDetail(
             long id, OrgActionScope scope, OrgActionScope contactScope, OrgActionScope intentScope) {
@@ -392,11 +444,23 @@ public class FormalCustomization {
         requireScope(row, scope);
         var result = new java.util.LinkedHashMap<>(detail(row));
         var configuration = configuration(row);
-        var estimate = estimates.quoteDraft(configuration);
+        var intent = activeIntent(row);
+        Map<String, Object> estimate;
+        try {
+            if (intent != null || row.orderId() != null) {
+                estimate = submittedEstimate(row);
+                result.put("historical", true);
+            } else {
+                estimate = estimates.quoteDraft(configuration);
+            }
+        } catch (IllegalArgumentException unavailable) {
+            estimate = submittedEstimate(row);
+            result.put("historical", true);
+            result.put("estimateNotice", "当前材料或款式无法重新估价，请和顾客确认后调整设计。");
+        }
         result.put("estimate", estimate);
         result.put("goodsName", configuration.getDesignName() == null || configuration.getDesignName().isBlank()
                 ? designTitle(estimate) : configuration.getDesignName());
-        var intent = activeIntent(row);
         result.put("hasIntent", intent != null);
         if (intentScope.permits(row.organization())) {
             if (intent != null) {

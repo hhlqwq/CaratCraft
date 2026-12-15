@@ -92,9 +92,10 @@ public class AppCustomizationController {
     public RestResponse<Object> list(
             @LoginUser WxUserEntity loginUser,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "1") int page,
-            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int limit) {
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int limit,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") boolean editableOnly) {
         return RestResponse.ok(
-                customDesignService.listOwnedWithOrders(loginUser.getId(), page, limit));
+                customDesignService.listOwnedWithOrders(loginUser.getId(), page, limit, editableOnly));
     }
 
     /** 归档草稿须匹配本人及当前版本, 不删除下单历史. */

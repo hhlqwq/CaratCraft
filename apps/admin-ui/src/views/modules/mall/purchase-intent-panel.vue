@@ -52,6 +52,7 @@
                     <p v-else-if="detail.note">{{ detail.note }}</p>
                     </aside>
                     <section class="intent-items">
+                    <el-alert v-if="detail.quoteExpired" type="warning" :closable="false" title="原报价已过期，请先联系顾客。双方同意重新报价后，再取消这条需求，顾客需重新确认新报价。" />
                     <h3>核对清单 <strong>¥{{ detail.amount }}</strong></h3>
                     <img v-if="detail.snapshot.quote?.previewPng" class="intent-preview"
                         :src="'data:image/png;base64,' + detail.snapshot.quote.previewPng" alt="提交时的作品预览" />
@@ -75,9 +76,10 @@
                 </template>
             </div>
             <template v-if="canWrite && detail && detail.status !== 'CANCELLED'" #footer>
-                <el-button :disabled="writing" @click="change('CANCELLED')">取消需求</el-button>
+                <el-button v-if="detail.quoteExpired && isAuth('custom:request:list') && isAuth('custom:request:quote')" type="primary" :disabled="writing" @click="change('CANCELLED', true)">取消需求并去重新报价</el-button>
+                <el-button v-else :disabled="writing" @click="change('CANCELLED')">取消需求</el-button>
                 <el-button v-if="detail.status === 'PENDING'" :disabled="writing" @click="change('CONTACTED')">记录已联系</el-button>
-                <el-button v-if="detail.status !== 'CONFIRMED'" type="primary" :disabled="writing"
+                <el-button v-if="detail.status !== 'CONFIRMED' && !detail.quoteExpired" type="primary" :disabled="writing"
                     @click="change('CONFIRMED')">确认需求</el-button>
             </template>
         </el-dialog>
@@ -89,10 +91,13 @@ import InlineReminderToolbar from '@/views/common/inline-reminder-toolbar.vue';
 import InlineReminderColumn from '@/views/common/inline-reminder-column.vue';
 import {useReminderQueue} from '@/utils/reminder-queue';
 import {ref, onMounted, watch} from 'vue';
+import {useRouter} from 'vue-router';
+import {isAuth} from '@/utils';
 import {ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
 
+const router = useRouter();
 const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean, initialStatus: String, selectedId: String});
 const statusNames = {PENDING: '待联系', CONTACTED: '已联系 · 待确认', CONFIRMED: '已确认', CANCELLED: '已取消'};
 const status = ref(Object.hasOwn(statusNames, props.initialStatus) ? props.initialStatus : '');
@@ -169,23 +174,31 @@ function resetDetail() {
 }
 
 /** 以当前修订号处理需求, 不产生收款、支付或发货状态. */
-async function change(next) {
+async function change(next, requote = false) {
     if (!detail.value || writing.value) return;
-    const {id, revision} = detail.value;
+    const {id, revision, customRequestId} = detail.value;
     const sequence = detailSequence;
     const currentNote = note.value;
     writing.value = true;
     detailError.value = '';
     try {
         if (next !== 'CONTACTED') {
-            const message = next === 'CONFIRMED' ? '确认商家已与顾客核对需求？这一步仅记录联系结果。' : '确定取消这条购买需求？';
+            const message = requote ? '已和顾客确认取消本次购买需求？取消后将打开原定制申请，新报价需单独发布。'
+                : next === 'CONFIRMED' ? '确认商家已与顾客核对需求？这一步仅记录联系结果。' : '确定取消这条购买需求？';
             if (!await ElMessageBox.confirm(message, '核对处理结果').then(() => true, () => false)) return;
         }
         if (sequence !== detailSequence || !visible.value) return;
         await query('/' + id, {method: 'post', data: {revision, status: next, note: currentNote}});
         notifyDashboardChange();
         await load(page.value);
-        if (visible.value && sequence === detailSequence) await open(id);
+        if (visible.value && sequence === detailSequence) {
+            if (requote && customRequestId) {
+                visible.value = false;
+                await router.push({name: 'custom-requests', query: {id: customRequestId}});
+            } else {
+                await open(id);
+            }
+        }
     } catch (failure) {
         if (sequence === detailSequence) detailError.value = failure.message;
     } finally {

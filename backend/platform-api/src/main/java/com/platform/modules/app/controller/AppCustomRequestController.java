@@ -36,8 +36,16 @@ public class AppCustomRequestController {
 
     /** 查看本人最近的定制申请. */
     @GetMapping
-    public RestResponse<List<FormalCustomization.Summary>> list(@LoginUser WxUserEntity user) {
-        return RestResponse.ok(requests.mine(user.getId()));
+    public RestResponse<List<FormalCustomization.Summary>> list(
+            @LoginUser WxUserEntity user,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") long beforeId) {
+        return RestResponse.ok(requests.mine(user.getId(), beforeId));
+    }
+
+    /** 返回当前顾客全部待确认报价数量. */
+    @GetMapping("/waiting")
+    public RestResponse<Integer> waiting(@LoginUser WxUserEntity user) {
+        return RestResponse.ok(requests.waitingQuotes(user.getId()));
     }
 
     /** 复制提交时的设计配置, 该操作不建单也不扣库存. */

@@ -55,12 +55,14 @@ Page({
     },
 
     /** 按登录身份读取本人申请列表或选定详情. */
-    async load() {
+    async load(append = false) {
+        append = append === true && this.data.rows.length > 0;
         const sequence = (this.sequence || 0) + 1;
         this.sequence = sequence;
         const {id} = this.data;
         const token = wx.getStorageSync('token') || '';
         if (this.readToken !== token) {
+            append = false;
             this.readToken = token;
             this.setData({detail: null, rows: [], actionError: ''});
         }
@@ -69,9 +71,9 @@ Page({
             return;
         }
         const current = () => sequence === this.sequence && token === wx.getStorageSync('token');
-        this.setData({signInRequired: false, loading: true, error: ''});
+        this.setData({signInRequired: false, loading: !append, loadingMore: append, moreError: '', error: ''});
         try {
-            const result = await fetchData(api.CustomRequests + (id ? '/' + id : ''), 'GET');
+            const result = await fetchData(api.CustomRequests + (id ? '/' + id : append ? '?beforeId=' + this.data.rows[this.data.rows.length - 1].id : ''), 'GET');
             if (!current()) {
                 return;
             }
@@ -98,17 +100,23 @@ Page({
                     },
                 });
             } else {
-                this.setData({rows: result.map(presentRequest), detail: null});
+                const rows = result.map(presentRequest);
+                this.setData({rows: append ? this.data.rows.concat(rows) : rows, hasMore: rows.length === 50, detail: null});
             }
         } catch (error) {
             if (current()) {
-                this.setData({error: error.message, detail: null, rows: []});
+                this.setData(append ? {moreError: '加载失败，点此重试'} : {error: error.message, detail: null, rows: []});
             }
         } finally {
             if (current()) {
-                this.setData({loading: false});
+                this.setData({loading: false, loadingMore: false});
             }
         }
+    },
+
+    /** 保留已读列表, 从最后一条申请继续往前读取. */
+    loadMore() {
+        if (!this.data.loadingMore && this.data.hasMore) return this.load(true);
     },
 
     /** 下拉时主动重新读取服务器状态. */

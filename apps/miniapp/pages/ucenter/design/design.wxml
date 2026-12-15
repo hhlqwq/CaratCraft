@@ -23,8 +23,8 @@
             查看定制申请 #{{item.request.id}}{{!item.submitted ? ' · 当前草稿有新版本' : ''}} ›
         </navigator>
         <view class="record-actions" wx:if="{{item.canContinue || item.canViewOrder}}">
-            <button wx:if="{{item.canContinue}}" class="design-remove" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
-            <button wx:if="{{item.canContinue}}" class="record-button {{item.canReview ? '' : 'primary'}}" data-snapshot-id="{{item.id}}" bindtap="continueDesign">继续搭配</button>
+            <button wx:if="{{item.canContinue && !item.request}}" class="design-remove" data-id="{{item.id}}" data-version="{{item.version}}" bindtap="archiveDesign">移除草稿</button>
+            <button wx:if="{{item.canContinue}}" class="record-button {{item.canReview ? '' : 'primary'}}" data-snapshot-id="{{item.id}}" bindtap="continueDesign">{{item.copyOnly ? '另存搭配' : '继续搭配'}}</button>
             <button wx:if="{{item.canReview}}" class="record-button primary" data-review="{{true}}" data-snapshot-id="{{item.id}}" bindtap="continueDesign">申请定制</button>
             <button wx:if="{{item.canViewOrder}}" class="record-button" data-order-id="{{item.orderId}}" bindtap="viewOrder">查看订单</button>
         </view>

@@ -41,6 +41,21 @@ class FormalCustomizationTest {
                     mock(com.platform.modules.community.InspirationService.class));
     private final OrgActionScope studio = new OrgActionScope(false, List.of("01"));
 
+    /** 报价及已受理作品禁止覆盖, 退回后仅能编辑而不能移除关联记录. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void protectsSubmittedDesignAndAllowsRequestedRevision() {
+        when(organizations.defaultOrganization()).thenReturn("01");
+        when(jdbc.queryForList(contains("CC_DESIGN_SNAPSHOT"), eq(Long.class), eq(17L), eq(7L)))
+                .thenReturn(List.of(17L));
+        when(jdbc.query(contains("WHERE snapshot_id=?"), any(RowMapper.class), eq(17L), eq(7L)))
+                .thenReturn(List.of(row("ACCEPTED", 3, 1)), List.of(row("CHANGES", 4, 1)));
+        assertThrows(IllegalArgumentException.class, () -> service.requireDraftChange(17, 7, false));
+        service.requireDraftChange(17, 7, false);
+        assertThrows(IllegalArgumentException.class, () -> service.requireDraftChange(17, 7, true));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
     /** 并发编辑后拒绝提交旧预览对应的草稿版本. */
     @Test
     void refusesSubmittingAnOlderDesignVersion() {

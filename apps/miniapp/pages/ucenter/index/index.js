@@ -85,9 +85,9 @@ Page({
         const version = this.profileVersion;
         if (!token) return;
         try {
-            const result = await util.request(api.CustomRequests, {}, 'GET', undefined, true);
-            if (this.isCurrentProfileRequest(token, version) && result.code === 0 && Array.isArray(result.data)) {
-                this.setData({waitingQuotes: result.data.filter((row) => row.status === 'QUOTED' && !row.quoteExpired && !row.hasIntent).length});
+            const result = await util.request(api.CustomRequests + '/waiting', {}, 'GET', undefined, true);
+            if (this.isCurrentProfileRequest(token, version) && result.code === 0 && Number.isInteger(result.data)) {
+                this.setData({waitingQuotes: result.data});
             }
         } catch {
             // 辅助数量暂不可用时, 顾客仍可进入定制列表手动刷新.
@@ -189,7 +189,7 @@ Page({
         this.setData({designStatus: token ? 'loading' : 'guest', latestDesign: null});
         if (!token) return;
         try {
-            const latest = await recentDesign();
+            const latest = await recentDesign(true);
             if (this.isCurrentProfileRequest(token, version)) {
                 this.setData({designStatus: latest ? 'saved' : 'empty', latestDesign: latest});
             }

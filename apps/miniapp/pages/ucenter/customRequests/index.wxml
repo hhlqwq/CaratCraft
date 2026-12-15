@@ -19,6 +19,7 @@
                 <text class="request-open {{item.status === 'QUOTED' && !item.quoteExpired && !item.hasIntent ? 'awaiting' : ''}}">{{item.quoteAmount != null && !item.hasIntent && !item.orderId ? '查看报价' : '查看详情'}} ›</text>
             </view>
         </view>
+        <button wx:if="{{hasMore}}" class="record-button" loading="{{loadingMore}}" bindtap="loadMore">{{moreError || '查看更早的申请'}}</button>
     </block>
     <block wx:elif="{{detail}}">
         <view class="record-hero"><text class="record-title">{{detail.design.designName || detail.goodsName || '定制项链'}}</text>

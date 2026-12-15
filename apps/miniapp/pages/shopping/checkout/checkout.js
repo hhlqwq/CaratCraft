@@ -138,7 +138,10 @@ Page(
                         : null;
                     const quoteVersion = Number(data.designQuote?.formalQuoteVersion) || null;
                     const addressContact = data.checkedAddress.id + ':' + (data.checkedAddress.telNumber || '');
-                    const contactConsent = addressContact === this._addressContact && this.data.contactConsent;
+                    const quoteKey = snapshot ? snapshot + ':' + quoteVersion : 'goods';
+                    const sameQuote = this._lastQuoteKey === quoteKey;
+                    this._lastQuoteKey = quoteKey;
+                    const contactConsent = sameQuote && addressContact === this._addressContact && this.data.contactConsent;
                     this._addressContact = addressContact;
                     this.setData({
                         contactConsent,
@@ -165,7 +168,7 @@ Page(
                         } : null,
                         customTerms: terms,
                         customTermsVersion:
-                            terms?.version === this.data.customTermsVersion
+                            sameQuote && terms?.version === this.data.customTermsVersion
                                 ? this.data.customTermsVersion
                                 : 0,
                         checkoutFailure: '',

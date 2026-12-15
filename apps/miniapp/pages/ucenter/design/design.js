@@ -54,6 +54,7 @@ Page({
                         previewPng: configuration.previewThumbnailPng || '',
                         request: item.request,
                         submitted,
+                        copyOnly: Boolean(item.request && !['CHANGES', 'DECLINED'].includes(item.request.status)),
                         canContinue: item.status === 'DRAFT',
                         canReview: item.status === 'DRAFT' && !item.request && Boolean(sizing && sizing.ready === true),
                         canViewOrder: item.status === 'ORDERED' && Boolean(item.orderId),
@@ -142,7 +143,7 @@ Page({
         const {snapshotId, review} = event.currentTarget.dataset;
         const draft = this.data.designList.find((item) => Number(item.id) === Number(snapshotId));
         if (!draft?.canContinue || !Number.isSafeInteger(Number(snapshotId)) || Number(snapshotId) <= 0) return;
-        const suffix = review && draft.canReview ? '&review=1' : '';
+        const suffix = draft.copyOnly ? '&copy=1' : review && draft.canReview ? '&review=1' : '';
         wx.navigateTo({url: '/pages/designer/designer?snapshotId=' + snapshotId + suffix});
     },
 

@@ -565,7 +565,7 @@ Page({
                     return;
                 }
                 const publicMaterials = restoredConfiguration?.publicMaterials;
-                const resolveDefaults = !this.data.draftId && !publicMaterials;
+                const resolveDefaults = !this._entry?.copy && !this.data.draftId && !publicMaterials;
                 const restoredOptionIds = publicMaterials ? publicMaterials.map((part) =>
                     Number(options.find((option) => !option.referenceOnly &&
                         option.componentType === part.componentType && option.optionCode === part.optionCode)?.id)
@@ -734,8 +734,8 @@ Page({
                     }
                     this.setData({
                         goodsId: goodsId,
-                        draftId: res.data.id,
-                        draftVersion: res.data.version,
+                        draftId: this._entry?.copy ? null : res.data.id,
+                        draftVersion: this._entry?.copy ? null : res.data.version,
                     });
                     const components = object(res.data.priceBreakdownJson).components;
                     return this.loadConfig(configuration, Array.isArray(components) ? components : []);
@@ -767,8 +767,9 @@ Page({
         if (this._entry.postId) {
             return this.loadCommunityDesign(this._entry.postId);
         }
-        if (this.data.draftId) {
-            this.loadDesignSnapshot(this.data.draftId);
+        const snapshotId = this.data.draftId || (this._entry.copy && this._entry.snapshotId);
+        if (snapshotId) {
+            this.loadDesignSnapshot(snapshotId);
         } else {
             this.loadConfig();
         }
@@ -1248,7 +1249,7 @@ Page({
             pairing,
             hasModelThumbs: options.some((option) => option.modelThumb),
             replacingDrop,
-            sizeChoices: sizes.length > 1 ? sizes : [],
+            sizeChoices: sizes.length > 1 && (!variant || active?.materialVariant === variant) ? sizes : [],
             canMoveLeft: !!movable && !!arrangement.movement(ids, all, picked.index, -1),
             canMoveRight: !!movable && !!arrangement.movement(ids, all, picked.index, 1),
             activeMaterial: active ? {
@@ -2113,7 +2114,7 @@ Page({
         const goodsId = positiveId(options?.goodsId);
         const snapshotId = positiveId(options?.snapshotId);
         const postId = positiveId(options?.postId);
-        this._entry = {goodsId, snapshotId, postId};
+        this._entry = {goodsId, snapshotId, postId, copy: !!snapshotId && options?.copy === '1'};
         this._reviewDraft = snapshotId && !postId && options?.review === '1';
         this._sourcePost = positiveId(options?.sourcePostId);
         this._freeStyle = options?.free === '1';

@@ -192,6 +192,22 @@ public class PurchaseIntentService {
         if (rows.isEmpty()) throw new IllegalArgumentException("购买需求不存在或无权查看");
         var row = rows.getFirst();
         row.put("snapshot", JsonContract.object((String) row.remove("snapshot_json")));
+        if (userId == null && row.get("designId") != null && OPEN.contains(row.get("status"))) {
+            // 严格关联本次购买时确认的报价, 不以其他工作室或其他修订的过期时间作判断.
+            var snapshot = (com.fasterxml.jackson.databind.JsonNode) row.get("snapshot");
+            int version = snapshot.path("quote").path("formalQuoteVersion").asInt();
+            jdbc.queryForList("""
+                    SELECT r.id FROM CC_PURCHASE_INTENT i
+                    JOIN CC_CUSTOM_REQUEST r ON r.snapshot_id=i.active_design_id
+                        AND r.scope_org_no=i.scope_org_no AND r.user_id=i.user_id
+                    JOIN CC_CUSTOM_FORMAL_QUOTE q ON q.request_id=r.id AND q.version=r.quote_version
+                        AND q.design_revision=r.design_revision
+                    WHERE i.id=? AND i.revision=? AND q.version=? AND q.expires_at<=NOW()
+                    """, Long.class, id, row.get("revision"), version).stream().findFirst().ifPresent(requestId -> {
+                row.put("quoteExpired", true);
+                row.put("customRequestId", requestId);
+            });
+        }
         if (userId != null) row.remove("note");
         return row;
     }

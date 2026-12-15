@@ -120,7 +120,8 @@
                             type="primary" @click="router.push({name:'mall-order', query:{intentId:detail.purchaseIntentId}})">查看购买需求</el-button>
                     </div>
                     <el-alert v-if="detail.design.assessment" title="顾客申请工艺评估" type="warning" :closable="false" />
-                    <el-alert v-if="!detail.estimate.checkoutReady" :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'" type="warning" :closable="false" />
+                    <el-alert v-if="detail.historical" :title="detail.estimateNotice || '按顾客提交时的报价展示，当前材料价格不影响这份记录。'" type="info" :closable="false" />
+                    <el-alert v-else-if="!detail.estimate.checkoutReady" :title="detail.estimate.sizing?.notice || '当前设计未通过制作校验'" type="warning" :closable="false" />
                     <el-tabs v-model="tab">
                         <el-tab-pane label="材料与工艺" name="materials">
                             <el-table :data="detail.estimate.components || []" >
@@ -254,7 +255,8 @@
                                 >
                                     <template #title>
                                         <span class="quote-history-title">第 {{ quote.version }} 版 <strong>¥{{ quote.details.totalPrice }}</strong>
-                                            <el-tag size="small" :type="quote.expired ? 'info' : 'success'">{{ quote.expired ? '已过期' : '有效期内' }}</el-tag>
+                                            <el-tag v-if="quote.designRevision !== detail.request.designRevision || quote.version !== detail.request.quoteVersion || !['QUOTED','ACCEPTED'].includes(detail.request.status)" size="small" type="info">历史报价</el-tag>
+                                            <el-tag v-else size="small" :type="quote.expired ? 'info' : 'success'">{{ quote.expired ? '已过期' : '有效期内' }}</el-tag>
                                         </span>
                                     </template>
                                     <div class="request-note">
@@ -516,7 +518,8 @@ async function open(id, section = 'materials') {
         if (sequence !== detailSequence) {
             return;
         }
-        const previous = result.quotes[0]?.details;
+        const previous = result.quotes.find((quote) => quote.designRevision === result.request.designRevision
+            && quote.version === result.request.quoteVersion)?.details;
         const lastItems = new Map(
             (previous?.components || []).map((line) => [line.optionId, line.unitPrice])
         );
@@ -796,5 +799,5 @@ function materialSize(row) {
 .material-cell small {display:block;}
 .detail-business :deep(.el-tabs__header) {position:sticky; top:0; z-index:3; background:white;}
 .quote-footer {flex:none; background:white; padding:10px 0 0; flex-wrap:wrap;}
-@media (max-width:960px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;} .detail-business {height:auto;}}
+@media (max-width:1040px), (max-height:609px) {.detail-layout {grid-template-columns:minmax(0,1fr);} .detail-artwork {position:static;} .detail-business {height:auto;}}
 </style>
