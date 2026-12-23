@@ -74,6 +74,9 @@
         </if>
         <if test="params.sale == 'listed'">AND T.IS_ON_SALE = 1</if>
         <if test="params.sale == 'draft'">AND COALESCE(T.IS_ON_SALE, 0) = 0</if>
+        <if test="params.inventory == 'available' or params.inventory == 'out'">
+            AND NOT EXISTS(SELECT 1 FROM CC_CUSTOM_PRODUCT p WHERE p.goods_id=T.id)
+        </if>
         <if test="params.inventory == 'available'">AND T.GOODS_NUMBER &gt; 0</if>
         <if test="params.inventory == 'out'">AND COALESCE(T.GOODS_NUMBER, 0) = 0</if>
     </sql>

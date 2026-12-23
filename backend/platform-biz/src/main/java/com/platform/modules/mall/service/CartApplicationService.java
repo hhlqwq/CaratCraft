@@ -524,12 +524,8 @@ public class CartApplicationService {
 
             MallCartEntity cartVo = new MallCartEntity();
             cartVo.setGoodsId(goodsVO.getGoodsId());
-            cartVo.setProductId(goodsVO.getProductId());
-            cartVo.setGoodsSn(productInfo.getGoodsSn());
-            cartVo.setGoodsSpecifitionNameValue(goodsVO.getSelectedText());
+            applyProduct(cartVo, productInfo, goodsVO.getNumber());
             cartVo.setGoodsName(productInfo.getGoodsName());
-            cartVo.setNumber(goodsVO.getNumber());
-            cartVo.setRetailPrice(productInfo.getRetailPrice());
             cartVo.setListPicUrl(productInfo.getListPicUrl());
             checkedGoodsList.add(cartVo);
             resultObj.put("designSnapshotId", goodsVO.getDesignSnapshotId());

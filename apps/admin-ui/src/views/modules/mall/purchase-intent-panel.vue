@@ -57,14 +57,18 @@
                     <img v-if="detail.snapshot.quote?.previewPng" class="intent-preview"
                         :src="'data:image/png;base64,' + detail.snapshot.quote.previewPng" alt="提交时的作品预览" />
                     <el-table :data="detail.snapshot.products">
-                        <el-table-column label="商品">
+                        <el-table-column label="商品" min-width="165">
                             <template #default="{row}"><div class="intent-product">
                                 <el-image v-if="row.image" :src="row.image" fit="contain" />{{ row.name }}
                             </div></template>
                         </el-table-column>
-                        <el-table-column prop="specification" label="规格" min-width="100" />
+                        <el-table-column label="规格" min-width="100">
+                            <template #default="{row}">{{ specification(row, detail.snapshot.quote) }}</template>
+                        </el-table-column>
                         <el-table-column prop="item.number" label="数量" width="75" />
-                        <el-table-column prop="unitPrice" label="单价" width="100" />
+                        <el-table-column label="单价" width="104" align="right">
+                            <template #default="{row}">{{ row.unitPrice == null ? '—' : '¥' + row.unitPrice }}</template>
+                        </el-table-column>
                     </el-table>
                     <template v-if="detail.snapshot.quote">
                         <h4>正式报价第 {{ detail.snapshot.quote.formalQuoteVersion }} 版</h4>
@@ -96,6 +100,13 @@ import {isAuth} from '@/utils';
 import {ElMessageBox} from 'element-plus';
 import http from '@/utils/httpRequest';
 import {notifyDashboardChange} from '@/utils/dashboard-summary';
+
+/** 定制规格取自确认时的报价, 不回查后续修改过的款式. */
+function specification(row, quote) {
+    if (!quote) return row.specification || '—';
+    const mm = Number(quote.sizing?.estimatedFinishedLengthMm ?? quote.estimatedLengthMm);
+    return Number.isFinite(mm) && mm > 0 ? (mm / 10) + ' cm' : '按确认作品制作';
+}
 
 const router = useRouter();
 const props = defineProps({canRead: Boolean, canWrite: Boolean, pendingOnly: Boolean, initialStatus: String, selectedId: String});

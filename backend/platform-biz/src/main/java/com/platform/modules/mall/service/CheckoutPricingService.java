@@ -54,6 +54,10 @@ public class CheckoutPricingService {
                 || product.getRetailPrice().signum() <= 0) {
             throw new IllegalArgumentException("商品已下架、规格失效或库存/价格不可用");
         }
+        // SKU 查询不含商品展示字段, 使用同一次归属和在售校验取得的商品填充.
+        product.setGoodsName(item.getName());
+        String primary = item.getPrimaryPicUrl();
+        product.setListPicUrl(primary == null || primary.isBlank() ? item.getListPicUrl() : primary);
         return product;
     }
 

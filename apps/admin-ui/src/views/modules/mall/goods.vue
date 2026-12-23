@@ -101,7 +101,8 @@
             </el-table-column>
             <el-table-column label="库存与销量" width="112">
                 <template #default="{row}">
-                    <div>库存 {{ row.goodsNumber ?? '—' }}</div>
+                    <div v-if="row.customTemplate">按材料核算</div>
+                    <div v-else>库存 {{ row.goodsNumber ?? '—' }}</div>
                     <small>销量 {{ row.sellVolume ?? '—' }}</small>
                 </template>
             </el-table-column>
@@ -113,8 +114,8 @@
                 width="90"
             >
                 <template #default="scope">
-                    <el-tag :type="scope.row.isOnSale !== 1 ? 'info' : Number(scope.row.goodsNumber) === 0 ? 'warning' : 'success'" size="small">
-                        {{ scope.row.isOnSale !== 1 ? '草稿／下架' : Number(scope.row.goodsNumber) === 0 ? '已上架 · 缺货' : '已上架' }}
+                    <el-tag :type="scope.row.isOnSale !== 1 ? 'info' : isSoldOut(scope.row) ? 'warning' : 'success'" size="small">
+                        {{ scope.row.isOnSale !== 1 ? '草稿／下架' : isSoldOut(scope.row) ? '已上架 · 缺货' : '已上架' }}
                     </el-tag>
                 </template>
             </el-table-column>
@@ -207,7 +208,7 @@ export default {
                 },
                 {
                     key: 'inventory',
-                    label: '库存状态',
+                    label: '成品库存',
                     options: [
                         ['available', '有库存'],
                         ['out', '已缺货'],
@@ -252,6 +253,10 @@ export default {
         this.getDataList(Math.max(1, Number.parseInt(query.page, 10) || 1));
     },
     methods: {
+        /** 定制模板按搭配材料核算, 不使用成品库存判断可用性. */
+        isSoldOut(row) {
+            return !row.customTemplate && Number(row.goodsNumber ?? 0) === 0;
+        },
         /** 按当前筛选和分页条件读取业务列表. */
         async getDataList(page) {
             if (page) {
