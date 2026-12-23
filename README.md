@@ -53,6 +53,8 @@ v1.0.1 支持从 v0.2.1 及以上旧版升级。后台升级后，请使用同�
 
 ## 本地入口
 
+**首次安装请先看[源码内测部署说明](部署说明.md)**。试装须使用独立的 Docker 环境，同一引擎换目录仍会复用已有安装。
+
 取得完整项目文件后, 按[新电脑初始化](docs/项目维护文档.md#新建开发环境)执行 Build 和 Start. 宿主只需 Docker Engine/Desktop、Compose 和系统自带 Shell/PowerShell. 编译、配置工具均在 Docker 内运行, Git 仅作为可选源码追溯工具.
 
 - Windows 使用 `deploy/scripts/build-local-test.cmd` 和 `deploy/scripts/start-local-test.cmd`.
