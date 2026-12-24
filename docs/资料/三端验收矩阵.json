@@ -1044,7 +1044,7 @@
             "bashSyntaxExitCode": 0
         },
         "build": {
-            "standardEntry": "bash deploy/scripts/build-local-test.sh",
+            "standardEntry": "bash deploy/scripts/构建与安装.command",
             "finalMaintenanceIncrementalSeconds": 4,
             "withSigningAndExportSeconds": 39,
             "unchangedSeconds": 4,

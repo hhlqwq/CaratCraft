@@ -373,7 +373,7 @@ build_local_environment() {
     if [[ -n "$PACKAGE_OUTPUT" ]]; then
         echo '发行镜像准备完成, 正在生成签名发行包。'
     else
-        echo "镜像构建完成, 请运行 ./deploy/scripts/dev.sh start。"
+        echo "镜像准备完成。"
     fi
 }
 
@@ -420,7 +420,7 @@ assert_local_images() {
         if [[ "${OFFLINE_INSTALL:-false}" == true && -n "$expected" ]]; then
             echo "离线安装镜像 $image 缺失或不符, 请恢复已签名发行包。" >&2
         else
-            echo "镜像 $image 缺失或与构建输入、版本不符, 请先运行 ./deploy/scripts/dev.sh build。" >&2
+            echo "镜像 $image 缺失或与构建输入、版本不符, 请先打开「构建与安装」。" >&2
         fi
         return 1
     done < <(local_images)
@@ -465,6 +465,9 @@ assert_database_ready() {
     assert_database_schema || return $?
     local missing tiers
     missing="$(database_query "$(cat "$ROOT_DIR/deploy/schema-preflight.sql")")" || return $?
+    if [[ "$missing" == *sys_user.account_type* ]]; then
+        echo '旧版账号库需先备份并按维护文档迁移账号。仅需空白内测环境时, 请打开「构建与安装」选 2。' >&2
+    fi
     if [[ -n "$missing" ]]; then
         printf '本地库缺少必需字段, 请参照项目维护文档备份并执行对应增量, 数据卷已保留:\n%s\n' "$missing" >&2
         return 1
@@ -686,6 +689,24 @@ if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
     exit
 fi
 
+if [[ "$ACTION" == menu ]]; then
+    echo 'CaratCraft  ·  构建与安装'
+    echo '  1  常规构建 (推荐)    保留账号、数据和配置, 完成后双击「启动系统」'
+    echo '  2  全新安装          仅供内测, 确认并备份后重置旧库, 自动启动'
+    echo '  0  退出'
+    read -r -p '请选择, 回车默认 1: ' choice || exit 1
+    case "$choice" in
+        0) exit 0 ;;
+        1|'') ACTION=build ;;
+        2) ACTION=install ;;
+        *) echo '选择无效, 未执行操作。' >&2; exit 1 ;;
+    esac
+fi
+if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true || -e "$ROOT_DIR/deploy/private/installed.json" ) ]]; then
+    echo '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。' >&2
+    exit 1
+fi
+
 case "$ACTION" in
     configure|miniapp|diagnose|check-config|repair-config)
         assert_docker_ready
@@ -700,28 +721,48 @@ case "$ACTION" in
         fi
         if [[ "$ACTION" == diagnose ]]; then system_diagnostics; fi
         exit ;;
-    build|start|stop|restart|status|logs|init-db|upgrade-db|reset-db) ;;
+    build|install|start|stop|restart|status|logs|init-db|upgrade-db|reset-db) ;;
     *) echo "未知操作: $ACTION"; usage; exit 1 ;;
 esac
 if [[ "$ACTION" == build && "$NO_BUILD" == true ]]; then
     echo "build不能与--no-build同时使用。"; exit 1
 fi
-if [[ "$ACTION" == build || "$ACTION" == start || "$ACTION" == restart ]]; then
+if [[ "$ACTION" == install || "$ACTION" == build || "$ACTION" == start || "$ACTION" == restart ]]; then
     SECONDS=0
     trap finish_local_operation EXIT
 fi
 assert_docker_ready
 clear_compose_overrides
-if [[ "$ACTION" == build || ( ( "$ACTION" == start || "$ACTION" == restart ) && -z "$RECOVERY_TASK" ) ]]; then
+if [[ "$ACTION" == install || "$ACTION" == build || ( ( "$ACTION" == start || "$ACTION" == restart ) && -z "$RECOVERY_TASK" ) ]]; then
     acquire_local_operation
 fi
-if [[ "$ACTION" == build ]]; then
+if [[ "$ACTION" == build || "$ACTION" == install ]]; then
     ENV_FILE="$ENV_EXAMPLE"
     assert_host_disk
     set_build_revisions
     set_git_revision
     build_local_environment
-    if [[ -n "$PACKAGE_OUTPUT" ]]; then
+    if [[ "$ACTION" == install ]]; then
+        assert_local_images
+        docker run --rm -it --network none --pull never \
+            --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
+            --mount type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly \
+            --mount type=volume,source=platform-wxshop_maintenance-control,target=/control \
+            --mount "type=bind,source=$ROOT_DIR/deploy,target=/deployment" \
+            --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" --env "INSTALL_DIR=$ROOT_DIR/deploy" \
+            carat-craft-maintenance:local python -B /deployment/scripts/reinstall.py || {
+                code=$?
+                if [[ "$code" == 2 ]]; then echo '已取消安装。'; fi
+                exit "$code"
+            }
+        ENV_FILE="$ROOT_DIR/deploy/.env"
+        FRESH_ENVIRONMENT=true
+        NO_BUILD=true
+        initialize_environment
+        assert_startup_configuration
+        start_local_environment
+        start_developer_network
+    elif [[ -n "$PACKAGE_OUTPUT" ]]; then
         [[ -f "$ROOT_DIR/.private/release-signing.pem" ]] || { echo '缺少本机发行签名私钥, 请从安全备份恢复。' >&2; exit 1; }
         if [[ -d "$PACKAGE_OUTPUT" ]]; then
             package_dir="$(cd "$PACKAGE_OUTPUT" && pwd)"
@@ -738,6 +779,8 @@ if [[ "$ACTION" == build ]]; then
             python /source/tools/delivery/package-release.py --output "$package_target" \
             --display-output "$package_display" --key /source/.private/release-signing.pem
         echo '发行包生成成功。当前运行环境仍在使用原版本，请通过管理后台上传发行包完成升级。'
+    else
+        echo '构建完成。请打开「启动系统」。'
     fi
     exit
 fi

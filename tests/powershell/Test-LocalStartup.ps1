@@ -91,9 +91,9 @@ foreach ($ExpectedImage in $ExpectedImages) {
 if ($script:Calls.Count -ne $ExpectedImages.Count) { throw '启动镜像校验包含旧来源或遗漏镜像' }
 Assert-DatabaseReady
 $script:Mode = 'old-image'
-Assert-Rejected { Assert-LocalImages } 'build-local-test.cmd'
+Assert-Rejected { Assert-LocalImages } '构建与安装.cmd'
 $script:Mode = 'missing-image'
-Assert-Rejected { Assert-LocalImages } 'build-local-test.cmd'
+Assert-Rejected { Assert-LocalImages } '构建与安装.cmd'
 $script:Mode = 'partial-database'
 Assert-Rejected { Assert-DatabaseReady } 'sys_region'
 if ($script:Calls[-1] -notmatch 'SELECT TABLE_NAME') { throw '缺基础表后仍查询迁移台账' }
@@ -158,10 +158,10 @@ foreach ($Case in @(@('ready', ''), @('java-updated', 'build platform-admin'), @
     if (@($script:Calls | Where-Object { $_ -match '^(build|pull|up) ' }) -join '|' -cne $Case[1]) { throw "Wrong build target: $($Case[0])" }
 }
 $script:Mode = 'ready'
-$Wrapper = Get-Content (Join-Path $Root 'deploy/scripts/start-local-test.cmd') -Raw
+$Wrapper = Get-Content (Join-Path $Root 'deploy/scripts/启动系统.cmd') -Raw
 if ($Wrapper -notmatch 'dev\.ps1" -Action start %\*' -or $Wrapper -match 'docker compose|Action build') { throw '启动入口未固定为仅启动操作' }
-$BuildWrapper = Get-Content (Join-Path $Root 'deploy/scripts/build-local-test.cmd') -Raw
-if ($BuildWrapper -notmatch 'dev\.ps1" -Action build %\*' -or $BuildWrapper -match 'Action start') { throw '构建入口未固定为仅构建操作' }
+$BuildWrapper = Get-Content (Join-Path $Root 'deploy/scripts/构建与安装.cmd') -Raw
+if ($BuildWrapper -notmatch 'dev\.ps1" -Action menu' -or $BuildWrapper -match 'Action start') { throw '构建入口未使用菜单' }
 $script:Calls = @()
 $global:LocalStartupDockerCalls.Clear()
 & (Join-Path $Root 'deploy/scripts/dev.ps1') -Action build

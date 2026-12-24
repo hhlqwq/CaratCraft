@@ -88,6 +88,23 @@ class LifecycleTests(unittest.TestCase):
             self.close_holder(process, 'SUCCESS\n')
         self.assertFalse((self.control / 'source-maintenance').exists())
 
+    def test_reinstall_preserves_gate_until_confirmed_and_healthy(self):
+        """构建和取消重装不得解开上次启动的停写标记, 同一锁内健康启动后再解开."""
+        process, old = self.holder('start')
+        self.close_holder(process, '')
+        marker = self.control / 'source-maintenance'
+        for action, result in [('build', 'SUCCESS'), ('install', 'FAILED')]:
+            process, _ = self.holder(action)
+            self.close_holder(process, result + '\n')
+            self.assertEqual(marker.read_text(), old)
+        process, identifier = self.holder('install')
+        try:
+            with operation_lock.borrow(self.state, identifier):
+                marker.write_text(identifier)
+        finally:
+            self.close_holder(process, 'SUCCESS\n')
+        self.assertFalse(marker.exists())
+
     def test_borrow_without_live_lock_rejected(self):
         """孤立持锁记录不能作为执行授权, 必须存在真实内核文件锁."""
         self.state.mkdir()

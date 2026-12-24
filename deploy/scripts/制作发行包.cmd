@@ -4,7 +4,7 @@ setlocal
 chcp 65001 >nul
 
 if not "%~1"=="" (
-    echo Release无需参数, 请在release.json维护版本及发行说明。
+    echo 制作发行包无需参数, 请在release.json维护版本及发行说明。
     exit /b 1
 )
 

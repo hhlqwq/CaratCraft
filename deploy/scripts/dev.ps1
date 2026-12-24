@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet('configure', 'build', 'init-db', 'upgrade-db', 'reset-db', 'start', 'stop', 'restart', 'status', 'logs', 'miniapp', 'diagnose', 'check-config', 'repair-config')]
+    [ValidateSet('menu', 'install', 'configure', 'build', 'init-db', 'upgrade-db', 'reset-db', 'start', 'stop', 'restart', 'status', 'logs', 'miniapp', 'diagnose', 'check-config', 'repair-config')]
     [string]$Action = 'start',
     [ValidateSet('staff-password', 'admin-jobs')]
     [string]$Upgrade,
@@ -584,7 +584,7 @@ function Assert-LocalImages {
         if ($script:OfflineInstall -and $Target.Service -notin @('mysql', 'redis')) {
             throw "离线安装镜像 $($Target.Name) 缺失或不符, 请恢复已签名发行包。"
         }
-        throw "镜像 $($Target.Name) 缺失或与构建输入、版本不符, 请先运行 build-local-test.cmd。"
+        throw "镜像 $($Target.Name) 缺失或与构建输入、版本不符, 请先运行 构建与安装.cmd。"
     }
 }
 
@@ -674,6 +674,9 @@ function Assert-DatabaseReady {
     $RequiredColumns = Get-Content -LiteralPath (Join-Path $ProjectRoot 'deploy/schema-preflight.sql') -Raw -Encoding UTF8
     $MissingColumns = @(Invoke-DatabaseQuery -Query $RequiredColumns)
     if ($MissingColumns.Count) {
+        if ($MissingColumns -contains 'sys_user.account_type') {
+            Write-Warning '检测到旧版账号库。保留数据需先备份并按维护文档迁移账号。仅需空白内测环境时, 双击「构建与安装」选 2。'
+        }
         throw "本地库缺少必需字段: $($MissingColumns -join ', ')。请参照项目维护文档备份并执行对应增量, 数据卷已保留。"
     }
     $AccountTiers = Invoke-DatabaseQuery -Query "SELECT IF(EXISTS(SELECT 1 FROM SYS_USER WHERE USER_ID='1' AND ACCOUNT_TYPE='PLATFORM_ADMIN') AND NOT EXISTS(SELECT 1 FROM SYS_USER WHERE ACCOUNT_TYPE IS NULL OR (USER_ID<>'1' AND ACCOUNT_TYPE NOT IN ('MERCHANT_ADMIN','EMPLOYEE'))),1,0);"
@@ -812,7 +815,7 @@ function Build-LocalEnvironment {
         }
         Write-Host '镜像检查和按需构建完成。'
     } catch {
-        Write-Warning '构建失败, 已停止后续步骤。请根据上方错误检查 Docker Hub、DaoCloud 或依赖源连接, 然后重新运行 build-local-test.cmd。'
+        Write-Warning '构建失败, 已停止后续步骤。请根据上方错误检查 Docker Hub、DaoCloud 或依赖源连接, 然后重新运行 构建与安装.cmd。'
         throw
     }
 }
@@ -918,6 +921,26 @@ function Show-AccessInfo {
     Write-Host '  小程序配置：执行 dev.ps1 -Action miniapp 生成。'
 }
 
+if ($Action -eq 'menu') {
+    $Version = (Get-Content -LiteralPath (Join-Path $ProjectRoot 'release.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+    Write-Host "CaratCraft v$Version  ·  构建与安装"
+    Write-Host '  1  常规构建 (推荐)    保留账号、数据和配置, 完成后双击「启动系统」'
+    Write-Host '  2  全新安装          仅供内测, 确认并备份后重置旧库, 自动启动'
+    Write-Host '  0  退出'
+    $Choice = Read-Host '请选择, 回车默认 1'
+    switch ($Choice) {
+        '0' { return }
+        '2' { $Action = 'install' }
+        '1' { $Action = 'build' }
+        '' { $Action = 'build' }
+        default { throw '选择无效, 未执行操作。' }
+    }
+}
+if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild -or
+        (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json')))) {
+    throw '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。'
+}
+
 if ($WatchMiniappNetwork) {
     if ($Action -ne 'miniapp' -or $MiniappNetwork -or $MiniappIp) {
         throw '-WatchMiniappNetwork 只可与 -Action miniapp 一起使用。'
@@ -951,8 +974,8 @@ Assert-DockerReady
 Clear-ComposeOverrides
 $OperationSucceeded = $false
 try {
-if ($Action -eq 'build' -or ($Action -in @('start', 'restart') -and !$RecoverFailedTask)) { Begin-LocalOperation }
-if ($Action -eq 'build') {
+if ($Action -in @('build', 'install') -or ($Action -in @('start', 'restart') -and !$RecoverFailedTask)) { Begin-LocalOperation }
+if ($Action -in @('build', 'install')) {
     $EnvFile = $EnvExample
     $Watch = [Diagnostics.Stopwatch]::StartNew()
     try {
@@ -977,8 +1000,29 @@ if ($Action -eq 'build') {
             if ($LASTEXITCODE -ne 0) { throw '签名发行包生成失败。' }
             Write-Host '发行包生成成功。当前运行环境仍在使用原版本，请通过管理后台上传发行包完成升级。'
         }
-    $OperationSucceeded = $true
-    } finally { Write-Host ('构建耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
+        if ($Action -eq 'install') {
+            Assert-LocalImages
+            $Deploy = Join-Path $ProjectRoot 'deploy'
+            & docker run --rm -it --network none --pull never `
+                --mount 'type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock' `
+                --mount 'type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly' `
+                --mount 'type=volume,source=platform-wxshop_maintenance-control,target=/control' `
+                --mount "type=bind,source=$Deploy,target=/deployment" `
+                --env "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)" --env "INSTALL_DIR=$Deploy" `
+                carat-craft-maintenance:local python -B /deployment/scripts/reinstall.py
+            if ($LASTEXITCODE -eq 2) { return }
+            if ($LASTEXITCODE -ne 0) { throw '全新安装未完成, 已停止后续操作。' }
+            $EnvFile = Join-Path $ProjectRoot 'deploy/.env'
+            $script:FreshEnvironment = $true
+            Initialize-Environment
+            $StartupValues = Assert-StartupConfiguration
+            Assert-HostResources -Values $StartupValues
+            $NoBuild = $true
+            Start-LocalEnvironment
+            Start-DeveloperNetwork $StartupValues
+        } elseif (!$PackageOutput) { Write-Host '构建完成。请双击「启动系统」。' }
+        $OperationSucceeded = $true
+    } finally { Write-Host ('操作耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
     return
 }
 if ($Action -in @('start', 'restart')) { Prepare-LocalStart }

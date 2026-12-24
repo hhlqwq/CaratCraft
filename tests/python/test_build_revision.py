@@ -199,8 +199,8 @@ start_local_environment
         with tempfile.TemporaryDirectory(prefix="image-selection-", dir=parent) as directory:
             fixture = Path(directory)
             for relative in ("release.json", "tools/maintenance/dev-env.cjs", "deploy/scripts/dev.sh",
-                             "deploy/scripts/migrations.sh", "deploy/scripts/build-local-test.sh",
-                             "deploy/scripts/start-local-test.sh", "deploy/scripts/release.sh"):
+                             "deploy/scripts/migrations.sh", "deploy/scripts/构建与安装.command",
+                             "deploy/scripts/启动系统.command", "deploy/scripts/制作发行包.command"):
                 target = fixture / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / relative, target)
@@ -295,29 +295,29 @@ start_local_environment() {
                 trace.write_text("", encoding="utf-8")
                 env = dict(os.environ, FIXTURE_NODE=node, GIT_OPTIONAL_LOCKS="0",
                            CARATCRAFT_BACKEND_IMAGE=installed["deployment"]["backend"]["id"])
-                result = subprocess.run([bash, f"deploy/scripts/{entry}.sh"], cwd=fixture, text=True,
+                result = subprocess.run([bash, f"deploy/scripts/{entry}.command"], stdin=subprocess.DEVNULL, cwd=fixture, text=True,
                                         encoding="utf-8", capture_output=True, timeout=20,
                                         env=env)
                 self.assertEqual(result.returncode, expected_status, result.stdout + result.stderr)
                 return trace.read_text("utf-8").splitlines(), result.stderr
 
-            build, _ = run("build-local-test")
+            build, _ = run("构建与安装")
             self.assertEqual(build, ["release-version", "build platform-admin carat-craft-backend:local",
                                      "build nginx carat-craft-admin-ui:local",
                                      "build maintenance carat-craft-maintenance:local"])
-            release, _ = run("release")
+            release, _ = run("制作发行包")
             self.assertEqual(release, ["release-version", f"package {version}"])
             (fixture / "vue.txt").write_text("未提交的Vue修改", encoding="utf-8")
-            release, _ = run("release")
+            release, _ = run("制作发行包")
             self.assertEqual(release, ["release-version", "build nginx carat-craft-admin-ui:local",
                                        f"package {version}"])
 
             metadata = fixture / "metadata/carat-craft-backend-local"
             digest = metadata.read_text("utf-8").split()[0]
             metadata.write_text(f"{digest} 0.1.1\n", encoding="utf-8")
-            build, _ = run("build-local-test")
+            build, _ = run("构建与安装")
             self.assertEqual(build, ["release-version", "build platform-admin carat-craft-backend:local"])
-            start, _ = run("start-local-test")
+            start, _ = run("启动系统")
             self.assertEqual(start[0], "installed-deployment")
             self.assertEqual(len(start), 6)
             for service, item in zip(("platform-admin", "nginx", "maintenance"), installed["deployment"].values()):
@@ -327,17 +327,17 @@ start_local_environment() {
 
             first_image = next(iter(installed["deployment"].values()))["id"]
             (fixture / "metadata" / first_image.replace(":", "-")).unlink()
-            start, error = run("start-local-test", expected_status=1)
+            start, error = run("启动系统", expected_status=1)
             self.assertEqual(start, ["installed-deployment"])
             self.assertIn("请恢复已签名发行包", error)
             installed_path.write_text('{"mode":"INVALID"}', encoding="utf-8")
-            start, error = run("start-local-test", expected_status=1)
+            start, error = run("启动系统", expected_status=1)
             self.assertEqual(start, ["installed-deployment"])
             self.assertIn("离线安装记录无效", error)
-            build, _ = run("build-local-test")
+            build, _ = run("构建与安装")
             self.assertEqual(build, ["release-version"])
             installed_path.unlink()
-            start, _ = run("start-local-test")
+            start, _ = run("启动系统")
             self.assertEqual(start[:2], ["installed-deployment", "release-version"])
             self.assertIn(f"platform-admin carat-craft-backend:local {digest}", start)
 

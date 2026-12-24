@@ -67,7 +67,10 @@ def borrow(state, identifier):
     record = read_record(state)
     if not record or record.get('id') != identifier or record.get('status') != 'RUNNING':
         raise ValueError('标准入口尚未持有维护锁')
-    with open(state / 'task.lock', 'a') as probe:
+    # 本机安装检查只读挂载维护状态, 只探测已存在的锁文件.
+    if not (state / 'task.lock').is_file():
+        raise ValueError('标准入口锁进程已经中断')
+    with open(state / 'task.lock', 'rb') as probe:
         try:
             fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -94,7 +97,7 @@ def assert_source_idle(state, control):
 
 def hold(state, control, identifier, action):
     """通过标准输入的存活期持锁, 父进程退出后保留中断记录及启动停写标记."""
-    if str(uuid.UUID(identifier)) != identifier or action not in ('build', 'start', 'restart'):
+    if str(uuid.UUID(identifier)) != identifier or action not in ('build', 'start', 'restart', 'install'):
         raise ValueError('标准入口锁参数无效')
     with locked(state):
         maintenance = control / 'maintenance'
@@ -106,21 +109,23 @@ def hold(state, control, identifier, action):
             installed_path = state / 'installed.json'
             previous_job = json.loads(job_path.read_text()) if job_path.is_file() else {}
             installed = json.loads(installed_path.read_text()) if installed_path.is_file() else {}
-            if action == 'build' or previous_job.get('status') != 'SUCCEEDED' or installed.get('jobId') != previous_id:
+            if action in ('build', 'install') or previous_job.get('status') != 'SUCCEEDED' or installed.get('jobId') != previous_id:
                 raise ValueError('存在离线升级停写标记, 请先使用失败任务恢复入口')
             # 仅标准Start可在锁内重新核对已成功任务的健康并清除遗留标记.
         for path in (state / 'jobs').glob('*/job.json'):
             job = json.loads(path.read_text())
             if job.get('status') not in ('SUCCEEDED', 'FAILED_RECOVERED', 'FAILED', 'RESTORED', 'VALIDATED'):
                 raise ValueError('存在未结束的升级或恢复任务')
-        if action == 'build' and (control / 'source-maintenance').exists():
-            raise ValueError('上次启动未完成, 请先运行标准Start')
+        # 已取得真实互斥锁时允许重新构建, 不清除上次失败留下的停写标记.
+        if action == 'install' and (state / 'installed.json').exists():
+            if json.loads((state / 'installed.json').read_text()).get('mode') != 'SOURCE':
+                raise ValueError('此环境已有发行安装记录, 不支持源码全新安装')
         record = {'id': identifier, 'action': action, 'status': 'RUNNING',
                   'startedAt': datetime.now(timezone.utc).isoformat()}
         write_record(state / 'local-operation.json', record)
         # Build不阻断业务, Start的停写标记覆盖迁移和应用替换直到健康核对完成.
         marker = control / 'source-maintenance'
-        if action != 'build':
+        if action in ('start', 'restart'):
             control.mkdir(parents=True, exist_ok=True)
             marker.write_text(identifier)
             marker.chmod(0o644)
@@ -128,7 +133,7 @@ def hold(state, control, identifier, action):
         complete = sys.stdin.readline().strip() == 'SUCCESS'
         record.update(status='SUCCEEDED' if complete else 'INTERRUPTED',
                       finishedAt=datetime.now(timezone.utc).isoformat())
-        if complete and action != 'build' and marker.read_text() == identifier:
+        if complete and action != 'build' and marker.exists() and marker.read_text() == identifier:
             marker.unlink()
         write_record(state / 'last-local-operation.json', record)
         (state / 'local-operation.json').unlink(missing_ok=True)
