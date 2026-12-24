@@ -197,6 +197,12 @@ export default {
                         })
                         .catch((error) => {
                             const status = error.response && error.response.status;
+                            if (status === 503 && error.response.data?.msg?.includes?.('系统正在维护')) {
+                                this.showLoginError('系统正在安装或维护，暂时无法登录。请等操作完成后再试。');
+                                this.dataForm.captcha = '';
+                                this.getCaptcha();
+                                return;
+                            }
                             const message =
                                 error.code === 'SECURE_CONTEXT_REQUIRED'
                                     ? error.message

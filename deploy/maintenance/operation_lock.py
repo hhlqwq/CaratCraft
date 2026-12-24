@@ -130,13 +130,19 @@ def hold(state, control, identifier, action):
             marker.write_text(identifier)
             marker.chmod(0o644)
         print('READY', flush=True)
-        complete = sys.stdin.readline().strip() == 'SUCCESS'
+        # Windows PowerShell 可能在管道首行写入 UTF-8 签名, 仍要求完整成功指令.
+        complete = sys.stdin.readline().removeprefix('\ufeff').strip() == 'SUCCESS'
+        if complete and action != 'build':
+            if marker.exists() and marker.read_text() == identifier:
+                marker.unlink()
+            if marker.exists() or maintenance.exists():
+                complete = False
         record.update(status='SUCCEEDED' if complete else 'INTERRUPTED',
                       finishedAt=datetime.now(timezone.utc).isoformat())
-        if complete and action != 'build' and marker.exists() and marker.read_text() == identifier:
-            marker.unlink()
         write_record(state / 'last-local-operation.json', record)
         (state / 'local-operation.json').unlink(missing_ok=True)
+        if complete:
+            print('COMPLETED', flush=True)
 
 
 if __name__ == '__main__':

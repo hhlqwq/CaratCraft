@@ -105,6 +105,18 @@ class LifecycleTests(unittest.TestCase):
             self.close_holder(process, 'SUCCESS\n')
         self.assertFalse(marker.exists())
 
+    def test_windows_install_completion(self):
+        """Windows 管道首行可能携带签名, 只有本次维护解除后才回执成功."""
+        marker = self.control / 'source-maintenance'
+        self.control.mkdir(exist_ok=True)
+        for own in (True, False):
+            process, identifier = self.holder('install')
+            marker.write_text(identifier if own else 'another-run')
+            output, errors = process.communicate('\ufeffSUCCESS\r\n', timeout=10)
+            self.assertEqual(process.returncode, 0, errors)
+            self.assertEqual(output.strip(), 'COMPLETED' if own else '')
+            self.assertEqual(marker.exists(), not own)
+
     def test_borrow_without_live_lock_rejected(self):
         """孤立持锁记录不能作为执行授权, 必须存在真实内核文件锁."""
         self.state.mkdir()

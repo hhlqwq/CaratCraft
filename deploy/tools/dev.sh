@@ -33,6 +33,7 @@ acquire_local_operation() {
     random="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
     LOCAL_OPERATION="${random:0:8}-${random:8:4}-${random:12:4}-${random:16:4}-${random:20:12}"
     folder="/tmp/hailongcodex/$(date +%F)/operation-$LOCAL_OPERATION"
+    LOCAL_LOCK_RESULT="$folder/result"
     mkdir -p "$folder"
     mkfifo "$folder/input"
     docker run --rm --interactive --network none \
@@ -57,7 +58,11 @@ finish_local_operation() {
     if [[ -n "$LOCAL_LOCK_PID" ]]; then
         if [[ "$result" == 0 ]]; then printf 'SUCCESS\n' >&9 || true; else printf 'FAILED\n' >&9 || true; fi
         exec 9>&-
-        wait "$LOCAL_LOCK_PID" || true
+        wait "$LOCAL_LOCK_PID" || result=1
+        if [[ "$result" == 0 ]] && ! grep -Fxq COMPLETED "$LOCAL_LOCK_RESULT"; then
+            echo '系统尚未完成维护收尾，请使用 deploy/tools 下的「启动系统（Mac）」恢复服务。' >&2
+            exit 1
+        fi
     fi
     if [[ "$result" == 0 && -n "${INSTALLED_URL:-}" && "$ACTION" == install ]]; then
         if [[ "$OSTYPE" == darwin* ]]; then

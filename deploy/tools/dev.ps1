@@ -50,6 +50,10 @@ function Begin-LocalOperation {
     $Start.FileName = (Get-Command docker).Source
     $Start.UseShellExecute = $false
     $Start.RedirectStandardInput = $true
+    # 使用无签名的纯英文协议, 避免 Windows 将字节顺序标记写入首行.
+    if ($Start.PSObject.Properties['StandardInputEncoding']) {
+        $Start.StandardInputEncoding = [Text.Encoding]::ASCII
+    }
     $Start.RedirectStandardOutput = $true
     $Start.RedirectStandardError = $true
     $Start.Arguments = ($Arguments | ForEach-Object { '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }) -join ' '
@@ -74,7 +78,10 @@ function End-LocalOperation {
         if (!$Process.HasExited) {
             $Process.StandardInput.WriteLine($(if ($Succeeded) { 'SUCCESS' } else { 'FAILED' }))
             $Process.StandardInput.Close()
-            if (!$Process.WaitForExit(10000)) { Write-Warning '维护锁进程尚未退出, 请保留现场核对。' }
+            if (!$Process.WaitForExit(10000)) { throw '维护状态尚未确认，请等待安装进程结束后检查。' }
+        }
+        if ($Succeeded -and ($Process.ExitCode -ne 0 -or $Process.StandardOutput.ReadLine() -cne 'COMPLETED')) {
+            throw '系统尚未完成维护收尾，请运行 deploy/tools 下的「启动系统（Windows）」恢复服务。'
         }
     } finally {
         $Process.Dispose()
