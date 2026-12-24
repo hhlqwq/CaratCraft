@@ -47,7 +47,7 @@ class BuildRevisionTest(unittest.TestCase):
                                        for name in sorted(names))
                     expected.append(hashlib.sha256(manifest.encode()).hexdigest())
                 env = dict(os.environ, CARATCRAFT_REVISION_FIXTURE=str(fixture),
-                           CARATCRAFT_REVISION_SOURCE=str(ROOT / "deploy/scripts/dev.ps1"))
+                           CARATCRAFT_REVISION_SOURCE=str(ROOT / "deploy/tools/dev.ps1"))
                 ps = r"""
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -98,7 +98,7 @@ Write-Output "RESULT=$env:BACKEND_BUILD_REVISION,$env:ADMIN_UI_BUILD_REVISION,$e
                                         capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(expected, result.stdout.splitlines()[-1].removeprefix("RESULT=").split(","))
                 shell = r"""
-ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/scripts/dev.sh)"
+ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)"
 ROOT_DIR="$(cd "$1" && pwd)"
 ENV_EXAMPLE="$ROOT_DIR/deploy/.env.example"
 run_environment_tool() { if [[ "$1" == release-version ]]; then echo 0.1.0; fi; }
@@ -137,7 +137,7 @@ printf '%s\n' "$BACKEND_BUILD_REVISION" "$ADMIN_UI_BUILD_REVISION" "$MAINTENANCE
         bash = os.environ.get("CARATCRAFT_BASH")
         if not bash:
             self.skipTest("需要CARATCRAFT_BASH")
-        prefix = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/scripts/dev.sh)"; '''
+        prefix = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)"; '''
         functions = r'''compose() { printf '%s\n' "$*"; }
 assert_local_images() { return 0; }
 run_environment_tool() { return 0; }
@@ -198,9 +198,9 @@ start_local_environment
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="image-selection-", dir=parent) as directory:
             fixture = Path(directory)
-            for relative in ("release.json", "tools/maintenance/dev-env.cjs", "deploy/scripts/dev.sh",
-                             "deploy/scripts/migrations.sh", "deploy/scripts/构建与安装.command",
-                             "deploy/scripts/启动系统.command", "deploy/scripts/制作发行包.command"):
+            for relative in ("release.json", "tools/maintenance/dev-env.cjs", "deploy/tools/dev.sh",
+                             "deploy/tools/migrations.sh",
+                             "deploy/tools/启动系统（Mac）.command", "deploy/tools/制作发行包（Mac）.command"):
                 target = fixture / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / relative, target)
@@ -283,7 +283,7 @@ start_local_environment() {
     local_images >> "$ROOT_DIR/trace"
 }
 """
-            script = fixture / "deploy/scripts/dev.sh"
+            script = fixture / "deploy/tools/dev.sh"
             text = script.read_text("utf-8")
             marker = 'if [[ $# -gt 0 && "$1" != --* ]]; then'
             self.assertIn(marker, text)
@@ -295,13 +295,15 @@ start_local_environment() {
                 trace.write_text("", encoding="utf-8")
                 env = dict(os.environ, FIXTURE_NODE=node, GIT_OPTIONAL_LOCKS="0",
                            CARATCRAFT_BACKEND_IMAGE=installed["deployment"]["backend"]["id"])
-                result = subprocess.run([bash, f"deploy/scripts/{entry}.command"], stdin=subprocess.DEVNULL, cwd=fixture, text=True,
+                command = [bash, "deploy/tools/dev.sh", "build"] if entry == "build" else [
+                    bash, f"deploy/tools/{entry}（Mac）.command"]
+                result = subprocess.run(command, stdin=subprocess.DEVNULL, cwd=fixture, text=True,
                                         encoding="utf-8", capture_output=True, timeout=20,
                                         env=env)
                 self.assertEqual(result.returncode, expected_status, result.stdout + result.stderr)
                 return trace.read_text("utf-8").splitlines(), result.stderr
 
-            build, _ = run("构建与安装")
+            build, _ = run("build")
             self.assertEqual(build, ["release-version", "build platform-admin carat-craft-backend:local",
                                      "build nginx carat-craft-admin-ui:local",
                                      "build maintenance carat-craft-maintenance:local"])
@@ -315,7 +317,7 @@ start_local_environment() {
             metadata = fixture / "metadata/carat-craft-backend-local"
             digest = metadata.read_text("utf-8").split()[0]
             metadata.write_text(f"{digest} 0.1.1\n", encoding="utf-8")
-            build, _ = run("构建与安装")
+            build, _ = run("build")
             self.assertEqual(build, ["release-version", "build platform-admin carat-craft-backend:local"])
             start, _ = run("启动系统")
             self.assertEqual(start[0], "installed-deployment")
@@ -334,7 +336,7 @@ start_local_environment() {
             start, error = run("启动系统", expected_status=1)
             self.assertEqual(start, ["installed-deployment"])
             self.assertIn("离线安装记录无效", error)
-            build, _ = run("构建与安装")
+            build, _ = run("build")
             self.assertEqual(build, ["release-version"])
             installed_path.unlink()
             start, _ = run("启动系统")
@@ -347,7 +349,7 @@ start_local_environment() {
         if not bash:
             self.skipTest("Requires CARATCRAFT_BASH")
         command = r"""
-ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/scripts/dev.sh)"
+ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)"
 ROOT_DIR="$PWD"
 compose() { printf '%s\n' "$*"; }
 assert_local_images() { return 0; }

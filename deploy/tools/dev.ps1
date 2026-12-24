@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet('menu', 'install', 'configure', 'build', 'init-db', 'upgrade-db', 'reset-db', 'start', 'stop', 'restart', 'status', 'logs', 'miniapp', 'diagnose', 'check-config', 'repair-config')]
+    [ValidateSet('install', 'configure', 'build', 'init-db', 'upgrade-db', 'reset-db', 'start', 'stop', 'restart', 'status', 'logs', 'miniapp', 'diagnose', 'check-config', 'repair-config')]
     [string]$Action = 'start',
     [ValidateSet('staff-password', 'admin-jobs')]
     [string]$Upgrade,
@@ -584,7 +584,7 @@ function Assert-LocalImages {
         if ($script:OfflineInstall -and $Target.Service -notin @('mysql', 'redis')) {
             throw "离线安装镜像 $($Target.Name) 缺失或不符, 请恢复已签名发行包。"
         }
-        throw "镜像 $($Target.Name) 缺失或与构建输入、版本不符, 请先运行 构建与安装.cmd。"
+        throw "镜像 $($Target.Name) 缺失或与构建输入、版本不符, 请先执行 dev.ps1 -Action build。"
     }
 }
 
@@ -675,7 +675,7 @@ function Assert-DatabaseReady {
     $MissingColumns = @(Invoke-DatabaseQuery -Query $RequiredColumns)
     if ($MissingColumns.Count) {
         if ($MissingColumns -contains 'sys_user.account_type') {
-            Write-Warning '检测到旧版账号库。保留数据需先备份并按维护文档迁移账号。仅需空白内测环境时, 双击「构建与安装」选 2。'
+            Write-Warning '检测到旧版账号库。保留数据需先备份并按维护文档迁移账号。仅需清空内测数据时，请使用「一键安装（Windows）」。'
         }
         throw "本地库缺少必需字段: $($MissingColumns -join ', ')。请参照项目维护文档备份并执行对应增量, 数据卷已保留。"
     }
@@ -815,7 +815,7 @@ function Build-LocalEnvironment {
         }
         Write-Host '镜像检查和按需构建完成。'
     } catch {
-        Write-Warning '构建失败, 已停止后续步骤。请根据上方错误检查 Docker Hub、DaoCloud 或依赖源连接, 然后重新运行 构建与安装.cmd。'
+        Write-Warning '构建失败, 已停止后续步骤。请根据上方错误检查 Docker Hub、DaoCloud 或依赖源连接, 然后重试。'
         throw
     }
 }
@@ -889,7 +889,8 @@ function Start-LocalEnvironment {
         }
         Show-AccessInfo
     } catch {
-        Write-Warning "启动失败阶段: $Stage。数据卷已保留。"
+        if ($Action -eq 'install') { Write-Warning "安装启动失败阶段: $Stage。请先核对现场，勿重复清空数据。" }
+        else { Write-Warning "启动失败阶段: $Stage。数据卷已保留。" }
         try { Show-StartupDiagnostics }
         catch { Write-Warning '附加诊断失败, 以下仍返回原始启动错误。' }
         throw
@@ -916,26 +917,15 @@ function Show-AccessInfo {
     Write-Host ''
     Write-Host 'CaratCraft 已启动：'
     Write-Host "  管理台：http://localhost:$Port"
+    if ($Action -eq 'install') {
+        if ($Port -match '^[0-9]{1,5}$') { $script:InstalledUrl = "http://localhost:$Port" }
+        return
+    }
     Write-Host "  后台接口：http://localhost:$Port/platform-framework"
     Write-Host "  商城接口：http://localhost:$Port/platform-framework-api"
     Write-Host '  小程序配置：执行 dev.ps1 -Action miniapp 生成。'
 }
 
-if ($Action -eq 'menu') {
-    $Version = (Get-Content -LiteralPath (Join-Path $ProjectRoot 'release.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
-    Write-Host "CaratCraft v$Version  ·  构建与安装"
-    Write-Host '  1  常规构建 (推荐)    保留账号、数据和配置, 完成后双击「启动系统」'
-    Write-Host '  2  全新安装          仅供内测，确认后清空旧库，不备份，自动启动'
-    Write-Host '  0  退出'
-    $Choice = Read-Host '请选择, 回车默认 1'
-    switch ($Choice) {
-        '0' { return }
-        '2' { $Action = 'install' }
-        '1' { $Action = 'build' }
-        '' { $Action = 'build' }
-        default { throw '选择无效, 未执行操作。' }
-    }
-}
 if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild -or
         (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json')))) {
     throw '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。'
@@ -1009,8 +999,8 @@ if ($Action -in @('build', 'install')) {
                 --mount 'type=volume,source=platform-wxshop_maintenance-control,target=/control' `
                 --mount "type=bind,source=$Deploy,target=/deployment" `
                 --env "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)" --env "INSTALL_DIR=$Deploy" `
-                carat-craft-maintenance:local python -B /deployment/scripts/reinstall.py
-            if ($LASTEXITCODE -eq 2) { return }
+                carat-craft-maintenance:local python -B /deployment/tools/reinstall.py
+            if ($LASTEXITCODE -eq 2) { exit 0 }
             if ($LASTEXITCODE -ne 0) { throw '全新安装未完成, 已停止后续操作。' }
             $EnvFile = Join-Path $ProjectRoot 'deploy/.env'
             $script:FreshEnvironment = $true
@@ -1020,7 +1010,7 @@ if ($Action -in @('build', 'install')) {
             $NoBuild = $true
             Start-LocalEnvironment
             Start-DeveloperNetwork $StartupValues
-        } elseif (!$PackageOutput) { Write-Host '构建完成。请双击「启动系统」。' }
+        } elseif (!$PackageOutput) { Write-Host '构建完成。' }
         $OperationSucceeded = $true
     } finally { Write-Host ('操作耗时：{0:N2} 秒' -f $Watch.Elapsed.TotalSeconds) }
     return
@@ -1048,4 +1038,10 @@ switch ($Action) {
 }
 
 $OperationSucceeded = $true
-} finally { End-LocalOperation -Succeeded $OperationSucceeded }
+} finally {
+    End-LocalOperation -Succeeded $OperationSucceeded
+    if ($OperationSucceeded -and $Action -eq 'install' -and $script:InstalledUrl) {
+        try { Start-Process -FilePath $script:InstalledUrl }
+        catch { Write-Warning "请在浏览器打开 $script:InstalledUrl" }
+    }
+}

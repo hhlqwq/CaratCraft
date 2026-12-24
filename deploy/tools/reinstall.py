@@ -1,4 +1,4 @@
-"""只供本机源码安装菜单运行, 在标准维护锁内直接重置测试库."""
+"""只供本机源码安装入口运行, 在标准维护锁内直接重置测试库."""
 
 import os
 from pathlib import Path
@@ -46,7 +46,7 @@ def container_details(cid):
         info = docker_api.request('/containers/' + cid + '/json')
     except RuntimeError as error:
         raise ValueError(f'无法读取容器 {cid[:12]}，请等其他任务结束后重试。') from error
-    check(info.get('Id') == cid, '容器清单发生变化，请重新打开「构建与安装」。')
+    check(info.get('Id') == cid, '容器清单发生变化，请重新打开「一键安装」。')
     return info
 
 
@@ -56,7 +56,7 @@ def current_installer(info):
     operation = os.environ.get('CARATCRAFT_LOCAL_OPERATION')
     return (bool(operation) and info['Id'][:12] == os.environ.get('HOSTNAME') == config.get('Hostname')
             and info['State'].get('Running') and info['HostConfig'].get('AutoRemove')
-            and config.get('Cmd') == ['python', '-B', '/deployment/scripts/reinstall.py']
+            and config.get('Cmd') == ['python', '-B', '/deployment/tools/reinstall.py']
             and 'CARATCRAFT_LOCAL_OPERATION=' + operation in (config.get('Env') or []))
 
 
@@ -146,11 +146,11 @@ def config_files():
     return paths
 
 
-def confirm(containers, volumes, paths):
+def confirm(containers, volumes):
     """展示旧数据及预期范围, 必须由操作者在终端输入本次确认码."""
     print('\n全新安装  ·  ' + os.environ['INSTALL_DIR'])
     print('将重建的服务: ' + ('、'.join(containers) or '无旧服务'))
-    print('将重置的数据卷: ' + ('、'.join(v['Name'] for k, v in volumes.items() if k != 'upload-data') or '无'))
+    print('将重置的数据卷: ' + ('、'.join(v['Name'] for v in volumes.values()) or '无'))
     if 'mysql-data' in volumes:
         counts = ''
         if 'mysql' in containers and docker_api.inspect('mysql')['State']['Running']:
@@ -164,9 +164,8 @@ def confirm(containers, volumes, paths):
             print('已有后台账号 {} 个, 顾客 {} 人, 订单 {} 笔。'.format(*values))
         else:
             print('无法读取旧库数量, 不能当作空库。')
-    if paths or containers or volumes:
-        print('确认后将永久清空本机内测数据库和缓存，重置账号和安装配置。本次不备份，无法撤销。')
-    print('保留上传卷、已有备份、镜像和其他项目。日常更新请取消并选 1。')
+    print('确认后将永久删除本项目的账号、订单、上传文件和缓存，并重置安装配置。不备份，无法撤销。')
+    print('日常使用请直接打开管理后台，升级请在「版本与更新」操作。')
     code = str(secrets.randbelow(9000) + 1000)
     return input(f'确认全新安装请输入 {code}, 直接回车取消: ').strip() == code
 
@@ -185,7 +184,7 @@ def install(identifier):
     containers, volumes = inventory()
     check(not (containers or volumes) or (DEPLOY / '.env').is_file(),
           '已有数据但缺少原目录配置, 请恢复原配置后再操作。')
-    if not confirm(containers, volumes, paths):
+    if (containers or volumes or paths) and not confirm(containers, volumes):
         print('已取消, 未重置任何数据。')
         return 2
     verify_lock(identifier)
@@ -220,7 +219,7 @@ def install(identifier):
     for cid in containers.values():
         verify_lock(identifier)
         docker_api.run(['docker', 'rm', cid])
-    for kind in ('mysql-data', 'redis-data'):
+    for kind in DATA:
         if kind in volumes:
             verify_lock(identifier)
             info = volumes[kind]

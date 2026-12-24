@@ -2,7 +2,7 @@
 $Root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $Tokens = $null
 $Errors = $null
-$Ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'deploy/scripts/dev.ps1'), [ref]$Tokens, [ref]$Errors)
+$Ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'deploy/tools/dev.ps1'), [ref]$Tokens, [ref]$Errors)
 if ($Errors.Count) { throw ($Errors | Out-String) }
 foreach ($Definition in $Ast.FindAll({ param($Node) $Node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
     . ([scriptblock]::Create($Definition.Extent.Text))
@@ -91,9 +91,9 @@ foreach ($ExpectedImage in $ExpectedImages) {
 if ($script:Calls.Count -ne $ExpectedImages.Count) { throw '启动镜像校验包含旧来源或遗漏镜像' }
 Assert-DatabaseReady
 $script:Mode = 'old-image'
-Assert-Rejected { Assert-LocalImages } '构建与安装.cmd'
+Assert-Rejected { Assert-LocalImages } 'dev.ps1 -Action build'
 $script:Mode = 'missing-image'
-Assert-Rejected { Assert-LocalImages } '构建与安装.cmd'
+Assert-Rejected { Assert-LocalImages } 'dev.ps1 -Action build'
 $script:Mode = 'partial-database'
 Assert-Rejected { Assert-DatabaseReady } 'sys_region'
 if ($script:Calls[-1] -notmatch 'SELECT TABLE_NAME') { throw '缺基础表后仍查询迁移台账' }
@@ -158,19 +158,19 @@ foreach ($Case in @(@('ready', ''), @('java-updated', 'build platform-admin'), @
     if (@($script:Calls | Where-Object { $_ -match '^(build|pull|up) ' }) -join '|' -cne $Case[1]) { throw "Wrong build target: $($Case[0])" }
 }
 $script:Mode = 'ready'
-$Wrapper = Get-Content (Join-Path $Root 'deploy/scripts/启动系统.cmd') -Raw
+$Wrapper = Get-Content (Join-Path $Root 'deploy/tools/启动系统（Windows）.cmd') -Raw
 if ($Wrapper -notmatch 'dev\.ps1" -Action start %\*' -or $Wrapper -match 'docker compose|Action build') { throw '启动入口未固定为仅启动操作' }
-$BuildWrapper = Get-Content (Join-Path $Root 'deploy/scripts/构建与安装.cmd') -Raw
-if ($BuildWrapper -notmatch 'dev\.ps1" -Action menu' -or $BuildWrapper -match 'Action start') { throw '构建入口未使用菜单' }
+$InstallWrapper = Get-Content (Join-Path $Root 'deploy/scripts/一键安装（Windows）.cmd') -Raw
+if ($InstallWrapper -notmatch 'dev\.ps1" -Action install' -or $InstallWrapper -match 'Action menu|%\*') { throw '安装入口应直接执行安装' }
 $script:Calls = @()
 $global:LocalStartupDockerCalls.Clear()
-& (Join-Path $Root 'deploy/scripts/dev.ps1') -Action build
+& (Join-Path $Root 'deploy/tools/dev.ps1') -Action build
 $DispatchCalls = $global:LocalStartupDockerCalls.ToArray()
 if ($DispatchCalls.Count -ne 6 -or $DispatchCalls[0] -notmatch 'compose version' -or
     $DispatchCalls[1].Trim() -ne 'info' -or $DispatchCalls[2..5] -match '^(?!image inspect)') {
     throw "Unexpected build dispatch: $($DispatchCalls -join ' | ')"
 }
-Assert-Rejected { & (Join-Path $Root 'deploy/scripts/dev.ps1') -Action build -NoBuild } 'NoBuild'
+Assert-Rejected { & (Join-Path $Root 'deploy/tools/dev.ps1') -Action build -NoBuild } 'NoBuild'
 
 # 模拟不存在或不可读取的私有配置, 构建均不得生成、读取或校验运行密钥.
 function Test-Path {
@@ -193,7 +193,7 @@ try {
     foreach ($Exists in @($false, $true)) {
         $global:LocalStartupBuildEnvironmentExists = $Exists
         $global:LocalStartupDockerCalls.Clear()
-        & (Join-Path $Root 'deploy/scripts/dev.ps1') -Action build
+        & (Join-Path $Root 'deploy/tools/dev.ps1') -Action build
         $BuildCall = @($global:LocalStartupDockerCalls | Where-Object { $_ -match ' build platform-admin\s*$' })
         if ($BuildCall.Count -ne 1 -or $BuildCall[0] -notmatch '\.env\.example"?\s+-f\s+') {
             throw '构建必须使用公开模板且在容器内联网安装依赖'

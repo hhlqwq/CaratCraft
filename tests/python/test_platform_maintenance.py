@@ -77,7 +77,7 @@ class MaintenanceTests(unittest.TestCase):
         """实际Bash迁移库对全部显式SQL生成与独立SHA256计算一致的指纹."""
         import hashlib
         import re
-        command = 'source "$1/deploy/scripts/migrations.sh"; ROOT_DIR="$1"; migration_batch "" preflight'
+        command = 'source "$1/deploy/tools/migrations.sh"; ROOT_DIR="$1"; migration_batch "" preflight'
         result = subprocess.run(['bash', '-euc', command, 'fingerprint', str(ROOT)], check=True, capture_output=True, text=True)
         fingerprints = re.findall(r"checksum <> '([0-9A-F]{64})'", result.stdout)
         expected = []

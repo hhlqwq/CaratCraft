@@ -33,8 +33,10 @@ class DeliveryPackagingTest(unittest.TestCase):
         selected = {path.relative_to(ROOT).as_posix() for path in DELIVERY.source_files()}
         self.assertIn(".prettierrc.json", selected)
         self.assertIn(".editorconfig", selected)
-        self.assertIn("deploy/scripts/构建与安装.cmd", selected)
-        self.assertIn("deploy/scripts/启动系统.cmd", selected)
+        self.assertEqual({name for name in selected if name.startswith("deploy/scripts/")},
+                         {"deploy/scripts/一键安装（Windows）.cmd", "deploy/scripts/一键安装（Mac）.command"})
+        self.assertIn("deploy/tools/reinstall.py", selected)
+        self.assertIn("deploy/tools/启动系统（Windows）.cmd", selected)
 
     def test_application_excludes_private_and_development_files(self):
         """已忽略的私人配置即使存在磁盘上也不能进入应用归档."""

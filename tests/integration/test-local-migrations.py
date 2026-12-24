@@ -20,7 +20,7 @@ SPEC.loader.exec_module(ISOLATED)
 def bash_function(bash, root, function, *args, content=None, check=True):
     """只加载生产Bash函数, 不执行宿主启动入口."""
     source = r"""
-source <(sed '/^if \[\[ \$# -gt 0/,$d' deploy/scripts/dev.sh)
+source <(sed '/^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)
 ROOT_DIR="$(cd "$1" && pwd)"
 shift
 "$@"
@@ -39,7 +39,7 @@ def migration_batch(root=ROOT, completed=(), bash=None, baseline=False):
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $ProjectRoot = $env:CC_MIGRATION_TEST_ROOT
-$ScriptPath = Join-Path (Get-Location).Path 'deploy/scripts/dev.ps1'
+$ScriptPath = Join-Path (Get-Location).Path 'deploy/tools/dev.ps1'
 $Tokens = $null; $Errors = $null
 $Ast = [Management.Automation.Language.Parser]::ParseFile($ScriptPath, [ref]$Tokens, [ref]$Errors)
 if ($Errors.Count) { throw ($Errors | Out-String) }

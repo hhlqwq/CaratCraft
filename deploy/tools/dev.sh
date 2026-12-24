@@ -7,7 +7,7 @@ PROJECT_DIR="$ROOT_DIR"
 COMPOSE_FILE="$PROJECT_DIR/deploy/docker-compose.yml"
 ENV_FILE="$PROJECT_DIR/deploy/.env"
 ENV_EXAMPLE="$PROJECT_DIR/deploy/.env.example"
-source "$ROOT_DIR/deploy/scripts/migrations.sh"
+source "$ROOT_DIR/deploy/tools/migrations.sh"
 
 ACTION="start"
 NO_BUILD="false"
@@ -15,6 +15,7 @@ PACKAGE_OUTPUT=""
 RECOVERY_TASK=""
 LOCAL_OPERATION=""
 LOCAL_LOCK_PID=""
+INSTALLED_URL=""
 
 # Docker内持续持有同一个文件锁, 标准输入随宿主进程退出关闭, 不使用过期租约放开写入.
 acquire_local_operation() {
@@ -58,14 +59,21 @@ finish_local_operation() {
         exec 9>&-
         wait "$LOCAL_LOCK_PID" || true
     fi
+    if [[ "$result" == 0 && -n "${INSTALLED_URL:-}" && "$ACTION" == install ]]; then
+        if [[ "$OSTYPE" == darwin* ]]; then
+            open "$INSTALLED_URL" || echo "请在浏览器打开 $INSTALLED_URL"
+        elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null; then
+            xdg-open "$INSTALLED_URL" || echo "请在浏览器打开 $INSTALLED_URL"
+        fi
+    fi
     printf '操作耗时：%s 秒\n' "$SECONDS"
     return "$result"
 }
 
 # 输出脚本使用方式 / Prints script usage.
 usage() {
-    echo "用法: ./deploy/scripts/dev.sh [configure|build|init-db|upgrade-db|reset-db|start|stop|restart|status|logs|miniapp|diagnose|check-config|repair-config] [--no-build]"
-    echo "小程序开发地址: ./deploy/scripts/dev.sh miniapp [--watch-network | --lan | --ip 地址 | --loopback]"
+    echo "用法: bash deploy/tools/dev.sh [configure|build|init-db|upgrade-db|reset-db|start|stop|restart|status|logs|miniapp|diagnose|check-config|repair-config] [--no-build]"
+    echo "小程序开发地址: bash deploy/tools/dev.sh miniapp [--watch-network | --lan | --ip 地址 | --loopback]"
 }
 
 # 校验 Docker Engine 和 Compose / Validates Docker Engine and Compose.
@@ -191,7 +199,7 @@ start_developer_network() {
         observed="$(sed -n 's/.*"observedAt":[[:space:]]*\([0-9]\{1,12\}\).*/\1/p' "$snapshot" | head -n 1)"
         if [[ -n "$observed" ]] && (( now >= observed && now - observed <= 12 )); then return 0; fi
     fi
-    nohup bash "$ROOT_DIR/deploy/scripts/dev.sh" miniapp --watch-network-session </dev/null >/dev/null 2>&1 &
+    nohup bash "$ROOT_DIR/deploy/tools/dev.sh" miniapp --watch-network-session </dev/null >/dev/null 2>&1 &
 }
 
 # 仅完全没有本项目卷和容器时允许首次初始化, 部分状态停止并保留现场.
@@ -420,7 +428,7 @@ assert_local_images() {
         if [[ "${OFFLINE_INSTALL:-false}" == true && -n "$expected" ]]; then
             echo "离线安装镜像 $image 缺失或不符, 请恢复已签名发行包。" >&2
         else
-            echo "镜像 $image 缺失或与构建输入、版本不符, 请先打开「构建与安装」。" >&2
+            echo "镜像 $image 缺失或与构建输入、版本不符, 请先执行 bash deploy/tools/dev.sh build。" >&2
         fi
         return 1
     done < <(local_images)
@@ -466,7 +474,7 @@ assert_database_ready() {
     local missing tiers
     missing="$(database_query "$(cat "$ROOT_DIR/deploy/schema-preflight.sql")")" || return $?
     if [[ "$missing" == *sys_user.account_type* ]]; then
-        echo '旧版账号库需先备份并按维护文档迁移账号。仅需空白内测环境时, 请打开「构建与安装」选 2。' >&2
+        echo '旧版账号库需先备份并按维护文档迁移账号。仅需清空内测数据时，请使用「一键安装（Mac）」。' >&2
     fi
     if [[ -n "$missing" ]]; then
         printf '本地库缺少必需字段, 请参照项目维护文档备份并执行对应增量, 数据卷已保留:\n%s\n' "$missing" >&2
@@ -511,7 +519,7 @@ show_startup_diagnostics() {
     for name in platform-admin platform-api; do
         docker inspect --format '{{json .State.Health}}' "$name" 2>/dev/null || true
     done
-    echo "日志: ./deploy/scripts/dev.sh logs。请按实际失败阶段排查本地开发环境。"
+    echo "日志: bash deploy/tools/dev.sh logs。请按实际失败阶段排查本地开发环境。"
 }
 
 # 核对卷的存在及归属, 标准启动只接受已有卷.
@@ -651,9 +659,13 @@ show_access_info() {
     echo
     echo "CaratCraft 已启动:"
     echo "  管理台: http://localhost:$port"
+    if [[ "$ACTION" == install ]]; then
+        if [[ "$port" =~ ^[0-9]{1,5}$ ]]; then INSTALLED_URL="http://localhost:$port"; fi
+        return 0
+    fi
     echo "  后台接口: http://localhost:$port/platform-framework"
     echo "  商城接口: http://localhost:$port/platform-framework-api"
-    echo "  小程序配置: 执行 bash deploy/scripts/dev.sh miniapp 生成。"
+    echo "  小程序配置: 执行 bash deploy/tools/dev.sh miniapp 生成。"
 }
 
 if [[ $# -gt 0 && "$1" != --* ]]; then
@@ -689,19 +701,6 @@ if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
     exit
 fi
 
-if [[ "$ACTION" == menu ]]; then
-    echo 'CaratCraft  ·  构建与安装'
-    echo '  1  常规构建 (推荐)    保留账号、数据和配置, 完成后双击「启动系统」'
-    echo '  2  全新安装          仅供内测，确认后清空旧库，不备份，自动启动'
-    echo '  0  退出'
-    read -r -p '请选择, 回车默认 1: ' choice || exit 1
-    case "$choice" in
-        0) exit 0 ;;
-        1|'') ACTION=build ;;
-        2) ACTION=install ;;
-        *) echo '选择无效, 未执行操作。' >&2; exit 1 ;;
-    esac
-fi
 if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true || -e "$ROOT_DIR/deploy/private/installed.json" ) ]]; then
     echo '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。' >&2
     exit 1
@@ -750,9 +749,9 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
             --mount type=volume,source=platform-wxshop_maintenance-control,target=/control \
             --mount "type=bind,source=$ROOT_DIR/deploy,target=/deployment" \
             --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" --env "INSTALL_DIR=$ROOT_DIR/deploy" \
-            carat-craft-maintenance:local python -B /deployment/scripts/reinstall.py || {
+            carat-craft-maintenance:local python -B /deployment/tools/reinstall.py || {
                 code=$?
-                if [[ "$code" == 2 ]]; then echo '已取消安装。'; fi
+                if [[ "$code" == 2 ]]; then exit 0; fi
                 exit "$code"
             }
         ENV_FILE="$ROOT_DIR/deploy/.env"
@@ -780,7 +779,7 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
             --display-output "$package_display" --key /source/.private/release-signing.pem
         echo '发行包生成成功。当前运行环境仍在使用原版本，请通过管理后台上传发行包完成升级。'
     else
-        echo '构建完成。请打开「启动系统」。'
+        echo '构建完成。'
     fi
     exit
 fi

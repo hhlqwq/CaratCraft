@@ -101,8 +101,8 @@
                         <details :open="networkHelp">
                             <summary>开启电脑网络检测</summary>
                         <p>每次开发会话开启一次检测，换 Wi-Fi 后会自动更新。保持检测窗口打开，在本机管理后台点击「手机真机」，然后重新编译。</p>
-                        <p>macOS / Linux <code>bash deploy/scripts/dev.sh miniapp --watch-network</code></p>
-                        <p>Windows <code>powershell -File deploy/scripts/dev.ps1 -Action miniapp -WatchMiniappNetwork</code></p>
+                        <p>macOS / Linux <code>bash deploy/tools/dev.sh miniapp --watch-network</code></p>
+                        <p>Windows <code>powershell -File deploy/tools/dev.ps1 -Action miniapp -WatchMiniappNetwork</code></p>
                         <div class="environment-command-options">
                             <el-radio-group v-model="addressPlatform" aria-label="开发电脑系统">
                                 <el-radio-button value="unix">macOS / Linux</el-radio-button>
@@ -353,9 +353,9 @@ function downloadConfig() {
 const addressCommand = computed(() => {
     const target = addressTarget.value;
     if (addressPlatform.value === 'windows') {
-        return '.\\deploy\\scripts\\dev.ps1 -Action miniapp' + (target === 'profile' ? '' : ' -MiniappNetwork ' + target);
+        return '.\\deploy\\tools\\dev.ps1 -Action miniapp' + (target === 'profile' ? '' : ' -MiniappNetwork ' + target);
     }
-    return 'bash deploy/scripts/dev.sh miniapp' + (target === 'profile' ? '' : ' --' + target);
+    return 'bash deploy/tools/dev.sh miniapp' + (target === 'profile' ? '' : ' --' + target);
 });
 
 const phoneDiagnosis = computed(() => {

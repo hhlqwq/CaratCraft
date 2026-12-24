@@ -55,16 +55,14 @@ v1.0.1 支持从 v0.2.1 及以上旧版升级。后台升级后，请使用同�
 
 **首次安装请先看[源码内测部署说明](部署说明.md)**。试装须使用独立的 Docker 环境，同一引擎换目录仍会复用已有安装。
 
-取得完整项目文件后, 按[新电脑初始化](docs/项目维护文档.md#新建开发环境)执行 Build 和 Start. 宿主只需 Docker Engine/Desktop、Compose 和系统自带 Shell/PowerShell. 编译、配置工具均在 Docker 内运行, Git 仅作为可选源码追溯工具.
+打开 `deploy/scripts`，Windows 双击 `一键安装（Windows）.cmd`，Mac 双击 `一键安装（Mac）.command`。空环境自动安装并启动。**已有内测环境时确认重装将清空数据库、缓存和上传文件，不备份。**
 
-- 日常打开「构建与安装」选择 1，再打开「启动系统」。仅在确定要清空本机内测库时选 2，确认后直接重装并自动启动，不生成备份。见[部署说明](部署说明.md)。
-- Windows 使用 `deploy/scripts/构建与安装.cmd` 和 `deploy/scripts/启动系统.cmd`.
-- macOS/Linux 使用 `./deploy/scripts/构建与安装.command` 和 `./deploy/scripts/启动系统.command`. 两个包装入口复用现有 dev 脚本, 支持 Docker 原生 AMD64/ARM64 镜像和增量缓存.
-- Start 仅在本项目卷和容器全无时生成安全配置并首次建库. 已有环境保留配置与数据, 自动执行已审核结构增量. 残缺状态停止并提示恢复. 增量边界见[本地安全结构增量](docs/项目维护文档.md#本地安全结构增量).
+日常使用直接打开[管理后台](http://localhost:8888)，升级通过平台「版本与更新」完成。开发与维护工具单独放在 `deploy/tools`。
+
 - 离线安装模式以已安装镜像 ID 启动。同版本源码 Build 可生成独立候选镜像。实际切换通过签名升级及备份流程完成。见[本轮部署与验收](docs/项目维护文档.md#v020-内部候选与集中真机验收)。
 - 微信开发者工具的 AppID 配置见[新建开发环境](docs/项目维护文档.md#新建开发环境)。
 - 本地首次启动会为缺少协议和商家草稿的开发库发布定制购买须知。正式营业仍需商家审核发布。长度库存可用米、卷维护，版本与资源清理见[项目维护文档](docs/项目维护文档.md#平台历史资源维护)。
-- `deploy/scripts/dev.ps1 -Action miniapp` 或 `bash deploy/scripts/dev.sh miniapp` 在容器内生成小程序地址. `deploy/scripts/检查运行环境.cmd` 或 `bash deploy/scripts/检查运行环境.command` 检查脱敏配置和容器状态, 无需安装宿主 Node.js.
+- `deploy/tools/dev.ps1 -Action miniapp` 或 `bash deploy/tools/dev.sh miniapp` 在容器内生成小程序地址. `deploy/tools/检查运行环境（Windows）.cmd` 或 `bash deploy/tools/检查运行环境（Mac）.command` 检查脱敏配置和容器状态, 无需安装宿主 Node.js.
 
 本轮收敛初始化SQL来源、部署脚本、跨平台构建语义、管理端运行配置及素材生成入口. 初始化中文编码、树表格ID显示、页面验收、Windows重置兼容及商品购买修复、分项整改、验证边界及后续待办见[仓库统一标准审查与续接](docs/项目开发文档.md#8-仓库统一标准审查与续接); 结构验证与既有商品契约整改状态分别记录在开发文档. 目录迁移不会自动部署应用或升级数据库. 微信真机、真实支付/退款和生产验收需要实际账号与环境; AI安排在下一版本, 首版规则参考不依赖模型、云环境或额度. 三维颈模仍为另行确认范围.
 
@@ -90,7 +88,7 @@ v0.1.4 新装及增量升级后, 配置好默认工作室的管理服务会幂�
 
 离线升级采用预编译镜像、显式迁移清单和 Ed25519 签名。开发机发行私钥单独安全备份。标准 Build、Start 与升级、恢复及归档全程互斥。[升级、核对和失败恢复步骤](docs/项目维护文档.md#超管离线更新与恢复)
 
-开发人员发行入口为 macOS/Linux 的 `bash deploy/scripts/制作发行包.command` 和 Windows 的 `deploy\scripts\制作发行包.cmd`, 均无需参数. Release 按当前源码和 `release.json` 增量构建, 复用既有私钥, 按实际镜像架构输出 `releases/CaratCraft-版本号-linux-架构.zip`, 显示文件大小、SHA256及耗时. 同名文件存在时保留原文件并提示. 已离线安装的环境通过 Start 继续使用安装记录中的镜像. 使用步骤见[开发机制作发行包](docs/项目维护文档.md#开发机制作发行包).
+开发人员发行入口为 macOS/Linux 的 `bash deploy/tools/制作发行包（Mac）.command` 和 Windows 的 `deploy\tools\制作发行包（Windows）.cmd`, 均无需参数. Release 按当前源码和 `release.json` 增量构建, 复用既有私钥, 按实际镜像架构输出 `releases/CaratCraft-版本号-linux-架构.zip`, 显示文件大小、SHA256及耗时. 同名文件存在时保留原文件并提示. 已离线安装的环境通过 Start 继续使用安装记录中的镜像. 使用步骤见[开发机制作发行包](docs/项目维护文档.md#开发机制作发行包).
 
 `0.1.4` 在原九大经营模块中改进商品、订单、退款和店铺配置，并接入多模板共用的独立材料库存。正式 WebGL 读取版本化模型，以同一套毫米工艺、材料排列及快照进行估价、报价、结算和制作。平台诊断包记录实际日志区间，升级在当前标签页跟进。工艺来源、样例及未验证事项见 [开发文档](docs/项目开发文档.md#第四阶段实物和制作依据) 和 [三端验收矩阵](docs/资料/三端验收矩阵.json)。
 

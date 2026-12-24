@@ -17,7 +17,7 @@ class StartupSchemaTest(unittest.TestCase):
         bash = os.environ.get("CARATCRAFT_BASH")
         if not bash:
             self.skipTest("需要已有CARATCRAFT_BASH, 不自动下载")
-        command = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/scripts/dev.sh)"
+        command = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)"
 database_query() { printf '%s\n' "$CARATCRAFT_SCHEMA_VERSION"; }
 assert_database_schema
 '''
@@ -46,7 +46,7 @@ assert_database_schema
             ("lost-volumes", "", True, "", "", ".initialized", 1, "持久卷缺失"),
             ("old-config-only", "", True, "", "", "", 1, "已有配置但无持久卷"),
         ]
-        command = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/scripts/dev.sh)"
+        command = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)"
 ROOT_DIR="$TEST_ROOT"
 ENV_FILE="$ROOT_DIR/deploy/.env"
 # 只提供查询响应, 任何写入型Docker调用均使测试失败.

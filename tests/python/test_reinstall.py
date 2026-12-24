@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'deploy/maintenance'))
-sys.path.insert(0, str(ROOT / 'deploy/scripts'))
+sys.path.insert(0, str(ROOT / 'deploy/tools'))
 import reinstall
 
 
@@ -37,6 +37,14 @@ class ReinstallTests(unittest.TestCase):
                                          docker_api=self.api, verify_lock=Mock(), inventory=self.inventory,
                                          confirm=self.confirm))
         self.enterContext(patch.dict(os.environ, HOSTNAME='fixture', INSTALL_DIR='/deployment'))
+
+    def test_empty_install_without_prompt(self):
+        """没有旧数据时跳过删除确认, 不执行容器及卷操作."""
+        (self.path / '.env').unlink()
+        self.inventory.return_value = ({}, {})
+        self.assertEqual(reinstall.install('new'), 0)
+        self.confirm.assert_not_called()
+        self.api.run.assert_not_called()
 
     def test_cancel(self):
         """取消不操作容器, 不移除旧标记."""
@@ -91,7 +99,7 @@ class ReinstallTests(unittest.TestCase):
         installer = {
             'Id': installer_id, 'Name': '/local-helper', 'HostConfig': {'AutoRemove': True},
             'State': {'Running': True, 'Status': 'running'},
-            'Config': {'Hostname': hostname, 'Cmd': ['python', '-B', '/deployment/scripts/reinstall.py'],
+            'Config': {'Hostname': hostname, 'Cmd': ['python', '-B', '/deployment/tools/reinstall.py'],
                        'Env': ['CARATCRAFT_LOCAL_OPERATION=this-run']}}
         self.api.request.side_effect = {
             '/volumes/' + volume['Name']: volume, '/containers/' + installer_id + '/json': installer
@@ -157,7 +165,7 @@ class ReinstallTests(unittest.TestCase):
         self.api.run.assert_not_called()
 
     def test_reset_without_backup(self):
-        """只确认一次, 直接重置内测库和引导配置, 保留上传卷、已有备份与私有密钥."""
+        """只确认一次, 直接重置内测库和引导配置, 保留已有备份与私有密钥."""
         self.api.inspect.return_value = {'State': {'Running': False}}
         preserved = ['backups/old.tar', 'private/runtime-secrets/service-settings.key',
                      'private/miniapp-release-profile.json', 'secrets/payment.pem']
@@ -173,7 +181,8 @@ class ReinstallTests(unittest.TestCase):
         self.assertEqual([call.args[0] for call in self.api.run.call_args_list], [
             ['docker', 'rm', 'db-id'],
             ['docker', 'volume', 'rm', 'platform-wxshop_mysql-data'],
-            ['docker', 'volume', 'rm', 'platform-wxshop_redis-data']])
+            ['docker', 'volume', 'rm', 'platform-wxshop_redis-data'],
+            ['docker', 'volume', 'rm', 'platform-wxshop_upload-data']])
         self.assertEqual(list((self.path / 'backups').iterdir()), [self.path / 'backups/old.tar'])
         for name in preserved:
             self.assertEqual((self.path / name).read_text(), 'fixture')

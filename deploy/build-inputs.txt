@@ -37,7 +37,7 @@ admin-ui legal
 backend release.json
 admin-ui release.json
 maintenance deploy/maintenance
-maintenance deploy/scripts/migrations.sh
+maintenance deploy/tools/migrations.sh
 maintenance release.json
 maintenance legal
 maintenance deploy/maintenance/trust/release.pem

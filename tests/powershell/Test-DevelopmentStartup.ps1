@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $Root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $Tokens = $null; $Errors = $null
-$Ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'deploy/scripts/dev.ps1'), [ref]$Tokens, [ref]$Errors)
+$Ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'deploy/tools/dev.ps1'), [ref]$Tokens, [ref]$Errors)
 if ($Errors.Count) { throw '启动脚本语法错误' }
 foreach ($Definition in $Ast.FindAll({ param($Node) $Node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
     . ([scriptblock]::Create($Definition.Extent.Text))

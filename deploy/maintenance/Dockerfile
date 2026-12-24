@@ -8,7 +8,7 @@ COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 WORKDIR /app
 COPY deploy/maintenance/ /app/
-COPY deploy/scripts/migrations.sh /app/migrations.sh
+COPY deploy/tools/migrations.sh /app/migrations.sh
 COPY release.json /app/release.json
 COPY deploy/deployment-contract.json /app/deployment-contract.json
 COPY legal/ /app/legal/
