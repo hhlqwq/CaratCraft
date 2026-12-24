@@ -27,17 +27,14 @@ $script:OperationProcess = $null
 # 使用Docker中持续持有的文件锁覆盖整个标准入口, 不按固定超时释放活跃操作.
 function Begin-LocalOperation {
     if ($script:LocalOperation) { return }
-    $Image = 'python:3.13.11-slim-bookworm'
-    $Existing = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)
-    if ($Existing.ExitCode -ne 0) {
-        & docker pull $Image
-        if ($LASTEXITCODE -ne 0) { throw '维护锁运行镜像不可用。' }
-    }
+    $Image = Resolve-PublicImage -Name 'python:3.13.11-slim-bookworm' -HubFirst
+    $script:PythonMirror = $Image.StartsWith('m.daocloud.io/')
     foreach ($Kind in @('maintenance-data', 'maintenance-control')) {
         $Name = "platform-wxshop_$Kind"
-        $Volume = Invoke-DockerMetadata -Arguments @('volume', 'inspect', '--format', '{{index .Labels "com.docker.compose.project"}}', $Name)
+        $Volume = Invoke-DockerMetadata -Arguments @('volume', 'inspect', $Name)
         if ($Volume.ExitCode -eq 0) {
-            if (($Volume.Output -join '') -cne 'platform-wxshop') { throw "维护卷 $Kind 归属异常。" }
+            $Metadata = ($Volume.Output -join [char]10) | ConvertFrom-Json
+            if ($Metadata[0].Labels.'com.docker.compose.project' -cne 'platform-wxshop') { throw "维护卷 $Kind 归属异常。" }
         } else {
             & docker volume create --label 'com.docker.compose.project=platform-wxshop' --label "com.docker.compose.volume=$Kind" $Name | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "无法准备维护卷 $Kind。" }
@@ -106,15 +103,30 @@ function Initialize-Environment {
     Invoke-EnvironmentTool -Command 'configure'
 }
 
+# 优先复用本机已有基础镜像, 两个下载地址保持同一官方仓库名和版本.
+function Resolve-PublicImage {
+    param([string]$Name, [switch]$HubFirst)
+    $Mirror = "m.daocloud.io/docker.io/library/$Name"
+    $Sources = if ($HubFirst -or $script:PreferHub) { @($Name, $Mirror) } else { @($Mirror, $Name) }
+    foreach ($Image in $Sources) {
+        if ((Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)).ExitCode -eq 0) {
+            return $Image
+        }
+    }
+    foreach ($Image in $Sources) {
+        Write-Host "正在下载 $Image ..."
+        & docker pull $Image | Out-Host
+        if ($LASTEXITCODE -eq 0) { return $Image }
+        if ($Image -eq $Sources[0]) { Write-Warning "下载未成功, 自动改用 $($Sources[1]) 重试。" }
+    }
+    throw "无法从 Docker Hub 和 DaoCloud 下载 $Name, 请检查 Docker Desktop 网络或代理后重试。"
+}
+
 # 使用现有Node基础镜像执行配置工具, 不依赖宿主编译工具链.
 function Invoke-EnvironmentTool {
     param([string]$Command, [string[]]$ToolArguments = @())
-    $Image = 'm.daocloud.io/docker.io/library/node:24-alpine'
-    $Result = Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)
-    if ($Result.ExitCode -ne 0) {
-        & docker pull $Image | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw '配置工具镜像准备失败。' }
-    }
+    $Image = Resolve-PublicImage -Name 'node:24-alpine'
+    if ($Image -eq 'node:24-alpine') { $script:PreferHub = $true }
     & docker run --rm --network none --mount "type=bind,source=$ProjectRoot,target=/workspace" --workdir /workspace `
         --env CARATCRAFT_CONTAINER_TOOL=1 $Image node tools/maintenance/dev-env.cjs $Command @ToolArguments
     if ($LASTEXITCODE -ne 0) { throw "配置工具执行失败: $Command" }
@@ -457,10 +469,76 @@ function Reset-TestDataVolumes {
     }
 }
 
+# 仅对缺失的公共数据库镜像补齐标准名称, 不覆盖本机镜像或变更发行镜像.
+function Get-DataImage {
+    param([string]$Service)
+    $Target = Get-LocalImages | Where-Object { $_.Service -eq $Service }
+    if ($Target.Name -cnotmatch '^m\.daocloud\.io/docker\.io/library/((mysql|redis):[a-zA-Z0-9._-]+)$') {
+        throw '数据库镜像名称与预期不符, 已停止。'
+    }
+    $Name = $Matches[1]
+    $Source = Resolve-PublicImage -Name $Name
+    if ($Source -eq $Target.Name) { return }
+    $script:PreferHub = $true
+    if (Test-LocalImage $Target) { return }
+    Write-Host "使用 Docker Hub 的 $Source 补齐本地名称 $($Target.Name)。"
+    & docker image tag $Source $Target.Name
+    if ($LASTEXITCODE -ne 0) { throw "无法准备 $Service 的本地基础镜像。" }
+}
+
+# 仅基础镜像解析失败时换源一次, 不重复执行编译或依赖安装失败的任务.
+function Invoke-ImageBuild {
+    param([string]$Service)
+    $Sources = @('m.daocloud.io/docker.io/library', 'docker.io/library')
+    if ($script:PreferHub) { [array]::Reverse($Sources) }
+    for ($Attempt = 0; $Attempt -lt $Sources.Count; $Attempt++) {
+        $Source = $Sources[$Attempt]
+        $Options = @('build', '--build-arg', "BASE_LIBRARY=$Source")
+        if ($Service -eq 'maintenance' -and $script:PythonMirror) {
+            $Options += @('--build-arg', 'PYTHON_LIBRARY=m.daocloud.io/docker.io/library')
+        }
+        $BaseFailed = $false
+        $PythonFailed = $false
+        # Windows PowerShell 5.1 的原生标准错误流可能含正常进度, 单独检查进程退出码.
+        $Previous = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @Options $Service 2>&1 |
+                ForEach-Object {
+                    $Line = $_.ToString()
+                    Write-Host $Line
+                    if ($Line -match '(?i)(failed to (resolve (source metadata|reference)|load metadata|fetch anonymous token)|error.*load metadata for|unexpected status from HEAD)' -and
+                        $Line -match '(?i)(m\.daocloud\.io|docker\.io|docker\.com)') {
+                        $BaseFailed = $true
+                        if ($Line -match '/python:') { $PythonFailed = $true }
+                    }
+                }
+        } finally { $ErrorActionPreference = $Previous }
+        if ($LASTEXITCODE -eq 0) {
+            $script:PreferHub = $Source -eq 'docker.io/library'
+            return
+        }
+        if (!$BaseFailed -or $Attempt -gt 0) { throw "构建 $Service 失败, 请查看上方错误。" }
+        if ($PythonFailed) {
+            $script:PythonMirror = !$script:PythonMirror
+            $Sources[1] = $Source
+        }
+        Write-Warning '基础镜像下载失败, 将切换下载地址重试一次。'
+    }
+}
+
 # 执行统一的 Compose 命令 / Runs a unified Compose command.
 function Invoke-Compose {
     param([Parameter(Mandatory = $true)][string[]]$Arguments)
 
+    if ($Arguments[0] -eq 'pull' -and $Arguments[1] -in @('mysql', 'redis')) {
+        Get-DataImage -Service $Arguments[1]
+        return
+    }
+    if ($Arguments[0] -eq 'build') {
+        Invoke-ImageBuild -Service $Arguments[1]
+        return
+    }
     if ($script:LocalOperation -and $Arguments[0] -in @('exec', 'run')) {
         $Arguments = @($Arguments[0], '--env', "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)") + $Arguments[1..($Arguments.Count - 1)]
     }
@@ -734,7 +812,7 @@ function Build-LocalEnvironment {
         }
         Write-Host '镜像检查和按需构建完成。'
     } catch {
-        Write-Warning '构建失败, 已停止后续步骤。请查看上方具体错误; 下载失败请检查m.daocloud.io、maven.aliyun.com及registry.npmmirror.com的网络访问或限流提示, 然后重新运行build-local-test.cmd。'
+        Write-Warning '构建失败, 已停止后续步骤。请根据上方错误检查 Docker Hub、DaoCloud 或依赖源连接, 然后重新运行 build-local-test.cmd。'
         throw
     }
 }

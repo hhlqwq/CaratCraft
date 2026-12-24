@@ -1,5 +1,7 @@
-FROM m.daocloud.io/docker.io/library/docker:27.5.1-cli AS dockercli
-FROM python:3.13.11-slim-bookworm
+ARG BASE_LIBRARY=m.daocloud.io/docker.io/library
+ARG PYTHON_LIBRARY=docker.io/library
+FROM ${BASE_LIBRARY}/docker:27.5.1-cli AS dockercli
+FROM ${PYTHON_LIBRARY}/python:3.13.11-slim-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
