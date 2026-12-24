@@ -1001,7 +1001,8 @@ if ($Action -in @('build', 'install')) {
                 --env "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)" --env "INSTALL_DIR=$Deploy" `
                 carat-craft-maintenance:local python -B /deployment/tools/reinstall.py
             if ($LASTEXITCODE -eq 2) { exit 0 }
-            if ($LASTEXITCODE -ne 0) { throw '全新安装未完成, 已停止后续操作。' }
+            # 安装工具已显示具体原因, 保留失败退出码并执行外层维护锁释放逻辑.
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $EnvFile = Join-Path $ProjectRoot 'deploy/.env'
             $script:FreshEnvironment = $true
             Initialize-Environment

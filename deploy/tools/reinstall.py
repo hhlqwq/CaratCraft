@@ -92,7 +92,12 @@ def inventory():
         check(location(labels.get(LABEL + 'project.working_dir', '')) == location(os.environ['INSTALL_DIR']),
               f'容器 {docker_api.NAMES[service]} 来自其他目录，请在原安装目录操作。')
         if service in ('platform-admin', 'platform-api'):
-            check('CARATCRAFT_ENV=production' not in info['Config']['Env'], '正式业务环境禁止重装。')
+            modes = [entry for entry in (info['Config'].get('Env') or [])
+                     if entry.startswith('CARATCRAFT_ENV=')]
+            check('CARATCRAFT_ENV=production' not in modes, '正式业务环境禁止重装。')
+            if modes or not (DEPLOY / '.env').is_file():
+                check(modes in (['CARATCRAFT_ENV=local'], ['CARATCRAFT_ENV=lan']),
+                      f'无法确认 {docker_api.NAMES[service]} 属于内测环境，已停止。')
         check(not info['State']['Paused'] and not info['State']['Restarting'], '服务状态不稳定, 请稍后重试。')
         containers[service] = info['Id']
         if service in ('mysql', 'redis'):
@@ -182,8 +187,9 @@ def install(identifier):
     verify_lock(identifier)
     paths = config_files()
     containers, volumes = inventory()
-    check(not (containers or volumes) or (DEPLOY / '.env').is_file(),
-          '已有数据但缺少原目录配置, 请恢复原配置后再操作。')
+    # Git 不同步本机配置. 全新安装在重置后生成新凭据, 不用旧配置连接数据库.
+    if (containers or volumes) and DEPLOY / '.env' not in paths:
+        print('检测到旧安装数据，但当前目录没有旧配置。确认后将清空下列资源并生成新配置。')
     if (containers or volumes or paths) and not confirm(containers, volumes):
         print('已取消, 未重置任何数据。')
         return 2

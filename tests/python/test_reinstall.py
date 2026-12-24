@@ -54,6 +54,32 @@ class ReinstallTests(unittest.TestCase):
         self.assertEqual(self.marker.read_text(), 'old')
         self.assertTrue((self.path / '.env').exists())
 
+    def test_missing_env_with_remaining_volumes(self):
+        """重新拉取代码后只剩已核验的卷, 不依赖旧密码, 必须明确确认才重置."""
+        (self.path / '.env').unlink()
+        self.inventory.return_value = ({}, self.volumes)
+        self.confirm.return_value = False
+        self.assertEqual(reinstall.install('new'), 2)
+        self.confirm.assert_called_once_with({}, self.volumes)
+        self.api.run.assert_not_called()
+        self.assertEqual(self.marker.read_text(), 'old')
+        self.confirm.return_value = True
+        self.assertEqual(reinstall.install('new'), 0)
+        self.api.database.assert_not_called()
+        self.assertEqual([call.args[0] for call in self.api.run.call_args_list], [
+            ['docker', 'volume', 'rm', volume['Name']] for volume in self.volumes.values()])
+
+    def test_missing_env_with_protected_application(self):
+        """旧配置丢失时仍检查应用容器的运行模式, 阻止正式环境和未知模式."""
+        (self.path / '.env').unlink()
+        for env in (['CARATCRAFT_ENV=production'], [], ['CARATCRAFT_ENV=unknown']):
+            with self.subTest(env=env), patch.object(reinstall, 'lines', side_effect=[[], ['platform-api']]):
+                self.api.inspect.return_value = {
+                    'Config': {'Labels': {reinstall.LABEL + 'project.working_dir': '/deployment'}, 'Env': env}}
+                with self.assertRaisesRegex(ValueError, '正式业务环境|内测环境'):
+                    self.read_inventory()
+        self.api.run.assert_not_called()
+
     def test_protected_install(self):
         """已签名安装或正式配置不得重置."""
         (self.path / '.env').write_text('CARATCRAFT_ENV=production')
@@ -115,6 +141,21 @@ class ReinstallTests(unittest.TestCase):
         self.installer_inventory()
         self.assertEqual(self.read_inventory(), ({'mysql': 'a' * 64}, {'mysql-data': self.volumes['mysql-data']}))
         self.api.run.assert_not_called()
+
+    def test_windows_reinstall_without_original_config(self):
+        """同目录残留数据库且缺少配置时, 三次盘点都应识别本次安装容器."""
+        (self.path / '.env').unlink()
+        self.installer_inventory()
+        self.api.inspect.return_value['State']['Running'] = False
+        self.inventory.side_effect = self.read_inventory
+        db_id, installer_id = 'a' * 64, 'b' * 64
+        volume = self.volumes['mysql-data']
+        reinstall.lines.side_effect = [[volume['Name']], ['platform-mysql', 'local-helper'],
+                                       [db_id, installer_id], [db_id]] * 3
+        self.assertEqual(reinstall.install('new'), 0)
+        self.confirm.assert_called_once_with({'mysql': db_id}, {'mysql-data': volume})
+        self.assertEqual([call.args[0] for call in self.api.run.call_args_list], [
+            ['docker', 'rm', db_id], ['docker', 'volume', 'rm', volume['Name']]])
 
     def test_other_installer_blocks_reinstall(self):
         """不能仅凭镜像或命令放行其他操作, 提示容器名称且不泄露操作标识."""
