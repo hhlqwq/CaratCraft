@@ -67,9 +67,68 @@ class ReinstallTests(unittest.TestCase):
         with patch.object(reinstall, 'lines', return_value=[name]), self.assertRaisesRegex(ValueError, '归属'):
             self.read_inventory()
         labels[reinstall.LABEL + 'project'] = reinstall.PROJECT
-        with patch.object(reinstall, 'lines', side_effect=[[name], [], [], ['other-container']]):
-            with self.assertRaisesRegex(ValueError, '其他容器'):
+        other = 'c' * 64
+        self.api.request.side_effect = [self.api.request.return_value, {
+            'Id': other, 'Name': '/other-container', 'State': {'Status': 'exited'}}]
+        with patch.object(reinstall, 'lines', side_effect=[[name], [], [], [other]]):
+            with self.assertRaisesRegex(ValueError, 'mysql-data.*其他容器.*other-container.*exited'):
                 self.read_inventory()
+        self.api.run.assert_not_called()
+
+    def installer_inventory(self, *, share=False, missing=False):
+        """模拟 Windows 旧库及继承项目标签的临时安装容器, 保留真实盘点逻辑."""
+        db_id, installer_id = 'a' * 64, 'b' * 64
+        hostname = installer_id[:12]
+        self.enterContext(patch.dict(os.environ, HOSTNAME=hostname, CARATCRAFT_LOCAL_OPERATION='this-run',
+                                     INSTALL_DIR=r'D:\code\CaratCraft\deploy'))
+        volume = self.volumes['mysql-data']
+        volume.update(Driver='local', Labels={reinstall.LABEL + 'project': reinstall.PROJECT,
+                                              reinstall.LABEL + 'volume': 'mysql-data'})
+        self.api.inspect.return_value = {
+            'Id': db_id, 'State': {'Paused': False, 'Restarting': False},
+            'Config': {'Labels': {reinstall.LABEL + 'project.working_dir': 'd:/code/caratcraft/deploy'}},
+            'Mounts': [{'Name': volume['Name'], 'Destination': '/var/lib/mysql'}]}
+        installer = {
+            'Id': installer_id, 'Name': '/local-helper', 'HostConfig': {'AutoRemove': True},
+            'State': {'Running': True, 'Status': 'running'},
+            'Config': {'Hostname': hostname, 'Cmd': ['python', '-B', '/deployment/scripts/reinstall.py'],
+                       'Env': ['CARATCRAFT_LOCAL_OPERATION=this-run']}}
+        self.api.request.side_effect = {
+            '/volumes/' + volume['Name']: volume, '/containers/' + installer_id + '/json': installer
+        }.__getitem__
+        owned = [installer_id] if missing else [db_id, installer_id]
+        users = [db_id, installer_id] if share else [db_id]
+        self.enterContext(patch.object(reinstall, 'lines', side_effect=[
+            [volume['Name']], ['platform-mysql', 'local-helper'], owned, users]))
+        return installer
+
+    def test_current_installer_is_not_a_service(self):
+        """临时安装容器可以继承项目标签, 但不能进入停机和移除清单."""
+        self.installer_inventory()
+        self.assertEqual(self.read_inventory(), ({'mysql': 'a' * 64}, {'mysql-data': self.volumes['mysql-data']}))
+        self.api.run.assert_not_called()
+
+    def test_other_installer_blocks_reinstall(self):
+        """不能仅凭镜像或命令放行其他操作, 提示容器名称且不泄露操作标识."""
+        helper = self.installer_inventory()
+        helper['Config']['Env'] = ['CARATCRAFT_LOCAL_OPERATION=other-run']
+        with self.assertRaisesRegex(ValueError, 'local-helper.*running') as result:
+            self.read_inventory()
+        self.assertNotIn('other-run', str(result.exception))
+        self.api.run.assert_not_called()
+
+    def test_installer_cannot_share_business_data(self):
+        """临时安装容器即使身份正确也不能引用旧库."""
+        self.installer_inventory(share=True)
+        with self.assertRaisesRegex(ValueError, 'mysql-data.*local-helper'):
+            self.read_inventory()
+        self.api.run.assert_not_called()
+
+    def test_service_missing_from_project(self):
+        """停止或删除前发现项目清单遗漏服务时仍须拒绝."""
+        self.installer_inventory(missing=True)
+        with self.assertRaisesRegex(ValueError, '盘点.*platform-mysql'):
+            self.read_inventory()
         self.api.run.assert_not_called()
 
     def test_backup_failure(self):

@@ -3,6 +3,7 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -41,6 +42,34 @@ def location(path):
     return path.casefold() if path[1:3] == ':/' else path
 
 
+def container_details(cid):
+    """按完整容器编号核对身份, 诊断中只展示名称和状态."""
+    check(re.fullmatch('[0-9a-f]{64}', cid), '容器编号异常, 请在 Docker Desktop 核对容器列表。')
+    try:
+        info = docker_api.request('/containers/' + cid + '/json')
+    except RuntimeError as error:
+        raise ValueError(f'无法读取容器 {cid[:12]}，请等其他任务结束后重试。') from error
+    check(info.get('Id') == cid, '容器清单发生变化，请重新打开「构建与安装」。')
+    return info
+
+
+def current_installer(info):
+    """维护镜像可能带有项目标签, 只识别当前持锁操作启动的临时安装容器."""
+    config = info['Config']
+    operation = os.environ.get('CARATCRAFT_LOCAL_OPERATION')
+    return (bool(operation) and info['Id'][:12] == os.environ.get('HOSTNAME') == config.get('Hostname')
+            and info['State'].get('Running') and info['HostConfig'].get('AutoRemove')
+            and config.get('Cmd') == ['python', '-B', '/deployment/scripts/reinstall.py']
+            and 'CARATCRAFT_LOCAL_OPERATION=' + operation in (config.get('Env') or []))
+
+
+def describe_container(info):
+    """提供可在 Docker Desktop 直接找到的容器名, 不输出启动参数或配置."""
+    name = info['Name'].lstrip('/')
+    state = info['State']['Status']
+    return f'{name}（{state}）'
+
+
 def inventory():
     """限定本目录的六个服务和三只本地卷, 同名或共享资源一律拒绝."""
     check(docker_api.PROJECT == PROJECT, '项目标识异常。')
@@ -64,7 +93,7 @@ def inventory():
         info = docker_api.inspect(service)
         labels = info['Config']['Labels']
         check(location(labels.get(LABEL + 'project.working_dir', '')) == location(os.environ['INSTALL_DIR']),
-              '发现其他目录的同名服务, 请在原安装目录操作。')
+              f'容器 {docker_api.NAMES[service]} 来自其他目录，请在原安装目录操作。')
         if service in ('platform-admin', 'platform-api'):
             check('CARATCRAFT_ENV=production' not in info['Config']['Env'], '正式业务环境禁止重装。')
         check(not info['State']['Paused'] and not info['State']['Restarting'], '服务状态不稳定, 请稍后重试。')
@@ -75,10 +104,23 @@ def inventory():
             check(kind in volumes and any(m.get('Name') == volumes[kind]['Name']
                   and m.get('Destination') == destination for m in info['Mounts']), '数据库挂载不匹配。')
     owned = set(lines('ps', '-aq', '--no-trunc', '--filter', 'label=' + LABEL + 'project=' + PROJECT))
-    check(owned == set(containers.values()), '存在其他项目任务或未知容器, 请先检查。')
+    targets = set(containers.values())
+    missing = [docker_api.NAMES[service] for service, cid in containers.items() if cid not in owned]
+    check(not missing, '盘点时服务发生变化，请检查后重试：' + '、'.join(missing))
+    # 即使是本次安装程序也不能占用业务卷, 只允许核实过的服务引用这些卷.
     for info in volumes.values():
         used = set(lines('ps', '-aq', '--no-trunc', '--filter', 'volume=' + info['Name']))
-        check(used <= owned, '数据卷被其他容器使用, 已停止。')
+        if used - targets:
+            users = [describe_container(container_details(cid)) for cid in sorted(used - targets)]
+            raise ValueError('数据卷 ' + info['Name'] + ' 被其他容器引用：' + '、'.join(users)
+                             + '。请核对挂载关系，不能直接删除共享数据卷。')
+    conflicts = []
+    for cid in sorted(owned - targets):
+        info = container_details(cid)
+        if not current_installer(info):
+            conflicts.append(describe_container(info))
+    check(not conflicts, '另有同项目容器：' + '、'.join(conflicts)
+          + '。请在 Docker Desktop 核对这些容器的用途，等待其他任务结束后再试。')
     return containers, volumes
 
 
