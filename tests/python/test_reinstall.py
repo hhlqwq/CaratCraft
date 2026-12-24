@@ -33,10 +33,9 @@ class ReinstallTests(unittest.TestCase):
         self.read_inventory = reinstall.inventory
         self.inventory = Mock(return_value=self.plan)
         self.confirm = Mock(return_value=True)
-        self.save = Mock()
         self.enterContext(patch.multiple(reinstall, DEPLOY=self.path, STATE=self.path, CONTROL=self.path,
                                          docker_api=self.api, verify_lock=Mock(), inventory=self.inventory,
-                                         confirm=self.confirm, save_volume=self.save))
+                                         confirm=self.confirm))
         self.enterContext(patch.dict(os.environ, HOSTNAME='fixture', INSTALL_DIR='/deployment'))
 
     def test_cancel(self):
@@ -45,6 +44,7 @@ class ReinstallTests(unittest.TestCase):
         self.assertEqual(reinstall.install('new'), 2)
         self.api.run.assert_not_called()
         self.assertEqual(self.marker.read_text(), 'old')
+        self.assertTrue((self.path / '.env').exists())
 
     def test_protected_install(self):
         """已签名安装或正式配置不得重置."""
@@ -131,10 +131,10 @@ class ReinstallTests(unittest.TestCase):
             self.read_inventory()
         self.api.run.assert_not_called()
 
-    def test_backup_failure(self):
-        """备份失败恢复曾运行的服务, 不执行删除."""
-        self.save.side_effect = OSError('disk full')
-        with self.assertRaises(OSError):
+    def test_resource_change_after_stop(self):
+        """停机后发现资源变化时恢复曾运行的服务, 不执行删除."""
+        self.inventory.side_effect = [self.plan, self.plan, ({}, {})]
+        with self.assertRaisesRegex(ValueError, '停止服务后'):
             reinstall.install('new')
         self.assertEqual([call.args[0][1] for call in self.api.run.call_args_list], ['stop', 'start'])
         self.assertEqual(self.marker.read_text(), 'old')
@@ -147,25 +147,36 @@ class ReinstallTests(unittest.TestCase):
             reinstall.install('new')
         self.api.run.assert_not_called()
 
-    def test_backup_before_remove(self):
-        """先生成可核验清单, 保留上传卷及所有维护资源."""
+    def test_nonempty_marker_is_protected(self):
+        """禁止递归删除标记目录中的未知文件."""
+        marker = self.path / '.initialized'
+        marker.mkdir()
+        (marker / 'keep').write_text('keep')
+        with self.assertRaisesRegex(ValueError, '空目录'):
+            reinstall.install('new')
+        self.api.run.assert_not_called()
+
+    def test_reset_without_backup(self):
+        """只确认一次, 直接重置内测库和引导配置, 保留上传卷、已有备份与私有密钥."""
         self.api.inspect.return_value = {'State': {'Running': False}}
-        def save(info, folder, image):
-            """返回本例的临时备份文件."""
-            target = folder / (info['Name'] + '.tar')
-            target.write_bytes(b'fixture')
-            return target
-
-        def record(command):
-            """每次删除前必须已有校验清单."""
-            self.assertTrue(list(self.path.glob('backups/*/SHA256SUMS')))
-
-        self.save.side_effect = save
-        self.api.run.side_effect = record
-        reinstall.install('new')
+        preserved = ['backups/old.tar', 'private/runtime-secrets/service-settings.key',
+                     'private/miniapp-release-profile.json', 'secrets/payment.pem']
+        for name in [*preserved, *reinstall.CONFIG]:
+            file = self.path / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            if not file.exists():
+                file.write_text('fixture')
+        for name in reinstall.MARKERS:
+            (self.path / name).mkdir()
+        self.assertEqual(reinstall.install('new'), 0)
+        self.confirm.assert_called_once()
         self.assertEqual([call.args[0] for call in self.api.run.call_args_list], [
             ['docker', 'rm', 'db-id'],
             ['docker', 'volume', 'rm', 'platform-wxshop_mysql-data'],
             ['docker', 'volume', 'rm', 'platform-wxshop_redis-data']])
-        self.assertTrue(list(self.path.glob('backups/*/previous/.env')))
+        self.assertEqual(list((self.path / 'backups').iterdir()), [self.path / 'backups/old.tar'])
+        for name in preserved:
+            self.assertEqual((self.path / name).read_text(), 'fixture')
+        for name in (*reinstall.CONFIG, *reinstall.MARKERS):
+            self.assertFalse((self.path / name).exists())
         self.assertEqual(self.marker.read_text(), 'new')

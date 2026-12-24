@@ -692,7 +692,7 @@ fi
 if [[ "$ACTION" == menu ]]; then
     echo 'CaratCraft  ·  构建与安装'
     echo '  1  常规构建 (推荐)    保留账号、数据和配置, 完成后双击「启动系统」'
-    echo '  2  全新安装          仅供内测, 确认并备份后重置旧库, 自动启动'
+    echo '  2  全新安装          仅供内测，确认后清空旧库，不备份，自动启动'
     echo '  0  退出'
     read -r -p '请选择, 回车默认 1: ' choice || exit 1
     case "$choice" in

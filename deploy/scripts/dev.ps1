@@ -925,7 +925,7 @@ if ($Action -eq 'menu') {
     $Version = (Get-Content -LiteralPath (Join-Path $ProjectRoot 'release.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
     Write-Host "CaratCraft v$Version  ·  构建与安装"
     Write-Host '  1  常规构建 (推荐)    保留账号、数据和配置, 完成后双击「启动系统」'
-    Write-Host '  2  全新安装          仅供内测, 确认并备份后重置旧库, 自动启动'
+    Write-Host '  2  全新安装          仅供内测，确认后清空旧库，不备份，自动启动'
     Write-Host '  0  退出'
     $Choice = Read-Host '请选择, 回车默认 1'
     switch ($Choice) {

@@ -1,14 +1,10 @@
-"""只供本机源码安装菜单运行, 在标准维护锁内备份并重置测试库."""
+"""只供本机源码安装菜单运行, 在标准维护锁内直接重置测试库."""
 
-import hashlib
 import os
 from pathlib import Path
 import re
 import secrets
-import subprocess
 import sys
-import tarfile
-from datetime import datetime, timezone
 
 sys.path.insert(0, '/app')
 import docker_api
@@ -20,8 +16,9 @@ CONTROL = Path('/control')
 PROJECT = 'platform-wxshop'
 DATA = ('mysql-data', 'redis-data', 'upload-data')
 ORDER = ('nginx', 'platform-api', 'platform-admin', 'maintenance', 'redis', 'mysql')
-CONFIG = ('.env', '.initialized', '.initializing', 'private', 'secrets/platform-bootstrap.txt',
-          'secrets/platform-bootstrap.runtime.txt')
+MARKERS = ('.initialized', '.initializing')
+CONFIG = ('secrets/platform-bootstrap.txt', 'secrets/platform-bootstrap.runtime.txt',
+          'private/runtime-secrets/platform-bootstrap.runtime.txt', 'private/maintenance/token', '.env')
 LABEL = 'com.docker.compose.'
 
 
@@ -125,20 +122,27 @@ def inventory():
 
 
 def config_files():
-    """只备份部署目录中的私有配置, 拒绝符号链接和特殊文件."""
-    for name in ('secrets', 'backups', *CONFIG):
+    """只重置安装程序生成的文件和空标记目录, 保留原有证书、密钥和其他文件."""
+    for name in ('secrets', 'private', 'private/runtime-secrets', 'private/maintenance'):
+        path = DEPLOY / name
+        check(not path.is_symlink() and (not path.exists() or path.is_dir()), '配置目录异常：' + name)
+    paths = []
+    for name in (*MARKERS, *CONFIG):
         path = DEPLOY / name
         check(not path.is_symlink(), '部署目录存在链接, 不能继续。')
+        if not path.exists():
+            continue
+        if name in MARKERS:
+            check(path.is_dir() and not any(path.iterdir()), '安装标记应为空目录：' + name)
+        else:
+            check(path.is_file(), '配置文件类型异常：' + name)
+        paths.append(path)
     check(not (DEPLOY / 'private/installed.json').exists(), '签名安装环境请使用平台升级。')
     env = DEPLOY / '.env'
     if env.exists():
         modes = [line.split('=', 1)[1].strip() for line in env.read_text('utf-8-sig').splitlines()
                  if line.startswith('CARATCRAFT_ENV=')]
         check(modes in (['local'], ['lan']), '只有明确标记为本地或局域网的内测环境才能重装。')
-    paths = [DEPLOY / name for name in CONFIG if (DEPLOY / name).exists()]
-    for path in paths:
-        for item in [path, *path.rglob('*')]:
-            check(not item.is_symlink() and (item.is_file() or item.is_dir()), '私有文件类型异常。')
     return paths
 
 
@@ -161,58 +165,10 @@ def confirm(containers, volumes, paths):
         else:
             print('无法读取旧库数量, 不能当作空库。')
     if paths or containers or volumes:
-        print('将停止上述服务并备份旧数据和配置至 deploy/backups。新库不会继承旧账号、订单和设置。')
+        print('确认后将永久清空本机内测数据库和缓存，重置账号和安装配置。本次不备份，无法撤销。')
     print('保留上传卷、已有备份、镜像和其他项目。日常更新请取消并选 1。')
     code = str(secrets.randbelow(9000) + 1000)
     return input(f'确认全新安装请输入 {code}, 直接回车取消: ').strip() == code
-
-
-def checksum(path):
-    """落盘后重新读取文件, 生成恢复校验值."""
-    with path.open('rb') as stream:
-        os.fsync(stream.fileno())
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
-
-
-def save_volume(info, folder, image):
-    """停机后通过只读挂载生成物理备份, 再逐文件与原卷比对."""
-    target = folder / (info['Name'] + '.tar')
-    command = ['docker', 'run', '--rm', '--network', 'none', '--read-only', '--pull', 'never',
-               '--mount', 'type=volume,source=' + info['Name'] + ',target=/source,readonly,volume-nocopy']
-    with target.open('xb') as output:
-        docker_api.run(command + [image, 'tar', '-C', '/source', '-cf', '-', '.'], output=output, timeout=3600)
-    with target.open('rb') as archive:
-        subprocess.run(command + ['-i', image, 'tar', '-C', '/source', '-df', '-'], stdin=archive,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3600, check=True)
-    return target
-
-
-def backup(folder, volumes, paths, image):
-    """校验所有备份后才写完成清单, 任一失败均不得移除容器或卷."""
-    hashes = {}
-    for info in volumes.values():
-        print('正在备份并校验 ' + info['Name'] + ' ...')
-        target = save_volume(info, folder, image)
-        hashes[target.name] = checksum(target)
-    target = folder / 'settings.tar'
-    with tarfile.open(target, 'x') as tar:
-        for path in paths:
-            tar.add(path, arcname=str(path.relative_to(DEPLOY)))
-        if (STATE / 'installed.json').exists():
-            tar.add(STATE / 'installed.json', arcname='installed.json')
-    with tarfile.open(target) as tar:
-        for member in tar:
-            if member.isfile():
-                source = STATE / member.name if member.name == 'installed.json' else DEPLOY / member.name
-                with tar.extractfile(member) as stream, source.open('rb') as original:
-                    check(hashlib.file_digest(stream, 'sha256').digest() ==
-                          hashlib.file_digest(original, 'sha256').digest(), '配置备份比对失败。')
-    hashes[target.name] = checksum(target)
-    with (folder / 'SHA256SUMS').open('x') as output:
-        for name, value in hashes.items():
-            output.write(f'{value}  {name}\n')
-        output.flush()
-        os.fsync(output.fileno())
 
 
 def verify_lock(identifier):
@@ -223,7 +179,7 @@ def verify_lock(identifier):
 
 
 def install(identifier):
-    """确认后停写并冷备, 仅移除盘点过的容器和数据库、缓存卷."""
+    """确认后停写并复核, 仅重置已核对的测试环境."""
     verify_lock(identifier)
     paths = config_files()
     containers, volumes = inventory()
@@ -243,23 +199,15 @@ def install(identifier):
         marker.chmod(0o644)
         if not (containers or volumes or paths):
             return 0
-        root = DEPLOY / 'backups'
-        root.mkdir(mode=0o700, exist_ok=True)
-        folder = root / ('reinstall-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S') + '-' + identifier[:8])
-        folder.mkdir(mode=0o700)
         for service, cid in containers.items():
             if docker_api.inspect(service)['State']['Running']:
                 print('正在停止 ' + service + ' ...')
                 docker_api.run(['docker', 'stop', '--time', '120', cid])
                 stopped.append(cid)
-        check((containers, volumes) == inventory(), '停止服务后资源发生变化。')
-        image = docker_api.request('/containers/' + os.environ['HOSTNAME'] + '/json')['Image']
-        backup(folder, volumes, paths, image)
         verify_lock(identifier)
-        check((containers, volumes) == inventory() and paths == config_files(), '备份期间资源发生变化。')
+        check((containers, volumes) == inventory() and paths == config_files(), '停止服务后资源发生变化。')
         for service in containers:
             check(not docker_api.inspect(service)['State']['Running'], '服务重新启动, 已取消。')
-        print('备份校验完成, 请妥善保管 deploy/backups/' + folder.name)
     except BaseException:
         for cid in reversed(stopped):
             docker_api.run(['docker', 'start', cid])
@@ -268,6 +216,7 @@ def install(identifier):
         else:
             marker.write_bytes(previous)
         raise
+    print('正在重置本机内测环境，不生成备份 ...')
     for cid in containers.values():
         verify_lock(identifier)
         docker_api.run(['docker', 'rm', cid])
@@ -278,10 +227,12 @@ def install(identifier):
             check(docker_api.request('/volumes/' + info['Name']) == info, '卷已变更, 停止重装。')
             docker_api.run(['docker', 'volume', 'rm', info['Name']])
     verify_lock(identifier)
+    check(paths == config_files(), '安装配置已变化，停止重装。')
     for path in paths:
-        destination = folder / 'previous' / path.relative_to(DEPLOY)
-        destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path.rename(destination)
+        if path.name in MARKERS:
+            path.rmdir()
+        else:
+            path.unlink()
     return 0
 
 
@@ -291,5 +242,5 @@ if __name__ == '__main__':
         sys.exit(install(os.environ['CARATCRAFT_LOCAL_OPERATION']))
     except (Exception, KeyboardInterrupt) as error:
         print('全新安装未完成。' + (str(error) if isinstance(error, (ValueError, RuntimeError))
-                          else '请检查 Docker、备份磁盘空间及目录权限。'), file=sys.stderr)
+                          else '请检查 Docker 和部署目录权限。'), file=sys.stderr)
         sys.exit(1)
