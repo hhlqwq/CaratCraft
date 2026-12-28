@@ -27,6 +27,7 @@ ACTION="start"
 NO_BUILD="false"
 PACKAGE_OUTPUT=""
 RECOVERY_TASK=""
+RESUME_INSTALL=false
 LOCAL_OPERATION=""
 LOCAL_LOCK_PID=""
 
@@ -34,7 +35,7 @@ LOCAL_LOCK_PID=""
 acquire_local_operation() {
     [[ -z "$LOCAL_OPERATION" ]] || return 0
     local image=python:3.13.11-slim-bookworm random folder attempt kind owner
-    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" || return 1
+    image="$(resolve_image "$image")" || return 1
     for kind in maintenance-data maintenance-control; do
         if owner="$(docker volume inspect --format '{{index .Labels "com.docker.compose.project"}}' "platform-wxshop_$kind" 2>/dev/null)"; then
             [[ "$owner" == platform-wxshop ]] || { echo "维护卷 $kind 归属异常。" >&2; return 1; }
@@ -68,6 +69,9 @@ acquire_local_operation() {
 # 在整个标准操作结束后释放锁, 失败启动保留停写标记供同一Start安全续跑.
 finish_local_operation() {
     local result=$?
+    if [[ "$ACTION" == install && "$result" != 0 ]]; then
+        echo '安装未完成。请保留已有文件和数据，稍后再次双击「一键安装」重试。' >&2
+    fi
     if [[ -n "$LOCAL_LOCK_PID" ]]; then
         if [[ "$result" == 0 ]]; then printf 'SUCCESS\n' >&9 || true; else printf 'FAILED\n' >&9 || true; fi
         exec 9>&-
@@ -76,6 +80,9 @@ finish_local_operation() {
             echo '系统尚未完成维护收尾，请使用 deploy/tools 下的「启动系统（Mac）」恢复服务。' >&2
             exit 1
         fi
+    fi
+    if [[ "$ACTION" == install && "$result" == 0 && "${INSTALL_CANCELLED:-false}" != true ]]; then
+        echo '安装成功。请打开上方管理台地址登录。'
     fi
     printf '操作耗时：%s 秒\n' "$SECONDS"
     return "$result"
@@ -111,6 +118,20 @@ initialize_environment() {
     run_environment_tool configure
 }
 
+# 先查两个来源的本地镜像, 再按国内优先顺序下载.
+resolve_image() {
+    local name="$1" source mirror="m.daocloud.io/docker.io/library/$1"
+    for source in "$mirror" "$name"; do
+        if docker image inspect "$source" >/dev/null 2>&1; then echo "$source"; return 0; fi
+    done
+    for source in "$mirror" "$name" "$mirror"; do
+        if docker pull "$source" >&2; then echo "$source"; return 0; fi
+        echo '下载中断，正在尝试其他下载地址。' >&2
+    done
+    echo '所需文件下载失败，稍后再次双击安装即可重试。' >&2
+    return 1
+}
+
 # 使用现有前端基础镜像运行维护工具, 宿主只需要Docker和Shell.
 run_environment_tool() {
     # 读取公开版本只依赖源码, 首次构建无需挂载用户目录.
@@ -122,10 +143,7 @@ run_environment_tool() {
     local image=m.daocloud.io/docker.io/library/node:24-alpine
     local tool_user="$(id -u):$(id -g)"
     if [[ "$1" == configure || "$1" == provision-maintenance ]]; then tool_user=0:0; fi
-    if ! docker image inspect "$image" >/dev/null 2>&1; then
-        echo '准备配置工具镜像...' >&2
-        docker pull "$image" >&2 || return 1
-    fi
+    image="$(resolve_image "${image##*/}")" || return 1
     docker run --rm --network none --user "$tool_user" \
         --mount "type=bind,source=$ROOT_DIR,target=/workspace" ${runtime_args[@]+"${runtime_args[@]}"} --workdir /workspace \
         --env CARATCRAFT_TOOL_UID="$(id -u)" --env CARATCRAFT_TOOL_GID="$(id -g)" \
@@ -386,7 +404,7 @@ local_image_matches() {
 
 # 动态选择需要构建的镜像, 不启动服务.
 build_local_environment() {
-    local service image expected
+    local service image expected source
     while read -r service image expected; do
         if local_image_matches "$image" "$expected"; then
             echo "复用镜像 $image, 构建输入未变更。"
@@ -396,9 +414,13 @@ build_local_environment() {
             echo "离线安装镜像缺失或不符, 请恢复已签名发行包, 不会编译旧源码。" >&2; return 1
         fi
         if [[ -z "$expected" ]]; then
-            compose pull "$service" || return $?
+            source="$(resolve_image "${image##*/}")" || return 1
+            if [[ "$source" != "$image" ]]; then docker tag "$source" "$image" || return 1; fi
         else
-            compose build "$service" || return $?
+            if ! compose build "$service"; then
+                echo '正在复用已有进度并切换下载地址重试。'
+                compose build --build-arg BASE_LIBRARY=docker.io/library --build-arg PYTHON_LIBRARY=docker.io/library "$service" || return 1
+            fi
         fi
     done < <(local_images)
     if [[ -n "$PACKAGE_OUTPUT" ]]; then
@@ -445,7 +467,7 @@ local_images() {
 
 # 按构建输入摘要校验运行镜像, Git提交仅用于追溯.
 assert_local_images() {
-    local service image expected
+    local service image expected source
     while read -r service image expected; do
         if local_image_matches "$image" "$expected"; then continue; fi
         if [[ "${OFFLINE_INSTALL:-false}" == true && -n "$expected" ]]; then
@@ -562,7 +584,11 @@ assert_data_volumes() {
 # 独立初始化新数据卷, 已有卷全部保留.
 initialize_local_database() {
     local result=0
-    assert_data_volumes new
+    if [[ "${RESUME_INSTALL:-false}" == true ]]; then
+        assert_data_volumes || return 1
+    else
+        assert_data_volumes new || return 1
+    fi
     CARATCRAFT_DB_INIT=true compose up --detach --no-build --pull never --wait --wait-timeout 300 mysql redis || result=$?
     if [[ "$result" == 0 ]]; then
         assert_database_ready && apply_automatic_migrations baseline || result=$?
@@ -585,7 +611,7 @@ upgrade_local_database() {
 # 验证镜像、数据服务和运行版本, 遇到任何错误时保留数据卷.
 start_local_environment() {
     local service expected
-    if [[ "${FRESH_ENVIRONMENT:-false}" == true ]]; then
+    if [[ "${FRESH_ENVIRONMENT:-false}" == true && "$RESUME_INSTALL" != true ]]; then
         assert_data_volumes new || return 1
     else
         assert_data_volumes || return 1
@@ -604,7 +630,7 @@ start_local_environment() {
     assert_local_images || return $?
     run_environment_tool provision-maintenance || return 1
     if [[ "${FRESH_ENVIRONMENT:-false}" == true ]]; then
-        mkdir "$RUNTIME_DIR/.initializing" || return 1
+        mkdir -p "$RUNTIME_DIR/.initializing" || return 1
         echo '首次初始化MySQL及Redis, 正在等待完整结构和种子...'
         initialize_local_database || return 1
     fi
@@ -792,13 +818,17 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
             --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" --env "INSTALL_DIR=$ROOT_DIR/deploy" \
             carat-craft-maintenance:local python -B /deployment/tools/reinstall.py || {
                 code=$?
-                if [[ "$code" == 2 ]]; then exit 0; fi
-                exit "$code"
+                if [[ "$code" == 2 ]]; then INSTALL_CANCELLED=true; exit 0; fi
+                case "$code" in
+                    3) RESUME_INSTALL=true ;;
+                    4) RESUME_INSTALL=configured ;;
+                    *) exit "$code" ;;
+                esac
             }
         ENV_FILE="$RUNTIME_DIR/.env"
         FRESH_ENVIRONMENT=true
         NO_BUILD=true
-        initialize_environment
+        if [[ "$RESUME_INSTALL" == false ]]; then initialize_environment; fi
         assert_startup_configuration
         start_local_environment
         start_developer_network

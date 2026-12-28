@@ -40,6 +40,25 @@ class ReinstallTests(unittest.TestCase):
                                          confirm=self.confirm))
         self.enterContext(patch.dict(os.environ, HOSTNAME='fixture', INSTALL_DIR='/deployment'))
 
+    def test_resume_install(self):
+        """中断后只续装, 不确认重装、不删除数据、不修改凭据."""
+        (self.path / '.initializing').mkdir()
+        for plan, code in [(self.plan, 3), (({}, {}), 4)]:
+            self.inventory.return_value = plan
+            self.assertEqual(reinstall.install('new'), code)
+            self.confirm.assert_not_called()
+            self.api.run.assert_not_called()
+            self.assertEqual((self.path / '.env').read_text(), 'CARATCRAFT_ENV=local')
+
+    def test_resume_incomplete(self):
+        """残缺数据卷不能回落到清空流程."""
+        (self.path / '.initializing').mkdir()
+        self.inventory.return_value = ({}, {'mysql-data': self.volumes['mysql-data']})
+        with self.assertRaises(ValueError):
+            reinstall.install('new')
+        self.confirm.assert_not_called()
+        self.api.run.assert_not_called()
+
     def test_empty_install_without_prompt(self):
         """没有旧数据时跳过删除确认, 不执行容器及卷操作."""
         (self.path / '.env').unlink()

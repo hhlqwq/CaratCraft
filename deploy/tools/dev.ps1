@@ -37,8 +37,7 @@ $script:OperationProcess = $null
 # 使用Docker中持续持有的文件锁覆盖整个标准入口, 不按固定超时释放活跃操作.
 function Begin-LocalOperation {
     if ($script:LocalOperation) { return }
-    $Image = Resolve-PublicImage -Name 'python:3.13.11-slim-bookworm' -HubFirst
-    $script:PythonMirror = $Image.StartsWith('m.daocloud.io/')
+    $Image = Resolve-PublicImage -Name 'python:3.13.11-slim-bookworm'
     foreach ($Kind in @('maintenance-data', 'maintenance-control')) {
         $Name = "platform-wxshop_$Kind"
         $Volume = Invoke-DockerMetadata -Arguments @('volume', 'inspect', $Name)
@@ -122,9 +121,9 @@ function Initialize-Environment {
 
 # 优先复用本机已有基础镜像, 两个下载地址保持同一官方仓库名和版本.
 function Resolve-PublicImage {
-    param([string]$Name, [switch]$HubFirst)
+    param([string]$Name)
     $Mirror = "m.daocloud.io/docker.io/library/$Name"
-    $Sources = if ($HubFirst -or $script:PreferHub) { @($Name, $Mirror) } else { @($Mirror, $Name) }
+    $Sources = if ($script:PreferHub) { @($Name, $Mirror) } else { @($Mirror, $Name) }
     foreach ($Image in $Sources) {
         if ((Invoke-DockerMetadata -Arguments @('image', 'inspect', $Image)).ExitCode -eq 0) {
             return $Image
@@ -136,7 +135,7 @@ function Resolve-PublicImage {
         if ($LASTEXITCODE -eq 0) { return $Image }
         if ($Image -eq $Sources[0]) { Write-Warning "下载未成功, 自动改用 $($Sources[1]) 重试。" }
     }
-    throw "无法从 Docker Hub 和 DaoCloud 下载 $Name, 请检查 Docker Desktop 网络或代理后重试。"
+    throw "所需文件下载中断，稍后再次双击安装即可重试。"
 }
 
 # 准备本机运行目录, 拒绝链接目录.
@@ -512,7 +511,7 @@ function Get-DataImage {
     if ($LASTEXITCODE -ne 0) { throw "无法准备 $Service 的本地基础镜像。" }
 }
 
-# 仅基础镜像解析失败时换源一次, 不重复执行编译或依赖安装失败的任务.
+# 基础镜像或依赖下载中断时复用缓存并切换来源重试.
 function Invoke-ImageBuild {
     param([string]$Service)
     $Sources = @('m.daocloud.io/docker.io/library', 'docker.io/library')
@@ -520,11 +519,10 @@ function Invoke-ImageBuild {
     for ($Attempt = 0; $Attempt -lt $Sources.Count; $Attempt++) {
         $Source = $Sources[$Attempt]
         $Options = @('build', '--build-arg', "BASE_LIBRARY=$Source")
-        if ($Service -eq 'maintenance' -and $script:PythonMirror) {
-            $Options += @('--build-arg', 'PYTHON_LIBRARY=m.daocloud.io/docker.io/library')
+        if ($Service -eq 'maintenance') {
+            $Options += @('--build-arg', "PYTHON_LIBRARY=$Source")
         }
         $BaseFailed = $false
-        $PythonFailed = $false
         # Windows PowerShell 5.1 的原生标准错误流可能含正常进度, 单独检查进程退出码.
         $Previous = $ErrorActionPreference
         try {
@@ -533,10 +531,12 @@ function Invoke-ImageBuild {
                 ForEach-Object {
                     $Line = $_.ToString()
                     Write-Host $Line
+                    if ($Line -match '(?i)(unexpected EOF|failed to fetch|ETIMEDOUT|ECONNRESET|timeout|connection reset)') {
+                        $BaseFailed = $true
+                    }
                     if ($Line -match '(?i)(failed to (resolve (source metadata|reference)|load metadata|fetch anonymous token)|error.*load metadata for|unexpected status from HEAD)' -and
                         $Line -match '(?i)(m\.daocloud\.io|docker\.io|docker\.com)') {
                         $BaseFailed = $true
-                        if ($Line -match '/python:') { $PythonFailed = $true }
                     }
                 }
         } finally { $ErrorActionPreference = $Previous }
@@ -545,11 +545,7 @@ function Invoke-ImageBuild {
             return
         }
         if (!$BaseFailed -or $Attempt -gt 0) { throw "构建 $Service 失败, 请查看上方错误。" }
-        if ($PythonFailed) {
-            $script:PythonMirror = !$script:PythonMirror
-            $Sources[1] = $Source
-        }
-        Write-Warning '基础镜像下载失败, 将切换下载地址重试一次。'
+        Write-Warning '下载中断，正在切换地址重试。'
     }
 }
 
@@ -632,7 +628,7 @@ function Assert-DataVolumes {
 
 # 仅为尚无数据库和缓存卷的环境初始化服务.
 function Initialize-LocalDatabase {
-    Assert-DataVolumes -New
+    if ($script:ResumeInstall) { Assert-DataVolumes } else { Assert-DataVolumes -New }
     $env:CARATCRAFT_DB_INIT = 'true'
     try {
         Invoke-Compose -Arguments @('up', '--detach', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '300', 'mysql', 'redis')
@@ -841,7 +837,7 @@ function Build-LocalEnvironment {
         }
         Write-Host '镜像检查和按需构建完成。'
     } catch {
-        Write-Warning '构建失败, 已停止后续步骤。请根据上方错误检查 Docker Hub、DaoCloud 或依赖源连接, 然后重试。'
+        Write-Warning '准备安装文件失败，已保留完成的镜像。稍后重新打开即可重试。'
         throw
     }
 }
@@ -851,7 +847,7 @@ function Start-LocalEnvironment {
     param([switch]$RestartApps)
     $Stage = '检查构建输入和镜像'
     try {
-        if ($script:FreshEnvironment) { Assert-DataVolumes -New } else { Assert-DataVolumes }
+        if ($script:FreshEnvironment -and !$script:ResumeInstall) { Assert-DataVolumes -New } else { Assert-DataVolumes }
         if ($RecoverFailedTask) {
             Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--pull', 'never', 'maintenance', 'python', '/app/server.py', 'request-recovery', $RecoverFailedTask)
             Invoke-Compose -Arguments @('run', '--rm', '--no-deps', '--pull', 'never', 'maintenance', 'python', '/app/server.py', 'wait-recovery', $RecoverFailedTask)
@@ -865,7 +861,7 @@ function Start-LocalEnvironment {
         Invoke-EnvironmentTool -Command 'provision-maintenance'
         if ($script:FreshEnvironment) {
             $Marker = Join-Path $RuntimeDir '.initializing'
-            [void](New-Item -ItemType Directory -Path $Marker -ErrorAction Stop)
+            [void][IO.Directory]::CreateDirectory($Marker)
             Write-Host '首次初始化MySQL及Redis, 正在等待完整结构和种子...'
             Initialize-LocalDatabase
         }
@@ -915,7 +911,7 @@ function Start-LocalEnvironment {
         }
         Show-AccessInfo
     } catch {
-        if ($Action -eq 'install') { Write-Warning "安装启动失败阶段: $Stage。请先核对现场，勿重复清空数据。" }
+        if ($Action -eq 'install') { Write-Warning "安装启动失败阶段: $Stage。已保留数据，再次双击安装程序可继续。" }
         else { Write-Warning "启动失败阶段: $Stage。数据卷已保留。" }
         try { Show-StartupDiagnostics }
         catch { Write-Warning '附加诊断失败, 以下仍返回原始启动错误。' }
@@ -985,6 +981,7 @@ if ($Action -in @('miniapp', 'diagnose', 'check-config', 'repair-config')) {
     return
 }
 
+$script:ResumeInstall = $false
 Assert-DockerReady
 # 先盘点 Docker, 查询失败时不能把已有环境当成空环境.
 $env:CARATCRAFT_EMPTY_INSTALL = $null
@@ -1045,11 +1042,13 @@ if ($Action -in @('build', 'install')) {
                 --env "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)" --env "INSTALL_DIR=$Deploy" `
                 carat-craft-maintenance:local python -B /deployment/tools/reinstall.py
             if ($LASTEXITCODE -eq 2) { exit 0 }
+            $InstallResult = $LASTEXITCODE
+            $script:ResumeInstall = $InstallResult -eq 3
             # 安装工具已显示具体原因, 保留失败退出码并执行外层维护锁释放逻辑.
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($InstallResult -notin @(0, 3, 4)) { exit $InstallResult }
             $EnvFile = Join-Path $RuntimeDir '.env'
             $script:FreshEnvironment = $true
-            Initialize-Environment
+            if ($InstallResult -eq 0) { Initialize-Environment }
             $StartupValues = Assert-StartupConfiguration
             Assert-HostResources -Values $StartupValues
             $NoBuild = $true
@@ -1085,4 +1084,7 @@ switch ($Action) {
 $OperationSucceeded = $true
 } finally {
     End-LocalOperation -Succeeded $OperationSucceeded
+    if ($Action -eq 'install' -and $OperationSucceeded) {
+        Write-Host '安装成功。请打开上方管理台地址登录。'
+    }
 }

@@ -1,9 +1,20 @@
 ARG BASE_LIBRARY=m.daocloud.io/docker.io/library
-ARG PYTHON_LIBRARY=docker.io/library
+ARG PYTHON_LIBRARY=m.daocloud.io/docker.io/library
 FROM ${BASE_LIBRARY}/docker:27.5.1-cli AS dockercli
 FROM ${PYTHON_LIBRARY}/python:3.13.11-slim-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# 只更换 Debian 下载地址, 保留发行版签名校验, 每轮使用独立的索引.
+RUN set -eu; \
+    sources=/etc/apt/sources.list.d/debian.sources; \
+    cp "$sources" /tmp/debian.sources; \
+    for mirror in https://mirrors.aliyun.com https://mirrors.tuna.tsinghua.edu.cn https://deb.debian.org; do \
+        echo "正在下载安装组件 $mirror"; \
+        sed "s|http://deb.debian.org|$mirror|g" /tmp/debian.sources > "$sources"; \
+        rm -rf /var/lib/apt/lists/*; \
+        if apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o APT::Update::Error-Mode=any update \
+            && apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 install -y --no-install-recommends openssl ca-certificates; then \
+            mv /tmp/debian.sources "$sources"; rm -rf /var/lib/apt/lists/*; exit 0; \
+        fi; \
+    done; echo "安装组件下载失败，请稍后再次双击安装程序。" >&2; exit 1
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 WORKDIR /app

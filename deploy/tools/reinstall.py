@@ -190,6 +190,13 @@ def install(identifier):
     empty = os.environ.get('CARATCRAFT_EMPTY_INSTALL') == '1'
     check(not empty or not (containers or volumes), '安装期间发现新的项目资源，已停止。')
     paths = config_files(empty)
+    # 已通过归属和配置检查的首次安装只允许续装, 不进入清空分支.
+    if DEPLOY / '.initializing' in paths and DEPLOY / '.initialized' not in paths:
+        check(DEPLOY / '.env' in paths, '上次安装的配置缺失，已保留数据，请恢复原配置。')
+        check(set(DATA[:2]).issubset(volumes) or not (containers or volumes),
+              '上次安装的数据卷不完整，已保留数据，请检查安装记录。')
+        print('上次安装尚未完成，正在继续，保留原有数据和密码。')
+        return 3 if volumes else 4
     # Git 不同步本机配置. 全新安装在重置后生成新凭据, 不用旧配置连接数据库.
     if volumes and not confirm(containers, volumes):
         print('已取消, 未重置任何数据。')
