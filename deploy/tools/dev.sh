@@ -6,7 +6,11 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROJECT_DIR="$ROOT_DIR"
 COMPOSE_FILE="$PROJECT_DIR/deploy/docker-compose.yml"
 # 旧目录仍用原凭据, 新安装将本机状态与源码分开.
-RUNTIME_DIR="${HOME:?缺少用户目录}/.caratcraft/runtime"
+RUNTIME_DIR="${HOME:?缺少用户目录}/CaratCraft/runtime"
+# 已有容器可能仍绑定原目录, 继续使用原凭据.
+if [[ ! -e "$RUNTIME_DIR" && -f "$HOME/.caratcraft/runtime/.env" ]]; then
+    RUNTIME_DIR="$HOME/.caratcraft/runtime"
+fi
 EXTRA_COMPOSE=()
 if [[ ! -e "$RUNTIME_DIR/.env" && ( -e "$ROOT_DIR/deploy/.env" || -e "$ROOT_DIR/deploy/private/installed.json" ) ]]; then
     RUNTIME_DIR="$ROOT_DIR/deploy"
@@ -25,7 +29,6 @@ PACKAGE_OUTPUT=""
 RECOVERY_TASK=""
 LOCAL_OPERATION=""
 LOCAL_LOCK_PID=""
-INSTALLED_URL=""
 
 # Docker内持续持有同一个文件锁, 标准输入随宿主进程退出关闭, 不使用过期租约放开写入.
 acquire_local_operation() {
@@ -72,14 +75,6 @@ finish_local_operation() {
         if [[ "$result" == 0 ]] && ! grep -Fxq COMPLETED "$LOCAL_LOCK_RESULT"; then
             echo '系统尚未完成维护收尾，请使用 deploy/tools 下的「启动系统（Mac）」恢复服务。' >&2
             exit 1
-        fi
-    fi
-    if [[ "$result" == 0 && -n "${INSTALLED_URL:-}" && "$ACTION" == install ]]; then
-        if [[ "$OSTYPE" == darwin* ]]; then
-            open -R "$RUNTIME_DIR/secrets/platform-bootstrap.txt" || true
-            open "$INSTALLED_URL" || echo "请在浏览器打开 $INSTALLED_URL"
-        elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null; then
-            xdg-open "$INSTALLED_URL" || echo "请在浏览器打开 $INSTALLED_URL"
         fi
     fi
     printf '操作耗时：%s 秒\n' "$SECONDS"
@@ -683,7 +678,7 @@ show_access_info() {
     echo "CaratCraft 已启动:"
     echo "  管理台: http://localhost:$port"
     if [[ "$ACTION" == install ]]; then
-        if [[ "$port" =~ ^[0-9]{1,5}$ ]]; then INSTALLED_URL="http://localhost:$port"; fi
+        echo "请自行在浏览器打开上面的管理台地址。"
         return 0
     fi
     echo "  后台接口: http://localhost:$port/platform-framework"
@@ -759,7 +754,7 @@ if [[ "$ACTION" == install ]]; then
     project_ids="$(docker ps -aq --filter label=com.docker.compose.project=platform-wxshop)"
     project_volumes="$(docker volume ls --format '{{.Name}}')"
     if [[ -z "$project_ids" ]] && ! grep -Eq '^platform-wxshop_(mysql-data|redis-data|upload-data|maintenance-data|maintenance-control)$' <<< "$project_volumes"; then
-        RUNTIME_DIR="$HOME/.caratcraft/runtime"
+        RUNTIME_DIR="$HOME/CaratCraft/runtime"
         export CARATCRAFT_RUNTIME_DIR="$RUNTIME_DIR"
         EXTRA_COMPOSE=(-f "$ROOT_DIR/deploy/runtime.yml")
         export CARATCRAFT_EMPTY_INSTALL=1

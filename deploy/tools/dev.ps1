@@ -944,7 +944,7 @@ function Show-AccessInfo {
     Write-Host 'CaratCraft 已启动：'
     Write-Host "  管理台：http://localhost:$Port"
     if ($Action -eq 'install') {
-        if ($Port -match '^[0-9]{1,5}$') { $script:InstalledUrl = "http://localhost:$Port" }
+        Write-Host '请自行在浏览器打开上面的管理台地址。'
         return
     }
     Write-Host "  后台接口：http://localhost:$Port/platform-framework"
@@ -1085,10 +1085,4 @@ switch ($Action) {
 $OperationSucceeded = $true
 } finally {
     End-LocalOperation -Succeeded $OperationSucceeded
-    if ($OperationSucceeded -and $Action -eq 'install' -and $script:InstalledUrl) {
-        try { Start-Process explorer.exe -ArgumentList ('/select,"' + (Join-Path $RuntimeDir 'secrets/platform-bootstrap.txt') + '"') }
-        catch { Write-Warning "临时密码在 $RuntimeDir/secrets/platform-bootstrap.txt" }
-        try { Start-Process -FilePath $script:InstalledUrl }
-        catch { Write-Warning "请在浏览器打开 $script:InstalledUrl" }
-    }
 }
