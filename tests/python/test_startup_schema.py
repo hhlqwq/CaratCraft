@@ -48,7 +48,8 @@ assert_database_schema
         ]
         command = r'''ROOT_DIR="$PWD"; eval "$(sed '/^ROOT_DIR=/d; /^if \[\[ \$# -gt 0/,$d' deploy/tools/dev.sh)"
 ROOT_DIR="$TEST_ROOT"
-ENV_FILE="$ROOT_DIR/deploy/.env"
+RUNTIME_DIR="$ROOT_DIR/deploy"
+ENV_FILE="$RUNTIME_DIR/.env"
 # 只提供查询响应, 任何写入型Docker调用均使测试失败.
 docker() {
     case "$*" in

@@ -1,0 +1,15 @@
+# 新源码安装将本机配置放在用户目录, 保留原部署文件用于签名契约核对.
+services:
+  platform-admin:
+    volumes:
+      - "${CARATCRAFT_RUNTIME_DIR:?缺少运行目录}/private/runtime-secrets:/run/secrets:ro"
+      - "${CARATCRAFT_RUNTIME_DIR}/private/maintenance/token:/run/platform-maintenance/token:ro"
+  platform-api:
+    volumes:
+      - "${CARATCRAFT_RUNTIME_DIR}/private/runtime-secrets:/run/secrets:ro"
+  maintenance:
+    environment:
+      CARATCRAFT_EXTERNAL_RUNTIME: "1"
+    volumes:
+      - "${CARATCRAFT_RUNTIME_DIR}:/runtime"
+      - "${CARATCRAFT_RUNTIME_DIR}/private/maintenance/token:/run/maintenance/token:ro"

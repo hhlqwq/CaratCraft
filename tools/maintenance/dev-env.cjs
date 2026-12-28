@@ -5,7 +5,9 @@ const {spawnSync} = require('node:child_process');
 const {randomBytes} = require('node:crypto');
 
 const root = path.resolve(__dirname, '../..');
-const envFile = path.join(root, 'deploy/.env');
+// 标准入口挂载当前用户的运行目录, 旧版独立工具兼容原部署路径.
+const runtimeRoot = process.env.CARATCRAFT_TOOL_RUNTIME || path.join(root, 'deploy');
+const envFile = path.join(runtimeRoot, '.env');
 const target = path.join(root, 'apps/miniapp/config/environment.local.js');
 const releaseProfile = path.join(root, 'deploy/private/miniapp-release-profile.json');
 const apiPath = '/platform-framework-api/app/';
@@ -18,7 +20,7 @@ const profileOrigins = {
 
 /** 校验离线安装指针, 只输出固定格式的镜像身份给两平台脚本. */
 function installedDeployment() {
-    const file = path.join(root, 'deploy/private/installed.json');
+    const file = path.join(runtimeRoot, 'private/installed.json');
     if (!fs.existsSync(file)) {
         return;
     }
@@ -44,7 +46,7 @@ function provisionMaintenance() {
     if (process.getuid?.() !== 0) {
         throw new Error('维护凭据准备必须通过标准部署入口执行');
     }
-    const folder = path.join(root, 'deploy/private');
+    const folder = path.join(runtimeRoot, 'private');
     const token = path.join(folder, 'maintenance/token');
     const runtime = path.join(folder, 'runtime-secrets');
     for (const directory of [folder, path.dirname(token), runtime]) {
@@ -82,7 +84,7 @@ function provisionMaintenance() {
         }
         const name = path.basename(configured);
         if (name === 'service-settings.key') throw new Error('支付证书和引导文件不得占用服务配置根密钥路径');
-        const source = path.join(root, 'deploy/secrets', name);
+        const source = path.join(runtimeRoot, 'secrets', name);
         const targetFile = path.join(runtime, name);
         if (!fs.existsSync(source)) {
             if (fs.existsSync(targetFile)) {
@@ -113,11 +115,11 @@ function provisionMaintenance() {
 /** 只为全新环境生成独立配置与超管引导文件, 已有文件使用排他创建保护. */
 function configureEnvironment() {
     if (fs.existsSync(envFile)) {
-        console.log('已有 deploy/.env, 继续使用原配置');
+        console.log('沿用本机已有配置');
         return;
     }
-    const bootstrap = path.join(root, 'deploy/secrets/platform-bootstrap.txt');
-    const runtime = path.join(root, 'deploy/secrets/platform-bootstrap.runtime.txt');
+    const bootstrap = path.join(runtimeRoot, 'secrets/platform-bootstrap.txt');
+    const runtime = path.join(runtimeRoot, 'secrets/platform-bootstrap.runtime.txt');
     if (fs.existsSync(bootstrap) || fs.existsSync(runtime)) {
         throw new Error('配置缺失但超管引导文件仍在, 请恢复原配置并核对数据');
     }
@@ -273,7 +275,7 @@ function inspectStartup(config, policy, allowProduction = false) {
 /** 串行追加可安全修复的缺项, 既有内容保持原样. */
 function repairConfig(file, policy) {
     if (!fs.lstatSync(file).isFile()) {
-        throw new Error('deploy/.env 必须是普通文件。');
+        throw new Error('本机配置必须是普通文件。');
     }
     const lock = file + '.compat.lock';
     const handle = fs.openSync(lock, 'wx', 0o600);
@@ -291,7 +293,7 @@ function repairConfig(file, policy) {
         if (added.length) {
             const newline = text.includes('\r\n') ? '\r\n' : '\n';
             if (!raw.equals(fs.readFileSync(file))) {
-                throw new Error('deploy/.env 已被其他进程修改，请重新执行。');
+                throw new Error('本机配置已被其他进程修改，请重新执行。');
             }
             const prefix = text.endsWith('\n') || !text ? '' : newline;
             fs.appendFileSync(
@@ -466,7 +468,7 @@ function diagnose(config, addresses) {
     console.log(
         `Git ${capture('git', ['branch', '--show-current']) || '分支不可用'} ${capture('git', ['rev-parse', 'HEAD']) || '提交不可用'}`
     );
-    console.log(`配置 deploy/.env · ${config.CARATCRAFT_ENV}`);
+    console.log(`本机配置 · ${config.CARATCRAFT_ENV}`);
     console.log(`小程序预期地址 ${JSON.stringify(addresses)}`);
     try {
         const actual = JSON.parse(
@@ -570,7 +572,7 @@ function diagnose(config, addresses) {
     }
     for (const name of ['apiclient_key.pem', 'wechatpay_public_key.pem']) {
         console.log(
-            `deploy/secrets/${name} ${fs.existsSync(path.join(root, 'deploy/secrets', name)) ? '存在' : '未配置'}`
+            `本机凭据目录/${name} ${fs.existsSync(path.join(runtimeRoot, 'secrets', name)) ? '存在' : '未配置'}`
         );
     }
     for (const name of [
@@ -605,7 +607,7 @@ function main(command) {
         return;
     }
     if (!fs.existsSync(envFile)) {
-        throw new Error('缺少 deploy/.env, 请先按维护文档执行 configure');
+        throw new Error('缺少本机配置, 请先按维护文档执行 configure');
     }
     if (command === 'miniapp') {
         const config = readConfig(envFile);

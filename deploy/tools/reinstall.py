@@ -10,7 +10,7 @@ sys.path.insert(0, '/app')
 import docker_api
 import operation_lock
 
-DEPLOY = Path('/deployment')
+DEPLOY = Path('/runtime')
 STATE = Path('/state')
 CONTROL = Path('/control')
 PROJECT = 'platform-wxshop'
@@ -190,7 +190,7 @@ def install(identifier):
     # Git 不同步本机配置. 全新安装在重置后生成新凭据, 不用旧配置连接数据库.
     if (containers or volumes) and DEPLOY / '.env' not in paths:
         print('检测到旧安装数据，但当前目录没有旧配置。确认后将清空下列资源并生成新配置。')
-    if (containers or volumes or paths) and not confirm(containers, volumes):
+    if (containers or volumes) and not confirm(containers, volumes):
         print('已取消, 未重置任何数据。')
         return 2
     verify_lock(identifier)

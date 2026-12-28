@@ -18,7 +18,9 @@ import packages
 import operation_lock
 
 STATE = Path(os.environ.get("CARATCRAFT_MAINTENANCE_STATE", "/state"))
-DEPLOY = Path("/deployment")
+# 源码目录用于核验发行契约, 本机配置随独立挂载读写.
+SOURCE = Path("/deployment")
+DEPLOY = Path("/runtime") if os.environ.get('CARATCRAFT_EXTERNAL_RUNTIME') == '1' else SOURCE
 CONTROL = Path("/control")
 UPLOADS = Path("/uploads")
 TERMINAL = {"SUCCEEDED", "FAILED_RECOVERED", "FAILED", "RESTORED"}
@@ -228,8 +230,14 @@ def compose(arguments, deployment):
             environment.pop(match[1], None)
     for key, item in deployment.items():
         environment[{"backend": "CARATCRAFT_BACKEND_IMAGE", "admin-ui": "CARATCRAFT_ADMIN_UI_IMAGE", "maintenance": "CARATCRAFT_MAINTENANCE_IMAGE"}[key]] = item["id"]
+    files = ["-f", str(SOURCE / "docker-compose.yml")]
+    if DEPLOY != SOURCE:
+        # 使用引擎返回的宿主路径, 避免把容器内部的 /runtime 当成宿主目录.
+        environment["CARATCRAFT_RUNTIME_DIR"] = next(
+            mount["Source"] for mount in metadata["Mounts"] if mount["Destination"] == "/runtime")
+        files.extend(["-f", str(SOURCE / "runtime.yml")])
     result = subprocess.run(["docker", "compose", "-p", docker_api.PROJECT, "--project-directory", source,
-                             "--env-file", str(DEPLOY / ".env"), "-f", str(DEPLOY / "docker-compose.yml"), *arguments],
+                             "--env-file", str(DEPLOY / ".env"), *files, *arguments],
                             env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=420, check=False)
     if result.returncode:
         raise RuntimeError("部署操作失败, 退出码 " + str(result.returncode))

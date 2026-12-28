@@ -46,6 +46,16 @@ class ReinstallTests(unittest.TestCase):
         self.confirm.assert_not_called()
         self.api.run.assert_not_called()
 
+    def test_only_local_files_need_no_confirmation(self):
+        """仅有旧配置和标记时自动重新初始化, 保留已有备份."""
+        self.inventory.return_value = ({}, {})
+        (self.path / '.initialized').mkdir()
+        self.assertEqual(reinstall.install('new'), 0)
+        self.confirm.assert_not_called()
+        self.api.run.assert_not_called()
+        self.assertFalse((self.path / '.initialized').exists())
+        self.assertFalse((self.path / '.env').exists())
+
     def test_cancel(self):
         """取消不操作容器, 不移除旧标记."""
         self.confirm.return_value = False

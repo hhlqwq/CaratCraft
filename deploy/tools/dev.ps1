@@ -18,7 +18,17 @@ $ErrorActionPreference = 'Stop'
 $WorkspaceRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $ProjectRoot = $WorkspaceRoot
 $ComposeFile = Join-Path $ProjectRoot 'deploy/docker-compose.yml'
-$EnvFile = Join-Path $ProjectRoot 'deploy\.env'
+# 旧环境沿用原路径, 新环境只在当前用户目录创建私有运行文件.
+$LocalData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $HOME }
+$RuntimeDir = Join-Path $LocalData 'CaratCraft/runtime'
+$ExtraCompose = @('-f', (Join-Path $ProjectRoot 'deploy/runtime.yml'))
+if ((Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/.env')) -or
+    (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json'))) {
+    $RuntimeDir = Join-Path $ProjectRoot 'deploy'
+    $ExtraCompose = @()
+}
+$env:CARATCRAFT_RUNTIME_DIR = $RuntimeDir.Replace('\', '/')
+$EnvFile = Join-Path $RuntimeDir '.env'
 $EnvExample = Join-Path $ProjectRoot 'deploy\.env.example'
 
 $script:LocalOperation = ''
@@ -129,12 +139,21 @@ function Resolve-PublicImage {
     throw "无法从 Docker Hub 和 DaoCloud 下载 $Name, 请检查 Docker Desktop 网络或代理后重试。"
 }
 
-# 使用现有Node基础镜像执行配置工具, 不依赖宿主编译工具链.
+# 准备本机运行目录, 拒绝链接目录.
+function Initialize-RuntimeDirectory {
+    [void][IO.Directory]::CreateDirectory($RuntimeDir)
+    if ((Get-Item -LiteralPath $RuntimeDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw '运行目录不能使用链接。'
+    }
+}
+
+# 通过容器读写独立的本机运行配置.
 function Invoke-EnvironmentTool {
     param([string]$Command, [string[]]$ToolArguments = @())
+    Initialize-RuntimeDirectory
     $Image = Resolve-PublicImage -Name 'node:24-alpine'
     if ($Image -eq 'node:24-alpine') { $script:PreferHub = $true }
-    & docker run --rm --network none --mount "type=bind,source=$ProjectRoot,target=/workspace" --workdir /workspace `
+    & docker run --rm --network none --mount "type=bind,source=$ProjectRoot,target=/workspace" --mount "type=bind,source=$RuntimeDir,target=/runtime" --env CARATCRAFT_TOOL_RUNTIME=/runtime --workdir /workspace `
         --env CARATCRAFT_CONTAINER_TOOL=1 $Image node tools/maintenance/dev-env.cjs $Command @ToolArguments
     if ($LASTEXITCODE -ne 0) { throw "配置工具执行失败: $Command" }
 }
@@ -226,8 +245,8 @@ function Prepare-LocalStart {
     $Containers = Invoke-DockerMetadata -Arguments @('container', 'ls', '-a', '--format', '{{.Names}}')
     $Owned = Invoke-DockerMetadata -Arguments @('container', 'ls', '-aq', '--filter', 'label=com.docker.compose.project=platform-wxshop')
     if ($Volumes.ExitCode -ne 0 -or $Containers.ExitCode -ne 0 -or $Owned.ExitCode -ne 0) { throw '无法核对Docker数据状态。' }
-    if (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/.initializing')) {
-        throw '检测到未完成的首次初始化 deploy/.initializing, 请核对日志和数据后人工恢复。'
+    if (Test-Path -LiteralPath (Join-Path $RuntimeDir '.initializing')) {
+        throw '检测到未完成的首次初始化 运行目录的 .initializing, 请核对日志和数据后人工恢复。'
     }
     $Found = 0
     foreach ($Kind in @('mysql-data', 'redis-data', 'upload-data')) {
@@ -239,13 +258,13 @@ function Prepare-LocalStart {
         if ($Volume[0].Labels.'com.docker.compose.project' -cne 'platform-wxshop') { throw "数据卷 $Name 归属异常。" }
         $Found++
     }
-    if ((Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/.initialized')) -and $Found -ne 3) {
+    if ((Test-Path -LiteralPath (Join-Path $RuntimeDir '.initialized')) -and $Found -ne 3) {
         throw '检测到已初始化记录但持久卷缺失, 请恢复数据卷, 不会自动重新建库。'
     }
     if ($Found -eq 0 -and !$Owned.Output -and !($Containers.Output -cmatch '^platform-(mysql|redis|admin|api|nginx)$')) {
         if ((Test-Path -LiteralPath $EnvFile) -and
-            (!(Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/secrets/platform-bootstrap.txt') -PathType Leaf) -or
-             !(Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/secrets/platform-bootstrap.runtime.txt') -PathType Leaf))) {
+            (!(Test-Path -LiteralPath (Join-Path $RuntimeDir 'secrets/platform-bootstrap.txt') -PathType Leaf) -or
+             !(Test-Path -LiteralPath (Join-Path $RuntimeDir 'secrets/platform-bootstrap.runtime.txt') -PathType Leaf))) {
             throw '已有配置但无持久卷且缺少首次引导文件, 请核对是否丢失数据, 停止自动建库。'
         }
         $script:FreshEnvironment = $true
@@ -262,7 +281,7 @@ function Assert-StartupConfiguration {
     $Values = @{}
     foreach ($Line in (Get-Content -LiteralPath $EnvFile -Encoding UTF8)) {
         if (-not $Line.Trim() -or $Line.TrimStart().StartsWith('#')) { continue }
-        if ($Line -cnotmatch '^([A-Z][A-Z0-9_]*)=(.*)$') { throw 'deploy/.env 存在无效配置行。' }
+        if ($Line -cnotmatch '^([A-Z][A-Z0-9_]*)=(.*)$') { throw "$EnvFile 存在无效配置行。" }
         if ($Values.ContainsKey($Matches[1])) { throw "重复配置项 $($Matches[1])。" }
         $Values[$Matches[1]] = $Matches[2].Trim()
     }
@@ -281,7 +300,7 @@ function Assert-StartupConfiguration {
                 $Hint = if (-not $Values.ContainsKey($Key) -and $Rule -in @('default','port')) {
                     '可执行 -Action repair-config 补齐安全默认值'
                 } else {
-                    '请在 deploy/.env 手工填写，沿用现有环境配置'
+                    "请在 $EnvFile 手工填写，沿用现有环境配置"
                 }
                 $Failures += "$Key 缺失。$Hint。"
             } elseif ($Rule -eq 'secret' -and $Value.Length -lt 24) {
@@ -341,7 +360,7 @@ function Assert-HostResources {
         $PortNumber = [int]$Values[$Key]
         if ($PortNumber -notin $Bound) { continue }
         $Service, $Target = $Targets[$Key].Split(':')
-        $Result = Invoke-DockerMetadata -Arguments @('compose', '-p', 'platform-wxshop', '--env-file', $EnvFile, '-f', $ComposeFile, 'port', $Service, $Target)
+        $Result = Invoke-DockerMetadata -Arguments (@('compose', '-p', 'platform-wxshop', '--env-file', $EnvFile, '-f', $ComposeFile) + $ExtraCompose + @('port', $Service, $Target))
         if ($Result.ExitCode -ne 0 -or ($Result.Output -join ' ') -notmatch ":$PortNumber(?:\\s|$)") {
             throw "端口 $PortNumber 已被占用, 请检查 $Key。"
         }
@@ -407,7 +426,7 @@ function Set-BuildRevisions {
 
 # Start及恢复后的启动优先使用经过验证的离线镜像ID, 普通源码环境仍按需构建.
 function Set-StartRevisions {
-    if (!(Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json'))) {
+    if (!(Test-Path -LiteralPath (Join-Path $RuntimeDir 'private/installed.json'))) {
         Set-BuildRevisions
         return
     }
@@ -451,7 +470,7 @@ function Get-BuildSourceFiles {
 
 # 仅重建本项目数据库和Redis卷, 人工确认后才执行.
 function Reset-TestDataVolumes {
-    $ConfigText = & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile config --format json
+    $ConfigText = & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @ExtraCompose config --format json
     if ($LASTEXITCODE -ne 0) { throw '无法解析Compose数据卷。' }
     $Config = ($ConfigText -join "`n") | ConvertFrom-Json
     $Volumes = @($Config.volumes.'mysql-data'.name, $Config.volumes.'redis-data'.name)
@@ -510,7 +529,7 @@ function Invoke-ImageBuild {
         $Previous = $ErrorActionPreference
         try {
             $ErrorActionPreference = 'Continue'
-            & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @Options $Service 2>&1 |
+            & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @ExtraCompose @Options $Service 2>&1 |
                 ForEach-Object {
                     $Line = $_.ToString()
                     Write-Host $Line
@@ -549,7 +568,7 @@ function Invoke-Compose {
     if ($script:LocalOperation -and $Arguments[0] -in @('exec', 'run')) {
         $Arguments = @($Arguments[0], '--env', "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)") + $Arguments[1..($Arguments.Count - 1)]
     }
-    & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @Arguments
+    & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @ExtraCompose @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "Docker Compose 执行失败：$($Arguments -join ' ')"
     }
@@ -633,7 +652,7 @@ function Invoke-LocalDatabaseUpgrade {
     if ((Read-Host "确认已备份并核对目标库, 输入 UPGRADE_DB 执行 $Upgrade") -cne 'UPGRADE_DB') { throw '已取消数据库升级。' }
     $Sql = Get-Content -LiteralPath (Join-Path $ProjectRoot "database/upgrade/$Upgrade/apply.sql") -Raw -Encoding UTF8
     $OutputEncoding = [Text.UTF8Encoding]::new($false)
-    $Sql | & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile exec -T mysql sh -c 'export MYSQL_PWD=$MYSQL_ROOT_PASSWORD; exec mysql --default-character-set=utf8mb4 -uroot --database=$MYSQL_DATABASE'
+    $Sql | & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @ExtraCompose exec -T mysql sh -c 'export MYSQL_PWD=$MYSQL_ROOT_PASSWORD; exec mysql --default-character-set=utf8mb4 -uroot --database=$MYSQL_DATABASE'
     if ($LASTEXITCODE -ne 0) { throw '升级失败, 请核对增量 SQL 输出。' }
 }
 
@@ -646,7 +665,7 @@ function Invoke-DatabaseQuery {
     } else {
         'export MYSQL_PWD=$MYSQL_ROOT_PASSWORD; exec mysql -uroot --default-character-set=utf8mb4 --batch --skip-column-names --database=$MYSQL_DATABASE'
     }
-    $Text = @($Query | & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile exec -T mysql sh -c $Command 2>&1)
+    $Text = @($Query | & docker compose -p platform-wxshop --env-file $EnvFile -f $ComposeFile @ExtraCompose exec -T mysql sh -c $Command 2>&1)
     if ($LASTEXITCODE -ne 0) {
         if (($Text -join "`n") -match 'ERROR\s+(1044|1045|1049)\b') {
             throw '本地数据库凭据或库名不匹配, 请检查原配置。'
@@ -782,7 +801,7 @@ function Invoke-AutomaticMigrations {
 # 汇总有限的状态与健康探针错误, 保留原始启动异常供调用者判断失败.
 function Show-StartupDiagnostics {
     try {
-        $Result = Invoke-DockerMetadata -Arguments @('compose', '-p', 'platform-wxshop', '--env-file', $EnvFile, '-f', $ComposeFile, 'ps', '--all')
+        $Result = Invoke-DockerMetadata -Arguments (@('compose', '-p', 'platform-wxshop', '--env-file', $EnvFile, '-f', $ComposeFile) + $ExtraCompose + @('ps', '--all'))
         if ($Result.ExitCode -eq 0) { $Result.Output | Write-Host }
         else { Write-Warning '暂时无法读取Compose状态, 原始启动错误仍保留。' }
     } catch { Write-Warning 'Compose诊断不可用, 原始启动错误仍保留。' }
@@ -845,7 +864,7 @@ function Start-LocalEnvironment {
         Assert-LocalImages
         Invoke-EnvironmentTool -Command 'provision-maintenance'
         if ($script:FreshEnvironment) {
-            $Marker = Join-Path $ProjectRoot 'deploy/.initializing'
+            $Marker = Join-Path $RuntimeDir '.initializing'
             [void](New-Item -ItemType Directory -Path $Marker -ErrorAction Stop)
             Write-Host '首次初始化MySQL及Redis, 正在等待完整结构和种子...'
             Initialize-LocalDatabase
@@ -889,10 +908,10 @@ function Start-LocalEnvironment {
         }
         Write-Host '代理验证通过：管理台、后台与 API 根路径。'
         Invoke-Compose -Arguments @('exec', '-T', 'maintenance', 'python', '/app/server.py', 'record-install')
-        [void][IO.Directory]::CreateDirectory((Join-Path $ProjectRoot 'deploy/.initialized'))
+        [void][IO.Directory]::CreateDirectory((Join-Path $RuntimeDir '.initialized'))
         if ($script:FreshEnvironment) {
             [IO.Directory]::Delete($Marker)
-            Write-Host '超管账号 admin 的临时密码位于 deploy/secrets/platform-bootstrap.txt, 请在30分钟内登录并设置新密码。'
+            Write-Host "超管账号 admin 的临时密码位于 $RuntimeDir/secrets/platform-bootstrap.txt, 请在30分钟内登录并设置新密码。"
         }
         Show-AccessInfo
     } catch {
@@ -934,7 +953,7 @@ function Show-AccessInfo {
 }
 
 if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild -or
-        (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json')))) {
+        (Test-Path -LiteralPath (Join-Path $RuntimeDir 'private/installed.json')))) {
     throw '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。'
 }
 
@@ -999,18 +1018,20 @@ if ($Action -in @('build', 'install')) {
         }
         if ($Action -eq 'install') {
             Assert-LocalImages
+            Initialize-RuntimeDirectory
             $Deploy = Join-Path $ProjectRoot 'deploy'
             & docker run --rm -it --network none --pull never `
                 --mount 'type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock' `
                 --mount 'type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly' `
                 --mount 'type=volume,source=platform-wxshop_maintenance-control,target=/control' `
-                --mount "type=bind,source=$Deploy,target=/deployment" `
+                --mount "type=bind,source=$Deploy,target=/deployment,readonly" `
+                --mount "type=bind,source=$RuntimeDir,target=/runtime" `
                 --env "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)" --env "INSTALL_DIR=$Deploy" `
                 carat-craft-maintenance:local python -B /deployment/tools/reinstall.py
             if ($LASTEXITCODE -eq 2) { exit 0 }
             # 安装工具已显示具体原因, 保留失败退出码并执行外层维护锁释放逻辑.
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $EnvFile = Join-Path $ProjectRoot 'deploy/.env'
+            $EnvFile = Join-Path $RuntimeDir '.env'
             $script:FreshEnvironment = $true
             Initialize-Environment
             $StartupValues = Assert-StartupConfiguration
@@ -1024,7 +1045,7 @@ if ($Action -in @('build', 'install')) {
     return
 }
 if ($Action -in @('start', 'restart')) { Prepare-LocalStart }
-if (-not (Test-Path -LiteralPath $EnvFile)) { throw '缺少 deploy/.env, 请恢复原配置或运行标准启动入口。' }
+if (-not (Test-Path -LiteralPath $EnvFile)) { throw "缺少运行配置 $EnvFile, 请恢复原配置或运行标准启动入口。" }
 switch ($Action) {
     'stop' { Invoke-Compose -Arguments @('down', '--remove-orphans') }
     'status' { Invoke-Compose -Arguments @('ps') }

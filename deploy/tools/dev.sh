@@ -5,7 +5,16 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROJECT_DIR="$ROOT_DIR"
 COMPOSE_FILE="$PROJECT_DIR/deploy/docker-compose.yml"
-ENV_FILE="$PROJECT_DIR/deploy/.env"
+# 旧目录仍用原凭据, 新安装将本机状态与源码分开.
+RUNTIME_DIR="${HOME:?缺少用户目录}/.caratcraft/runtime"
+EXTRA_COMPOSE=()
+if [[ -e "$ROOT_DIR/deploy/.env" || -e "$ROOT_DIR/deploy/private/installed.json" ]]; then
+    RUNTIME_DIR="$ROOT_DIR/deploy"
+else
+    EXTRA_COMPOSE=(-f "$ROOT_DIR/deploy/runtime.yml")
+fi
+export CARATCRAFT_RUNTIME_DIR="$RUNTIME_DIR"
+ENV_FILE="$RUNTIME_DIR/.env"
 ENV_EXAMPLE="$PROJECT_DIR/deploy/.env.example"
 source "$ROOT_DIR/deploy/tools/migrations.sh"
 
@@ -94,6 +103,12 @@ assert_docker_ready() {
     }
 }
 
+# 仅在需要写入配置时创建用户私有目录.
+prepare_runtime_directory() {
+    [[ ! -L "$RUNTIME_DIR" ]] || { echo '运行目录不能使用链接。' >&2; return 1; }
+    (umask 077 && mkdir -p "$RUNTIME_DIR")
+}
+
 # 创建本地环境变量文件 / Creates the local environment file.
 initialize_environment() {
     run_environment_tool configure
@@ -101,6 +116,7 @@ initialize_environment() {
 
 # 使用现有前端基础镜像运行维护工具, 宿主只需要Docker和Shell.
 run_environment_tool() {
+    prepare_runtime_directory || return 1
     local image=m.daocloud.io/docker.io/library/node:24-alpine
     local tool_user="$(id -u):$(id -g)"
     if [[ "$1" == configure || "$1" == provision-maintenance ]]; then tool_user=0:0; fi
@@ -109,7 +125,7 @@ run_environment_tool() {
         docker pull "$image" >&2 || return 1
     fi
     docker run --rm --network none --user "$tool_user" \
-        --mount "type=bind,source=$ROOT_DIR,target=/workspace" --workdir /workspace \
+        --mount "type=bind,source=$ROOT_DIR,target=/workspace" --mount "type=bind,source=$RUNTIME_DIR,target=/runtime" --env CARATCRAFT_TOOL_RUNTIME=/runtime --workdir /workspace \
         --env CARATCRAFT_TOOL_UID="$(id -u)" --env CARATCRAFT_TOOL_GID="$(id -g)" \
         --env CARATCRAFT_CONTAINER_TOOL=1 "$image" node tools/maintenance/dev-env.cjs "$@"
 }
@@ -213,8 +229,8 @@ prepare_local_start() {
     all_volumes="$(docker volume ls --format '{{.Name}}')" || return 1
     all_containers="$(docker container ls -a --format '{{.Names}}')" || return 1
     resources="$(docker container ls -aq --filter label=com.docker.compose.project=platform-wxshop)" || return 1
-    [[ ! -e "$ROOT_DIR/deploy/.initializing" && ! -L "$ROOT_DIR/deploy/.initializing" ]] || {
-        echo '检测到未完成的首次初始化 deploy/.initializing, 请核对日志与数据后人工恢复。' >&2; return 1;
+    [[ ! -e "$RUNTIME_DIR/.initializing" && ! -L "$RUNTIME_DIR/.initializing" ]] || {
+        echo '检测到未完成的首次初始化 运行目录的 .initializing, 请核对日志与数据后人工恢复。' >&2; return 1;
     }
     for kind in mysql-data redis-data upload-data; do
         if grep -Fxq "platform-wxshop_$kind" <<< "$all_volumes"; then
@@ -223,14 +239,14 @@ prepare_local_start() {
             found=$((found + 1))
         fi
     done
-    if [[ -e "$ROOT_DIR/deploy/.initialized" && "$found" != 3 ]]; then
+    if [[ -e "$RUNTIME_DIR/.initialized" && "$found" != 3 ]]; then
         echo '检测到已初始化记录但持久卷缺失, 请恢复数据卷, 不会自动重新建库。' >&2
         return 1
     fi
     if [[ "$found" == 0 && -z "$resources" ]] &&
         ! grep -Eq '^platform-(mysql|redis|admin|api|nginx)$' <<< "$all_containers"; then
-        if [[ -e "$ENV_FILE" && ( ! -f "$ROOT_DIR/deploy/secrets/platform-bootstrap.txt" ||
-            ! -f "$ROOT_DIR/deploy/secrets/platform-bootstrap.runtime.txt" ) ]]; then
+        if [[ -e "$ENV_FILE" && ( ! -f "$RUNTIME_DIR/secrets/platform-bootstrap.txt" ||
+            ! -f "$RUNTIME_DIR/secrets/platform-bootstrap.runtime.txt" ) ]]; then
             echo '已有配置但无持久卷且缺少首次引导文件, 请核对是否丢失数据, 停止自动建库。' >&2
             return 1
         fi
@@ -408,11 +424,11 @@ compose() {
     if [[ -n "$LOCAL_OPERATION" && ( "$1" == exec || "$1" == run ) ]]; then
         local command="$1"
         shift
-        docker compose -p platform-wxshop --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$command" \
+        docker compose -p platform-wxshop --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ${EXTRA_COMPOSE[@]+"${EXTRA_COMPOSE[@]}"} "$command" \
             --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" "$@"
         return $?
     fi
-    docker compose -p platform-wxshop --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
+    docker compose -p platform-wxshop --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ${EXTRA_COMPOSE[@]+"${EXTRA_COMPOSE[@]}"} "$@"
 }
 
 # 两个Java服务共用同一镜像, 只选一个服务构建.
@@ -580,13 +596,13 @@ start_local_environment() {
         acquire_local_operation || return 1
     fi
     if docker container inspect platform-maintenance >/dev/null 2>&1; then
-        compose run --rm --no-deps --pull never maintenance python /deployment/maintenance/server.py guard || return 1
+        compose run --rm --no-deps --pull never maintenance python /app/server.py guard || return 1
     fi
     if [[ "$NO_BUILD" != true ]]; then build_local_environment || return $?; fi
     assert_local_images || return $?
     run_environment_tool provision-maintenance || return 1
     if [[ "${FRESH_ENVIRONMENT:-false}" == true ]]; then
-        mkdir "$ROOT_DIR/deploy/.initializing" || return 1
+        mkdir "$RUNTIME_DIR/.initializing" || return 1
         echo '首次初始化MySQL及Redis, 正在等待完整结构和种子...'
         initialize_local_database || return 1
     fi
@@ -636,10 +652,10 @@ start_local_environment() {
     fi
     echo '代理验证通过：管理台、后台与 API 根路径。'
     compose exec -T maintenance python /app/server.py record-install || return 1
-    mkdir -p "$ROOT_DIR/deploy/.initialized" || return 1
+    mkdir -p "$RUNTIME_DIR/.initialized" || return 1
     if [[ "${FRESH_ENVIRONMENT:-false}" == true ]]; then
-        rmdir "$ROOT_DIR/deploy/.initializing" || return 1
-        echo '超管账号 admin 的临时密码位于 deploy/secrets/platform-bootstrap.txt, 请在30分钟内登录并设置新密码。'
+        rmdir "$RUNTIME_DIR/.initializing" || return 1
+        echo "超管账号 admin 的临时密码位于 $RUNTIME_DIR/secrets/platform-bootstrap.txt, 请在30分钟内登录并设置新密码。"
     fi
     show_access_info
 }
@@ -706,7 +722,7 @@ if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
     exit
 fi
 
-if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true || -e "$ROOT_DIR/deploy/private/installed.json" ) ]]; then
+if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true || -e "$RUNTIME_DIR/private/installed.json" ) ]]; then
     echo '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。' >&2
     exit 1
 fi
@@ -747,19 +763,21 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
     set_git_revision
     build_local_environment
     if [[ "$ACTION" == install ]]; then
+        prepare_runtime_directory
         assert_local_images
         docker run --rm -it --network none --pull never \
             --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
             --mount type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly \
             --mount type=volume,source=platform-wxshop_maintenance-control,target=/control \
-            --mount "type=bind,source=$ROOT_DIR/deploy,target=/deployment" \
+            --mount "type=bind,source=$ROOT_DIR/deploy,target=/deployment,readonly" \
+            --mount "type=bind,source=$RUNTIME_DIR,target=/runtime" \
             --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" --env "INSTALL_DIR=$ROOT_DIR/deploy" \
             carat-craft-maintenance:local python -B /deployment/tools/reinstall.py || {
                 code=$?
                 if [[ "$code" == 2 ]]; then exit 0; fi
                 exit "$code"
             }
-        ENV_FILE="$ROOT_DIR/deploy/.env"
+        ENV_FILE="$RUNTIME_DIR/.env"
         FRESH_ENVIRONMENT=true
         NO_BUILD=true
         initialize_environment
@@ -789,7 +807,7 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
     exit
 fi
 if [[ "$ACTION" == start || "$ACTION" == restart ]]; then prepare_local_start; fi
-[[ -f "$ENV_FILE" ]] || { echo '缺少 deploy/.env, 请恢复原配置或运行标准启动入口。'; exit 1; }
+[[ -f "$ENV_FILE" ]] || { echo "缺少运行配置 $ENV_FILE, 请恢复原配置或运行标准启动入口。"; exit 1; }
 
 case "$ACTION" in
     stop) compose down --remove-orphans ;;
