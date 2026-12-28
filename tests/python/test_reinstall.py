@@ -56,6 +56,25 @@ class ReinstallTests(unittest.TestCase):
         self.assertFalse((self.path / '.initialized').exists())
         self.assertFalse((self.path / '.env').exists())
 
+    def test_stale_release_after_docker_reset(self):
+        """引擎已清空时重新核对旧记录, 不因文件存在阻止首次安装."""
+        self.enterContext(patch.dict(os.environ, CARATCRAFT_EMPTY_INSTALL='1'))
+        record = self.path / 'private/installed.json'
+        record.parent.mkdir()
+        record.write_text('{}')
+        self.inventory.return_value = ({}, {})
+        self.assertEqual(reinstall.install('new'), 0)
+        self.confirm.assert_not_called()
+        self.api.run.assert_not_called()
+        self.assertFalse(record.exists())
+
+    def test_empty_check_race(self):
+        """盘点后若重新出现数据卷, 不允许按空环境重置."""
+        self.enterContext(patch.dict(os.environ, CARATCRAFT_EMPTY_INSTALL='1'))
+        with self.assertRaisesRegex(ValueError, '资源'):
+            reinstall.install('new')
+        self.api.run.assert_not_called()
+
     def test_cancel(self):
         """取消不操作容器, 不移除旧标记."""
         self.confirm.return_value = False

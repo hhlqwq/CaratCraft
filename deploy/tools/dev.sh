@@ -8,7 +8,7 @@ COMPOSE_FILE="$PROJECT_DIR/deploy/docker-compose.yml"
 # 旧目录仍用原凭据, 新安装将本机状态与源码分开.
 RUNTIME_DIR="${HOME:?缺少用户目录}/.caratcraft/runtime"
 EXTRA_COMPOSE=()
-if [[ -e "$ROOT_DIR/deploy/.env" || -e "$ROOT_DIR/deploy/private/installed.json" ]]; then
+if [[ ! -e "$RUNTIME_DIR/.env" && ( -e "$ROOT_DIR/deploy/.env" || -e "$ROOT_DIR/deploy/private/installed.json" ) ]]; then
     RUNTIME_DIR="$ROOT_DIR/deploy"
 else
     EXTRA_COMPOSE=(-f "$ROOT_DIR/deploy/runtime.yml")
@@ -18,6 +18,7 @@ ENV_FILE="$RUNTIME_DIR/.env"
 ENV_EXAMPLE="$PROJECT_DIR/deploy/.env.example"
 source "$ROOT_DIR/deploy/tools/migrations.sh"
 
+unset CARATCRAFT_EMPTY_INSTALL
 ACTION="start"
 NO_BUILD="false"
 PACKAGE_OUTPUT=""
@@ -75,6 +76,7 @@ finish_local_operation() {
     fi
     if [[ "$result" == 0 && -n "${INSTALLED_URL:-}" && "$ACTION" == install ]]; then
         if [[ "$OSTYPE" == darwin* ]]; then
+            open -R "$RUNTIME_DIR/secrets/platform-bootstrap.txt" || true
             open "$INSTALLED_URL" || echo "请在浏览器打开 $INSTALLED_URL"
         elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null; then
             xdg-open "$INSTALLED_URL" || echo "请在浏览器打开 $INSTALLED_URL"
@@ -722,12 +724,6 @@ if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
     exit
 fi
 
-if [[ "$ACTION" == install && -e "$RUNTIME_DIR/private/installed.json" ]]; then
-    echo '检测到已安装的发行版，已保留全部数据。'
-    echo '日常使用请打开管理后台。服务未运行时，请双击 deploy/tools 下的「启动系统（Mac）.command」。'
-    echo '升级请在平台「版本与更新」中操作。'
-    exit 1
-fi
 if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true ) ]]; then
     echo '全新安装不能同时打包、恢复任务或跳过构建。' >&2
     exit 1
@@ -758,6 +754,22 @@ if [[ "$ACTION" == install || "$ACTION" == build || "$ACTION" == start || "$ACTI
     trap finish_local_operation EXIT
 fi
 assert_docker_ready
+# 先核对当前引擎的项目资源, 旧文件不能单独证明系统仍在运行.
+if [[ "$ACTION" == install ]]; then
+    project_ids="$(docker ps -aq --filter label=com.docker.compose.project=platform-wxshop)"
+    project_volumes="$(docker volume ls --format '{{.Name}}')"
+    if [[ -z "$project_ids" ]] && ! grep -Eq '^platform-wxshop_(mysql-data|redis-data|upload-data|maintenance-data|maintenance-control)$' <<< "$project_volumes"; then
+        RUNTIME_DIR="$HOME/.caratcraft/runtime"
+        export CARATCRAFT_RUNTIME_DIR="$RUNTIME_DIR"
+        EXTRA_COMPOSE=(-f "$ROOT_DIR/deploy/runtime.yml")
+        export CARATCRAFT_EMPTY_INSTALL=1
+        echo 'Docker 中没有旧环境，将全新安装。'
+    elif [[ -e "$RUNTIME_DIR/private/installed.json" ]]; then
+        echo 'Docker 中仍有本项目资源，已保护旧发行版。升级请打开平台「版本与更新」。' >&2
+        exit 1
+    fi
+    echo "本机配置目录：$RUNTIME_DIR"
+fi
 clear_compose_overrides
 if [[ "$ACTION" == install || "$ACTION" == build || ( ( "$ACTION" == start || "$ACTION" == restart ) && -z "$RECOVERY_TASK" ) ]]; then
     acquire_local_operation
@@ -776,7 +788,7 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
             --mount type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly \
             --mount type=volume,source=platform-wxshop_maintenance-control,target=/control \
             --mount "type=bind,source=$ROOT_DIR/deploy,target=/deployment,readonly" \
-            --mount "type=bind,source=$RUNTIME_DIR,target=/runtime" \
+            --mount "type=bind,source=$RUNTIME_DIR,target=/runtime" --env CARATCRAFT_EMPTY_INSTALL \
             --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" --env "INSTALL_DIR=$ROOT_DIR/deploy" \
             carat-craft-maintenance:local python -B /deployment/tools/reinstall.py || {
                 code=$?

@@ -22,8 +22,8 @@ $ComposeFile = Join-Path $ProjectRoot 'deploy/docker-compose.yml'
 $LocalData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $HOME }
 $RuntimeDir = Join-Path $LocalData 'CaratCraft/runtime'
 $ExtraCompose = @('-f', (Join-Path $ProjectRoot 'deploy/runtime.yml'))
-if ((Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/.env')) -or
-    (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json'))) {
+if (!(Test-Path -LiteralPath (Join-Path $RuntimeDir '.env')) -and ((Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/.env')) -or
+    (Test-Path -LiteralPath (Join-Path $ProjectRoot 'deploy/private/installed.json')))) {
     $RuntimeDir = Join-Path $ProjectRoot 'deploy'
     $ExtraCompose = @()
 }
@@ -952,12 +952,6 @@ function Show-AccessInfo {
     Write-Host '  小程序配置：执行 dev.ps1 -Action miniapp 生成。'
 }
 
-if ($Action -eq 'install' -and (Test-Path -LiteralPath (Join-Path $RuntimeDir 'private/installed.json'))) {
-    Write-Host '检测到已安装的发行版，已保留全部数据。'
-    Write-Host '日常使用请打开管理后台。服务未运行时，请双击 deploy/tools 下的「启动系统（Windows）.cmd」。'
-    Write-Host '升级请在平台「版本与更新」中操作。'
-    exit 1
-}
 if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild)) {
     throw '全新安装不能同时打包、恢复任务或跳过构建。'
 }
@@ -992,6 +986,23 @@ if ($Action -in @('miniapp', 'diagnose', 'check-config', 'repair-config')) {
 }
 
 Assert-DockerReady
+# 先盘点 Docker, 查询失败时不能把已有环境当成空环境.
+$env:CARATCRAFT_EMPTY_INSTALL = $null
+if ($Action -eq 'install') {
+    $Ids = Invoke-DockerMetadata -Arguments @('ps', '-aq', '--filter', 'label=com.docker.compose.project=platform-wxshop')
+    $Volumes = Invoke-DockerMetadata -Arguments @('volume', 'ls', '--format', '{{.Name}}')
+    if ($Ids.ExitCode -ne 0 -or $Volumes.ExitCode -ne 0) { throw '无法读取 Docker 资源，请检查 Docker Desktop。' }
+    if (!$Ids.Output -and !($Volumes.Output -match '^platform-wxshop_(mysql-data|redis-data|upload-data|maintenance-data|maintenance-control)$')) {
+        $RuntimeDir = Join-Path $LocalData 'CaratCraft/runtime'
+        $env:CARATCRAFT_RUNTIME_DIR = $RuntimeDir.Replace('\', '/')
+        $ExtraCompose = @('-f', (Join-Path $ProjectRoot 'deploy/runtime.yml'))
+        $env:CARATCRAFT_EMPTY_INSTALL = '1'
+        Write-Host 'Docker 中没有旧环境，将全新安装。'
+    } elseif (Test-Path -LiteralPath (Join-Path $RuntimeDir 'private/installed.json')) {
+        throw 'Docker 中仍有本项目资源，已保护旧发行版。升级请打开平台「版本与更新」。'
+    }
+    Write-Host "本机配置目录：$RuntimeDir"
+}
 Clear-ComposeOverrides
 $OperationSucceeded = $false
 try {
@@ -1030,7 +1041,7 @@ if ($Action -in @('build', 'install')) {
                 --mount 'type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly' `
                 --mount 'type=volume,source=platform-wxshop_maintenance-control,target=/control' `
                 --mount "type=bind,source=$Deploy,target=/deployment,readonly" `
-                --mount "type=bind,source=$RuntimeDir,target=/runtime" `
+                --mount "type=bind,source=$RuntimeDir,target=/runtime" --env CARATCRAFT_EMPTY_INSTALL `
                 --env "CARATCRAFT_LOCAL_OPERATION=$($script:LocalOperation)" --env "INSTALL_DIR=$Deploy" `
                 carat-craft-maintenance:local python -B /deployment/tools/reinstall.py
             if ($LASTEXITCODE -eq 2) { exit 0 }
@@ -1075,6 +1086,8 @@ $OperationSucceeded = $true
 } finally {
     End-LocalOperation -Succeeded $OperationSucceeded
     if ($OperationSucceeded -and $Action -eq 'install' -and $script:InstalledUrl) {
+        try { Start-Process explorer.exe -ArgumentList ('/select,"' + (Join-Path $RuntimeDir 'secrets/platform-bootstrap.txt') + '"') }
+        catch { Write-Warning "临时密码在 $RuntimeDir/secrets/platform-bootstrap.txt" }
         try { Start-Process -FilePath $script:InstalledUrl }
         catch { Write-Warning "请在浏览器打开 $script:InstalledUrl" }
     }

@@ -126,7 +126,7 @@ def inventory():
     return containers, volumes
 
 
-def config_files():
+def config_files(empty=False):
     """只重置安装程序生成的文件和空标记目录, 保留原有证书、密钥和其他文件."""
     for name in ('secrets', 'private', 'private/runtime-secrets', 'private/maintenance'):
         path = DEPLOY / name
@@ -142,7 +142,10 @@ def config_files():
         else:
             check(path.is_file(), '配置文件类型异常：' + name)
         paths.append(path)
-    check(not (DEPLOY / 'private/installed.json').exists(), '签名安装环境请使用平台升级。')
+    record = DEPLOY / 'private/installed.json'
+    if record.exists() or record.is_symlink():
+        check(empty and record.is_file() and not record.is_symlink(), '签名安装环境请使用平台升级。')
+        paths.append(record)
     env = DEPLOY / '.env'
     if env.exists():
         modes = [line.split('=', 1)[1].strip() for line in env.read_text('utf-8-sig').splitlines()
@@ -185,8 +188,10 @@ def verify_lock(identifier):
 def install(identifier):
     """确认后停写并复核, 仅重置已核对的测试环境."""
     verify_lock(identifier)
-    paths = config_files()
     containers, volumes = inventory()
+    empty = os.environ.get('CARATCRAFT_EMPTY_INSTALL') == '1'
+    check(not empty or not (containers or volumes), '安装期间发现新的项目资源，已停止。')
+    paths = config_files(empty)
     # Git 不同步本机配置. 全新安装在重置后生成新凭据, 不用旧配置连接数据库.
     if (containers or volumes) and DEPLOY / '.env' not in paths:
         print('检测到旧安装数据，但当前目录没有旧配置。确认后将清空下列资源并生成新配置。')
@@ -194,7 +199,7 @@ def install(identifier):
         print('已取消, 未重置任何数据。')
         return 2
     verify_lock(identifier)
-    check((containers, volumes) == inventory() and paths == config_files(), '环境已发生变化, 请重新检查。')
+    check((containers, volumes) == inventory() and paths == config_files(empty), '环境已发生变化, 请重新检查。')
     marker = CONTROL / 'source-maintenance'
     check(not marker.is_symlink(), '停写标记异常。')
     previous = marker.read_bytes() if marker.exists() else None
@@ -210,7 +215,7 @@ def install(identifier):
                 docker_api.run(['docker', 'stop', '--time', '120', cid])
                 stopped.append(cid)
         verify_lock(identifier)
-        check((containers, volumes) == inventory() and paths == config_files(), '停止服务后资源发生变化。')
+        check((containers, volumes) == inventory() and paths == config_files(empty), '停止服务后资源发生变化。')
         for service in containers:
             check(not docker_api.inspect(service)['State']['Running'], '服务重新启动, 已取消。')
     except BaseException:
@@ -232,7 +237,7 @@ def install(identifier):
             check(docker_api.request('/volumes/' + info['Name']) == info, '卷已变更, 停止重装。')
             docker_api.run(['docker', 'volume', 'rm', info['Name']])
     verify_lock(identifier)
-    check(paths == config_files(), '安装配置已变化，停止重装。')
+    check(paths == config_files(empty), '安装配置已变化，停止重装。')
     for path in paths:
         if path.name in MARKERS:
             path.rmdir()
