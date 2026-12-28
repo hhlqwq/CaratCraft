@@ -113,7 +113,12 @@ initialize_environment() {
 
 # 使用现有前端基础镜像运行维护工具, 宿主只需要Docker和Shell.
 run_environment_tool() {
-    prepare_runtime_directory || return 1
+    # 读取公开版本只依赖源码, 首次构建无需挂载用户目录.
+    local runtime_args=()
+    if [[ "$1" != release-version ]]; then
+        prepare_runtime_directory || return 1
+        runtime_args=(--volume "$RUNTIME_DIR:/runtime" --env CARATCRAFT_TOOL_RUNTIME=/runtime)
+    fi
     local image=m.daocloud.io/docker.io/library/node:24-alpine
     local tool_user="$(id -u):$(id -g)"
     if [[ "$1" == configure || "$1" == provision-maintenance ]]; then tool_user=0:0; fi
@@ -122,7 +127,7 @@ run_environment_tool() {
         docker pull "$image" >&2 || return 1
     fi
     docker run --rm --network none --user "$tool_user" \
-        --mount "type=bind,source=$ROOT_DIR,target=/workspace" --mount "type=bind,source=$RUNTIME_DIR,target=/runtime" --env CARATCRAFT_TOOL_RUNTIME=/runtime --workdir /workspace \
+        --mount "type=bind,source=$ROOT_DIR,target=/workspace" ${runtime_args[@]+"${runtime_args[@]}"} --workdir /workspace \
         --env CARATCRAFT_TOOL_UID="$(id -u)" --env CARATCRAFT_TOOL_GID="$(id -g)" \
         --env CARATCRAFT_CONTAINER_TOOL=1 "$image" node tools/maintenance/dev-env.cjs "$@"
 }
@@ -763,6 +768,7 @@ if [[ "$ACTION" == install ]]; then
         echo 'Docker 中仍有本项目资源，已保护旧发行版。升级请打开平台「版本与更新」。' >&2
         exit 1
     fi
+    prepare_runtime_directory
     echo "本机配置目录：$RUNTIME_DIR"
 fi
 clear_compose_overrides
@@ -776,14 +782,13 @@ if [[ "$ACTION" == build || "$ACTION" == install ]]; then
     set_git_revision
     build_local_environment
     if [[ "$ACTION" == install ]]; then
-        prepare_runtime_directory
         assert_local_images
         docker run --rm -it --network none --pull never \
             --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
             --mount type=volume,source=platform-wxshop_maintenance-data,target=/state,readonly \
             --mount type=volume,source=platform-wxshop_maintenance-control,target=/control \
             --mount "type=bind,source=$ROOT_DIR/deploy,target=/deployment,readonly" \
-            --mount "type=bind,source=$RUNTIME_DIR,target=/runtime" --env CARATCRAFT_EMPTY_INSTALL \
+            --volume "$RUNTIME_DIR:/runtime" --env CARATCRAFT_EMPTY_INSTALL \
             --env "CARATCRAFT_LOCAL_OPERATION=$LOCAL_OPERATION" --env "INSTALL_DIR=$ROOT_DIR/deploy" \
             carat-craft-maintenance:local python -B /deployment/tools/reinstall.py || {
                 code=$?
