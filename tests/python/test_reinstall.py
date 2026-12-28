@@ -16,6 +16,8 @@ import reinstall
 class ReinstallTests(unittest.TestCase):
     """使用临时部署目录检查保护范围及命令顺序."""
 
+    original_confirm = staticmethod(reinstall.confirm)
+
     def setUp(self):
         """接管所有外部操作, 模拟旧库和前一次中断的停写状态."""
         temporary = tempfile.TemporaryDirectory()
@@ -74,6 +76,21 @@ class ReinstallTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '资源'):
             reinstall.install('new')
         self.api.run.assert_not_called()
+
+    def test_no_volume_skips_confirmation(self):
+        """只有停止的服务时无需确认清空业务卷."""
+        self.inventory.return_value = ({'nginx': 'web-id'}, {})
+        self.api.inspect.return_value = {'State': {'Running': False}}
+        self.assertEqual(reinstall.install('new'), 0)
+        self.confirm.assert_not_called()
+
+    def test_enter_confirms_once(self):
+        """有上传卷时仅需一次回车, 其他输入取消."""
+        upload = {'upload-data': self.volumes['upload-data']}
+        for value, expected in (('', True), ('1234', False)):
+            with patch('builtins.input', return_value=value) as prompt:
+                self.assertEqual(type(self).original_confirm({}, upload), expected)
+                prompt.assert_called_once()
 
     def test_cancel(self):
         """取消不操作容器, 不移除旧标记."""

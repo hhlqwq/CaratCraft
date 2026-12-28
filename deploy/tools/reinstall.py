@@ -3,7 +3,6 @@
 import os
 from pathlib import Path
 import re
-import secrets
 import sys
 
 sys.path.insert(0, '/app')
@@ -155,10 +154,11 @@ def config_files(empty=False):
 
 
 def confirm(containers, volumes):
-    """展示旧数据及预期范围, 必须由操作者在终端输入本次确认码."""
-    print('\n全新安装  ·  ' + os.environ['INSTALL_DIR'])
-    print('将重建的服务: ' + ('、'.join(containers) or '无旧服务'))
-    print('将重置的数据卷: ' + ('、'.join(v['Name'] for v in volumes.values()) or '无'))
+    """只对实际存在的业务卷确认一次, 空行继续, 其他输入取消."""
+    names = {'mysql-data': '账号和订单数据库', 'upload-data': '上传文件', 'redis-data': '缓存'}
+    print('Docker 中仍有以下本项目数据卷：')
+    for kind, volume in volumes.items():
+        print(f"  {names[kind]}（{volume['Name']}）")
     if 'mysql-data' in volumes:
         counts = ''
         if 'mysql' in containers and docker_api.inspect('mysql')['State']['Running']:
@@ -172,10 +172,8 @@ def confirm(containers, volumes):
             print('已有后台账号 {} 个, 顾客 {} 人, 订单 {} 笔。'.format(*values))
         else:
             print('无法读取旧库数量, 不能当作空库。')
-    print('确认后将永久删除本项目的账号、订单、上传文件和缓存，并重置安装配置。不备份，无法撤销。')
-    print('日常使用请直接打开管理后台，升级请在「版本与更新」操作。')
-    code = str(secrets.randbelow(9000) + 1000)
-    return input(f'确认全新安装请输入 {code}, 直接回车取消: ').strip() == code
+    print('继续将永久清空上面列出的数据卷并重置安装配置，无法撤销。')
+    return input('按回车清空并重新安装，按 Ctrl+C 取消：') == ''
 
 
 def verify_lock(identifier):
@@ -193,9 +191,7 @@ def install(identifier):
     check(not empty or not (containers or volumes), '安装期间发现新的项目资源，已停止。')
     paths = config_files(empty)
     # Git 不同步本机配置. 全新安装在重置后生成新凭据, 不用旧配置连接数据库.
-    if (containers or volumes) and DEPLOY / '.env' not in paths:
-        print('检测到旧安装数据，但当前目录没有旧配置。确认后将清空下列资源并生成新配置。')
-    if (containers or volumes) and not confirm(containers, volumes):
+    if volumes and not confirm(containers, volumes):
         print('已取消, 未重置任何数据。')
         return 2
     verify_lock(identifier)
