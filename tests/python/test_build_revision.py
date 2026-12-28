@@ -1,14 +1,17 @@
 """离线比较两平台真实摘要实现, 不连接Docker或读取私人配置."""
 
 import hashlib
-from datetime import datetime
 import json
 import os
 from pathlib import Path
+import sys
 import shutil
 import subprocess
 import tempfile
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,7 +28,7 @@ class BuildRevisionTest(unittest.TestCase):
         inputs = (ROOT / "deploy/build-inputs.txt").read_text("utf-8")
         self.assertIn("deploy/build-inputs.txt text eol=lf", (ROOT / ".gitattributes").read_text("utf-8"))
         scopes = {"backend": [], "admin-ui": [], "maintenance": []}
-        parent = Path(os.environ.get("CARATCRAFT_TEST_TEMP", "D:/tmp/hailongcodex")) / datetime.now().strftime("%Y-%m-%d")
+        parent = fixture_directory()
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="image-inputs-", dir=parent) as directory:
             fixture = Path(directory)
@@ -194,7 +197,7 @@ start_local_environment
         node = shutil.which("node")
         if not bash or not node:
             self.skipTest("需要CARATCRAFT_BASH和Node.js运行隔离夹具")
-        parent = Path(os.environ.get("CARATCRAFT_TEST_TEMP", "D:/tmp/hailongcodex")) / datetime.now().strftime("%Y-%m-%d")
+        parent = fixture_directory()
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="image-selection-", dir=parent) as directory:
             fixture = Path(directory)

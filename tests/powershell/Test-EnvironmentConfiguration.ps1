@@ -7,8 +7,19 @@ if ($Errors.Count) { throw '启动脚本存在语法错误' }
 foreach ($Definition in $Ast.FindAll({ param($Node) $Node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
     . ([scriptblock]::Create($Definition.Extent.Text))
 }
-# 默认遵循临时目录约定, 沙箱验证可显式指定工作区内的测试目录.
-$FixtureParent = if ($env:CARATCRAFT_TEST_TEMP) { $env:CARATCRAFT_TEST_TEMP } else { 'D:/tmp/hailongcodex' }
+# 先判断系统, 拒绝将其他系统的盘符当成仓库子目录.
+$WindowsHost = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+$FixtureParent = $env:CARATCRAFT_TEST_TEMP
+if (!$FixtureParent) {
+    $FixtureParent = '/tmp/hailongcodex'
+    if ($WindowsHost) {
+        $DriveRoot = if ([IO.Directory]::Exists('D:/')) { 'D:/' } else { 'C:/' }
+        $FixtureParent = Join-Path $DriveRoot 'tmp/hailongcodex'
+    }
+}
+if (![IO.Path]::IsPathRooted($FixtureParent) -or ($WindowsHost -and $FixtureParent -notmatch '^[A-Za-z]:[\\/]')) {
+    throw '测试临时目录必须使用当前系统的绝对路径'
+}
 $FixtureParent = Join-Path $FixtureParent (Get-Date -Format 'yyyy-MM-dd')
 $FixtureRoot = Join-Path $FixtureParent ('env-config-' + [Guid]::NewGuid().ToString('N'))
 $Utf8 = [Text.UTF8Encoding]::new($false)

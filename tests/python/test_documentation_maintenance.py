@@ -1,13 +1,15 @@
 """验证台账只更新固定文档的指定区块, 不覆盖人工维护内容."""
 
-from datetime import datetime
 import importlib.util
 import json
-import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("remediation", ROOT / "tools/maintenance/update-remediation.py")
@@ -20,8 +22,7 @@ class DocumentationMaintenanceTest(unittest.TestCase):
 
     def setUp(self):
         """用明确日期和随机子目录隔离本用例, 无论失败与否均清理."""
-        day = os.environ.get("CARATCRAFT_TEST_DATE", datetime.now().strftime("%Y-%m-%d"))
-        parent = Path(os.environ.get("CARATCRAFT_TEST_TEMP", "D:/tmp/hailongcodex")) / datetime.strptime(day, "%Y-%m-%d").strftime("%Y-%m-%d")
+        parent = fixture_directory()
         parent.mkdir(parents=True, exist_ok=True)
         temporary = tempfile.TemporaryDirectory(prefix="documentation-", dir=parent)
         self.addCleanup(temporary.cleanup)

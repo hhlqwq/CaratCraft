@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 
+from caratcraft_temp import fixture_directory
+
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "apps/miniapp"
@@ -50,8 +52,7 @@ def main():
         for suffix in (".js", ".json", ".wxml", ".wxss"):
             if not (PROJECT / (route + suffix)).is_file():
                 raise ValueError("页面文件缺失: " + route + suffix)
-    temporary = Path(os.environ.get("CARATCRAFT_TEST_TEMP",
-                                   "D:/tmp/hailongcodex" if os.name == "nt" else "/tmp/hailongcodex"))
+    temporary = fixture_directory()
     temporary.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="miniapp-compile-", dir=temporary) as output:
         for suffix, executable in ((".wxml", "wcc" + binary_suffix), (".wxss", "wcsc" + binary_suffix)):

@@ -10,7 +10,13 @@ function fixture(context) {
     const day =
         process.env.CARATCRAFT_TEST_DATE ||
         new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Shanghai'});
-    const parent = path.join(process.env.CARATCRAFT_TEST_TEMP || 'D:/tmp/hailongcodex', day);
+    const base = process.env.CARATCRAFT_TEST_TEMP || (process.platform === 'win32'
+        ? path.join(fs.existsSync('D:/') ? 'D:/' : 'C:/', 'tmp/hailongcodex')
+        : '/tmp/hailongcodex');
+    if (!path.isAbsolute(base) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        throw new Error('请使用本机绝对临时路径和 YYYY-MM-DD 日期');
+    }
+    const parent = path.join(base, day);
     fs.mkdirSync(parent, {recursive: true});
     const root = fs.mkdtempSync(path.join(parent, 'conventions-'));
     context.after(() => {

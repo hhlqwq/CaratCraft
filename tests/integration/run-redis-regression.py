@@ -1,13 +1,16 @@
 """在独立临时Redis运行短信及购买上下文回归, 不访问业务Redis或短信供应商."""
 
 import argparse
-from datetime import datetime
 import os
 from pathlib import Path
+import sys
 import re
 import secrets
 import subprocess
 import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,8 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True, help="客户端日期, YYYY-MM-DD")
     args = parser.parse_args()
-    day = datetime.strptime(args.date, "%Y-%m-%d").strftime("%Y-%m-%d")
-    temporary = Path("D:/tmp/hailongcodex") / day
+    temporary = fixture_directory(args.date)
     temporary.mkdir(parents=True, exist_ok=True)
     name = "caratcraft-regression-redis-" + uuid.uuid4().hex[:12]
     password = secrets.token_urlsafe(32)

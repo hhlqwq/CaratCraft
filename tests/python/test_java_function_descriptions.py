@@ -1,11 +1,14 @@
 """使用已有JDK镜像验证Java职责门禁的真实语法树行为, 不下载依赖."""
 
-from datetime import datetime
 import os
 from pathlib import Path
+import sys
 import subprocess
 import tempfile
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,8 +20,7 @@ class JavaFunctionDescriptionTest(unittest.TestCase):
 
     def check_source(self, source):
         """调用真实JDK解析器并返回退出码, 不将字符串匹配作为语法检查替身."""
-        day = os.environ.get("CARATCRAFT_TEST_DATE", datetime.now().strftime("%Y-%m-%d"))
-        parent = Path("D:/tmp/hailongcodex") / datetime.strptime(day, "%Y-%m-%d").strftime("%Y-%m-%d")
+        parent = fixture_directory()
         parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="java-description-", dir=parent) as directory:
             fixture = Path(directory)

@@ -1,15 +1,18 @@
 """验证PowerShell与Bash迁移指纹和隔离MySQL的结构演进."""
 
-from datetime import date
 import hashlib
 import importlib.util
 import os
 import re
 from pathlib import Path
+import sys
 import secrets
 import shutil
 import subprocess
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("isolated", ROOT / "tests/integration/run-community-regressions.py")
@@ -205,7 +208,7 @@ def verify_mysql(source, bash):
 def main():
     """准备只含本次用例所需的SQL副本, 正式迁移文件保持原样."""
     bash = os.environ.get("CARATCRAFT_BASH") or (shutil.which("bash") if os.name != "nt" else None)
-    base = Path("D:/tmp/hailongcodex") / date.today().isoformat() if os.name == "nt" else Path(tempfile.gettempdir())
+    base = fixture_directory()
     base.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cc-migration-", dir=base) as target:
         root = Path(target)

@@ -2,19 +2,22 @@
 
 import importlib.util
 import io
-import os
 from pathlib import Path
+import sys
 import tarfile
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
+
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("native_maven", ROOT / "tests/integration/native_maven.py")
 NATIVE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(NATIVE)
-TEMP = Path(os.environ.get("CARATCRAFT_TEST_TEMP", ROOT / ".tools/restructure/test-temp"))
+TEMP = fixture_directory()
 
 
 class NativeMavenSafetyTest(unittest.TestCase):

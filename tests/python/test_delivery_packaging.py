@@ -1,13 +1,15 @@
 """验证交付文件清单和私人配置排除, 不生成大型应用包."""
 
 import importlib.util
-from datetime import datetime
-import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 import zipfile
 from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/quality"))
+from caratcraft_temp import fixture_directory
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("delivery", ROOT / "tools/delivery/package-commercial-application.py")
@@ -20,9 +22,7 @@ class DeliveryPackagingTest(unittest.TestCase):
 
     def setUp(self):
         """使用明确日期的约定临时目录, 用例失败时也清理本用例创建的文件."""
-        value = os.environ.get("CARATCRAFT_TEST_DATE", datetime.now().strftime("%Y-%m-%d"))
-        day = datetime.strptime(value, "%Y-%m-%d").strftime("%Y-%m-%d")
-        directory = Path(os.environ.get("CARATCRAFT_TEST_TEMP", "D:/tmp/hailongcodex")) / day
+        directory = fixture_directory()
         directory.mkdir(parents=True, exist_ok=True)
         temporary = tempfile.TemporaryDirectory(prefix="delivery-", dir=directory)
         self.addCleanup(temporary.cleanup)
