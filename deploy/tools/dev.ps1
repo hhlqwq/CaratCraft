@@ -952,9 +952,14 @@ function Show-AccessInfo {
     Write-Host '  小程序配置：执行 dev.ps1 -Action miniapp 生成。'
 }
 
-if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild -or
-        (Test-Path -LiteralPath (Join-Path $RuntimeDir 'private/installed.json')))) {
-    throw '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。'
+if ($Action -eq 'install' -and (Test-Path -LiteralPath (Join-Path $RuntimeDir 'private/installed.json'))) {
+    Write-Host '检测到已安装的发行版，已保留全部数据。'
+    Write-Host '日常使用请打开管理后台。服务未运行时，请双击 deploy/tools 下的「启动系统（Windows）.cmd」。'
+    Write-Host '升级请在平台「版本与更新」中操作。'
+    exit 1
+}
+if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild)) {
+    throw '全新安装不能同时打包、恢复任务或跳过构建。'
 }
 
 if ($WatchMiniappNetwork) {

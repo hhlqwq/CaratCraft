@@ -722,8 +722,14 @@ if [[ "${WATCH_MINIAPP_NETWORK:-false}" == true ]]; then
     exit
 fi
 
-if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true || -e "$RUNTIME_DIR/private/installed.json" ) ]]; then
-    echo '全新安装仅用于本地源码内测, 不支持覆盖已签名安装或同时执行其他操作。' >&2
+if [[ "$ACTION" == install && -e "$RUNTIME_DIR/private/installed.json" ]]; then
+    echo '检测到已安装的发行版，已保留全部数据。'
+    echo '日常使用请打开管理后台。服务未运行时，请双击 deploy/tools 下的「启动系统（Mac）.command」。'
+    echo '升级请在平台「版本与更新」中操作。'
+    exit 1
+fi
+if [[ "$ACTION" == install && ( -n "$PACKAGE_OUTPUT" || -n "$RECOVERY_TASK" || "$NO_BUILD" == true ) ]]; then
+    echo '全新安装不能同时打包、恢复任务或跳过构建。' >&2
     exit 1
 fi
 
