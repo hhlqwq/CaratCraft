@@ -2,7 +2,7 @@
     <main class="platform-console">
         <section class="platform-panel">
             <header class="backup-heading">
-                <p class="platform-muted">升级前自动保存数据库与上传文件。恢复时请到「版本与更新」打开中断任务。</p>
+                <p class="platform-muted">升级前保存数据库和上传文件。保留最近 3 份成功升级备份，较早的备份满 3 天后经校验自动清理。恢复时请到「版本与更新」打开中断任务。</p>
                 <el-button :loading="busy" :disabled="!!checking" @click="load">刷新备份记录</el-button>
             </header>
             <el-alert v-if="error" :title="error" type="warning" :closable="false" />
@@ -15,11 +15,11 @@
                 <el-table-column label="记录时间" min-width="158"><template #default="{row}">{{ time(row.updatedAt || row.time) }}</template></el-table-column>
                 <el-table-column label="数据库" min-width="105"><template #default="{row}">{{ bytes(row.databaseBackupBytes) }}</template></el-table-column>
                 <el-table-column v-if="category === 'upgrade'" label="上传资源"><template #default="{row}">{{ bytes(row.uploadsBackupBytes) }}</template></el-table-column>
-                <el-table-column label="完整性登记" min-width="150"><template #default="{row}"><el-tag :type="row.backupComplete ? 'success' : 'warning'">{{ row.backupComplete ? '已登记校验信息' : '记录不完整' }}</el-tag></template></el-table-column>
+                <el-table-column label="完整性登记" min-width="150"><template #default="{row}"><el-tag :type="row.rotatedAt ? 'info' : row.backupComplete ? 'success' : 'warning'">{{ row.rotatedAt ? '已自动清理' : row.backupComplete ? '已登记校验信息' : '记录不完整' }}</el-tag></template></el-table-column>
                 <el-table-column label="操作" min-width="200">
                     <template #default="{row}">
                         <el-button link @click="selected = row.id">查看编号</el-button>
-                        <el-button link type="primary" :loading="checking === row.id" :disabled="!!checking"
+                        <el-button v-if="!row.rotatedAt" link type="primary" :loading="checking === row.id" :disabled="!!checking"
                             @click="check(row.id)">校验完整性</el-button>
                         <el-tag v-if="checks[row.id] !== undefined" :type="checks[row.id] ? 'success' : 'danger'">
                             {{ checks[row.id] ? '摘要相符' : '不完整' }}

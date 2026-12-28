@@ -209,6 +209,7 @@ def start_worker(identifier, recovery=False):
                      "--label", "io.caratcraft.maintenance-project=" + docker_api.PROJECT,
                      "--volumes-from", SERVICE_NAME, "--network", networks[0],
                      "--env", "CARATCRAFT_COMPOSE_PROJECT=" + docker_api.PROJECT,
+                     "--env", "CARATCRAFT_EXTERNAL_RUNTIME=" + ("1" if DEPLOY != SOURCE else "0"),
                      (job["original"]["deployment"]["maintenance"]["id"] if recovery else data["Image"]),
                      "python", "/app/server.py", "restore-job" if recovery else "run-job", identifier]
         try:
@@ -535,5 +536,27 @@ def preflight(root):
         if path.is_file():
             upload_size += path.stat().st_size
     required = (database_size + upload_size) * 2 + (root / "images.tar").stat().st_size + 512 * 1024**2
-    if shutil.disk_usage(STATE).free < required:
-        raise ValueError("剩余空间不足以保留数据库、上传备份及加载镜像")
+    free = shutil.disk_usage(STATE).free
+    if free < required:
+        raise ValueError(space_message(required, free))
+
+
+def space_message(required, free):
+    """只估计同一维护卷中可回收的归档占用, 镜像共享层不作为可用空间承诺."""
+    import resources
+
+    deficit = max(required - free, 0)
+    message = f"升级空间不足，还差 {(deficit + 1048575) // 1048576} MiB。"
+    try:
+        _, candidates = resources.snapshot(automatic=True)
+        total = 0
+        for row in candidates:
+            if row["kind"] == "archive":
+                archive = job_path(row["id"]).parent / "package" / "images.tar"
+                stat = archive.stat()
+                if stat.st_nlink == 1:
+                    total += stat.st_blocks * 512
+        message += f"历史镜像包预计可释放 {total // 1048576} MiB。"
+    except Exception:
+        message += "暂时无法估算可释放空间。"
+    return message + "请到「资源管理」重新盘点后重试。"

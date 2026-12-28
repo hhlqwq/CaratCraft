@@ -115,9 +115,9 @@ def backup_inventory():
         if upgrades.job_path(job["id"]) != path:
             raise ValueError("备份任务归属异常")
         info = backup_info(job, path.parent)
-        if info["backupBytes"] or job.get("backupComplete"):
+        if info["backupBytes"] or job.get("backupComplete") or job.get("rotatedAt"):
             history.append({"id": job["id"], "version": job["version"],
-                            "updatedAt": job["updatedAt"], "backupRegistered": True, **info})
+                            "updatedAt": job["updatedAt"], "backupRegistered": True, "rotatedAt": job.get("rotatedAt"), **info})
     history.sort(key=lambda row: row["updatedAt"], reverse=True)
     return {"history": history, "startupBackups": startup_backups()}
 
@@ -227,8 +227,8 @@ def image_actions(images, protected, historic_images, installed):
     return actions, reasons
 
 
-def snapshot():
-    """按运行引用、回滚链、任务状态及项目归属生成当前清理候选."""
+def snapshot(*, automatic=False):
+    """自动轮换与人工盘点共用保护规则, 自动路径不枚举构建缓存候选."""
     disk_use = docker_api.request("/system/df")
     containers = docker_api.request("/containers/json?all=true")
     installed = upgrades.current_release()
@@ -238,14 +238,18 @@ def snapshot():
     actions = []
     jobs = {}
     historic_images = {}
+    if automatic and (upgrades.STATE / "jobs").is_symlink():
+        raise ValueError("升级目录不允许链接")
     for path in (upgrades.STATE / "jobs").glob("*/job.json"):
         if path.parent.is_symlink() or path.is_symlink():
+            if automatic:
+                raise ValueError("升级目录存在链接")
             continue
         job = json.loads(path.read_text())
         if upgrades.job_path(job["id"]) != path:
             raise ValueError("升级记录归属异常, 无法安全清理")
         jobs[job["id"]] = job
-        if job["status"] not in RECLAIMABLE_STATES:
+        if job["status"] not in RECLAIMABLE_STATES or (automatic and job["status"] != "SUCCEEDED"):
             protected.update(deployment_images(job.get("original", {}).get("deployment")))
             protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
 
@@ -281,6 +285,8 @@ def snapshot():
             review_at = (datetime.fromisoformat(job["updatedAt"]) + timedelta(days=ARCHIVE_DAYS)).isoformat()
         else:
             protection = ""
+        if automatic and job["status"] != "SUCCEEDED":
+            protection = "自动清理仅处理成功发行"
         if protection:
             protected.update(deployment_images(job.get("manifest", {}).get("deployment")))
         elif job["status"] == "SUCCEEDED":
@@ -301,10 +307,17 @@ def snapshot():
                             "label": job["version"] + " 历史升级镜像包",
                             "impact": "仅移除镜像归档文件，保留任务记录、备份及运行镜像。"})
 
+    # 自动清理只核对有已验签发行记录的镜像, 不检查本机开发构建历史.
+    images = disk_use.get("Images") or []
+    if automatic:
+        images = [image for image in images if image.get("Id") in historic_images]
     image_candidates, image_protection = image_actions(
-        disk_use.get("Images") or [], protected, historic_images,
+        images, protected, historic_images,
         bool(deployment_images(installed.get("deployment")) and current_job in jobs))
     actions.extend(image_candidates)
+
+    if automatic:
+        return jobs, [row for row in actions if row["kind"] == "archive" or "release" in row]
 
     for row in containers:
         labels = row.get("Labels", {})
@@ -327,7 +340,17 @@ def snapshot():
     for kind in candidate_counts:
         candidates.extend(sorted((row for row in actions if row["kind"] == kind),
                                  key=lambda row: (-row["bytes"], row["id"])))
+    report = upgrades.STATE / "retention.json"
+    retention = None
+    if report.is_file() and not report.is_symlink():
+        try:
+            last = json.loads(report.read_text())
+            retention = {"checked": last["checked"], "counts": last["counts"],
+                         "backups": len(last["backupIds"])}
+        except (OSError, KeyError, ValueError, TypeError):
+            pass
     return {
+        "retention": retention,
         "imageCount": len(disk_use.get("Images") or []), "imageBytes": disk_use.get("LayersSize", 0),
         "containerCount": len(containers), "cacheCount": len(cache),
         "cacheBytes": sum(max(0, row.get("Size", 0)) for row in cache),
@@ -369,35 +392,40 @@ def check_backup(payload):
     if not isinstance(identifier, str):
         raise ValueError("备份编号无效")
     with upgrades.task_lock():
-        if kind == "upgrade":
-            task = upgrades.job_path(identifier)
-            root = upgrades.STATE / "jobs"
-            if root.is_symlink() or task.parent.is_symlink() or task.is_symlink() or not task.is_file():
-                raise ValueError("升级备份记录不存在")
-            if not upgrades.load_job(identifier).get("backupComplete"):
-                return {"valid": False}
-            directory = task.parent / "backup"
-            names = ("database.sql", "uploads.tar")
-        elif kind == "startup" and re.fullmatch(r"[0-9T+Z.\-]{19,34}-[0-9a-f]{8}", identifier):
-            root = upgrades.STATE / "startup-backups"
-            if root.is_symlink():
-                raise ValueError("结构迁移备份记录异常")
-            directory = root / identifier
-            names = ("database.sql",)
-        else:
-            raise ValueError("备份编号或类别无效")
-        checksums = directory / "checksums.json"
-        if directory.is_symlink() or not 0 < file_size(checksums) <= 4096:
-            return {"valid": False}
-        try:
-            records = json.loads(checksums.read_text())
-        except (UnicodeError, ValueError):
-            return {"valid": False}
-        valid = isinstance(records, dict) and records.keys() == set(names) and all(
-            file_size(directory / name) > 0 and packages.digest(directory / name) == records[name]
-            for name in names
-        )
-        return {"valid": valid}
+        return {"valid": verified_backup(identifier, kind)}
+
+
+def verified_backup(identifier, kind):
+    """在已持有的维护锁内复用同一份文件归属与摘要校验."""
+    if kind == "upgrade":
+        task = upgrades.job_path(identifier)
+        root = upgrades.STATE / "jobs"
+        if root.is_symlink() or task.parent.is_symlink() or task.is_symlink() or not task.is_file():
+            raise ValueError("升级备份记录不存在")
+        if not upgrades.load_job(identifier).get("backupComplete"):
+            return False
+        directory = task.parent / "backup"
+        names = ("database.sql", "uploads.tar")
+    elif kind == "startup" and re.fullmatch(r"[0-9T+Z.\-]{19,34}-[0-9a-f]{8}", identifier):
+        root = upgrades.STATE / "startup-backups"
+        if root.is_symlink():
+            raise ValueError("结构迁移备份记录异常")
+        directory = root / identifier
+        names = ("database.sql",)
+    else:
+        raise ValueError("备份编号或类别无效")
+    checksums = directory / "checksums.json"
+    if directory.is_symlink() or not 0 < file_size(checksums) <= 4096:
+        return False
+    try:
+        records = json.loads(checksums.read_text())
+    except (UnicodeError, ValueError):
+        return False
+    valid = isinstance(records, dict) and records.keys() == set(names) and all(
+        file_size(directory / name) > 0 and packages.digest(directory / name) == records[name]
+        for name in names
+    )
+    return valid
 
 
 def cache_parents(row):
@@ -577,56 +605,60 @@ def cleanup(payload, secret):
         by_key = {row["kind"] + ":" + row["id"]: row for row in items}
         if not set(selected) <= by_key.keys() or len(set(selected)) != len(selected):
             raise ValueError("选择不在清理预览内")
-        results = []
-        before = shutil.disk_usage(upgrades.STATE).free
-        for key in selected:
-            row = by_key[key]
-            released = None
-            try:
-                if row["kind"] == "archive":
-                    folder = upgrades.job_path(str(uuid.UUID(row["id"]))).parent
-                    archive = folder / "package" / "images.tar"
-                    if not file_size(archive):
-                        results.append({"label": row["label"], "state": "SKIPPED", "reason": "镜像归档已不存在"})
-                        continue
-                    allocated = archive.stat()
-                    released = allocated.st_blocks * 512 if allocated.st_nlink == 1 else 0
-                    archive.unlink()
-                elif row["kind"] == "image":
-                    image = docker_api.request("/images/" + row["id"] + "/json")
-                    labels = image.get("Config", {}).get("Labels") or {}
-                    if "build" in row:
-                        tags = image_tags(image)
-                        build = local_build(labels, tags) or archived_build(row["id"], labels, tags)
-                        unchanged = not image.get("RepoDigests") and build == row["build"]
-                    elif "release" in row:
-                        unchanged = matches_historic_image(image, row["release"], labels)
-                    else:
-                        unchanged = image_tags(image) == [row["tag"]] and not image.get("RepoDigests")
-                    if image["Id"] != row["id"] or not unchanged:
-                        raise ValueError("镜像标签或发行归属已变化")
-                    docker_api.run(["docker", "image", "rm", "--no-prune", row["id"]], timeout=20)
-                elif row["kind"] == "worker":
-                    docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)
-                elif row["kind"] == "cache":
-                    # 从叶节点开始, 只提交签名清单中的精确 ID, 禁止全局清理或自动扩大范围.
-                    released = 0
-                    for identifier in row["cacheIds"]:
-                        amount = docker_api.prune_build_cache(identifier)
-                        if amount is None:
-                            results.append({"label": row["label"], "state": "SKIPPED",
-                                            "releasedBytes": released, "reason": "依赖或使用状态已变化，后续步骤已停止"})
-                            break
-                        released += amount
+        return execute_candidates([by_key[key] for key in selected])
+
+
+def execute_candidates(rows):
+    """仅供持有维护锁并已核对保护范围的内部操作使用, 保留逐项执行复核."""
+    results = []
+    before = shutil.disk_usage(upgrades.STATE).free
+    for row in rows:
+        released = None
+        try:
+            if row["kind"] == "archive":
+                folder = upgrades.job_path(str(uuid.UUID(row["id"]))).parent
+                archive = folder / "package" / "images.tar"
+                if not file_size(archive):
+                    results.append({"label": row["label"], "state": "SKIPPED", "reason": "镜像归档已不存在"})
+                    continue
+                allocated = archive.stat()
+                released = allocated.st_blocks * 512 if allocated.st_nlink == 1 else 0
+                archive.unlink()
+            elif row["kind"] == "image":
+                image = docker_api.request("/images/" + row["id"] + "/json")
+                labels = image.get("Config", {}).get("Labels") or {}
+                if "build" in row:
+                    tags = image_tags(image)
+                    build = local_build(labels, tags) or archived_build(row["id"], labels, tags)
+                    unchanged = not image.get("RepoDigests") and build == row["build"]
+                elif "release" in row:
+                    unchanged = matches_historic_image(image, row["release"], labels)
+                else:
+                    unchanged = image_tags(image) == [row["tag"]] and not image.get("RepoDigests")
+                if image["Id"] != row["id"] or not unchanged:
+                    raise ValueError("镜像标签或发行归属已变化")
+                docker_api.run(["docker", "image", "rm", "--no-prune", row["id"]], timeout=20)
+            elif row["kind"] == "worker":
+                docker_api.run(["docker", "container", "rm", row["id"]], timeout=20)
+            elif row["kind"] == "cache":
+                # 从叶节点开始, 只提交签名清单中的精确 ID, 禁止全局清理或自动扩大范围.
+                released = 0
+                for identifier in row["cacheIds"]:
+                    amount = docker_api.prune_build_cache(identifier)
                     if amount is None:
-                        continue
-                results.append({"label": row["label"], "state": "SUCCEEDED", "success": True, "releasedBytes": released})
-            except (OSError, RuntimeError, ValueError):
-                results.append({"label": row["label"], "state": "FAILED", "success": False,
-                                "releasedBytes": released if row["kind"] == "cache" else None,
-                                "reason": "部分步骤已回收，请重新盘点" if row["kind"] == "cache" and released
-                                else "未能确认释放，请重新盘点"})
-        counts = {state: sum(row["state"] == state for row in results) for state in ("SUCCEEDED", "SKIPPED", "FAILED")}
-        return {"items": results, "counts": counts,
-                "reportedBytes": sum(row.get("releasedBytes") or 0 for row in results),
-                "diskChangeBytes": shutil.disk_usage(upgrades.STATE).free - before}
+                        results.append({"label": row["label"], "state": "SKIPPED",
+                                        "releasedBytes": released, "reason": "依赖或使用状态已变化，后续步骤已停止"})
+                        break
+                    released += amount
+                if amount is None:
+                    continue
+            results.append({"label": row["label"], "state": "SUCCEEDED", "success": True, "releasedBytes": released})
+        except (OSError, RuntimeError, ValueError):
+            results.append({"label": row["label"], "state": "FAILED", "success": False,
+                            "releasedBytes": released if row["kind"] == "cache" else None,
+                            "reason": "部分步骤已回收，请重新盘点" if row["kind"] == "cache" and released
+                            else "未能确认释放，请重新盘点"})
+    counts = {state: sum(row["state"] == state for row in results) for state in ("SUCCEEDED", "SKIPPED", "FAILED")}
+    return {"items": results, "counts": counts,
+            "reportedBytes": sum(row.get("releasedBytes") or 0 for row in results),
+            "diskChangeBytes": shutil.disk_usage(upgrades.STATE).free - before}

@@ -1,7 +1,13 @@
 <template>
     <main class="platform-console">
         <section class="resource-head">
-            <p class="platform-muted">运行版本、上一回退版本、业务数据和备份受保护。</p>
+            <div>
+                <p class="platform-muted">升级成功后自动清理满 3 天的旧发行镜像和镜像包，保留当前和上一版。构建缓存需手动选择。</p>
+                <p v-if="scan?.retention" class="platform-muted">
+                    最近自动检查 {{ localTime(scan.retention.checked * 1000) }} · 清理镜像及归档 {{ scan.retention.counts.SUCCEEDED }} 项 · 清理旧备份 {{ scan.retention.backups }} 份
+                    <span v-if="scan.retention.counts.FAILED"> · 失败 {{ scan.retention.counts.FAILED }} 项</span>
+                </p>
+            </div>
             <el-button :loading="busy" @click="load">重新盘点</el-button>
         </section>
         <el-alert v-if="error" :title="error" type="warning" :closable="false" />

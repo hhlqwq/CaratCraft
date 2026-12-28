@@ -122,8 +122,11 @@ def validate(package, destination, architecture, report=None):
         allowed = re.compile(r"(?:images\.tar|release\.json|deployment\.json|legal/[A-Za-z0-9_./-]+|database/upgrade/[a-z0-9/-]+\.(?:sql|txt))")
         if any(not allowed.fullmatch(name) for name in files):
             raise ValueError("发行包包含范围外资源")
-        if shutil.disk_usage(destination.parent).free < total * 2 + 256 * 1024**2:
-            raise ValueError("剩余空间不足以解压、加载并备份升级数据")
+        required = total * 2 + 256 * 1024**2
+        free = shutil.disk_usage(destination.parent).free
+        if free < required:
+            import upgrades
+            raise ValueError(upgrades.space_message(required, free))
         file_bytes = sum(archive.getinfo(name).file_size for name in files)
         if report:
             report("CHECK_INTEGRITY", 0, file_bytes)

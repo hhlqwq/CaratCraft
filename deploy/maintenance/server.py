@@ -24,6 +24,7 @@ import runtime_logs
 import diagnostics
 import service_keys
 import resources
+import retention
 
 TOKEN = Path('/run/maintenance/token')
 
@@ -152,8 +153,10 @@ class Handler(BaseHTTPRequestHandler):
                     validation = progress.Validation(task)
                     validation.report('RECEIVING', 0, length, status='UPLOADING')
                 upgrades.STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
-                if shutil.disk_usage(upgrades.STATE).free < length + 256 * 1024**2:
-                    raise ValueError('剩余空间不足以接收发行包')
+                required = length + 256 * 1024**2
+                available = shutil.disk_usage(upgrades.STATE).free
+                if available < required:
+                    raise ValueError(upgrades.space_message(required, available))
                 temporary = upgrades.STATE / ('upload-' + str(uuid.uuid4()) + '.zip')
                 with open(temporary, 'xb') as output:
                     remaining = length
@@ -334,6 +337,7 @@ def main():
         service_keys.prepare(upgrades.DEPLOY)
         threading.Thread(target=metrics.collect_loop, daemon=True).start()
         threading.Thread(target=collect_runtime, daemon=True).start()
+        threading.Thread(target=retention.schedule_loop, daemon=True).start()
         threading.Thread(target=audit_archives.schedule_loop, daemon=True).start()
         server = ThreadingHTTPServer(('0.0.0.0', 8090), Handler)
         server.timeout = 30
