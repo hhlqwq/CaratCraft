@@ -910,6 +910,8 @@ function Start-LocalEnvironment {
             Write-Host "超管账号 admin 的临时密码位于 $RuntimeDir/secrets/platform-bootstrap.txt, 请在30分钟内登录并设置新密码。"
         }
         Show-AccessInfo
+        try { Invoke-EnvironmentTool -Command 'prepare-miniapp' }
+        catch { Write-Warning '小程序配置未生成，请检查项目目录是否允许写入。' }
     } catch {
         if ($Action -eq 'install') { Write-Warning "安装启动失败阶段: $Stage。已保留数据，再次双击安装程序可继续。" }
         else { Write-Warning "启动失败阶段: $Stage。数据卷已保留。" }
@@ -945,7 +947,6 @@ function Show-AccessInfo {
     }
     Write-Host "  后台接口：http://localhost:$Port/platform-framework"
     Write-Host "  商城接口：http://localhost:$Port/platform-framework-api"
-    Write-Host '  小程序配置：执行 dev.ps1 -Action miniapp 生成。'
 }
 
 if ($Action -eq 'install' -and ($PackageOutput -or $RecoverFailedTask -or $NoBuild)) {

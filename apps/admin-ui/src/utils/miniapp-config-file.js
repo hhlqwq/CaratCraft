@@ -42,7 +42,9 @@ function site(value, mode) {
 
 /** 仅输出受控生成标记与固定 JSON, 浏览器不复制任何凭据. */
 export function miniappFileContent(addresses, revision) {
-    return '/* 本机生成文件, 来源为平台地址版本 ' + Number(revision) + '. */\nmodule.exports = ' +
+    const version = Number(revision);
+    const source = Number.isSafeInteger(version) && version > 0 ? '平台地址版本 ' + version : 'deploy/.env';
+    return '/* 本机生成文件, 来源为 ' + source + '. */\nmodule.exports = ' +
         JSON.stringify(addresses, null, 4) + ';\n';
 }
 
@@ -98,7 +100,7 @@ export async function readHostNetwork(directory, now = Date.now()) {
 
 /** 仅识别平台或标准脚本生成的三个字段, 不执行文件内容. */
 function generatedAddresses(content) {
-    const match = /^\/\* 本机生成文件, 来源为 (?:deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(content);
+    const match = /^\/\* 本机生成文件, 来源为 ?(?:deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(content);
     if (!match) return null;
     try {
         const values = JSON.parse(match[1]);

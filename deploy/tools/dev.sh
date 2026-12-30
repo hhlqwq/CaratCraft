@@ -686,6 +686,7 @@ start_local_environment() {
         echo "超管账号 admin 的临时密码位于 $RUNTIME_DIR/secrets/platform-bootstrap.txt, 请在30分钟内登录并设置新密码。"
     fi
     show_access_info
+    run_environment_tool prepare-miniapp || echo "小程序配置未生成，请检查项目目录是否允许写入。" >&2
 }
 
 # 宿主仅执行Docker只读查询, 配置诊断在Node容器内完成, 不挂载Docker给配置工具.
@@ -714,7 +715,6 @@ show_access_info() {
     fi
     echo "  后台接口: http://localhost:$port/platform-framework"
     echo "  商城接口: http://localhost:$port/platform-framework-api"
-    echo "  小程序配置: 执行 bash deploy/tools/dev.sh miniapp 生成。"
 }
 
 if [[ $# -gt 0 && "$1" != --* ]]; then

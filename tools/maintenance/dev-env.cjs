@@ -404,12 +404,21 @@ function resolveMiniapp(config, profile = null, developer = null) {
     };
 }
 
+/** 源码首装或启动时只补缺失的开发配置, 不改用户已选的真机和发布地址. */
+function prepareMiniapp(config, destination, profileFile) {
+    if (!['local', 'lan'].includes(config.CARATCRAFT_ENV) ||
+        fs.lstatSync(destination, {throwIfNoEntry: false})) return;
+    const addresses = generate(config, destination, readReleaseProfile(profileFile), {mode: 'loopback'});
+    console.log('小程序已就绪。请在微信开发者工具打开 apps/miniapp，已打开时点击「编译」。');
+    return addresses;
+}
+
 /** 保存本机生成物, 公共源码和应用镜像不包含此文件. */
 function generate(config, destination, profile = null, developer = null) {
     const old = fs.existsSync(destination) ? fs.readFileSync(destination, 'utf8') : null;
     let existing;
     if (old !== null) {
-        const match = /^\/\* 本机生成文件, 来源为 (deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(old);
+        const match = /^\/\* 本机生成文件, 来源为 ?(deploy\/\.env|超管发布地址版本 \d+|平台地址版本 \d+)\. \*\/\r?\nmodule\.exports = (\{[\s\S]+\});\s*$/.exec(old);
         try {
             const addresses = JSON.parse(match?.[2] || 'null');
             if (addresses && Object.keys(addresses).length === 3 &&
@@ -609,6 +618,10 @@ function main(command) {
     if (!fs.existsSync(envFile)) {
         throw new Error('缺少本机配置, 请先按维护文档执行 configure');
     }
+    if (command === 'prepare-miniapp') {
+        prepareMiniapp(readConfig(envFile), target, releaseProfile);
+        return;
+    }
     if (command === 'miniapp') {
         const config = readConfig(envFile);
         const [mode, address, extra] = process.argv.slice(3);
@@ -675,6 +688,7 @@ module.exports = {
     configureEnvironment,
     readConfig,
     resolveMiniapp,
+    prepareMiniapp,
     generate,
     configurationPolicy,
     inspectStartup,

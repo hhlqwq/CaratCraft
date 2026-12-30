@@ -300,3 +300,43 @@ test('维护凭据及既有证书安全复制并修复运行副本属主', {skip
         fs.rmSync(fixture, {recursive: true, force: true});
     }
 });
+
+test('新电脑按本机端口生成模拟器配置, 再次启动保留已经选择的地址', (t) => {
+    const {prepareMiniapp} = require('../../tools/maintenance/dev-env.cjs');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'miniapp-'));
+    t.after(() => fs.rmSync(folder, {recursive: true, force: true}));
+    const file = path.join(folder, 'environment.local.js');
+    const profile = path.join(folder, 'profile.json');
+    const settings = {CARATCRAFT_ENV: 'local', NGINX_PORT: '9812'};
+    prepareMiniapp({...settings, CARATCRAFT_ENV: 'production'}, file, profile);
+    assert.equal(fs.existsSync(file), false);
+    const result = prepareMiniapp(settings, file, profile);
+    assert.equal(result.developBaseUrl, 'http://127.0.0.1:9812/platform-framework-api/app/');
+    const previous = '/* 已有真机配置 */';
+    fs.writeFileSync(file, previous);
+    prepareMiniapp(settings, file, profile);
+    assert.equal(fs.readFileSync(file, 'utf8'), previous);
+});
+
+test('平台首次同步与已发布地址均能通过写入校验, 兼容旧下载文件', async () => {
+    const {miniappFileContent, writeMiniappConfig} = await import('../../apps/admin-ui/src/utils/miniapp-config-file.js');
+    const files = new Map([['environment.js', "require('./environment.local.js')"], ['api.js', "require('./environment.js')"]]);
+    const directory = {
+        name: 'config',
+        async getFileHandle(name, options) {
+            if (!files.has(name) && !options?.create) throw new DOMException('缺少文件', 'NotFoundError');
+            return {
+                getFile: async () => new Blob([files.get(name)]),
+                createWritable: async () => ({write: async (content) => files.set(name, content), close: async () => {}}),
+            };
+        },
+    };
+    const addresses = {developBaseUrl: 'http://localhost:8888/platform-framework-api/app/', trialBaseUrl: '', releaseBaseUrl: ''};
+    for (const revision of [0, 2]) {
+        const file = miniappFileContent(addresses, revision);
+        assert.equal(await writeMiniappConfig(directory, file), true);
+        files.set('environment.local.js', file.replace('来源为 ', '来源为'));
+        assert.equal(await writeMiniappConfig(directory, file), false);
+        addresses.developBaseUrl = 'http://192.168.1.10:8888/platform-framework-api/app/';
+    }
+});

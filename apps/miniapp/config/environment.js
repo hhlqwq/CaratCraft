@@ -3,7 +3,7 @@ try {
     module.exports = require('./environment.local.js');
 } catch (error) {
     throw new Error(
-        '缺少小程序本机配置, 请先运行 deploy/tools/dev.ps1 -Action miniapp 或 dev.sh miniapp',
+        '请在项目的 deploy/tools 里双击对应电脑的「启动系统」，启动后回到微信开发者工具点击「编译」',
         {cause: error}
     );
 }
